@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.3.0**
+**Version: 1.4.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,27 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+### 1.4.0 — Konak
+First step of the new roadmap (1.4 Konak, 1.5 Divan, 1.6 Sur, 1.7 Meydan; see the design document).
+- **Time on the map:** time now passes only while your army is walking. When you stop, the world stops too: bandits and lords freeze, so an enemy can no longer catch you the moment a battle ends.
+  - **⏳ Bekle** (button next to ⏩, or the Space key on desktop) makes you wait where you are while time runs. Press it again, or give a move order, to stop waiting.
+  - In co-op, time runs while either player is walking or waiting.
+- **Lock onto an army:** tap a bandit group or lord on the map and your army follows it until you reach it or tap somewhere else.
+- **Staying in settlements:**
+  - Walk into a village, castle or city (or tap "🏠 İçeri gir ve konakla") to stay inside. Leave with "🚪 Çık", the Esc key, or any move order.
+  - Entry depends on relations: your own places, your fiefs, and friendly or neutral kingdoms let you in. Enemy kingdoms close their gates. A besieged place lets nobody in.
+  - While inside, bandits and lords cannot attack you. The settlement's label shows who is staying there.
+  - Lords now stay inside their own castle when idle instead of circling it. They come out to campaign. Lords staying in a castle help its garrison when it is besieged.
+  - If the place you are in gets besieged, the siege lasts longer and you get a warning. Tap "🛡️ Kapıdan çık ve savun" to fight the besieging lord in front of the gate with the garrison at your side; garrison troops take your orders. Win and the lord's army is broken. Lose and the siege goes on. If you stay inside and the place falls, your army slips out with losses.
+- **After a lost battle or a retreat:** your army runs at double speed on the map for a short while, and the enemy you just fought leaves you alone for about 30 seconds.
+- **Archery and camera:**
+  - The battle camera now looks over your left shoulder, so your commander stands slightly right of center and the crosshair is clear.
+  - Arrows fly to the point under the crosshair. The game works out the aim angle (and the arc for distant targets) from your bow to that point, including enemies under the crosshair. You can look higher (and lower) than before.
+  - Your bow arms tilt up and down with your aim, and on horseback you can turn your bow almost all the way around.
+  - In co-op the guest now shoots with their own aim. Before, the guest's arrows used the host's camera angle.
+- **Screen:** the "Haritada dokunarak ilerle…" hint at the bottom of the map is gone; the box now only appears with mercenary contract info. "Birlik & Ağaç" is now **"Komutan & Birlik"**.
+- **Testing only:** a new campaign starts with **260,000 gold** (1000 times the normal 260). Existing saves keep their gold. This will be set back before 1.5.
+
 ### 1.3.0 — Moral
 Third step of the battle roadmap: soldiers now have nerves. An army can break and run before it is wiped out.
 - **Morale per soldier (0–100):**
