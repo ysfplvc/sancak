@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.2.1">
-<title>Sancak v1.2.1 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.3.0">
+<title>Sancak v1.3.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -184,6 +184,8 @@ button{font:inherit;cursor:pointer}
 }
 .grp-btn.active{background:linear-gradient(#4a6fb5,#2c4f8f);border-color:#90cdf4;color:#fff}
 .cmd-btn.active{background:linear-gradient(#cfa245,#9c7425);color:#1b140b;border-color:#fff}
+.cmd-btn.wd{background:linear-gradient(#7b2d26,#4a1712);border-color:#c05621}
+body.ph-deploy .cmd-btn.wd{display:none}
 body.ph-fight #cmdWrap{
   top:auto;bottom:calc(4px + env(safe-area-inset-bottom));left:0;right:0;transform:none;width:auto;max-width:none;
   flex-direction:row;flex-wrap:nowrap;align-items:center;gap:4px;padding:3px 8px;
@@ -408,17 +410,19 @@ body.ph-deploy #bmap{
       <button class="cmd-btn" data-cmd="retreat">7 🏳️ GERİ</button>
       <button class="cmd-btn" data-cmd="loose">8 ↔️ SIK</button>
       <button class="cmd-btn" data-cmd="holdfire">9 🏹 ATEŞ SERBEST</button>
+      <button class="cmd-btn wd" data-cmd="withdraw">0 🏃 ÇEKİL</button>
     </div>
   </div>
   <canvas id="bmap" width="240" height="240"></canvas>
   <div id="deployBox" class="hidden">
     <div style="font-family:Cinzel,serif;font-weight:800;color:var(--gold);font-size:14px">⚑ DİZİLİŞ · <span id="deployT">10</span> sn</div>
     <div style="font-size:11px;opacity:.9;margin:3px 0 6px">Üstten grup seç, haritaya dokun: grup oraya dizilir. HERKES seçiliyse piyade öne, okçu arkaya, atlı kanada.</div>
+    <div id="deployPlan" style="font-size:11px;color:#fbd38d;margin:-2px 0 6px"></div>
     <button class="btn primary sm" id="btnDeployGo">⚔️ SAVAŞA BAŞLA</button>
   </div>
   <div id="me"><div id="hpbar"><div id="hpfill"></div></div><div id="stabar"><div id="stafill"></div></div><div id="meinfo"></div></div>
   <div id="feed"></div>
-  <div id="help" class="hidden">WASD hareket · Fare bak · Sol tık saldır/ok at · Sağ tık blok · R (ya da blokta sol tık) kalkanla it · E Yay/Kılıç · F At · G grup · 1-9 emir · haritaya tık: git ve tut</div>
+  <div id="help" class="hidden">WASD hareket · Fare bak · Sol tık saldır/ok at · Sağ tık blok · R (ya da blokta sol tık) kalkanla it · E Yay/Kılıç · F At · G grup · 1-9 emir · 0 savaştan çekil · haritaya tık: git ve tut</div>
 </div>
 
 <!-- MOBİL DOKUNMATİK KONTROLLER -->
@@ -539,7 +543,7 @@ body.ph-deploy #bmap{
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.2.1';
+const VERSION = '1.3.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -2165,6 +2169,8 @@ let siegeState = { active: false, gateHp: 650, gateMax: 650, gateBroken: false, 
 const blankOrders = () => ({ inf: { c: 'charge', s: 0 }, rng: { c: 'charge', s: 0 }, cav: { c: 'charge', s: 0 } });
 const blankInput = () => ({ mx: 0, mz: 0, aim: 0, block: false, atkReq: 0, mountReq: false, wpnReq: false, ord: blankOrders(), holdFire: false, rdy: false });
 let deployT = 0; // 1.2: savaş öncesi diziliş süresi (sn)
+// 1.3: düşman planı ve emirleri, savaş süresi, moral sayaçları, geri çekilme, sahadaki düşman komutanı
+let eOrd = null, ePlan = '', fightT = 0, morT = 0, teamStart = [0, 0], teamMor = [0, 0], wdT = 0, bossName = '';
 const inputs = [blankInput(), blankInput()];
 const hb = id => horses.find(h => h.id === id);
 const ev = e => evQueue.push(e);
@@ -2282,11 +2288,14 @@ function beginCombatEncounter(kind, targetObj, allyJoined) {
     });
   } else {
     spawnRosterUnits(spawnR, 1, 2, 0, 30, false);
+    spawnBoss(kind, encName, eRoster); // 1.3: lord ya da çete reisi de sahada
   }
 
   gameState = 'battle';
   result = '';
   deployT = isSiege ? 0 : DEPLOY_SEC;
+  initBattleMorale(kind);
+  pickEnemyPlan(kind);
   assignGroupSlots();
   myId = units.find(u => u.player === 0).id;
   enterBattleUI();
@@ -2314,7 +2323,8 @@ function creditHit(by, dmg, killed) {
 
 function syncSurvivingRoster(party, ownerSlot) {
   const nextRoster = createEmptyRoster();
-  const mine = units.filter(u => !u.dead && u.team === 0 && u.player < 0 && u.owner === ownerSlot);
+  // 1.3: savaş alanından kaçıp kurtulanlar da birliğe döner
+  const mine = units.filter(u => (!u.dead || u.fled) && u.team === 0 && u.player < 0 && u.owner === ownerSlot);
   for (const u of mine) {
     if (nextRoster[u.troopKey] !== undefined) nextRoster[u.troopKey]++;
   }
@@ -2347,17 +2357,22 @@ function placeAtFriendly(p) {
   p.x = s.x + 4 + p.slot * 2; p.z = s.z + 4; p.tx = p.x; p.tz = p.z;
 }
 
+// Birlik dünya haritasında geldiği yöne 14 birim geri çekilir
+function stepBackParty(p) {
+  const fx = p.x - Math.sin(p.yaw) * 14, fz = p.z - Math.cos(p.yaw) * 14;
+  p.x = clamp(fx, -WORLD_HALF, WORLD_HALF); p.z = clamp(fz, -WORLD_HALF, WORLD_HALF); p.tx = p.x; p.tz = p.z;
+}
 // Yenilgi: önce kaçma zarı (Taktik), olmazsa birlik kaybı ya da esirlik
 function resolveDefeat(slot, pre) {
   const p = worldState.parties[slot], ps = PL(slot);
+  const kept = p.roster || {}; // 1.3: savaştan kaçarak kurtulanlar
   if (Math.random() < escapeChance(slot)) {
     // Kaçış: dağılan askerlerin bir kısmı komutanın etrafında toplanır
     const r = createEmptyRoster(); let n = 0;
-    for (const k of ALL_TROOP_KEYS) { r[k] = Math.round((pre[k] || 0) * 0.4); n += r[k]; }
+    for (const k of ALL_TROOP_KEYS) { r[k] = Math.max(Math.round((pre[k] || 0) * 0.4), kept[k] || 0); n += r[k]; }
     if (!n) r.inf1 = 2;
     p.roster = r;
-    const fx = p.x - Math.sin(p.yaw) * 14, fz = p.z - Math.cos(p.yaw) * 14;
-    p.x = clamp(fx, -WORLD_HALF, WORLD_HALF); p.z = clamp(fz, -WORLD_HALF, WORLD_HALF); p.tx = p.x; p.tz = p.z;
+    stepBackParty(p);
     return 'escape';
   }
   const r = createEmptyRoster(); r.inf1 = 2; p.roster = r; p.txp = {};
@@ -2369,7 +2384,7 @@ function resolveDefeat(slot, pre) {
 // Sahada sağ kalan düşmanlar, asıl ordu ölçeğine geri çevrilir
 function enemySurvivors(orig, spawn) {
   const surv = {};
-  for (const u of units) if (!u.dead && u.team === 1) surv[u.troopKey] = (surv[u.troopKey] || 0) + 1;
+  for (const u of units) if ((!u.dead || u.fled) && u.team === 1 && !u.boss) surv[u.troopKey] = (surv[u.troopKey] || 0) + 1;
   const out = createEmptyRoster();
   for (const k in orig) {
     if (!orig[k]) continue;
@@ -2679,7 +2694,7 @@ function handleDip(slot, a, k) {
     wnews(`🕊️ ${KINGDOMS[0].n} ile ${KINGDOMS[k].n} barış imzaladı${a === 'tribute' ? ` (${TRIBUTE}🪙 haraç)` : ''}. 5 dakika ateşkes.`, 1);
   }
 }
-function finalizeBattleRewards(win) {
+function finalizeBattleRewards(win, retreat) {
   const enc = worldState.activeEncounter;
   const slots = (enc && enc.slots) || (worldState.allyReinforced ? [0, 1] : [0]);
   if (!(enc && enc.auto)) for (const s of slots) syncSurvivingRoster(worldState.parties[s], s);
@@ -2755,7 +2770,7 @@ function finalizeBattleRewards(win) {
       moralDelta = 8;
     } else if (b) { b.roster = encSurvivors(enc); b.aiState = 'HOME'; }
   }
-  if (!win) moralDelta = -12;
+  if (!win) moralDelta = retreat ? -5 : -12;
 
   // Ganimet katılanlara eşit bölünür; savaş sonucu XP'si her katılana tam verilir
   // Tek kişilik seferde yapay zekâ müttefik ganimet almaz
@@ -2776,6 +2791,9 @@ function finalizeBattleRewards(win) {
       // Sağ kalan askerlere zafer deneyimi
       const p = worldState.parties[s];
       for (const k of ALL_TROOP_KEYS) if (p.roster[k]) p.txp[k] = (p.txp[k] || 0) + p.roster[k] * 4;
+    } else if (retreat) {
+      // 1.3: düzenli geri çekilme — sağ kalanlar birlikte kalır, esir düşülmez
+      out = 'retreat'; stepBackParty(worldState.parties[s]);
     } else {
       out = resolveDefeat(s, (enc && enc.pre && enc.pre[s]) || {});
     }
@@ -2967,6 +2985,7 @@ function kill(t, by) {
   if (t.mounted) { const h = hb(t.horse); if (h) { h.rider = 0; h.speed *= 0.5; } t.mounted = 0; t.horse = 0; }
   if (by && by.player >= 0) ev(['k', `⚔ ${names[by.player]} bir düşmanı indirdi`]);
   if (t.player >= 0) ev(['k', `☠ ${names[t.player]} yaralandı`]);
+  moraleOnDeath(t);
 }
 
 // 0.9: komutanlık — sağ komutanın 14 m yakınındaki askerler daha sert vurur
@@ -3043,6 +3062,8 @@ function strike(u) {
     damageHorse(hb(t.horse), u, dmg * 0.7);
     if (t.dead) return;
   } else if (u.spear) dmg *= 0.75; // yakın dövüşte mızrak kılıçtan hantal
+  // 1.3: arkadan ya da yandan yenen darbe morali sarsar
+  if (side) morHit(t, side === 2 ? 7 : 2.5);
   damage(t, u, dmg, side === 2 ? 0.5 : 0.3);
 }
 
@@ -3141,13 +3162,14 @@ const groupOf = u => u.role === 'rng' ? 'rng' : u.role === 'cav' ? 'cav' : 'inf'
 // Her oyuncunun her grubundaki askerlere saf içinde bir sıra numarası ver (ölenlerin yeri kapanır)
 let slotT = 0;
 function assignGroupSlots() {
-  const cnt = {};
+  // 1.3: düşman da (plan emirleri için) saf sırası alır; kaçanlar ve komutanlar saf dışı
+  const cnt = {}, key = u => u.team + '_' + u.owner + groupOf(u), ok = u => !u.dead && !u.rout && u.player < 0 && !u.boss;
   for (const u of units) {
-    if (u.dead || u.team !== 0 || u.player >= 0) continue;
-    const k = u.owner + groupOf(u);
+    if (!ok(u)) continue;
+    const k = key(u);
     u.gIdx = cnt[k] || 0; cnt[k] = u.gIdx + 1;
   }
-  for (const u of units) if (!u.dead && u.team === 0 && u.player < 0) u.gN = cnt[u.owner + groupOf(u)];
+  for (const u of units) if (ok(u)) u.gN = cnt[key(u)];
 }
 // Emirdeki noktaya göre askerin saftaki yeri: cephe f yönüne bakar, sıralar arkaya dizilir
 function slotPos(u, o) {
@@ -3171,7 +3193,7 @@ function calcTeamCenters() {
 }
 // Kanattan dolanma: önce geniş bir yay çiz, sonra düşmanın yanına/arkasına geç
 function flankGoal(u, o) {
-  const A = teamCtr[0], C = teamCtr[1];
+  const A = teamCtr[u.team], C = teamCtr[1 - u.team];
   if (!A || !C) return null;
   let dx = C.x - A.x, dz = C.z - A.z; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
   const sd = o.sd || 1, px = dz * sd, pz = -dx * sd, B = BATTLE_BOUND - 6;
@@ -3196,7 +3218,7 @@ function flankArrive(u) {
   if (best) { u.tgt = best; u.think = 5; }
 }
 // Geri çekilme noktası: kendi tarafımızın gerisi
-const retreatPos = u => ({ x: clamp(u.x * 0.7, -40, 40), z: siegeState.active ? -38 : -72 });
+const retreatPos = u => ({ x: clamp(u.x * 0.7, -40, 40), z: (siegeState.active ? 38 : 72) * (u.team ? 1 : -1) });
 // Diziliş evresi: savaş donuk, "tut" emri verilen gruplar anında yerine geçer
 function stepDeploy(dt) {
   deployT -= dt;
@@ -3214,10 +3236,193 @@ function stepDeploy(dt) {
   // Tek kişilikte (ya da müttefik bağlı değilken) yalnız ev sahibinin "hazır"ı yeter
   const humans = players.filter(p => p === 0 || (mode === 'host' && isCoopConnected()));
   if (humans.length && humans.every(p => inputs[p].rdy)) deployT = 0;
-  if (deployT <= 0) { deployT = 0; ev(['k', '⚔️ Diziliş bitti, savaş başladı!']); }
+  if (deployT <= 0) {
+    deployT = 0; ev(['k', '⚔️ Diziliş bitti, savaş başladı!']);
+    if (PLAN_TXT[ePlan]) ev(['k', '🔭 ' + PLAN_TXT[ePlan]]);
+  }
+}
+
+// ---------- 1.3 MORAL: ASKER MORALİ, BOZGUN, SAHADAKİ KOMUTAN, DÜŞMAN PLANLARI ----------
+const ROUT_RALLY = 35;
+const PLAN_TXT = {
+  hat: 'Düşman doğrudan üstüne yürüyor!',
+  savunma: 'Düşman savunma kurdu: piyade hattı bekliyor, okçular arkada.',
+  kanat: 'Düşman atlıları kanattan dolanmaya hazırlanıyor!'
+};
+const isMorUnit = u => !u.dead && u.player < 0 && !u.boss && u.mor !== undefined;
+function morHit(u, v) { if (isMorUnit(u)) u.mor = clamp(u.mor - v, 0, 100); }
+function initBattleMorale(kind) {
+  const base1 = kind === 'siege' ? 80 : kind === 'lord' ? 68 : 55;
+  teamStart = [0, 0];
+  for (const u of units) {
+    if (u.player >= 0 || u.boss) continue;
+    // Bizimkiler birliğin moraline ve kıdemine, düşman ordunun türüne göre başlar
+    u.mor = u.team === 0 ? clamp(40 + PL(u.owner).morale * 0.5 + u.tier * 3, 30, 100) : clamp(base1 + u.tier * 4 + Math.random() * 8, 30, 100);
+    u.mor0 = u.mor; u.rout = 0;
+    teamStart[u.team]++;
+  }
+  morT = 0; fightT = 0; wdT = 0; teamMor = [0, 0];
+}
+// Sahada düşmanın başı: lord atlı, çete reisi yaya. Ölürse ordusu sarsılır.
+function spawnBoss(kind, name, roster) {
+  const lord = kind === 'lord';
+  let o;
+  if (lord) o = { troopKey: 'cav5', role: 'cav', hp: 240, dmg: 40, armor: 9 };
+  else {
+    const k = ['inf4', 'inf3', 'inf2'].find(x => roster[x]) || 'inf2', t = TROOP_TYPES[k];
+    o = { troopKey: k, role: 'inf', hp: Math.round(t.hp * 1.6), dmg: Math.round(t.dmg * 1.15), armor: t.armor + 1 };
+  }
+  const u = newUnit(1, 0, 42, { ...o, owner: 2 });
+  u.boss = 1; u.bossName = lord ? name : 'Çete Reisi';
+  if (lord) {
+    const h = { id: nextId++, x: u.x, z: u.z, yaw: Math.PI, speed: 0, rider: u.id, ci: 4, team: 1, owner: 2, tier: 5, hp: horseHp(5), dead: 0 };
+    horses.push(h); u.mounted = 1; u.horse = h.id;
+  }
+  bossName = u.bossName;
+}
+// Komutan geride bekler; düşman yaklaşınca ya da ordusu erirse savaşa girer
+function bossHold(u, t) {
+  const C = teamCtr[1];
+  if (!C || fightT > 75) return null;
+  if (t && Math.hypot(t.x - u.x, t.z - u.z) < 15) return null;
+  let alive = 0; for (const x of units) if (x.team === 1 && !x.dead && !x.boss && !x.rout) alive++;
+  if (alive < teamStart[1] * 0.45) return null;
+  return { x: clamp(C.x, -30, 30), z: Math.min(C.z + 9, BATTLE_BOUND - 6) };
+}
+// Düşmanın savaş planı (yalnız açık arazide): ordunun yapısına göre seçilir
+function pickEnemyPlan(kind) {
+  eOrd = null; ePlan = '';
+  if (siegeState.active) return;
+  const c = { inf: 0, rng: 0, cav: 0 }; let n = 0;
+  for (const u of units) if (u.team === 1 && !u.boss) { c[groupOf(u)]++; n++; }
+  if (!n) return;
+  const r = Math.random(), rngS = c.rng / n, cavS = c.cav / n;
+  if (kind === 'lord') ePlan = rngS >= 0.25 && r < 0.6 ? 'savunma' : cavS >= 0.2 && r < 0.85 ? 'kanat' : 'hat';
+  else ePlan = rngS >= 0.3 && r < 0.45 ? 'savunma' : cavS >= 0.25 && r < 0.55 ? 'kanat' : 'hat';
+  eOrd = { inf: { c: 'charge', s: 1 }, rng: { c: 'charge', s: 1 }, cav: { c: 'charge', s: 1 } };
+  if (ePlan === 'savunma') {
+    eOrd.inf = { c: 'hold', s: 1, p: { x: 0, z: 24 }, f: Math.PI };
+    eOrd.rng = { c: 'hold', s: 1, p: { x: 0, z: 31 }, f: Math.PI };
+    eOrd.cav = { c: 'hold', s: 1, p: { x: (r < 0.5 ? -1 : 1) * 16, z: 28 }, f: Math.PI };
+  } else if (ePlan === 'kanat') {
+    eOrd.cav = { c: 'flank', s: 1, sd: Math.random() < 0.5 ? 1 : -1 };
+  }
+}
+// Savunan düşman bekledikçe sabrı tükenir: süre, kayıp ya da biten oklar onu hücuma kaldırır
+function stepEnemyPlan(alive1) {
+  if (ePlan !== 'savunma' || !eOrd) return;
+  let ammo = 0, archers = 0;
+  for (const u of units) if (u.team === 1 && !u.dead && u.role === 'rng') { archers++; ammo += u.ammo; }
+  const lost = teamStart[1] ? 1 - alive1 / teamStart[1] : 0;
+  if (fightT > 45 || lost > 0.3 || (archers && ammo / archers < ARROWS_AI * 0.25)) {
+    ePlan = 'hat';
+    eOrd = { inf: { c: 'charge', s: 2 }, rng: { c: 'charge', s: 2 }, cav: { c: 'charge', s: 2 } };
+    ev(['k', '⚔️ Düşman hattını bıraktı, hücuma geçti!']);
+  }
+}
+// Bir asker düşünce yakınındakiler sarsılır, düşmanları cesaret bulur
+function moraleOnDeath(t) {
+  if (t.boss) {
+    for (const u of units) if (u.team === t.team) morHit(u, 30);
+    ev(['k', `☠ ${t.bossName} düştü! Düşman saflarında panik var.`]);
+    return;
+  }
+  if (t.player >= 0) {
+    for (const u of units) if (u.team === t.team) morHit(u, u.owner === t.player ? 20 : 8);
+    return;
+  }
+  for (const u of units) {
+    if (!isMorUnit(u)) continue;
+    const d = Math.hypot(u.x - t.x, u.z - t.z);
+    if (d > 10) continue;
+    if (u.team === t.team) morHit(u, d < 4 ? 9 : 5); else u.mor = Math.min(100, u.mor + 1.5);
+  }
+}
+function startRout(u) {
+  u.rout = 1; u.routT = 0; u.tgt = null; u.atk = 0; u.block = 0; u.blockT = 0; u.inWall = 0;
+  // Bozgun bulaşıcıdır: yanındakilerin de yüreği ağzına gelir
+  for (const a of units) if (a !== u && a.team === u.team && isMorUnit(a) && !a.rout && Math.hypot(a.x - u.x, a.z - u.z) < 8) a.mor = Math.max(0, a.mor - 6);
+}
+// Yarım saniyede bir: kuşatılma, ordunun erimesi, komutanın yakınlığı ve sükûnet morali değiştirir
+function stepMorale(dt) {
+  morT -= dt; if (morT > 0) return; morT = 0.5;
+  const alive = [0, 0];
+  for (const u of units) if (!u.dead && !u.rout && u.player < 0 && !u.boss) alive[u.team]++;
+  const leaders = units.filter(u => !u.dead && !u.rout && (u.player >= 0 || u.boss));
+  const routs = [0, 0], rallies = [0, 0], sum = [0, 0], cnt = [0, 0];
+  for (const u of units) {
+    if (!isMorUnit(u)) continue;
+    let en = 0, al = 0, nearE = 99;
+    for (const o of units) {
+      if (o.dead || o === u) continue;
+      const d = Math.abs(o.x - u.x) + Math.abs(o.z - u.z) < 20 ? Math.hypot(o.x - u.x, o.z - u.z) : 99;
+      if (o.team !== u.team) { if (d < nearE) nearE = d; if (d < 5 && !o.rout) en++; }
+      else if (d < 5 && !o.rout) al++;
+    }
+    const lead = leaders.some(l => l.team === u.team && (u.team === 1 || l.player === u.owner) && Math.hypot(l.x - u.x, l.z - u.z) < 12);
+    let dm = 0;
+    if (en >= 2 && en > al + 1) dm -= en >= 4 ? 3.5 : 2; // etrafı sarıldı
+    const lost = teamStart[u.team] ? 1 - alive[u.team] / teamStart[u.team] : 0;
+    if (lost > 0.7) dm -= 4; else if (lost > 0.5) dm -= 2.5; else if (lost > 0.3) dm -= 1;
+    // Sayıca ezilen taraf yılar
+    const ratio = alive[1 - u.team] / Math.max(1, alive[u.team]);
+    if (ratio > 2) dm -= 2; else if (ratio > 1.4) dm -= 1;
+    if (nearE > 15) dm += u.rout ? 2 : 1.5;
+    if (lead) dm += u.rout ? 3 : 1;
+    u.mor = clamp(u.mor + dm, 0, Math.max(u.mor0 || 70, 50) + 10);
+    if (u.team === 1 && siegeState.active) u.mor = Math.max(u.mor, 5); // kuşatılan kalede kaçacak yer yok
+    if (!u.rout && u.mor <= 0 && !u.onWall) { startRout(u); routs[u.team]++; }
+    else if (u.rout && !u.wd && u.mor >= ROUT_RALLY && nearE > 8) { u.rout = 0; rallies[u.team]++; }
+    sum[u.team] += u.rout ? 0 : u.mor; cnt[u.team]++;
+  }
+  teamMor = [0, 1].map(i => cnt[i] ? Math.round(sum[i] / cnt[i]) : 0);
+  // Ordusu dağılan komutan da kaçar
+  const boss = units.find(u => u.boss && !u.dead && !u.rout);
+  if (boss && teamStart[1] && !alive[1] && (units.some(u => u.team === 1 && u.rout) || boss.hp < boss.max * 0.6)) {
+    boss.rout = 1; boss.routT = 0; boss.tgt = null;
+    ev(['k', `🏳️ ${boss.bossName} ordusu dağılınca kaçıyor!`]);
+  }
+  stepEnemyPlan(alive[1]);
+  if (routs[0]) ev(['k', `🏳️ ${routs[0]} askerin bozguna uğradı, kaçıyor!`]);
+  if (routs[1]) ev(['k', `🏳️ ${routs[1]} düşman askeri kaçıyor!`]);
+  if (rallies[0]) ev(['k', `🚩 ${rallies[0]} askerin toparlandı.`]);
+  if (rallies[1]) ev(['k', `⚠ ${rallies[1]} düşman askeri toparlandı.`]);
+}
+// Bozguna uğrayan asker dövüşmez; kendi gerisine, düşmandan uzağa koşar
+function routUpdate(u, dt) {
+  u.routT = (u.routT || 0) + dt; u.block = 0; u.blockT = 0; u.atk = 0;
+  const sgn = u.team === 0 ? -1 : 1, edge = siegeState.active ? 40.5 : BATTLE_BOUND - 3;
+  let nearE = 99, ex = 0, ez = 0;
+  for (const e of units) {
+    if (e.dead || e.team === u.team) continue;
+    const d = Math.hypot(e.x - u.x, e.z - u.z);
+    if (d < nearE) { nearE = d; ex = e.x; ez = e.z; }
+  }
+  if (u.z * sgn >= edge || (nearE > 30 && u.routT > 6)) return fleeField(u);
+  let mx = 0, mz = sgn;
+  if (nearE < 8) { const d = nearE || 1; mx += (u.x - ex) / d * 0.8; mz += (u.z - ez) / d * 0.8; }
+  const L = Math.hypot(mx, mz) || 1; mx /= L; mz /= L;
+  if (u.mounted) { const h = hb(u.horse); if (h) rideHorse(u, h, mx, mz, (u.moveSpd || 9.4) * 1.05, dt); return; }
+  const sp = (u.moveSpd || 4.1) * 1.05 * (u.stagger > 0 ? 0.3 : 1), k = Math.min(1, 8 * dt);
+  u.vx = lerp(u.vx, mx * sp, k); u.vz = lerp(u.vz, mz * sp, k);
+  u.x += u.vx * dt; u.z += u.vz * dt;
+  u.yaw = turnTo(u.yaw, Math.atan2(mx, mz), 8 * dt); u.aim = u.yaw;
+}
+// Savaş alanından kurtulan asker sahadan çıkar ama ölmez (birliğe döner)
+function fleeField(u) {
+  u.fled = 1; u.dead = 1; u.deadT = 0; u.rout = 0;
+  if (u.mounted) { const h = hb(u.horse); if (h) horses = horses.filter(x => x !== h); u.mounted = 0; u.horse = 0; }
+}
+// 1.3: oyuncu savaştan çekilir — askerler geri kaçar, birkaç saniye sonra savaş biter
+function startWithdraw() {
+  if (gameState !== 'battle' || deployT > 0 || wdT > 0) return;
+  wdT = 6;
+  for (const u of units) if (u.team === 0 && u.player < 0 && !u.dead) { u.rout = 1; u.wd = 1; u.routT = 0; u.tgt = null; }
+  ev(['k', '🏃 Geri çekilme borusu çaldı! Birlik savaş alanından çekiliyor…']);
 }
 
 function aiUpdate(u, dt) {
+  if (u.rout) return routUpdate(u, dt);
   u.think -= dt;
   if (u.think <= 0 || !u.tgt || u.tgt.dead) {
     u.think = 0.5 + Math.random() * 0.4;
@@ -3251,7 +3456,7 @@ function aiUpdate(u, dt) {
     commander = units.find(c => c.player === u.owner && !c.dead);
     const ownerInp = inputs[u.owner];
     if (ownerInp) { holdFire = ownerInp.holdFire; o = ownerInp.ord && ownerInp.ord[groupOf(u)]; }
-  }
+  } else if (eOrd && !u.boss) o = eOrd[groupOf(u)]; // 1.3: düşman planının emri
   const activeCmd = o ? o.c : 'charge';
   if (o && u.ordS !== o.s) { u.ordS = o.s; u.flanked = 0; u.flkStage = 0; }
   u.inWall = 0;
@@ -3373,9 +3578,13 @@ function aiUpdate(u, dt) {
       return;
     }
     if (!near) { orderGoal = slot; faceYaw = o.f || 0; }
-  } else if (u.team === 0 && activeCmd === 'retreat') {
-    orderGoal = retreatPos(u); faceYaw = 0;
-  } else if (u.team === 0 && activeCmd === 'flank' && !u.flanked) {
+  } else if (activeCmd === 'retreat') {
+    orderGoal = retreatPos(u); faceYaw = u.team ? Math.PI : 0;
+  } else if (u.boss) {
+    const back = bossHold(u, t);
+    if (back && Math.hypot(back.x - u.x, back.z - u.z) > 2.5) { orderGoal = back; faceYaw = Math.PI; }
+    else if (back) { u.vx *= 0.8; u.vz *= 0.8; if (u.mounted) { const h = hb(u.horse); if (h) rideHorse(u, h, 0, 0, 9, dt); } return; }
+  } else if (activeCmd === 'flank' && !u.flanked) {
     const w = flankGoal(u, o);
     if (w && !(t && Math.hypot(t.x - u.x, t.z - u.z) < 3)) orderGoal = w;
     else if (w) flankArrive(u);
@@ -3534,9 +3743,13 @@ function stepBattle(dt) {
   }
 
   if (gameState === 'battle') {
+    fightT += dt;
+    stepMorale(dt);
     const a = units.some(u => !u.dead && u.team === 0);
     const e = units.some(u => !u.dead && u.team === 1);
+    if (wdT > 0) { wdT -= dt; if (wdT <= 0) wdT = -1; }
     if (!e) { gameState = 'end'; result = 'win'; finalizeBattleRewards(true); }
+    else if (wdT < 0 || (wdT > 0 && !a)) { wdT = 0; gameState = 'end'; result = 'retreat'; finalizeBattleRewards(false, true); }
     else if (!a) { gameState = 'end'; result = 'lose'; finalizeBattleRewards(false); }
   }
 }
@@ -3564,13 +3777,13 @@ function worldSnap() {
 }
 function snapshot() {
   const s = {
-    t: 's', st: gameState, res: result, isSiege: isSiegeMode, dp: deployT > 0 ? r2(deployT) : 0, myId1: units.find(u => u.player === 1)?.id || 0, ak: inputs[1].seq || 0,
+    t: 's', st: gameState, res: result, isSiege: isSiegeMode, dp: deployT > 0 ? r2(deployT) : 0, mo: teamMor, ep: ePlan, bn: bossName, myId1: units.find(u => u.player === 1)?.id || 0, ak: inputs[1].seq || 0,
     sg: siegeState.active ? [Math.round(siegeState.gateHp), siegeState.gateMax, siegeState.gateBroken ? 1 : 0, r2(siegeState.ramZ)] : null,
     // Savaşta harita verisi saniyede 1 kez yeter (mobil veride bant genişliği tasarrufu)
     w: (gameState === 'battle' && (snapCounter++ % 20) !== 0) ? null : worldSnap(),
     u: gameState === 'world' ? [] : units.map(u => [
       u.id, u.team, r2(u.x), r2(u.z), r2(u.yaw), r2(u.aim), Math.round(u.hp), u.max,
-      (u.mounted ? 1 : 0) | (u.dead ? 2 : 0) | (u.block ? 4 : 0) | (u.rangedMode ? 8 : 0),
+      (u.mounted ? 1 : 0) | (u.dead ? 2 : 0) | (u.block ? 4 : 0) | (u.rangedMode ? 8 : 0) | (u.rout ? 16 : 0) | (u.fled ? 32 : 0) | (u.boss ? 64 : 0),
       u.atk, r2(u.atkT), r2(Math.max(0, u.stagger)), u.player, u.horse, u.owner, u.troopKey, r2(u.yOffset || 0),
       u.player >= 0 ? Math.round(u.sta) : 0, u.player >= 0 ? u.ammo : 0
     ]),
@@ -3587,6 +3800,8 @@ const cUnits = new Map(), cHorses = new Map(), cArrows = new Map();
 function applySnapshot(s) {
   if (s.myId1 && mode === 'client') myId = s.myId1;
   deployT = s.dp || 0;
+  if (s.mo) teamMor = s.mo;
+  ePlan = s.ep || ''; bossName = s.bn || '';
   if (typeof s.isSiege === 'boolean' && s.isSiege !== isSiegeMode) {
     isSiegeMode = s.isSiege;
     updateTerrainGeometry();
@@ -3638,6 +3853,7 @@ function applySnapshot(s) {
     Object.assign(u, {
       team: a[1], tx: a[2], tz: a[3], tyaw: a[4], aim: a[5], hp: a[6], max: a[7],
       mounted: a[8] & 1, dead: (a[8] & 2) >> 1, block: (a[8] & 4) >> 2, rangedMode: (a[8] & 8) >> 3,
+      rout: (a[8] & 16) ? 1 : 0, fled: (a[8] & 32) ? 1 : 0, boss: (a[8] & 64) ? 1 : 0,
       atk: a[9], atkT: a[10], stagger: a[11], player: a[12], horse: a[13], owner: a[14], troopKey: a[15], yOffset: a[16],
       sta: a[17] ?? 100, ammo: a[18] ?? 0
     });
@@ -4071,10 +4287,12 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
   }
 
   for (const u of ulist) {
+    if (u.fled) continue; // 1.3: savaş alanından kaçan asker sahneden çıkar
     const key = 'u' + u.id; seen.add(key);
     const root = getView(key, () => {
       const r = makeSoldier(u.team, u.player >= 0, u.owner, u.troopKey);
       if (u.player >= 0 && u.id !== myId) r.add(nameSprite(names[u.player] || 'Müttefik'));
+      else if (u.boss) { r.add(nameSprite('👑 ' + (u.bossName || bossName || 'Komutan'))); r.scale.setScalar(1.08); }
       return r;
     });
     const v = root.userData;
@@ -4707,7 +4925,16 @@ function refreshCmdUI() {
   });
 }
 
+// 1.3: savaştan çekilme iki basışla onaylanır
+let wdAsk = 0;
+function requestWithdraw() {
+  if (deployT > 0 || gameState !== 'battle') return;
+  if (performance.now() - wdAsk > 3000) { wdAsk = performance.now(); showToast('🏃 Savaştan çekilmek için 3 sn içinde tekrar bas. (Moral −5, askerlerin kaçarken vurulabilir)'); return; }
+  wdAsk = 0;
+  if (mode === 'client') send({ t: 'wd' }); else startWithdraw();
+}
 function setSquadCommand(cmd) {
+  if (cmd === 'withdraw') return requestWithdraw();
   if (cmd === 'holdfire') {
     myHoldFire = !myHoldFire;
     showToast(myHoldFire ? '🚫 Okçular ateşi kesti!' : '🏹 Okçular ateş serbest!');
@@ -4768,7 +4995,9 @@ function renderBattleMap() {
   for (const u of myBattleUnits()) {
     if (u.dead) continue;
     const [mx, my] = toM(u.x, u.z);
-    if (u.team === 1) ctx.fillStyle = '#fc8181';
+    if (u.boss) { ctx.fillStyle = '#fc8181'; ctx.strokeStyle = '#f6e05e'; ctx.lineWidth = 2; ctx.fillRect(mx - 4, my - 4, 8, 8); ctx.strokeRect(mx - 4, my - 4, 8, 8); continue; }
+    if (u.rout) ctx.fillStyle = 'rgba(203,213,224,.45)'; // 1.3: kaçanlar soluk
+    else if (u.team === 1) ctx.fillStyle = '#fc8181';
     else if (u.player >= 0) ctx.fillStyle = '#fff';
     else if (u.owner !== ms) ctx.fillStyle = 'rgba(160,174,192,.9)';
     else ctx.fillStyle = COL[branchOf(u) === 'rng' ? 'rng' : branchOf(u) === 'cav' ? 'cav' : 'inf'];
@@ -4809,7 +5038,7 @@ addEventListener('keydown', e => {
     if (e.code === 'KeyF') doMount();
     if (e.code === 'KeyE') doToggleWeapon();
     if (e.code === 'KeyR') doAttack(6);
-    const CMDK = { Digit1: 'charge', Digit2: 'follow', Digit3: 'line', Digit4: 'hold', Digit5: 'wall', Digit6: 'flank', Digit7: 'retreat', Digit8: 'loose', Digit9: 'holdfire' };
+    const CMDK = { Digit1: 'charge', Digit2: 'follow', Digit3: 'line', Digit4: 'hold', Digit5: 'wall', Digit6: 'flank', Digit7: 'retreat', Digit8: 'loose', Digit9: 'holdfire', Digit0: 'withdraw' };
     if (CMDK[e.code]) setSquadCommand(CMDK[e.code]);
     if (e.code === 'KeyG') setSquadGroup({ all: 'inf', inf: 'rng', rng: 'cav', cav: 'all' }[myGroup]);
     if (e.code === 'Enter' && deployT > 0) $('btnDeployGo').click();
@@ -5126,6 +5355,8 @@ function handleIncomingNetMessage(d) {
       inputs[1].holdFire = !!d.hf;
     } else if (d.t === 'rdy') {
       inputs[1].rdy = true;
+    } else if (d.t === 'wd') {
+      startWithdraw();
     }
   } else if (mode === 'client') {
     if (d.t === 's') {
@@ -5533,10 +5764,11 @@ function showResult() {
   const L = PL(mySlot()).last || {};
   const OUT = { escape: '🏃 Kaçtın; dağılan askerlerin bir kısmı geri toplandı.', lost: '💔 Birliğin dağıldı. En yakın dost yerleşkeden yeniden başlıyorsun.', captive: `⛓️ Esir düştün. ${Math.ceil(PL(mySlot()).captive)} sn sonra serbest kalacaksın.` };
   if (!win && OUT[L.out]) $('banSub').textContent = OUT[L.out];
+  if (result === 'retreat') { $('banTitle').textContent = 'GERİ ÇEKİLDİN'; $('banSub').textContent = '🏃 Birliğin savaş alanından çekildi; kurtulan askerler seninle.'; }
   if (win && worldState.won) { $('banTitle').textContent = 'SEFER KAZANILDI'; $('banSub').textContent = 'Bütün kale ve şehirler sancağının altında!'; }
   $('resGold').textContent = `+${L.loot || 0} 🪙 / +${L.xp || 0} XP` + (L.kills ? ` · ${L.kills} ⚔` : '')
     + (L.item && ITEMS[L.item] ? ` · 🎁 ${ITEMS[L.item].n}${L.sold ? ' (çanta dolu, satıldı)' : ''}` : '');
-  const surv = units.filter(u => !u.dead && u.team === 0 && u.player < 0).length;
+  const surv = (mode === 'client' ? [...cUnits.values()] : units).filter(u => (!u.dead || u.fled) && u.team === 0 && u.player < 0).length;
   $('resAllySurv').textContent = surv + ' Asker';
   $('resMoralChange').textContent = ((L.mor || 0) >= 0 ? '+' : '') + (L.mor || 0) + ' Moral';
   $('btnReturnMap').classList.toggle('hidden', mode === 'client');
@@ -5971,9 +6203,11 @@ function frame(now) {
 
     // Savaş HUD Güncellemesi
     let a = 0, e = 0;
-    for (const u of ulist) if (!u.dead) u.team ? e++ : a++;
-    $('cntA').textContent = 'Müttefik ' + a;
-    $('cntE').textContent = 'Düşman ' + e;
+    for (const u of ulist) if (!u.dead && !u.rout) u.team ? e++ : a++;
+    // 1.3: iki tarafın ortalama morali
+    const morTxt = m => m ? ` · ${m >= 60 ? '💪' : m >= 30 ? '😐' : '😨'}${m}` : '';
+    $('cntA').textContent = 'Müttefik ' + a + morTxt(teamMor[0]);
+    $('cntE').textContent = 'Düşman ' + e + morTxt(teamMor[1]);
 
     if (siegeState.active) {
       const pct = Math.max(0, Math.round((siegeState.gateHp / siegeState.gateMax) * 100));
@@ -6004,7 +6238,10 @@ function frame(now) {
     const dep = deployT > 0 && gameState === 'battle';
     $('deployBox').classList.toggle('hidden', !dep);
     setBattlePhase(dep ? 'deploy' : 'fight');
-    if (dep) $('deployT').textContent = Math.ceil(deployT);
+    if (dep) {
+      $('deployT').textContent = Math.ceil(deployT);
+      $('deployPlan').textContent = PLAN_TXT[ePlan] ? '🔭 Keşif: ' + PLAN_TXT[ePlan] : '';
+    }
     renderBattleMap();
   } else {
     // Menü arka plan kamerası

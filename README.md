@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.2.1**
+**Version: 1.3.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,32 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+### 1.3.0 — Moral
+Third step of the battle roadmap: soldiers now have nerves. An army can break and run before it is wiped out.
+- **Morale per soldier (0–100):**
+  - Your troops start higher with better party morale and higher tier. Enemies start by army type: bandits lowest, lords higher, castle garrisons highest.
+  - Morale drops when a friend falls nearby, when a soldier is hit from behind or the side, when he is surrounded, when his army has lost a large share of its men, or when the enemy clearly outnumbers his side.
+  - Morale climbs back when no enemy is near, and faster near his own commander (you, or the enemy lord or bandit chief).
+- **Rout:** at 0 morale a soldier routs: he stops fighting and runs to his own edge of the field. Panic spreads to the men around him.
+  - A routing soldier rallies and rejoins the fight once he calms down (morale 35 and no enemy close). Riding near your routing troops helps them rally faster.
+  - A soldier who gets clear of the field is out of the battle but **not dead**: he returns to your army afterward. Enemies who escape this way stay in the enemy army.
+  - Castle defenders have nowhere to run and do not rout.
+- **Enemy commander on the field:** in field battles the lord rides in person (strong armored horseman), and bandits have a **Çete Reisi** (chief) on foot. Each has a 👑 name tag and a gold-outlined square on the battle map.
+  - The commander waits behind his army and joins when you get close, his army thins out, or the battle drags on.
+  - If he falls, every enemy soldier loses a lot of morale. If his army is gone, he flees.
+  - If you fall, your troops lose morale too.
+- **Enemy battle plans (field battles):** the enemy now picks a plan from its army's makeup, and your scouts report it in the deployment box:
+  - **Hat:** straight attack.
+  - **Savunma:** the infantry line holds, archers behind, cavalry on a wing. They give up and attack after about 45 seconds, after heavy losses, or when their arrows run low.
+  - **Kanat:** the enemy cavalry swings around your flank and goes for your archers.
+- **🏃 Savaştan çekil (button 0, or key 0):** press twice within 3 seconds. All your troops run for your edge; after 6 seconds the battle ends. Everyone who survives stays with you, and you cannot be captured. Party morale drops by 5 (a defeat costs 12). The enemy can still cut down troops as they run. In co-op either player can call the retreat for the whole side.
+- **Screen:** the top bar shows both sides' average morale (💪 high, 😐 shaken, 😨 breaking). The feed reports routs, rallies and the enemy's moves. Routing soldiers show faded on the battle map. Soldiers counted as alive no longer include routing ones.
+- **Defeat:** when you escape after a lost battle, the troops who fled the field also come back.
+- **Simulated results:**
+  - Balance stays close to 1.2: with 8 battles per setup on even lord armies, adding morale, the commander and the plans together gives the same win rate as before.
+  - Morale by itself favors the side that holds together. The enemy commander and the plans make the enemy harder.
+  - Against a clearly weaker lord army, the enemy routs after about 15 seconds of fighting. Its lord then flees or is cut down.
+
 ### 1.2.1 — Görsel düzen
 - **Order buttons:** during the 10-second deployment they stay at the top of the screen as before. Once the battle starts they move to a single strip at the very bottom; on narrow phones you can swipe the strip sideways. On phones the touch buttons and the health box move up to make room.
 - **Deployment screen:** the battle map grows and sits in the middle above the deployment box. During deployment the touch buttons, health box and crosshair are hidden, since you cannot move then anyway.
