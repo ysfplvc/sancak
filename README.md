@@ -11,6 +11,11 @@ Browser-based medieval strategy and battle game: gather troops on the world map,
 - `sunucu.js` — local test server (`node sunucu.js`).
 - `eski/` — old versions.
 
+## GitHub
+- Repository: https://github.com/ysfplvc/sancak (public).
+- After every update: commit the changes and push them to `main`. Publishing is still done by uploading `yayin/` (or `sancak-yayin.zip`) to Netlify; the repository is not linked to Netlify.
+- `sancak-yayin.zip` and the `onizleme-*.png` preview images are not committed (see `.gitignore`).
+
 ## Firebase setup (one time, ~10 minutes)
 1. Create a new project at console.firebase.google.com (you can turn Google Analytics off).
 2. **Authentication** → Get started → Sign-in method → turn on **Google** → Save.
