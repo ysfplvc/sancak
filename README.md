@@ -1,0 +1,194 @@
+# Sancak
+
+**Version: 1.2.1**
+
+Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
+
+## Folders and files
+- `index.html` — the game (single file).
+- `yayin/` — the folder to put online. **After every update, copy the latest `index.html` here.**
+- `firebase-kurallari.json` — security rules to paste into Firebase Realtime Database.
+- `sunucu.js` — local test server (`node sunucu.js`).
+- `eski/` — old versions.
+
+## Firebase setup (one time, ~10 minutes)
+1. Create a new project at console.firebase.google.com (you can turn Google Analytics off).
+2. **Authentication** → Get started → Sign-in method → turn on **Google** → Save.
+3. **Authentication → Settings → Authorized domains** → add the game's address (e.g. `sancak-oyun.netlify.app`). Testing on your own computer also needs `localhost` (it is there by default).
+4. **Realtime Database** → Create database → pick the nearest region (europe-west1) → start in "locked mode".
+5. Realtime Database → **Rules** tab → paste the contents of `firebase-kurallari.json` → Publish.
+6. Project settings (gear icon) → "Your apps" → add a Web app (</>) → copy the `firebaseConfig` values.
+7. Paste them into the `FIREBASE_CONFIG` block in `index.html` (`apiKey`, `authDomain`, `databaseURL`, `projectId`, `appId`). (Or send them to Claude and it will add them.)
+8. Copy `index.html` into the `yayin` folder and upload it to Netlify again.
+
+These config values aren't secret; the data is protected by the database rules: only users signed in with Google can read rooms, and only the host can write the game state.
+
+## Playing
+1. Both players tap "Google ile Giriş Yap" (sign in with Google).
+2. The host taps "Oda Kur" (create room) → sends the invite link.
+3. The friend opens the link → "Katıl" (join).
+4. The corner indicator shows the connection status and latency (ms).
+
+## Saving and continuing (0.7+)
+- There is a single campaign save. Co-op saves go to the cloud (Firebase `saves/`); they save automatically every 30 seconds, when returning to the map, and when the app is minimized.
+- Whoever opens the save continues from the latest state: after creating a room, tap one of the "📜 Devam: …" buttons; "Yeni Sefer Başlat" starts a new campaign.
+- Solo play saves in the browser: "📜 Tek Kişilik Seferi Sürdür".
+- **Note:** cloud saves need the new `saves` and `users` rules in `firebase-kurallari.json` to be published in the Firebase console.
+
+## Free quota (Firebase Spark plan)
+- Realtime Database: 10 GB download/month, 100 simultaneous connections.
+- One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
+
+## Changes
+### 1.2.1 — Görsel düzen
+- **Order buttons:** during the 10-second deployment they stay at the top of the screen as before. Once the battle starts they move to a single strip at the very bottom; on narrow phones you can swipe the strip sideways. On phones the touch buttons and the health box move up to make room.
+- **Deployment screen:** the battle map grows and sits in the middle above the deployment box. During deployment the touch buttons, health box and crosshair are hidden, since you cannot move then anyway.
+- **Status bar:** the bar with gold, level, food, morale, Birlik & Ağaç, Bot, Krallıklar and ☰ moved from the top to the bottom of the map screen. The quest and hint boxes sit above it. It is hidden in battle. The top now shows only the army counts.
+- **Minimap:** it was hidden behind the top bars on phones. It now always sits just below the top bar, whatever its height.
+- **Graphics:**
+  - Grass tufts and wildflowers on the battlefield; they are hidden in sieges.
+  - Fuller trees: three-layer pines and leafy trees with several clumps.
+  - Larger dry and lush patches on the ground, on both the battlefield and the world map.
+  - A three-tone sky, slow-drifting clouds that you see when you look up, a warmer sun, and a slight dark edge around the battle screen.
+
+### 1.2.0 — Saf
+Second step of the battle roadmap: you now command your army in groups, not as one crowd.
+- **Per-group orders:** Piyade, Okçu and Atlı each keep their own order. The group buttons show each group's current order (e.g. "PİYADE 🧱"). TÜMÜ gives the order to everyone. Keyboard: G cycles groups, 1–9 give orders.
+- **New orders:**
+  - 📍 **TUT:** hold the point 3 m in front of the commander, facing where you look. Troops only fight enemies that come close, then return to their place.
+  - 🧱 **DUVAR (shield wall):** infantry only. Troops stand tight, shields up, and stay in place. They stop about 95% of arrows from the front and brace against charging horses. Those who are not attacking keep blocking.
+  - ↪️ **KANAT (flank):** the group makes a wide loop to the enemy's side and rear, then goes for the enemy archers first. Cavalry and infantry flank from opposite sides.
+  - 🏳️ **GERİ (retreat):** the group stops fighting and falls back behind your lines.
+  - ↔️ **SIK / GEVŞEK:** tight or loose spacing for hold, wall and line formations. Loose spacing means stray arrows hit fewer men.
+  - The existing HÜCUM, TAKİP, HAT KUR and ATEŞ SERBEST remain.
+- **Battle map:** a small map in the top-right corner shows your groups (blue infantry, green archers, yellow cavalry), your ally's troops, enemies (red) and the points your groups hold. Tapping the map orders the selected group to go there and hold it, facing the enemy. With TÜMÜ selected, infantry take the front, archers form 6 m behind, and cavalry go to a wing.
+- **Deployment (10 seconds):** field battles (not sieges) now start frozen. Pick a group and tap the enlarged map to place it in your half of the field; the group appears there immediately. Tap "SAVAŞA BAŞLA" (or Enter) to start early. In co-op both players must be ready, or the timer runs out.
+- **Co-op:** the guest's orders, map taps and ready button work the same way. This was tested with two browser tabs.
+- **Simulated results (5–10 battles each):**
+  - Infantry and archers against an equal infantry and archer army: shield wall with archers behind leaves 11–14 survivors, a plain charge 0–9.
+  - Shield wall against a cavalry army: wins 4/4.
+  - Cavalry flanking against spear+archer or infantry+archer armies: about 8–10 survivors against 1–4 for a plain charge.
+
+### 1.1.0 — Kılıç
+First step of the battle roadmap (1.1–1.5, in the design document). Every troop type now has a role.
+- **Spear branch:** 2. Sv. Yaya Er can now be promoted two ways: the usual sword-and-shield line, or 🔱 Mızrakçı → Ağır Mızrakçı → Kraliyet Teberdarı. Spearmen have no shield but longer reach. They hit riders ×1.6, also wound the horse, and a spearman facing a charging horse stops it. In close melee the spear is clumsy (×0.75). Lords now field spearmen too (Demir Hanedanı the most).
+- **Bow and crossbow:** bow arrows lose more to armor; crossbow bolts pierce most of it.
+- **Shields:** sword-and-shield infantry stop about 70% of arrows from the front even without blocking. Spearmen, archers and cavalry have no shield.
+- **Side and back hits:** a hit from the side does +30%, from behind +60%. Blocking only stops hits from the front.
+- **Limited arrows:** archers carry 20 arrows, the commander 30. When they run out, archers fight with swords. Archers on castle walls are not limited.
+- **Horses can die:** horses have health (more for higher tiers). Arrows and spears can bring them down; the rider falls and fights on foot.
+- **Cavalry charge:** riders no longer stall in the crowd. They hit, ride through, wheel round and charge again. They hit unshielded foot troops (archers, spearmen) harder.
+- **Stamina (commander):** a yellow bar under the health bar. Attacks and blocked hits use it. If it runs out while blocking, your guard breaks and you stagger; attacks while exhausted are weaker.
+- **Shield bash:** R key, the İT button on phones, or attack while holding block. It staggers the enemy and breaks their guard. Enemy shield troops also bash players who turtle behind their shield.
+- **Hit feel:** screen shake when you are hit or land a heavy blow, heavier hit sounds, a brief slow-down on heavy hits (single player only), and separate sounds for guard breaks, bashes and falling horses.
+- **Auto-resolve** also counts troop counters (spear > cavalry > archers > spear).
+- **Balance (simulated, equal strength, 10 battles each):** spearmen beat cavalry 10/10; cavalry beat sword infantry 9/10 and archers 8/10; sword infantry beat spearmen 10/10; archers beat spearmen 10/10. An all-cavalry army loses to a spear+archer army 9 times out of 10.
+
+### 1.0.0 — Kral
+- **Founding a kingdom.** There are two ways to found it:
+  - **Empty land:** while independent, own a castle or city, then 👑 Krallık ilan et there (60 renown, 500🪙).
+  - **Rebellion:** as a vassal, at one of your castle fiefs choose 🚩 İsyan et. Your castle and city fiefs (and their garrisons) pass to the new kingdom. Your old liege declares war and your standing with its lords drops by 40.
+
+  Sancak then becomes **Sancak Krallığı**. If the kingdom already exists, the other player who rebels brings their lands into it.
+- **Vassal lords:** at each castle or city of the kingdom, 🛡️ Vasal lord ata (600🪙). The appointed lord recruits at home and fights the kingdom's enemies on their own: raids, sieges, field battles. One lord per castle or city. Shown on the Krallıklar screen.
+- **Diplomacy:** on the 👑 Krallıklar screen you can declare war on each kingdom or offer peace.
+  - **Free peace:** accepted only if your kingdom is stronger (by about 10%) or your standing with them is +25 or more.
+  - **Peace for tribute (400🪙):** accepted if you are not too weak or your standing is not negative.
+  - **After a refusal:** 60-second wait. **After peace:** 5-minute truce.
+  - Kingdoms that don't like you can declare war on your kingdom themselves.
+- **End of the campaign:** when every castle and city is united under Sancak Krallığı, the victory screen appears. You can keep playing afterwards.
+- **Story:** Lord → Taç → Vasallar → Tek sancak → Zafer. The quest line shows how many castles and cities you hold.
+- **🎵 Music:** generated in the game: a hicaz melody, a drone, and a drum in battle. Toggle it from the ☰ menu; the choice is remembered.
+- **🎓 First-play tips:** short tips the first time you play (map controls, recruiting, troop tree, pre-battle dialog, battle controls and orders). Each tip appears once; the ☰ menu can show them again.
+- **📲 Add to home screen:** "Ana ekrana ekle" button on the main menu. On Android it installs as an app; on iPhone it shows the Safari instructions. Adds `manifest.webmanifest`, `sw.js` and icons. The game files are updated from the network, and the last copy is used offline.
+- Note: upload the whole `yayin/` folder to Netlify (index.html, manifest.webmanifest, sw.js, icon-192.png, icon-512.png).
+
+### 0.9.0 — Lord
+- **Oath:** once you have 40 renown, go to any city of a kingdom and swear to its ruler. Your standing with that kingdom must not be negative.
+  - Your mercenary contract ends.
+  - The ruler's enemies become your enemies.
+  - You get a 🌾 village fief.
+  - You can renounce the oath in your liege's city: your fiefs return to the king and your standing with that kingdom's lords drops by 30.
+- **Fiefs:** each fief pays tax every 6 seconds: village 5🪙, castle 14🪙, city 24🪙. A raided village pays nothing.
+  - A castle or city you take as a vassal goes to your liege and becomes your fief.
+  - If you join a lord's siege and have no castle yet, the ruler gives you the place you helped take.
+  - Enemy lords will try to retake your fief. You get a warning when it is besieged and another when it falls.
+  - In your own castle (Sancak or fief) you can leave 3 troops in the garrison or take 3 out.
+- **Lord relations (❤️):** each lord remembers you. Shown on the 👑 Krallıklar screen, along with your standing with each kingdom (the average).
+  - **Goes up:** joining a lord's siege, completing quests, beating their enemies.
+  - **Goes down:** defeating them, besieging their kingdom, ignoring a summons.
+  - A lord at +30 or more will not chase you even if their kingdom is hostile.
+- **Campaign summons (📯):** when one of your liege's lords starts a siege nearby, they summon you and wait about 110 seconds.
+  - Answer and join the siege: +120🪙, +6 renown, +10 standing.
+  - Ignore it: −8 standing, −2 renown.
+- **Quests:** at any kingdom's castle or city, "Lorddan görev al" gives you a quest with a 7-minute limit:
+  - wipe out a bandit group
+  - beat an enemy lord in the field
+  - take 20 food to a village (this also helps a raided village recover)
+
+  Reward: gold, +4 renown, +12 standing. Running out of time or giving up costs −5 standing.
+- **Commander:** level now makes a noticeable difference in battle.
+  - Per level: +10 health, +3% damage, armor every two levels.
+  - Your troops within 14 m of a living commander deal +2.5% damage per level (up to +30%).
+- **Different kings:** the two players can serve different rulers. Neither can besiege the other's fief, even if their kingdoms are at war.
+- **Story:** after Kara Bey come Yemin → Tımar → Sefer çağrısı → Lord. The story continues in 1.0: Kral.
+
+### 0.8.2
+- Raided villages have no actions: you cannot recruit, buy food or hold a feast there until the village recovers.
+- While a lord is besieging a settlement, its gates are closed and you can no longer siege it on your own. The panel shows the situation and these options:
+  - **Same side** (the lord is not your enemy and the besieged place is): ⚔️ Kuşatmaya katıl. The lord's army weakens the garrison and you lead the assault. If you win, the settlement goes to the lord's kingdom, and you still get the loot and renown.
+  - **The lord is your enemy:** 🛡️ attack the lord's army (or break the siege of your own settlement).
+  - **Always:** 🚶 Karışma (stay out). The panel stays closed until you move away or the siege ends.
+
+### 0.8.1
+- The map camera now turns in any direction: drag to rotate and tilt, Q/E to rotate, pinch to zoom. The 🧭 compass button resets the camera.
+- ☰ menu: "Kaydet ve ana menüye dön" saves the campaign and returns to the main menu. In co-op the host's friend also returns to the menu.
+- Pre-battle dialog:
+  - When attacking: Saldır / Askerlerini gönder (auto-resolve) / Vazgeç.
+  - When defending: Savaş / Askerlerini gönder / Kaç (escape chance based on tactics, cavalry share and numbers) / Geride asker bırak (about 30% of troops lost, guaranteed escape).
+  - A failed escape costs morale and the battle starts anyway.
+  - The world pauses while the decision is made.
+- 👑 Krallıklar screen: each kingdom's relation to you, wars and peace, settlements, and its lords' strength and orders.
+
+### 0.8.0 — Asker
+- **4× larger map** (900 × 900, 30 settlements: 6 cities, 8 castles, 16 villages). The terrain is split into 8 × 8 chunks; only the ones near the camera are drawn.
+- **Roads and forests:** roads are 45% faster, forests are slower. **⏩ time speed-up** (1× / 2× / 4×) next to the minimap.
+- **3 kingdoms** (Akşehir Beyliği, Demir Hanedanı, Sargon Krallığı) and **9 lord armies** roaming the map. Lords recruit, raid villages and besiege castles; they only attack when power math says they can win, otherwise they wait for reinforcements. Settlements change hands; peace and war change every few minutes.
+- **Map events box:** the world changes even without players.
+- Players start independent: kingdoms are neutral; their castles are open for recruiting. Besieging a kingdom's castle means war with it; its lords then target you and your holdings.
+- **Mercenary contract** (10 renown): wage every 6 s, 600 s contract. The employer's enemies become your enemies. The two players can serve different kings; they never fight each other.
+- **Smarter bandits:** they raid villages, set ambushes by the road (hidden until you get close), merge against strong players, flee through forests and hills, recover at their camp, and avoid players for a while after being beaten.
+- **Loot equipment:** weapons, armor, horses and bows (3 tiers) drop from battles. New "🎒 Teçhizat" tab: equip, unequip, sell.
+- **Main quest 0.8:** Kılıç kirası → İlk sefer (3 wins) → Kara Bey → Kılıcın sesi (reward: Çelik Kılıç).
+- Garrisons are now real: battles reduce them and they slowly recover.
+- 0.7 saves open in 0.8: positions are scaled, holdings stay; kingdoms, lords and bandits come from the new map.
+
+### 0.7.0 — Köylü
+- **Single campaign save:** cloud (co-op) and browser (solo) save; whoever opens it continues from the latest state.
+- **Personal resources:** each player has their own dinar, food, morale and XP. Settlement income is split equally.
+- **Commander level and traits:** XP from your own battle actions (damage, kills) plus the battle-result XP. Each level gives 1 point: Güç, Binicilik, Okçuluk, Liderlik (+2 capacity), Ticaret (−3% price), Taktik (escape chance). New "👤 Komutan" tab.
+- **Troop XP:** each troop type in the party earns XP; promotion costs dinar + troop XP.
+- **Defeat:** the commander escapes (some troops come back), loses the party, or is captured. Captivity: 45 s if independent, 150 s if sworn; it ends by itself.
+- **Main quest (Kül):** opening story → gather 10 soldiers → first blood → revenge on the Kara Sancak Kaçakları (north). Either player can advance a step, alone or together.
+- **Victory condition:** the campaign is won when every castle and city is taken.
+- Firebase rules: `saves` and `users` added.
+
+### 0.6.1
+- Connected to the Firebase project (warbandmobile): Google sign-in and online room system active.
+
+### 0.6.0
+- Online co-op moved to **Firebase Realtime Database**; PeerJS, TURN settings, manual connection code and same-browser channel removed. No TURN account needed anymore; it works on every network (mobile data included).
+- **Google sign-in**: required for co-op; solo play still works without signing in. The name field fills from the Google name.
+- **Lag reduction (client-side prediction):** the guest's own soldier/horse moves instantly with no wait for the server; when the host's data arrives, the position is corrected smoothly.
+- Writes don't pile up: a new state isn't sent until the previous write finishes (latency doesn't grow on slow networks).
+- Presence tracking: when either side drops, the other sees it; on reconnect the game continues from where it left off (map or battle).
+- Menu: Google sign-in button, user name, sign-out.
+
+### 0.5.0
+- TURN support, automatic reconnection, connection indicator (PeerJS based, replaced in 0.6.0).
+
+### 0.4.0
+- Merged version (Claude + Gemini): world map, troop tree, sieges, co-op strategy.
+
+### 0.1.0
+- First playable battle prototype.

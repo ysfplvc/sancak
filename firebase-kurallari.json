@@ -1,0 +1,35 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && data.child('meta/host').val() === auth.uid",
+        "meta": {
+          ".write": "auth != null && (!data.exists() || data.child('host').val() === auth.uid)",
+          ".validate": "newData.child('host').val() === auth.uid || !newData.exists()"
+        },
+        "hostOnline": { ".write": "auth != null && root.child('rooms/' + $code + '/meta/host').val() === auth.uid" },
+        "s": { ".write": "auth != null && root.child('rooms/' + $code + '/meta/host').val() === auth.uid" },
+        "guest": { ".write": "auth != null && (!data.exists() || data.child('uid').val() === auth.uid || data.child('online').val() === false || root.child('rooms/' + $code + '/meta/host').val() === auth.uid)" },
+        "i": { ".write": "auth != null && root.child('rooms/' + $code + '/guest/uid').val() === auth.uid" },
+        "hq": { ".write": "auth != null" },
+        "cq": { ".write": "auth != null" }
+      }
+    },
+    "saves": {
+      "$cid": {
+        ".read": "auth != null && data.child('members').child(auth.uid).exists()",
+        ".write": "auth != null && (!data.exists() || data.child('members').child(auth.uid).exists())",
+        ".validate": "newData.child('members').child(auth.uid).exists()"
+      }
+    },
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    }
+  }
+}
