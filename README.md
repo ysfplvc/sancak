@@ -4,27 +4,35 @@
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
+**Play:** https://ysfplvc.github.io/sancak/
+
 ## Folders and files
 - `index.html` — the game (single file).
-- `yayin/` — the folder to put online. **After every update, copy the latest `index.html` here.**
+- `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png` — let the game be installed on the phone home screen and opened offline.
 - `firebase-kurallari.json` — security rules to paste into Firebase Realtime Database.
 - `sunucu.js` — local test server (`node sunucu.js`).
-- `eski/` — old versions.
+- `eski/` — old versions (before Git; newer history is in Git).
+- `.nojekyll` — tells GitHub Pages to serve the files as they are.
 
-## GitHub
-- Repository: https://github.com/ysfplvc/sancak (public).
-- After every update: commit the changes and push them to `main`. Publishing is still done by uploading `yayin/` (or `sancak-yayin.zip`) to Netlify; the repository is not linked to Netlify.
-- `sancak-yayin.zip` and the `onizleme-*.png` preview images are not committed (see `.gitignore`).
+## Publishing (GitHub Pages)
+- Repository: https://github.com/ysfplvc/sancak (public). The game is served from the `main` branch, root folder.
+- **After every update:** commit the changes and push them to `main`. The site updates by itself in 1–2 minutes. There is nothing to upload by hand.
+- One-time setup:
+  - In the repository, **Settings → Pages → Source: Deploy from a branch → `main` / `(root)` → Save**.
+  - In the Firebase console, add `ysfplvc.github.io` under **Authentication → Settings → Authorized domains**. Without it, Google sign-in and co-op don't work.
+- If the phone still shows the old version after an update, refresh the page once. The title shows the version number.
+- Solo saves are stored in the browser for each site address. Solo campaigns from the old Netlify address do not carry over; cloud (co-op) saves do.
+- The `onizleme-*.png` preview images are not committed (see `.gitignore`).
 
 ## Firebase setup (one time, ~10 minutes)
 1. Create a new project at console.firebase.google.com (you can turn Google Analytics off).
 2. **Authentication** → Get started → Sign-in method → turn on **Google** → Save.
-3. **Authentication → Settings → Authorized domains** → add the game's address (e.g. `sancak-oyun.netlify.app`). Testing on your own computer also needs `localhost` (it is there by default).
+3. **Authentication → Settings → Authorized domains** → add the game's address (`ysfplvc.github.io`). Testing on your own computer also needs `localhost` (it is there by default).
 4. **Realtime Database** → Create database → pick the nearest region (europe-west1) → start in "locked mode".
 5. Realtime Database → **Rules** tab → paste the contents of `firebase-kurallari.json` → Publish.
 6. Project settings (gear icon) → "Your apps" → add a Web app (</>) → copy the `firebaseConfig` values.
 7. Paste them into the `FIREBASE_CONFIG` block in `index.html` (`apiKey`, `authDomain`, `databaseURL`, `projectId`, `appId`). (Or send them to Claude and it will add them.)
-8. Copy `index.html` into the `yayin` folder and upload it to Netlify again.
+8. Commit the change and push it to GitHub; the site updates by itself.
 
 These config values aren't secret; the data is protected by the database rules: only users signed in with Google can read rooms, and only the host can write the game state.
 
