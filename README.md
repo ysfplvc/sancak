@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.8.0**
+**Version: 1.9.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,15 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+### 1.9.0 — Battle feel
+- Two touch control schemes, switched with the ✌️/☝️ button in battle (or from the game menu); the choice is remembered:
+  - **Two-thumb:** the left stick moves, dragging on the right side of the screen turns the view. The attack, block, bash, weapon and mount buttons move to the upper right so the lower right is free for looking. The battle minimap moves to the upper left.
+  - **One-thumb:** the left stick both moves and turns the soldier; the camera stays behind them. On horseback the stick steers the horse.
+- Two battle cameras: close (over the shoulder) and a wider view. Switch with 🎥 on touch or V on the keyboard; the choice is remembered.
+- Slower, weightier battles: longer sword swings, longer pauses between AI attacks, slower reloading for archers and crossbowmen, about one third less damage, and slower movement. Infantry far from the enemy now march in line instead of running, and charge in the last 20 m.
+- New soldier models: rounded bodies, faces with eyes, brows, beards and moustaches, and armour that improves with tier (linen, gambeson, mail with a tabard, plate). Helmets by tier: felt cap, nasal helmet, conical helmet with a mail hood, and a closed great helm. Archers wear hoods. Tier 4+ troops carry heater shields. Swords, spears and bows are rebuilt too.
+- New horse model with a rounded body, ears, hooves, saddle and a chest plate on armoured horses.
+
 ### 1.8.0 — Hane
 - New Bannerlord-style bottom bar on the world map:
   - **Left:** management menus with hotkeys: Character (C), Inventory (I), Party (P), Clan (L), Kingdom (K), Quests (J) and Encyclopedia (N). The message box with map news sits just above them.
