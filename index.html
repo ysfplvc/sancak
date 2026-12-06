@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.7.0">
-<title>Sancak v1.7.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.7.1">
+<title>Sancak v1.7.1 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -77,11 +77,72 @@ button{font:inherit;cursor:pointer}
   display:flex;align-items:center;flex-wrap:wrap;gap:7px;background:var(--panel);border:1px solid var(--line);
   border-radius:12px;padding:5px 10px;font-size:11px;pointer-events:auto;backdrop-filter:blur(6px)
 }
+/* 1.7.1: Bannerlord tarzı alt bar (açılır-kapanır) */
 #statBar{
-  position:fixed;bottom:calc(8px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:20;
-  width:max-content;max-width:calc(100vw - 16px);display:flex;justify-content:center;pointer-events:none
+  position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;pointer-events:none;
+  padding:0 calc(6px + env(safe-area-inset-right)) 0 calc(6px + env(safe-area-inset-left))
 }
-#statBar .pill-group{justify-content:center;font-size:12px;padding:6px 10px}
+.sb-inner{
+  pointer-events:auto;display:flex;align-items:center;gap:8px;width:min(1120px,100%);
+  background:linear-gradient(rgba(38,31,22,.97),rgba(15,12,9,.98));border:1px solid var(--gold);border-bottom:none;
+  border-radius:14px 14px 0 0;padding:5px 8px calc(5px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px rgba(0,0,0,.55)
+}
+.sb-left,.sb-right{flex:1 1 auto;display:flex;align-items:center;gap:5px}
+.sb-inner .btn{white-space:nowrap}
+.sb-right{justify-content:flex-end;font-size:12px;gap:10px;white-space:nowrap}
+.sb-mid{flex:none;display:flex;align-items:center;gap:5px;padding:0 10px;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+#timeSt{font-size:10.5px;opacity:.85;white-space:nowrap;min-width:52px;text-align:center}
+#btnSbToggle{flex:none;width:28px;padding:0}
+body.sb-min .sb-left,body.sb-min .sb-mid{display:none}
+body.sb-min .sb-inner{width:auto}
+body.sb-min .sb-right{flex:none}
+/* Sağ üst: Görev, kamera ve mini harita düğmeleri */
+.tr-row{display:flex;gap:4px;align-items:center}
+#btnQuest{position:relative}
+.qbadge{
+  position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;
+  background:var(--gold);color:#1b140b;font-size:10.5px;font-weight:800;line-height:17px;text-align:center;
+  box-shadow:0 0 0 2px #14110d
+}
+.qbadge.new{background:#e53e3e;color:#fff;animation:qpulse 1s ease-in-out infinite alternate}
+@keyframes qpulse{from{transform:scale(1)}to{transform:scale(1.18)}}
+#questPanel{
+  width:min(330px,62vw);max-height:min(60vh,420px);overflow-y:auto;background:var(--panel);border:1px solid var(--gold);
+  border-radius:12px;padding:8px 10px;font-size:11.5px;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.6);text-align:left
+}
+#questPanel .qi{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+#questPanel .qi:last-child{border-bottom:none}
+#questPanel .qh{color:var(--gold);font-weight:700;font-size:12px;margin-bottom:2px}
+body.mm-off #minimap{display:none}
+@media (max-width:900px){
+  .lbl{display:none}
+  .sb-right{font-size:11px;gap:7px}
+  #timeSt{min-width:0}
+}
+@media (max-width:720px){
+  #timeSt{display:none}
+  .sb-right{font-size:10.5px;gap:5px}
+  .sb-mid{padding:0 6px}
+  .sb-inner{gap:5px;padding-left:5px;padding-right:5px}
+}
+@media (max-width:640px){
+  .sb-inner{flex-wrap:wrap;justify-content:center;row-gap:4px}
+  .sb-right{order:-1;flex-basis:100%;justify-content:center}
+}
+@media (max-height:520px){
+  #minimap{width:104px;height:104px}
+  #newsBox{max-height:62px;width:180px}
+}
+/* 1.7.1: telefon dikey tutulursa: yan çevir uyarısı */
+#rotateMsg{
+  position:fixed;inset:0;z-index:200;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  background:#14110d;color:var(--ink);text-align:center;padding:24px;font-size:15px
+}
+#rotateMsg .ico{font-size:64px;animation:rot 1.8s ease-in-out infinite}
+@keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait) and (pointer:coarse) and (max-width:1024px){
+  #rotateMsg{display:flex}
+}
 .b{color:var(--blue);font-weight:700}
 .c{color:var(--cyan);font-weight:700}
 .r{color:var(--red);font-weight:700}
@@ -92,7 +153,7 @@ button{font:inherit;cursor:pointer}
 
 /* Mini Harita & Kamera Kontrolleri */
 #minimapWrap{
-  position:fixed;top:calc(var(--thh,40px) + 14px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));
+  position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));
   z-index:18;display:flex;flex-direction:column;align-items:flex-end;gap:4px;pointer-events:auto
 }
 #minimap{
@@ -307,39 +368,48 @@ body.ph-deploy #bmap{
 
 <!-- ÜST ORTAK DURUM ÇUBUĞU -->
 <div id="topHud" class="hidden">
-  <div class="pill-group">
-    <div><span class="b" id="hudP0Name">Ev Sahibi</span>: <span id="hudP0Troops">6 Asker</span> <span style="opacity:.75">(⚡<span id="hudP0Pow">0</span>)</span></div>
-    <div class="sep-v"></div>
-    <div><span class="c" id="hudP1Name">Müttefik</span>: <span id="hudP1Troops">6 Asker</span> <span style="opacity:.75">(⚡<span id="hudP1Pow">0</span>)</span></div>
-    <div id="hudBf" style="display:none"></div>
-  </div>
+  <div class="pill-group" id="hudBfWrap"><div id="hudBf"></div></div>
 </div>
-<!-- 1.2.1: ALT DURUM ÇUBUĞU (dünya haritası) -->
+<!-- 1.7.1: BANNERLORD TARZI ALT BAR (dünya haritası; açılır-kapanır) -->
 <div id="statBar" class="hidden">
-  <div class="pill-group">
-    <span class="g">🪙 <span id="hudGold">260</span></span>
-    <span class="pr">⭐ <span id="hudXp">Sv1</span></span>
-    <span class="gr">🍖 <span id="hudFood">45</span></span>
-    <span>😊 <span id="hudMorale">75</span>%</span>
-    <div class="sep-v"></div>
-    <button class="btn xs primary" id="btnOpenParty">🌳 Komutan & Birlik</button>
-    <button class="btn xs" id="btnBotMode">Bot: Takip</button>
-    <button class="btn xs" id="btnKingdoms">👑 Krallıklar</button>
-    <button class="btn xs" id="btnGameMenu" title="Menü">☰</button>
+  <div class="sb-inner">
+    <div class="sb-left">
+      <button class="btn xs primary" id="btnOpenParty" title="Komutan & Birlik">🌳<span class="lbl"> Komutan &amp; Birlik</span></button>
+      <button class="btn xs" id="btnBotMode">Bot: Takip</button>
+      <button class="btn xs" id="btnKingdoms" title="Krallıklar">👑<span class="lbl"> Krallıklar</span></button>
+      <button class="btn xs" id="btnGameMenu" title="Menü">☰</button>
+    </div>
+    <div class="sb-mid">
+      <span id="timeSt">⏸ Durdu</span>
+      <button class="btn xs" id="btnWait" title="Olduğun yerde bekle, zaman aksın (Boşluk)">⏳ Bekle</button>
+      <button class="btn xs" id="btnTs" title="Harita zamanını hızlandır">⏩1×</button>
+    </div>
+    <div class="sb-right">
+      <span class="g" title="Altın">🪙 <span id="hudGold">260</span></span>
+      <span class="pr" title="Seviye">⭐ <span id="hudXp">Sv1</span></span>
+      <span class="gr" title="Erzak">🍖 <span id="hudFood">45</span></span>
+      <span title="Moral">😊 <span id="hudMorale">75</span>%</span>
+      <span class="b" title="Asker sayısı">👥 <span id="hudTroops">0</span></span>
+      <span title="Güç">⚡ <span id="hudPow">0</span></span>
+    </div>
+    <button class="btn xs" id="btnSbToggle" title="Barı aç / kapat">▾</button>
   </div>
 </div>
+<!-- 1.7.1: dikey ekran uyarısı -->
+<div id="rotateMsg"><div class="ico">📱</div><b style="font-family:Cinzel,serif;font-size:20px;color:var(--gold)">Telefonu yan çevir</b><div style="opacity:.8">Sancak yatay ekranda oynanır.</div></div>
 
 <!-- DÜNYA HARİTASI ARAYÜZÜ & MİNİ HARİTA -->
 <div id="worldUI" class="hidden">
   <div id="minimapWrap">
-    <canvas id="minimap" width="128" height="128"></canvas>
-    <div class="zoom-row">
+    <div class="tr-row">
+      <button class="btn xs" id="btnQuest" title="Görevler (J)">📜<span class="lbl"> Görev</span><span id="questBadge" class="qbadge">1</span></button>
       <button class="btn xs" id="btnZoomIn" title="Yakınlaştır">➕</button>
       <button class="btn xs" id="btnZoomOut" title="Uzaklaştır">➖</button>
-      <button class="btn xs" id="btnWait" title="Olduğun yerde bekle, zaman aksın (Boşluk)">⏳ Bekle</button>
-      <button class="btn xs" id="btnTs" title="Harita zamanını hızlandır">⏩1×</button>
       <button class="btn xs" id="btnCompass" title="Kamerayı kuzeye çevir (sürükleyerek ya da Q/E ile döndür)"><span id="compassIco" style="display:inline-block">🧭</span></button>
+      <button class="btn xs" id="btnMap" title="Mini harita aç / kapat (M)">🗺️</button>
     </div>
+    <div id="questPanel" class="hidden"></div>
+    <canvas id="minimap" width="128" height="128"></canvas>
     <div id="newsBox" class="hidden"></div>
   </div>
   <div id="worldBottom">
@@ -354,7 +424,7 @@ body.ph-deploy #bmap{
       </div>
       <div id="settleActions" class="settlement-actions"></div>
     </div>
-    <div class="world-hint" id="questLine" style="margin-bottom:4px"></div>
+
     <div class="world-hint hidden" id="captiveBox" style="border-color:#fc8181;color:#fc8181">⛓️ Esirsin. <span id="captiveTime">0</span> sn sonra serbest kalacaksın.</div>
     <div class="world-hint hidden" id="worldHint"></div>
   </div>
@@ -562,7 +632,7 @@ body.ph-deploy #bmap{
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.7.0';
+const VERSION = '1.7.1';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -4730,19 +4800,56 @@ function checkQuest() {
     }
   }
 }
+// 1.7.1: görevler sağ üstteki Görev düğmesinde; sayı rozeti etkin görev sayısını gösterir
+let questSeenKey = '', questKey = '', questT = -9;
 function renderQuestLine() {
   const q = worldState.quest || { step: 0 };
   const Q = QUESTS[Math.min(q.step, QUESTS.length - 1)];
   const ps = PL(mySlot());
-  let extra = '';
+  const items = [];
+  const seats = SETTLEMENTS.filter(s => s.type !== 'village');
+  items.push(['m' + q.step, `📜 Ana görev: ${Q.t}`, Q.d.replace('{cnt}', q.cnt || 0).replace('{own}', seats.filter(s => s.owner === 0).length).replace('{tot}', seats.length)]);
   if (ps.call) {
     const L = lordById(ps.call.lid), s = SETTLEMENTS.find(x => x.id === ps.call.sid);
-    extra += `<br>📯 <b>Çağrı:</b> ${L ? L.n : ''} seni ${s ? s.name : ''} kuşatmasına çağırıyor (${Math.ceil(ps.call.t)} sn)`;
+    items.push(['c' + ps.call.lid + '.' + ps.call.sid, '📯 Çağrı', `${L ? L.n : ''} seni ${s ? s.name : ''} kuşatmasına çağırıyor. Kalan: ${Math.ceil(ps.call.t)} sn`]);
   }
-  if (ps.task) extra += `<br>📜 <b>Görev (${ps.task.gn}):</b> ${taskText(ps.task)} (${Math.ceil(ps.task.t)} sn)`;
-  const seats = SETTLEMENTS.filter(s => s.type !== 'village');
-  $('questLine').innerHTML = `📜 <b>${Q.t}:</b> ${Q.d.replace('{cnt}', q.cnt || 0).replace('{own}', seats.filter(s => s.owner === 0).length).replace('{tot}', seats.length)}` + extra;
+  if (ps.task) items.push(['t' + ps.task.gn + taskText(ps.task).length, `📜 Görev (${ps.task.gn})`, `${taskText(ps.task)} Kalan: ${Math.ceil(ps.task.t)} sn`]);
+  if (ps.merc && KINGDOMS[ps.merc]) items.push(['p' + ps.merc, '🗡️ Paralı askerlik', `${KINGDOMS[ps.merc].n} için savaşıyorsun. Kalan: ${Math.ceil(ps.mercT)} sn · Ücret ${mercWage(worldState.parties[mySlot()])}🪙 / 6 sn`]);
+  questKey = items.map(i => i[0]).join('|');
+  const panel = $('questPanel'), open = !panel.classList.contains('hidden');
+  if (open) questSeenKey = questKey;
+  const b = $('questBadge');
+  if (b.textContent !== String(items.length)) b.textContent = items.length;
+  b.classList.toggle('new', questKey !== questSeenKey);
+  if (open && clock - questT > 0.5) {
+    questT = clock;
+    panel.innerHTML = items.map(i => `<div class="qi"><div class="qh">${i[1]}</div><div>${i[2]}</div></div>`).join('');
+  }
 }
+function toggleQuestPanel(force) {
+  const p = $('questPanel'), on = force ?? p.classList.contains('hidden');
+  p.classList.toggle('hidden', !on);
+  if (on) { questT = -9; renderQuestLine(); }
+}
+// 1.7.1: mini harita ve alt bar açılır-kapanır; seçim hatırlanır (telefonda ilk açılışta kapalı)
+function hudPref(k, def) { const v = localStorage.getItem('sancak-' + k); return v === null ? def : v === '1'; }
+function setMiniMap(on) { document.body.classList.toggle('mm-off', !on); localStorage.setItem('sancak-mm', on ? '1' : '0'); $('btnMap').classList.toggle('primary', on); }
+function setStatBar(on) { document.body.classList.toggle('sb-min', !on); localStorage.setItem('sancak-sb', on ? '1' : '0'); $('btnSbToggle').textContent = on ? '▾' : '▴'; }
+setMiniMap(hudPref('mm', !isTouch));
+setStatBar(hudPref('sb', !isTouch));
+$('btnMap').onclick = () => setMiniMap(document.body.classList.contains('mm-off'));
+$('btnSbToggle').onclick = () => setStatBar(document.body.classList.contains('sb-min'));
+$('btnQuest').onclick = () => toggleQuestPanel();
+// 1.7.1: telefonda ilk dokunuşta tam ekran + yatay kilit denenir (destekleyen tarayıcılarda)
+function tryLandscape() {
+  if (!isTouch) return;
+  const lock = () => { try { screen.orientation?.lock?.('landscape')?.catch(() => { }); } catch (e) { } };
+  const el = document.documentElement;
+  if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).then(lock).catch(lock);
+  else lock();
+}
+addEventListener('pointerup', function fsOnce() { if (isTouch) { tryLandscape(); removeEventListener('pointerup', fsOnce); } });
+const portraitMQ = matchMedia('(orientation:portrait) and (pointer:coarse) and (max-width:1024px)');
 
 // ---------- 3D RENDERING & MİNİ HARİTA ----------
 const views = new Map();
@@ -4814,7 +4921,7 @@ function projectWorldLabel(key, wx, wy, wz, html, borderCol) {
 
 function renderMinimap() {
   const cvsM = $('minimap');
-  if (!cvsM) return;
+  if (!cvsM || document.body.classList.contains('mm-off')) return;
   const ctx = cvsM.getContext('2d');
   const W = cvsM.width, Hc = cvsM.height;
   ctx.clearRect(0, 0, W, Hc);
@@ -5884,6 +5991,8 @@ addEventListener('keydown', e => {
   keys.add(e.code);
   if (gameState === 'world' && !document.querySelector('.screen:not(.hidden)')) {
     if (e.code === 'Space') { e.preventDefault(); toggleWait(); }
+    if (e.code === 'KeyM') setMiniMap(document.body.classList.contains('mm-off'));
+    if (e.code === 'KeyJ') toggleQuestPanel();
     if (e.code === 'Escape' && worldState.parties[mySlot()]?.inS) sendSettleAction(worldState.parties[mySlot()].inS - 1, 'exit');
   }
   if (inBattle()) {
@@ -6571,7 +6680,7 @@ function enterWorldUI() {
   clearViews();
   if (document.pointerLockElement) document.exitPointerLock();
   for (const id of ['menu', 'lobby', 'banner', 'hud', 'touch', 'crosshair', 'siegeBar']) $(id).classList.add('hidden');
-  $('topHud').classList.remove('hidden');
+  $('topHud').classList.add('hidden');
   $('statBar').classList.remove('hidden');
   $('worldUI').classList.remove('hidden');
   $('btnBotMode').classList.toggle('hidden', mode === 'client');
@@ -6819,6 +6928,7 @@ function runTick() {
   const now = performance.now();
   let dt = (now - simLast) / 1000;
   simLast = now;
+  if (mode === 'solo' && portraitMQ.matches) return; // 1.7.1: tek başına oyunda telefon dikeyken oyun durur
   if (hitStop > 0) { hitStop -= dt; dt *= 0.2; } // 1.1: sert vuruşta kısa yavaşlama (yalnız tek kişilik)
   while (dt > 0.001) {
     const s = Math.min(0.05, dt);
@@ -7089,17 +7199,17 @@ function updateTopHud() {
   tutorialTick();
   const p0 = worldState.parties[0];
   const p1 = worldState.parties[1];
-  $('hudP0Name').textContent = names[0];
-  $('hudP1Name').textContent = names[1];
-  $('hudP0Troops').textContent = partyCount(p0) + ' Asker';
-  $('hudP1Troops').textContent = partyCount(p1) + ' Asker';
-  $('hudP0Pow').textContent = calcRosterPower(p0.roster, moraleOf(0));
-  $('hudP1Pow').textContent = calcRosterPower(p1.roster, moraleOf(1));
-  // 1.7: meydan, hava ve yedekler
+  // 1.7.1: kendi birliğin alt barda
+  const myPt = worldState.parties[mySlot()];
+  if (myPt) {
+    $('hudTroops').textContent = partyCount(myPt);
+    $('hudPow').textContent = calcRosterPower(myPt.roster, moraleOf(mySlot()));
+  }
+  // 1.7: meydan, hava ve yedekler (yalnız savaşta, sol üstte)
   const bfOn = inBattle(), bfEl = $('hudBf');
-  bfEl.style.display = bfOn ? '' : 'none';
+  $('topHud').classList.toggle('hidden', !bfOn);
   if (bfOn) {
-    const t = `· ${isSiegeMode ? '🏰 Kuşatma' : BF_N[BF.k]} · ${WX_N[BF.w]}` + (waveInfo[0] || waveInfo[1] ? ` · Yedek 🟦${waveInfo[0]} 🟥${waveInfo[1]}` : '');
+    const t = `${isSiegeMode ? '🏰 Kuşatma' : BF_N[BF.k]} · ${WX_N[BF.w]}` + (waveInfo[0] || waveInfo[1] ? ` · Yedek 🟦${waveInfo[0]} 🟥${waveInfo[1]}` : '');
     if (bfEl.textContent !== t) bfEl.textContent = t;
   }
   const me = PL(mySlot());
@@ -7112,16 +7222,13 @@ function updateTopHud() {
   if (!$('kingModal').classList.contains('hidden') && clock - kingT > 1) { kingT = clock; renderKingdoms(); }
   if (talkUI) { if (worldState.pending) closeTalk(); else if (clock - talkT > 0.4) { talkT = clock; renderTalk(); } }
   $('btnTs').textContent = '⏩' + timeScale + '×';
-  // 1.4: zaman göstergesi
-  const wt = worldState.wait ? '⏸️ Beklemeyi bırak' : (worldState.flow ? '⏳ Bekle' : '⏳ Bekle · zaman durdu');
+  // 1.4: zaman göstergesi (1.7.1: alt barın ortasında)
+  const wt = worldState.wait ? '⏹️ Bırak' : '⏳ Bekle';
   if ($('btnWait').textContent !== wt) $('btnWait').textContent = wt;
   $('btnWait').classList.toggle('primary', !!worldState.wait);
+  const ts = (worldState.flow || worldState.wait) ? '▶ Akıyor' : '⏸ Durdu';
+  if ($('timeSt').textContent !== ts) $('timeSt').textContent = ts;
   $('compassIco').style.transform = `rotate(${(-worldYaw * 180 / Math.PI).toFixed(1)}deg)`;
-  const hint = me.merc
-    ? `📜 ${KINGDOMS[me.merc].n} paralı askerisin · ${Math.ceil(me.mercT)} sn · ${mercWage(worldState.parties[mySlot()])}🪙 / 6 sn`
-    : '';
-  if ($('worldHint').textContent !== hint) $('worldHint').textContent = hint;
-  $('worldHint').classList.toggle('hidden', !hint);
   const cap = me.captive > 0;
   $('captiveBox').classList.toggle('hidden', !cap || gameState !== 'world');
   if (cap) $('captiveTime').textContent = Math.ceil(me.captive);

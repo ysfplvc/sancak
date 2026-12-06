@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.7.0**
+**Version: 1.7.1**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,14 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+### 1.7.1 — HUD and landscape
+- Bannerlord-style bottom bar on the world map: menu buttons on the left, time controls (wait, speed, running/paused) in the middle, gold, level, food, morale, troop count and power on the right. It collapses to just the resources with the ▾ button.
+- The minimap opens and closes with the 🗺️ button or the M key.
+- The two-party info box in the top left is gone. In battle the top left now shows only the terrain, weather and reserves.
+- New Görev (quest) button in the top right (J key). Its badge shows how many quests are active (main quest, summons, lord task, mercenary contract) and turns red and pulses when something changes.
+- Phones: the game is landscape-only. In portrait a "turn your phone" screen appears, and a solo game pauses. On the first tap the game tries fullscreen and a landscape lock where the browser allows it. The installed app (manifest) is set to landscape.
+- On phones the minimap and bottom bar start closed. Your choice is remembered.
+
 ### 1.7.0 — Meydan
 - **The battlefield comes from the map:** the field is shaped by where the fight happens. The top bar in battle shows the terrain and the weather.
   - **🌾 Plain:** open, gentle ground (as before).
