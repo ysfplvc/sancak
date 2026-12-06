@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.9.0">
-<title>Sancak v1.9.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.10.0">
+<title>Sancak v1.10.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -550,7 +550,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
   </div>
   <div id="me"><div id="hpbar"><div id="hpfill"></div></div><div id="stabar"><div id="stafill"></div></div><div id="meinfo"></div></div>
   <div id="feed"></div>
-  <div id="help" class="hidden">WASD hareket · Fare bak · Sol tık saldır/ok at · Sağ tık blok · R (ya da blokta sol tık) kalkanla it · E Yay/Kılıç · F At · G grup · V kamera yakın/uzak · 1-9 emir · 0 savaştan çekil · haritaya tık: git ve tut</div>
+  <div id="help" class="hidden">WASD hareket · Fare bak · Sol tık saldır/ok at · Sağ tık blok · R (ya da blokta sol tık) kalkanla it · E Yay/yakın silah · F At · G grup · V kamera yakın/uzak · 1-9 emir · 0 savaştan çekil · haritaya tık: git ve tut</div>
 </div>
 
 <!-- MOBİL DOKUNMATİK KONTROLLER -->
@@ -577,6 +577,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
       <button class="btn primary" id="btnGmResume">Devam et</button>
       <button class="btn" id="btnMusic">🎵 Müzik: Açık</button>
       <button class="btn" id="btnTipsReset">🎓 İpuçlarını yeniden göster</button>
+      <button class="btn" id="btnTest">🧪 Test modu: Kapalı</button>
       <button class="btn" id="btnCamMode">🎥 Savaş kamerası: Yakın</button>
       <button class="btn" id="btnCtl">🎮 Mobil kontrol: İki parmak</button>
       <button class="btn" id="btnGmExit">💾 Kaydet ve ana menüye dön</button>
@@ -737,7 +738,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.9.0';
+const VERSION = '1.10.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -1638,14 +1639,15 @@ function animateFlags(t) {
 }
 
 // ---------- SEVİYEYE GÖRE GÖRSEL OLARAK GELİŞEN 3D ASKER & AT MODELLERİ ----------
-function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0) {
+function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0, wk = 'w1') {
   // 1.9: yuvarlak hatlı gövde, yüz (göz, burun, sakal), seviyeye göre zırh: keten → gambeson → zincir → plaka;
   // miğferler: keçe başlık / burunluklu / konik + zincir başlık / kapalı miğfer. Parçalar malzemeye göre birleşir.
   const tInfo = TROOP_TYPES[troopKey] || TROOP_TYPES.inf1;
   const tier = isPlayer ? 5 : tInfo.tier;
   const branch = isPlayer ? 'inf' : tInfo.branch;
-  const isSpear = !isPlayer && tInfo.wpn === 'spear';
-  const hasSh = isPlayer || (branch === 'inf' && !isSpear);
+  const isSpear = isPlayer ? wk === 'sp' : tInfo.wpn === 'spear';
+  const hasSh = isPlayer ? wk !== 'w2' && wk !== 'sp' : (branch === 'inf' && !isSpear);
+  const two = isPlayer && wk === 'w2';
   const fv = seed % 4, beard = Math.floor(seed / 4) % 3;
   const VK = (isPlayer ? 'P' : troopKey) + '_' + fv + beard;
   const tm = team === 0 ? (ownerSlot === 1 ? mat.ally2 : mat.team[0]) : mat.team[1];
@@ -1762,15 +1764,15 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0)
       P.add('metal', CYL(0.032, 0.03, 0.12, 6), 0, -2.55, 0);
       P.add('metal', CONE(0.065, 0.36, 4), 0, -2.79, 0, Math.PI, 0, 0, 1, 1, 0.35);
     } else {
-      const bl = 0.86 + tier * 0.03;
-      P.add('leather', CYL(0.026, 0.026, 0.2, 6), 0, -0.66, 0);
-      P.add(trim, SPH(0.042), 0, -0.55, 0);
-      P.add(trim, BOX(0.28, 0.04, 0.06), 0, -0.78, 0);
+      const bl = two ? 1.32 : 0.86 + tier * 0.03; // 1.10: çift elli kılıç uzun namlu, uzun kabza
+      P.add('leather', CYL(0.026, 0.026, two ? 0.32 : 0.2, 6), 0, two ? -0.62 : -0.66, 0);
+      P.add(trim, SPH(0.042), 0, two ? -0.45 : -0.55, 0);
+      P.add(trim, BOX(two ? 0.4 : 0.28, 0.04, 0.06), 0, -0.78, 0);
       P.add('metal', BOX(0.066, bl, 0.018), 0, -0.8 - bl / 2, 0);
       P.add('metal', CONE(0.033, 0.13, 4), 0, -0.8 - bl - 0.065, 0, Math.PI, 0, 0, 1, 1, 0.3);
     }
     delete P.add;
-    addParts(swordGroup, 'wpn' + (isSpear ? 's' : 'w') + tier, P, R);
+    addParts(swordGroup, 'wpn' + (isSpear ? 's' : two ? '2' : 'w') + tier, P, R);
   }
   armR.add(swordGroup);
   upper.add(armR);
@@ -1980,10 +1982,31 @@ const TRAITS = [
   { k: 'tak', name: 'Taktik', desc: 'Yenilgide kaçma şansı +%6' }
 ];
 const TRAIT_MAX = 10;
+// ---------- 1.10: SİLAH YETENEKLERİ ----------
+// Kullandıkça artar (0-100). Her puan saldırı hızını %0,4 (okçulukta %0,6), hasarı %0,2 artırır.
+const WSK = [
+  { k: 't1', n: 'Tek elli kılıç', ic: '🗡️', base: 1.0, d: 'Kılıç ve kalkan: dengeli; kalkanla itebilirsin.' },
+  { k: 't2', n: 'Çift elli kılıç', ic: '⚔️', base: 0.8, d: 'Kalkansız ve yavaş ama %35 daha ağır vurur.' },
+  { k: 'mz', n: 'Mızrak', ic: '🔱', base: 0.9, d: 'Yayayken uzun menzil; atlıya karşı çok güçlü.' },
+  { k: 'kg', n: 'Kargı', ic: '🏇', base: 0.9, d: 'Atlıyken mızrak: daha uzun menzil, hıza göre ağır hücum darbesi.' },
+  { k: 'ok', n: 'Okçuluk', ic: '🏹', base: 0.55, d: 'Yay çekme ve atış hızı, ok hasarı.' }
+];
+const WSEL = { w1: 'Kılıç + kalkan', w2: 'Çift elli kılıç', sp: 'Mızrak / kargı' };
+const wsOf = slot => { const p = PL(slot); return p.ws || (p.ws = { t1: 0, t2: 0, mz: 0, kg: 0, ok: 0 }); };
+const wsKind = u => u.rangedMode ? 'ok' : u.wk === 'w2' ? 't2' : u.wk === 'sp' ? (u.mounted ? 'kg' : 'mz') : 't1';
+const wsSpd = (k, v) => WSK.find(x => x.k === k).base * (1 + v * (k === 'ok' ? 0.006 : 0.004));
+const atkSpd = u => u.player >= 0 ? wsSpd(wsKind(u), wsOf(u.player)[wsKind(u)] || 0) : 1;
+const wsDmg = u => 1 + (wsOf(u.player)[wsKind(u)] || 0) * 0.002;
+function gainWs(u, dmg) {
+  const ws = wsOf(u.player), k = wsKind(u), old = ws[k] || 0;
+  ws[k] = Math.min(100, old + dmg * 0.06 * (1 - old / 140));
+  if (Math.floor(ws[k] / 10) > Math.floor(old / 10)) ev(['k', `📈 ${names[u.player]}: ${WSK.find(x => x.k === k).n} ${Math.floor(ws[k])}`]);
+}
 const CAPTIVE_SHORT = 45, CAPTIVE_LONG = 150; // sn: bağımsız / krallığa bağlı
 const newPlayerState = () => ({
   gold: 260, food: 45, morale: 75,
   xp: 0, lvl: 1, pts: 0, tr: { guc: 0, bin: 0, ok: 0, lid: 0, tic: 0, tak: 0 },
+  test: 0, ws: { t1: 0, t2: 0, mz: 0, kg: 0, ok: 0 }, wsel: 'w1', // 1.10: test modu, silah yetenekleri, seçili silah
   sworn: 0, captive: 0, renown: 0,
   merc: 0, mercT: 0, // 0.8: paralı askerlik (krallık no, kalan sn)
   eq: { w: '', a: '', h: '', b: '' }, inv: [], // 0.8: ganimet teçhizatı
@@ -2593,6 +2616,8 @@ function updateCastleColors() {
 }
 
 function stepWorld(dt) {
+  // 1.10: test modu — para ve erzak hiç bitmez
+  for (const sl of [0, 1]) { const ps = PL(sl); if (ps.test) { if (ps.gold < 50000) ps.gold = 99999; if (ps.food < 40) ps.food = 99; } }
   // Karar penceresi açıkken dünya durur
   if (worldState.pending) {
     const pd = worldState.pending;
@@ -2970,6 +2995,10 @@ function addPlayer(slot, isSiege) {
     armor: 6 + Math.floor(lv / 2) + eqv(slot, 'a', 'ar'), player: slot, owner: slot, troopKey: 'inf5', role: 'inf', tier: 5
   });
   u.ammo = ARROWS_PLAYER;
+  // 1.10: seçilen yakın dövüş silahı
+  const wsel = WSEL[PL(slot).wsel] ? PL(slot).wsel : 'w1';
+  u.wk = wsel; u.shield = wsel === 'w1' ? 1 : 0; u.spear = wsel === 'sp' ? 1 : 0;
+  if (wsel === 'w2') u.baseDmg = Math.round(u.baseDmg * 1.35);
   if (!isSiege) {
     const h = { id: nextId++, x: u.x, z: u.z, yaw: 0, speed: 0, rider: u.id, ci: slot ? 2 : 0, team: 0, owner: slot, tier: 4, hp: horseHp(4), dead: 0 };
     horses.push(h); u.mounted = 1; u.horse = h.id;
@@ -3092,6 +3121,7 @@ function creditHit(by, dmg, killed) {
   const slot = by.owner === 1 ? 1 : 0;
   if (by.player >= 0) {
     bxp.cmd[by.player] += dmg * 0.12 + (killed ? 6 : 0);
+    gainWs(by, dmg);
     if (killed) bxp.kills[by.player]++;
   } else if (by.troopKey && !by.al) {
     const t = bxp.troop[slot];
@@ -3930,7 +3960,7 @@ function stepProjectiles(dt) {
         const attacker = units.find(x => x.id === a.ownerId);
         // 1.1: arbalet zırhı deler, yay zırha takılır
         let dmg = Math.max(8, a.dmg - (u.armor || 0) * (a.xb ? 0.25 : 0.9)) * (attacker && attacker.team === 0 ? moraleDmg(moraleOf(attacker.owner)) : 1.0);
-        if (attacker && attacker.player >= 0) dmg *= (1 + 0.07 * PL(attacker.player).tr.ok) * (1 + eqv(attacker.player, 'b', 'v'));
+        if (attacker && attacker.player >= 0) dmg *= (1 + 0.07 * PL(attacker.player).tr.ok) * (1 + eqv(attacker.player, 'b', 'v')) * (1 + (wsOf(attacker.player).ok || 0) * 0.002);
         if (front > 2.3) dmg *= 1.25;
         // Atlıya atılan okların bir kısmı ata saplanır
         if (u.mounted && Math.random() < 0.4) { damageHorse(hb(u.horse), attacker, dmg); arrows.splice(i, 1); break; }
@@ -3989,6 +4019,7 @@ function damage(t, by, dmg, stagger) {
   if (by && by.team === 0 && !(by.player >= 0) && (by.owner === 0 || by.owner === 1)) dmg *= cmdAura(by);
   if (by && !isSiegeMode) dmg *= 1 + clamp((H(by.x, by.z) - H(t.x, t.z)) * 0.07, -0.2, 0.3); // 1.7: yukarıdan vuran güçlü vurur
   dmg *= DMG_K;
+  if (t.player >= 0 && PL(t.player).test) dmg = 0; // 1.10: test modu — komutan ölümsüz
   if (!t.dead) creditHit(by, Math.min(dmg, Math.max(0, t.hp)), t.hp - dmg <= 0);
   t.hp -= dmg; t.stagger = Math.max(t.stagger, stagger);
   if (t.atk && t.atkT < ATK_STRIKE) t.atk = 0;
@@ -4000,7 +4031,7 @@ function speedOf(u) { if (u.mounted) { const h = hb(u.horse); return h ? h.speed
 
 function strike(u) {
   if (u.atk === 6) return shieldBash(u);
-  const reach = u.mounted ? 3.0 : (u.spear ? 2.75 : 2.35), cone = u.atk === 4 || u.spear ? 0.7 : 1.18;
+  const reach = u.mounted ? (u.spear ? 3.7 : 3.0) : (u.spear ? 2.75 : 2.35), cone = u.atk === 4 || u.spear ? 0.7 : 1.18;
   const moraleDmgMul = u.team === 0 ? moraleDmg(moraleOf(u.owner)) : 1.0;
 
   const S = siegeState;
@@ -4056,7 +4087,10 @@ function strike(u) {
   const dirMul = [1, 1.18, 1.0, 1.0, 0.9][u.atk] || 1.0;
   let dmg = Math.max(8, (u.baseDmg || 24) * dirMul - (t.armor || 0) * 0.65) * (0.88 + Math.random() * 0.24) * moraleDmgMul;
   if (u.mounted) dmg += speedOf(u) * (u.player >= 0 ? 2.2 * (1 + 0.08 * PL(u.player).tr.bin) * (1 + eqv(u.player, 'h', 'ch')) : 1.1);
-  if (u.player >= 0) dmg *= u.tired ? 0.6 : 1.15;
+  if (u.player >= 0) {
+    dmg *= (u.tired ? 0.6 : 1.15) * wsDmg(u);
+    if (u.mounted && u.spear) dmg += speedOf(u) * 1.4; // 1.10: kargı hücumu
+  }
   if (guardBroken) dmg *= 0.5;
   if (u.mounted && !t.shield) dmg *= 1.3; // kalkansız yaya (okçu, mızrakçı) atlı darbesine açık
   dmg *= side === 2 ? BACK_MUL : (side === 1 ? SIDE_MUL : 1);
@@ -4064,7 +4098,7 @@ function strike(u) {
     dmg *= SPEAR_VS_CAV;
     damageHorse(hb(t.horse), u, dmg * 0.7);
     if (t.dead) return;
-  } else if (u.spear) dmg *= 0.75; // yakın dövüşte mızrak kılıçtan hantal
+  } else if (u.spear) dmg *= u.player >= 0 ? 0.9 : 0.75; // yakın dövüşte mızrak kılıçtan hantal
   // 1.3: arkadan ya da yandan yenen darbe morali sarsar
   if (side) morHit(t, side === 2 ? 7 : 2.5);
   damage(t, u, dmg, side === 2 ? 0.5 : 0.3);
@@ -4150,6 +4184,7 @@ function playerUpdate(u, inp, dt) {
   }
   // 1.1: dayanıklılık — dinlenirken hızlı, blokta yavaş dolar
   u.sta = Math.min(100, (u.sta ?? 100) + (u.atk ? 0 : (inp.block ? 6 : STA_REGEN)) * dt);
+  if (PL(u.player).test) u.sta = 100;
   u.block = inp.block && !u.rangedMode && !u.atk && u.stagger <= 0 && u.sta > 0 ? 1 : 0;
   if (u.mounted) { const h = hb(u.horse); if (h) rideHorse(u, h, inp.mx, inp.mz, 9.8 * (1 + 0.03 * PL(u.player).tr.bin) * (1 + eqv(u.player, 'h', 'sp')), dt); return; }
   const moraleSpd = moraleSpdOf(moraleOf(u.owner));
@@ -4859,7 +4894,7 @@ function stepBattle(dt) {
     if (u.dead) { u.deadT += dt; continue; }
     u.stagger -= dt; u.cd -= dt; u.bumpCd -= dt;
     if (u.atk) {
-      u.atkT += dt;
+      u.atkT += dt * atkSpd(u); // 1.10: silah yeteneği saldırı hızını belirler
       if (!u.swung && u.atkT >= ATK_WIND) { u.swung = 1; ev(['w', r2(u.x), r2(u.z)]); }
       if (!u.hitDone && u.atkT >= ATK_STRIKE) { u.hitDone = 1; strike(u); }
       if (u.atkT >= ATK_END) u.atk = 0;
@@ -5205,7 +5240,7 @@ const setTxt = (id, t) => { const el = $(id); t = String(t); if (el.textContent 
 function updateStatBar(me) {
   const sl = mySlot(), p = worldState.parties[sl];
   setTxt('dateTxt', dateText(worldState.day));
-  setTxt('hudGold', me.gold);
+  setTxt('hudGold', me.test ? '∞' : me.gold);
   const net = me.net || 0, nEl = $('hudNet');
   setTxt('hudNet', (net > 0 ? '+' : '') + net);
   nEl.className = net < 0 ? 'neg' : 'pos';
@@ -5733,7 +5768,7 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
     if (u.fled) continue; // 1.3: savaş alanından kaçan asker sahneden çıkar
     const key = 'u' + u.id; seen.add(key);
     const root = getView(key, () => {
-      const r = makeSoldier(u.team, u.player >= 0, u.owner, u.troopKey, u.id);
+      const r = makeSoldier(u.team, u.player >= 0, u.owner, u.troopKey, u.id, u.player >= 0 ? (PL(u.player).wsel || 'w1') : '');
       if (u.player >= 0 && u.id !== myId) r.add(nameSprite(names[u.player] || 'Müttefik'));
       else if (u.boss) { r.add(nameSprite('👑 ' + (u.bossName || bossName || 'Komutan'))); r.scale.setScalar(1.08); }
       return r;
@@ -6270,6 +6305,8 @@ function handlePartyManage(slot, act) {
   if (!p) return;
   const ps = PL(slot);
   p.txp = p.txp || {};
+  if (act === 'test') { ps.test = ps.test ? 0 : 1; ev(['k', `🧪 ${names[slot]}: test modu ${ps.test ? 'açık (sınırsız para, ölümsüz komutan)' : 'kapalı'}`]); return; }
+  if (act.startsWith('wsel_')) { const k = act.slice(5); if (WSEL[k]) ps.wsel = k; return; }
   if (act.startsWith('tr_')) {
     const k = act.slice(3);
     if (ps.pts > 0 && ps.tr[k] !== undefined && ps.tr[k] < TRAIT_MAX) { ps.tr[k]++; ps.pts--; p.cap = partyCap(slot); }
@@ -6330,7 +6367,23 @@ function renderCommander(slot) {
     const v = ps.tr[t.k];
     h += `<div class="troop-row"><div><b>${t.name}</b> <span class="g">${v}/${TRAIT_MAX}</span><div style="opacity:.78;font-size:11px">${t.desc} (puan başına)</div></div><button class="btn xs primary" data-tr="${t.k}" ${ps.pts > 0 && v < TRAIT_MAX ? '' : 'disabled'}>+1</button></div>`;
   }
+  // 1.10: silah yetenekleri ve yakın dövüş silahı seçimi
+  const ws = wsOf(slot), sel = WSEL[ps.wsel] ? ps.wsel : 'w1';
+  h += `<div class="troop-row" style="display:block"><b>⚔️ Silah yetenekleri</b><div style="font-size:11px;opacity:.78">Kullandıkça artar (en çok 100). Her puan saldırı hızını %0,4 (okçulukta %0,6), hasarı %0,2 artırır.</div>`;
+  for (const w of WSK) {
+    const v = Math.floor(ws[w.k] || 0);
+    h += `<div style="margin-top:7px;font-size:12px">${w.ic} <b>${w.n}</b> <span class="g">${v}</span> <span style="opacity:.7">· saldırı hızı %${Math.round(wsSpd(w.k, v) * 100)}</span>
+      <div style="height:5px;background:rgba(0,0,0,.5);border-radius:3px;margin-top:3px;overflow:hidden"><div style="height:100%;width:${v}%;background:#d8b25a"></div></div>
+      <div style="opacity:.7;font-size:10.5px">${w.d}</div></div>`;
+  }
+  h += `<div style="margin-top:9px;font-size:12px"><b>Yakın dövüş silahın</b> <span style="opacity:.7">(sonraki savaşta geçerli)</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">`
+    + Object.entries(WSEL).map(([k, n]) => `<button class="btn xs ${k === sel ? 'primary' : ''}" data-wsel="${k}">${n}</button>`).join('') + '</div></div>';
   box.innerHTML = h;
+  box.querySelectorAll('[data-wsel]').forEach(b => b.onclick = () => {
+    const act = 'wsel_' + b.dataset.wsel;
+    if (mode === 'client') send({ t: 'partyAct', act }); else handlePartyManage(0, act);
+    setTimeout(renderPartyModal, mode === 'client' ? 400 : 60);
+  });
   box.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => {
     const act = 'tr_' + b.dataset.tr;
     if (mode === 'client') send({ t: 'partyAct', act });
@@ -7667,7 +7720,14 @@ $('btnGameMenu').onclick = () => {
     + (battle ? ' Savaşın ortasındasın: çıkarsan bu savaş kaydedilmez, son kayıttan devam edilir.' : '');
   $('btnGmExit').textContent = mode === 'client' ? '🚪 Ana menüye dön' : '💾 Kaydet ve ana menüye dön';
   $('btnGmExit').disabled = false;
+  testLabel();
   $('gameMenu').classList.remove('hidden');
+};
+// 1.10: test modu — sınırsız para ve erzak, savaşta ölümsüz komutan (oyuncu başına)
+const testLabel = () => { $('btnTest').textContent = '🧪 Test modu: ' + (PL(mySlot()).test ? 'Açık (∞ para, ölümsüz)' : 'Kapalı'); $('btnTest').classList.toggle('primary', !!PL(mySlot()).test); };
+$('btnTest').onclick = () => {
+  if (mode === 'client') send({ t: 'partyAct', act: 'test' }); else handlePartyManage(0, 'test');
+  if (mode === 'client') setTimeout(testLabel, 400); else testLabel();
 };
 $('btnGmResume').onclick = () => $('gameMenu').classList.add('hidden');
 $('btnGmExit').onclick = async () => {
@@ -7981,7 +8041,7 @@ function frame(now) {
     const mine = ulist.find(u => u.id === myId);
     if (mine) {
       $('hpfill').style.width = Math.max(0, mine.hp / mine.max * 100) + '%';
-      const wpnTxt = mine.rangedMode ? '🏹 Yay' : '⚔️ Kılıç';
+      const wsl = PL(mySlot()).wsel, wpnTxt = mine.rangedMode ? '🏹 Yay' : wsl === 'w2' ? '⚔️ Çift elli kılıç' : wsl === 'sp' ? (mine.mounted ? '🏇 Kargı' : '🔱 Mızrak') : '🗡️ Kılıç'; // 1.10
       const sta = mine.sta ?? 100;
       $('stafill').style.width = Math.max(0, sta) + '%';
       $('stafill').classList.toggle('low', sta < STA_ATK);

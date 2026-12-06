@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.9.0**
+**Version: 1.10.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,15 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+### 1.10.0 — Test mode and weapon skills
+- **Test mode** (game menu → 🧪 Test mode, per player): gold and food never run out (gold shows ∞), and your commander cannot die or lose health in battle. Stamina stays full.
+- **Weapon skills** on the Commander page: one-handed sword, two-handed sword, spear, lance and archery. Each rises from 0 to 100 as you land hits with that weapon. Every point makes attacks 0.4% faster (0.6% for archery) and hits 0.2% harder.
+- **Choose your melee weapon** on the Commander page (used from the next battle):
+  - **Sword and shield:** balanced; shield bash works.
+  - **Two-handed sword:** no shield, swings 20% slower at first, hits 35% harder, with a longer blade.
+  - **Spear:** longer reach on foot and strong against cavalry. On horseback it becomes a **lance**, with even longer reach and a heavy charge hit that grows with the horse's speed.
+- Bow draw speed now depends on archery skill: slower than before at skill 0, faster than before near 100.
+
 ### 1.9.0 — Battle feel
 - Two touch control schemes, switched with the ✌️/☝️ button in battle (or from the game menu); the choice is remembered:
   - **Two-thumb:** the left stick moves, dragging on the right side of the screen turns the view. The attack, block, bash, weapon and mount buttons move to the upper right so the lower right is free for looking. The battle minimap moves to the upper left.
