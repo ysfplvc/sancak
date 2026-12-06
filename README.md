@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.4.0**
+**Version: 1.5.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,14 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+### 1.5.0 — Divan
+- **Kings:** each kingdom now has a king (Kral Ertuğrul, Kral Demirhan, Kraliçe Sargun) who sits in the capital. The capital's map label shows the king and the minimap marks it with a gold frame. If the capital falls, the king moves to another city or castle of the kingdom.
+- **Becoming a lord through the king:** "👑 Kralın huzuruna çık" in the king's seat opens a dialog: pay respects, swear the oath (40 renown and a non-negative king opinion, gives a village fief), ask for a castle fief (sworn, 70 renown, opinion +15), ask the king for a quest, renounce the oath. Other cities no longer take oaths; they point to the king.
+- **Talking to lords:** tapping a lord on the map walks your party to him and opens a dialog when you arrive (lords staying in a settlement can be talked to from inside it). Friendly: chat (+relation), ask for a quest, ask for troops (your liege's lords at relation 20+, your own vassal lords always), march together (follow him). Hostile: demand tribute (needs 1.4× his power), threaten him off your path (1.15×), attack. Attacking a neutral lord declares war on his kingdom. If tribute or a threat fails, he attacks.
+- **Quests from villages, castles/cities, lords and kings:** village headmen give bandit hunts and goods runs to the nearest market; castle/city commanders, lords and kings give bandit, enemy-lord, food and letter quests (king quests pay more). New quest type: carry a letter or goods to a settlement and deliver it there. Rewards and penalties go to the giver (lord, king or kingdom).
+- **Clustered kingdoms:** at the start each kingdom holds one connected region: Akşehir the south and southwest (Ulukent joined it), Demir the east (Altınova joined it), Sargon the north and west (Kartal Yuvası joined it). Applies to new campaigns.
+- **Starting gold** is back to 260 (the 1.4 test money is gone; new campaigns only).
+
 ### 1.4.0 — Konak
 First step of the new roadmap (1.4 Konak, 1.5 Divan, 1.6 Sur, 1.7 Meydan; see the design document).
 - **Time on the map:** time now passes only while your army is walking. When you stop, the world stops too: bandits and lords freeze, so an enemy can no longer catch you the moment a battle ends.
@@ -72,7 +80,7 @@ First step of the new roadmap (1.4 Konak, 1.5 Divan, 1.6 Sur, 1.7 Meydan; see th
   - Your bow arms tilt up and down with your aim, and on horseback you can turn your bow almost all the way around.
   - In co-op the guest now shoots with their own aim. Before, the guest's arrows used the host's camera angle.
 - **Screen:** the "Haritada dokunarak ilerle…" hint at the bottom of the map is gone; the box now only appears with mercenary contract info. "Birlik & Ağaç" is now **"Komutan & Birlik"**.
-- **Testing only:** a new campaign starts with **260,000 gold** (1000 times the normal 260). Existing saves keep their gold. This will be set back before 1.5.
+- **Testing only (removed in 1.5.0):** new campaigns started with 260,000 gold (1000 times the normal 260).
 
 ### 1.3.0 — Moral
 Third step of the battle roadmap: soldiers now have nerves. An army can break and run before it is wiped out.
