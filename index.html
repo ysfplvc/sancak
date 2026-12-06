@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.10.0">
-<title>Sancak v1.10.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.10.1">
+<title>Sancak v1.10.1 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -738,7 +738,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.10.0';
+const VERSION = '1.10.1';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -1985,17 +1985,18 @@ const TRAIT_MAX = 10;
 // ---------- 1.10: SİLAH YETENEKLERİ ----------
 // Kullandıkça artar (0-100). Her puan saldırı hızını %0,4 (okçulukta %0,6), hasarı %0,2 artırır.
 const WSK = [
-  { k: 't1', n: 'Tek elli kılıç', ic: '🗡️', base: 1.0, d: 'Kılıç ve kalkan: dengeli; kalkanla itebilirsin.' },
-  { k: 't2', n: 'Çift elli kılıç', ic: '⚔️', base: 0.8, d: 'Kalkansız ve yavaş ama %35 daha ağır vurur.' },
-  { k: 'mz', n: 'Mızrak', ic: '🔱', base: 0.9, d: 'Yayayken uzun menzil; atlıya karşı çok güçlü.' },
-  { k: 'kg', n: 'Kargı', ic: '🏇', base: 0.9, d: 'Atlıyken mızrak: daha uzun menzil, hıza göre ağır hücum darbesi.' },
-  { k: 'ok', n: 'Okçuluk', ic: '🏹', base: 0.55, d: 'Yay çekme ve atış hızı, ok hasarı.' }
+  { k: 't1', n: 'Tek elli kılıç', ic: '🗡️', base: 1.35, d: 'Kılıç ve kalkan: dengeli; kalkanla itebilirsin.' },
+  { k: 't2', n: 'Çift elli kılıç', ic: '⚔️', base: 1.1, d: 'Kalkansız ve yavaş ama %35 daha ağır vurur.' },
+  { k: 'mz', n: 'Mızrak', ic: '🔱', base: 1.2, d: 'Yayayken uzun menzil; atlıya karşı çok güçlü.' },
+  { k: 'kg', n: 'Kargı', ic: '🏇', base: 1.2, d: 'Atlıyken mızrak: daha uzun menzil, hıza göre ağır hücum darbesi.' },
+  { k: 'ok', n: 'Okçuluk', ic: '🏹', base: 0.8, d: 'Yay çekme ve atış hızı, ok hasarı.' }
 ];
 const WSEL = { w1: 'Kılıç + kalkan', w2: 'Çift elli kılıç', sp: 'Mızrak / kargı' };
 const wsOf = slot => { const p = PL(slot); return p.ws || (p.ws = { t1: 0, t2: 0, mz: 0, kg: 0, ok: 0 }); };
 const wsKind = u => u.rangedMode ? 'ok' : u.wk === 'w2' ? 't2' : u.wk === 'sp' ? (u.mounted ? 'kg' : 'mz') : 't1';
 const wsSpd = (k, v) => WSK.find(x => x.k === k).base * (1 + v * (k === 'ok' ? 0.006 : 0.004));
-const atkSpd = u => u.player >= 0 ? wsSpd(wsKind(u), wsOf(u.player)[wsKind(u)] || 0) : 1;
+// 1.10.1: yapay zekâ askerinin hızı seviyesine bağlı (acemi %86, muhafız %102); lordlar ve komutanlar %100
+const atkSpd = u => u.player >= 0 ? wsSpd(wsKind(u), wsOf(u.player)[wsKind(u)] || 0) : (u.boss ? 1 : 0.82 + (u.tier || 1) * 0.04);
 const wsDmg = u => 1 + (wsOf(u.player)[wsKind(u)] || 0) * 0.002;
 function gainWs(u, dmg) {
   const ws = wsOf(u.player), k = wsKind(u), old = ws[k] || 0;
@@ -4021,8 +4022,9 @@ function damage(t, by, dmg, stagger) {
   dmg *= DMG_K;
   if (t.player >= 0 && PL(t.player).test) dmg = 0; // 1.10: test modu — komutan ölümsüz
   if (!t.dead) creditHit(by, Math.min(dmg, Math.max(0, t.hp)), t.hp - dmg <= 0);
+  if (t.player >= 0) stagger *= 0.5; // 1.10.1: komutan darbelere daha dayanıklı
   t.hp -= dmg; t.stagger = Math.max(t.stagger, stagger);
-  if (t.atk && t.atkT < ATK_STRIKE) t.atk = 0;
+  if (t.atk && t.atkT < ATK_STRIKE && (t.player < 0 || stagger >= 0.25)) t.atk = 0;
   ev(['h', r2(t.x), r2(t.z), (t.yOffset || 0) + (t.mounted ? 2.3 : 1.4), t.id, by ? by.id : 0, dmg >= 26 ? 1 : 0]);
   if (t.hp <= 0) kill(t, by);
 }
@@ -4081,7 +4083,7 @@ function strike(u) {
     }
     if (!guardBroken) {
       ev(['c', r2(t.x), r2(t.z), (t.yOffset || 0) + (t.mounted ? 2.3 : 1.5)]);
-      u.stagger = 0.45; u.atk = 0; return;
+      u.stagger = u.player >= 0 ? 0.22 : 0.45; u.atk = 0; return;
     }
   }
   const dirMul = [1, 1.18, 1.0, 1.0, 0.9][u.atk] || 1.0;
@@ -4175,12 +4177,17 @@ function playerUpdate(u, inp, dt) {
       if (u.player === 0 && mode !== 'client') showToast(u.rangedMode ? '🏹 Yay Kuşanıldı' : '⚔️ Kılıç & Kalkan Kuşanıldı');
     }
   }
-  if (inp.atkReq) {
-    let d = inp.atkReq; inp.atkReq = 0;
-    // Blok tutarken saldırı = kalkanla itme
-    if (inp.block && !u.rangedMode && !u.mounted && d !== 6) d = 6;
-    if (d === 5) d = u.alt = u.alt === 2 ? 3 : 2;
-    startAtk(u, d);
+  if (inp.atkReq) { u.qAtk = inp.atkReq; u.qT = 0.45; inp.atkReq = 0; } // 1.10.1: saldırı tamponu
+  if (u.qAtk) {
+    u.qT -= dt;
+    if (u.qT <= 0) u.qAtk = 0;
+    else if (!u.atk && u.stagger <= 0) {
+      let d = u.qAtk; u.qAtk = 0;
+      // Blok tutarken saldırı = kalkanla itme
+      if (inp.block && !u.rangedMode && !u.mounted && d !== 6) d = 6;
+      if (d === 5) d = u.alt = u.alt === 2 ? 3 : 2;
+      startAtk(u, d);
+    }
   }
   // 1.1: dayanıklılık — dinlenirken hızlı, blokta yavaş dolar
   u.sta = Math.min(100, (u.sta ?? 100) + (u.atk ? 0 : (inp.block ? 6 : STA_REGEN)) * dt);
@@ -6369,7 +6376,7 @@ function renderCommander(slot) {
   }
   // 1.10: silah yetenekleri ve yakın dövüş silahı seçimi
   const ws = wsOf(slot), sel = WSEL[ps.wsel] ? ps.wsel : 'w1';
-  h += `<div class="troop-row" style="display:block"><b>⚔️ Silah yetenekleri</b><div style="font-size:11px;opacity:.78">Kullandıkça artar (en çok 100). Her puan saldırı hızını %0,4 (okçulukta %0,6), hasarı %0,2 artırır.</div>`;
+  h += `<div class="troop-row" style="display:block"><b>⚔️ Silah yetenekleri</b><div style="font-size:11px;opacity:.78">Kullandıkça artar (en çok 100). Her puan saldırı hızını %0,4 (okçulukta %0,6), hasarı %0,2 artırır. Karşılaştırma: acemi düşman %86, kıdemli %94, muhafız %102.</div>`;
   for (const w of WSK) {
     const v = Math.floor(ws[w.k] || 0);
     h += `<div style="margin-top:7px;font-size:12px">${w.ic} <b>${w.n}</b> <span class="g">${v}</span> <span style="opacity:.7">· saldırı hızı %${Math.round(wsSpd(w.k, v) * 100)}</span>

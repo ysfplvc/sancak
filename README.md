@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.10.0**
+**Version: 1.10.1**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,13 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+### 1.10.1 — Faster commander
+- The commander attacks faster from the start: one-handed sword 135%, two-handed sword 110%, spear and lance 120%, archery 80% (skills still add up to 40%, or 60% for archery).
+- Enemy soldiers swing at a speed set by their tier: recruits 86%, veterans 94%, royal guards 102%.
+- Being hit no longer cancels your swing (only heavy hits from behind do), and hits stagger you half as long. When an enemy blocks your swing, you recover twice as fast.
+- An attack pressed while you are still swinging or staggered is remembered for 0.45 s and goes off as soon as you can move.
+- Against two recruits over 20 s: 21 swings instead of 15, and 3 hits taken instead of 6.
+
 ### 1.10.0 — Test mode and weapon skills
 - **Test mode** (game menu → 🧪 Test mode, per player): gold and food never run out (gold shows ∞), and your commander cannot die or lose health in battle. Stamina stays full.
 - **Weapon skills** on the Commander page: one-handed sword, two-handed sword, spear, lance and archery. Each rises from 0 to 100 as you land hits with that weapon. Every point makes attacks 0.4% faster (0.6% for archery) and hits 0.2% harder.
