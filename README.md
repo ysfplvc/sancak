@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.6.0**
+**Version: 1.7.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,18 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+### 1.7.0 — Meydan
+- **The battlefield comes from the map:** the field is shaped by where the fight happens. The top bar in battle shows the terrain and the weather.
+  - **🌾 Plain:** open, gentle ground (as before).
+  - **⛰️ Hill:** a broad ridge on one side. The army that was chased gets the high ground; an enemy on the hill holds it with infantry on the slope and archers on the crest.
+  - **🌲 Forest:** trees across the field. Soldiers move slower (horses much slower) and branches stop 40% of arrows at troops standing among the trees.
+  - **🏞️ Stream:** a stream winds between the armies, with two shallow fords. Wading is slow, the fords are almost normal speed.
+- **Height matters:** hits from higher ground deal up to +30% damage, hits from below up to −20%. Walking uphill is slower. Archers now aim correctly up and down slopes.
+- **Weather:** clear, 🌧️ rain (archers miss more, rain falls), ☁️ fog (short sight, AI archers only shoot close) or 🌙 night (dark, shorter sight).
+- **Streams on the world map:** blue streams cross the land and slow parties down; fighting near one brings the stream into the battle.
+- **Big armies come in waves:** each army still puts at most 36 soldiers on the field. The rest wait in reserve: when fewer than 22 are left fighting, up to 12 more march in from their side's edge (every 8 s at most). The top bar shows the reserves left. Reserves that never fought return to your party.
+- **Joint command (co-op):** with "🤝 ORTAK" on (default), the last order either commander gives to a group (infantry, archers, cavalry) is obeyed by both players' soldiers in that group. "🧭 AYRI" goes back to each commander leading only their own troops.
+
 ### 1.6.0 — Sur
 - **Choose how to take a castle:** "🔥 Kuşat" now opens a siege menu.
   - **🐏 Ram:** push it to the gate and break it.

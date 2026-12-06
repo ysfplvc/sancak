@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.6.0">
-<title>Sancak v1.6.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.7.0">
+<title>Sancak v1.7.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -311,6 +311,7 @@ body.ph-deploy #bmap{
     <div><span class="b" id="hudP0Name">Ev Sahibi</span>: <span id="hudP0Troops">6 Asker</span> <span style="opacity:.75">(⚡<span id="hudP0Pow">0</span>)</span></div>
     <div class="sep-v"></div>
     <div><span class="c" id="hudP1Name">Müttefik</span>: <span id="hudP1Troops">6 Asker</span> <span style="opacity:.75">(⚡<span id="hudP1Pow">0</span>)</span></div>
+    <div id="hudBf" style="display:none"></div>
   </div>
 </div>
 <!-- 1.2.1: ALT DURUM ÇUBUĞU (dünya haritası) -->
@@ -410,6 +411,7 @@ body.ph-deploy #bmap{
       <button class="cmd-btn" data-cmd="loose">8 ↔️ SIK</button>
       <button class="cmd-btn" data-cmd="holdfire">9 🏹 ATEŞ SERBEST</button>
       <button class="cmd-btn wd" data-cmd="withdraw">0 🏃 ÇEKİL</button>
+      <button class="cmd-btn jt" data-cmd="joint" title="Ortak komuta: iki komutanın son emri iki birliğe de geçer">🤝 ORTAK</button>
     </div>
   </div>
   <canvas id="bmap" width="240" height="240"></canvas>
@@ -560,7 +562,7 @@ body.ph-deploy #bmap{
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.6.0';
+const VERSION = '1.7.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -661,8 +663,31 @@ function H(x, z) {
   const d = Math.hypot(x, z);
   const f = clamp((d - 30) / 80, 0, 1);
   const base = Math.sin(x * 0.022) * 2.4 + Math.cos(z * 0.021) * 2.2 + Math.sin((x + z) * 0.045) * 0.9 + Math.cos((x - z) * 0.036) * 1.3;
-  return base * (0.28 + 0.72 * f) + f * f * 8.5 * (0.6 + 0.4 * Math.sin(x * 0.015 + 1) * Math.cos(z * 0.014));
+  const h0 = base * (0.28 + 0.72 * f) + f * f * 8.5 * (0.6 + 0.4 * Math.sin(x * 0.015 + 1) * Math.cos(z * 0.014));
+  return BF.k === 'tepe' || BF.k === 'dere' ? bfShape(x, z, h0) : h0;
 }
+// 1.7: MEYDAN — savaş alanı karşılaşmanın yerinden şekillenir (ova, tepe, orman, dere) ve hava değişir
+let BF = { k: 'ova', sd: 1, w: 'acik', se: 1 }, bfKey = '';
+const BF_N = { ova: '🌾 Düz ova', tepe: '⛰️ Tepelik', orman: '🌲 Ormanlık', dere: '🏞️ Dere kenarı' };
+const WX_N = { acik: '☀️ Açık', yagmur: '🌧️ Yağmur', sis: '☁️ Sis', gece: '🌙 Gece' };
+const WX_VIS = { acik: 44, yagmur: 40, sis: 24, gece: 28 };
+const bfVis = () => WX_VIS[BF.w] || 44;
+const streamZ = x => 4 * Math.sin(x * 0.05);
+const bfBlend = (x, z) => clamp((50 - Math.hypot(x, z)) / 14, 0, 1);
+const bfFord = x => Math.min(Math.abs(x - 18), Math.abs(x + 18)) < 3.5;
+function bfShape(x, z, h0) {
+  const w = bfBlend(x, z);
+  if (!w) return h0;
+  // Tepe: bir ordunun tarafında yükselen sırt
+  if (BF.k === 'tepe') return h0 + w * 7.5 * Math.exp(-((x / 34) ** 2) - ((z - 22 * BF.sd) / 18) ** 2);
+  // Dere: iki ordunun arasından kıvrılarak akar; iki sığ geçit var
+  const d = Math.abs(z - streamZ(x)), band = 1 - clamp((d - 3) / 3.5, 0, 1);
+  const t = band * (bfFord(x) ? -1.15 : -2.1) + (1 - band) * Math.max(h0, 0.15);
+  return h0 + (t - h0) * w;
+}
+const bfWater = (x, z) => BF.k === 'dere' && !isSiegeMode && bfBlend(x, z) > 0.5 && Math.abs(z - streamZ(x)) < 4.2;
+const fieldForestN = (x, z) => Math.sin(x * 0.09 + BF.se) * Math.cos(z * 0.08 + BF.se * 1.3) + 0.5 * Math.sin((x - z) * 0.05 + BF.se * 0.7);
+const bfForest = (x, z) => BF.k === 'orman' && !isSiegeMode && fieldForestN(x, z) > 0.35 && Math.hypot(x, z) < 52;
 const roadZ = x => 14 * Math.sin(x * 0.022) - 4;
 
 // ---------- 0.8: BÜYÜK DÜNYA HARİTASI ARAZİSİ (parçalı, yollu, ormanlı) ----------
@@ -674,6 +699,9 @@ function HW(x, z) {
 }
 const forestN = (x, z) => 0.5 + 0.5 * Math.sin(x * 0.013 + Math.cos(z * 0.011) * 2) * Math.cos(z * 0.012 - Math.sin(x * 0.009) * 1.5);
 const inForest = (x, z) => forestN(x, z) > 0.66;
+// 1.7: haritada dereler — yavaş geçilir; dere kıyısında yapılan savaşın meydanına dere girer
+const streamN = (x, z) => Math.sin(x * 0.0085 + Math.sin(z * 0.006) * 2.2) + 0.6 * Math.cos(z * 0.0072 - x * 0.003);
+const streamAt = (x, z, w = 0.06) => Math.abs(streamN(x, z)) < w && Math.max(Math.abs(x), Math.abs(z)) < 420 && !SETTLEMENTS.some(s => Math.hypot(x - s.x, z - s.z) < 14);
 
 // ---------- Three.js Renderer ----------
 const renderer = new THREE.WebGLRenderer({ antialias: !isTouch || devicePixelRatio < 2, powerPreference: 'high-performance' });
@@ -694,7 +722,8 @@ const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 80
 camera.position.set(0, 34, 34);
 
 // 1.2.1: daha sıcak güneş, toprağa yakın gölgelerde hafif yeşil yansıma
-scene.add(new THREE.HemisphereLight(0xdbe8ff, 0x55602f, 0.85));
+const hemi = new THREE.HemisphereLight(0xdbe8ff, 0x55602f, 0.85);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffe6c4, 2.5);
 sun.castShadow = true;
 const SC = sun.shadow.camera;
@@ -702,6 +731,41 @@ SC.left = -56; SC.right = 56; SC.top = 56; SC.bottom = -56; SC.near = 1; SC.far 
 sun.shadow.mapSize.set(isTouch ? 1024 : 2048, isTouch ? 1024 : 2048);
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
 scene.add(sun, sun.target);
+// 1.7: hava durumu — ışık, sis ve yağmur çizgileri
+let skyDome = null;
+const WX_LOOK = {
+  acik: { bg: 0xd4e2e8, hc: 0xdbe8ff, hi: 0.85, sc: 0xffe6c4, si: 2.5, dome: 0xffffff, n: 110, f: 460 },
+  yagmur: { bg: 0x9aa5ad, hc: 0xb8c4d0, hi: 0.7, sc: 0xd0d8e0, si: 1.1, dome: 0x8e99a2, n: 25, f: 210 },
+  sis: { bg: 0xc9d0d2, hc: 0xd8e0e4, hi: 0.85, sc: 0xeef0f0, si: 0.9, dome: 0xc9d0d2, n: 6, f: 72 },
+  gece: { bg: 0x1b2336, hc: 0x7083b4, hi: 0.7, sc: 0xa8b9ff, si: 0.85, dome: 0x1c2540, n: 18, f: 150 }
+};
+const RAIN_N = isTouch ? 500 : 900;
+const rainGeo = new THREE.BufferGeometry(), rainPos = new Float32Array(RAIN_N * 6), rainSeed = [];
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rainLines = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xb4c4d4, transparent: true, opacity: 0.45 }));
+rainLines.frustumCulled = false; rainLines.visible = false; scene.add(rainLines);
+for (let i = 0; i < RAIN_N; i++) rainSeed.push([Math.random() * 60 - 30, Math.random() * 30, Math.random() * 60 - 30]);
+function stepRain(dt) {
+  if (!rainLines.visible) return;
+  const cx = camera.position.x, cy = camera.position.y - 8, cz = camera.position.z;
+  for (let i = 0; i < RAIN_N; i++) {
+    const s = rainSeed[i];
+    s[1] -= 32 * dt;
+    if (s[1] < -4) { s[1] += 30; s[0] = Math.random() * 60 - 30; s[2] = Math.random() * 60 - 30; }
+    const x = cx + s[0], y = cy + s[1], z = cz + s[2], j = i * 6;
+    rainPos[j] = x; rainPos[j + 1] = y; rainPos[j + 2] = z; rainPos[j + 3] = x + 0.12; rainPos[j + 4] = y - 0.9; rainPos[j + 5] = z;
+  }
+  rainGeo.attributes.position.needsUpdate = true;
+}
+function applyWeatherLook(world) {
+  const L = WX_LOOK[world ? 'acik' : BF.w] || WX_LOOK.acik;
+  scene.background.setHex(L.bg); scene.fog.color.setHex(L.bg);
+  hemi.color.setHex(L.hc); hemi.intensity = L.hi; sun.color.setHex(L.sc); sun.intensity = L.si;
+  if (skyDome) skyDome.material.color.setHex(L.dome);
+  if (!world) { scene.fog.near = L.n; scene.fog.far = L.f; }
+  rainLines.visible = !world && BF.w === 'yagmur';
+  if (typeof cloudGroup !== 'undefined') cloudGroup.visible = world || BF.w === 'acik' || BF.w === 'yagmur';
+}
 
 addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
@@ -825,7 +889,7 @@ function distRoad(x, z) {
   return best;
 }
 // Yolda hızlı, ormanda yavaş
-const terrainSpeed = (x, z, forestMul = 0.85) => distRoad(x, z) < 4 ? 1.45 : (inForest(x, z) ? forestMul : 1);
+const terrainSpeed = (x, z, forestMul = 0.85) => distRoad(x, z) < 4 ? 1.45 : streamAt(x, z) ? 0.7 : (inForest(x, z) ? forestMul : 1);
 
 // Köyler ve yerleşkeler için rastgele 1. Seviye gönüllü havuzu üretici
 function rollTier1Unit(settleType) {
@@ -870,15 +934,90 @@ const LADX = [-16, -9, 9, 16];
 const catStones = [];
 let worldTargetRing = null;
 
+let terrainOrigC = null;
 function updateTerrainGeometry() {
   if (!terrainMesh) return;
-  const p = terrainMesh.geometry.attributes.position;
+  const p = terrainMesh.geometry.attributes.position, col = terrainMesh.geometry.attributes.color;
+  if (!terrainOrigC) terrainOrigC = Float32Array.from(col.array);
   for (let i = 0; i < p.count; i++) {
-    p.setY(i, isSiegeMode ? 0 : terrainOrigY[i]);
+    const x = p.getX(i), z = p.getZ(i);
+    p.setY(i, H(x, z));
+    let r = terrainOrigC[i * 3], g = terrainOrigC[i * 3 + 1], b = terrainOrigC[i * 3 + 2];
+    if (!isSiegeMode) {
+      // 1.7: dere yatağı kum/çakıl, orman zemini koyu
+      let w = 0, tr = 0, tg = 0, tb = 0;
+      if (BF.k === 'dere') { w = 0.85 * bfBlend(x, z) * (1 - clamp((Math.abs(z - streamZ(x)) - 3) / 4, 0, 1)); tr = 0.55; tg = 0.49; tb = 0.34; }
+      else if (BF.k === 'orman') { w = 0.6 * bfBlend(x, z) * clamp((fieldForestN(x, z) - 0.1) / 0.4, 0, 1); tr = 0.2; tg = 0.3; tb = 0.12; }
+      if (w > 0) { r += (tr - r) * w; g += (tg - g) * w; b += (tb - b) * w; }
+    }
+    col.setXYZ(i, r, g, b);
   }
-  p.needsUpdate = true;
+  p.needsUpdate = true; col.needsUpdate = true;
   terrainMesh.geometry.computeVertexNormals();
-  grassGroup.visible = !isSiegeMode;
+  grassGroup.visible = !isSiegeMode && (BF.k === 'ova' || BF.k === 'orman');
+  rebuildBfDecor();
+}
+// 1.7: meydanın kendi süsü — dere suyu ve orman ağaçları (savaş başında yeniden dizilir)
+let bfWaterMesh = null, bfPine = null, bfRound = null, bfTrunk = null;
+function rebuildBfDecor() {
+  if (!bfWaterMesh) {
+    const wg = new THREE.PlaneGeometry(116, 9.6, 58, 1); wg.rotateX(-Math.PI / 2);
+    const wp = wg.attributes.position;
+    for (let i = 0; i < wp.count; i++) wp.setZ(i, wp.getZ(i) + streamZ(wp.getX(i)));
+    bfWaterMesh = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0x4f86a8, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.85 }));
+    bfWaterMesh.position.y = -0.9; bfWaterMesh.receiveShadow = true;
+    bfPine = new THREE.InstancedMesh(PINE_G, M(0x3f6b3a), 160);
+    bfRound = new THREE.InstancedMesh(ROUND_G, M(0x5b8a3c), 160);
+    bfTrunk = new THREE.InstancedMesh(CYL(0.17, 0.27, 2.3, 6), mat.wood, 320);
+    for (const m of [bfPine, bfRound, bfTrunk]) { m.castShadow = true; m.receiveShadow = true; }
+    battleEnvGroup.add(bfWaterMesh, bfPine, bfRound, bfTrunk);
+  }
+  bfWaterMesh.visible = BF.k === 'dere' && !isSiegeMode;
+  let ip = 0, ir = 0, it = 0;
+  if (BF.k === 'orman' && !isSiegeMode) {
+    const r = rng(BF.se * 977), o = new THREE.Object3D(), tc = new THREE.Color();
+    for (let gx = -48; gx <= 48; gx += 4.2) for (let gz = -48; gz <= 48; gz += 4.2) {
+      const x = gx + (r() - 0.5) * 3.4, z = gz + (r() - 0.5) * 3.4;
+      if (!bfForest(x, z) || r() < 0.25) continue;
+      const isPine = r() < 0.55;
+      if (isPine ? ip >= 160 : ir >= 160) continue;
+      const y = H(x, z), s = 0.8 + r() * 0.6;
+      o.position.set(x, y + 1.0 * s, z); o.rotation.set(0, r() * TAU, 0); o.scale.setScalar(s); o.updateMatrix(); bfTrunk.setMatrixAt(it++, o.matrix);
+      o.position.y = y + (isPine ? 3.7 : 3.3) * s; o.updateMatrix();
+      tc.setHSL(isPine ? 0.32 : 0.26 + r() * 0.04, 0.4, 0.26 + r() * 0.1);
+      if (isPine) { bfPine.setMatrixAt(ip, o.matrix); bfPine.setColorAt(ip++, tc); } else { bfRound.setMatrixAt(ir, o.matrix); bfRound.setColorAt(ir++, tc); }
+    }
+  }
+  bfPine.count = ip; bfRound.count = ir; bfTrunk.count = it;
+  for (const m of [bfPine, bfRound, bfTrunk]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+}
+// Karşılaşmanın haritadaki yerine göre meydan ve rastgele hava
+function pickBattlefield(kind, tg, isSiege) {
+  const P = worldState.parties[0];
+  const x = tg.x ?? P.x, z = tg.z ?? P.z, mx = (x + P.x) / 2, mz = (z + P.z) / 2;
+  let k = 'ova';
+  if (!isSiege) {
+    const ridge = Math.max(0, Math.sin(mx * 0.0062 + 1.3) * Math.cos(mz * 0.0071 - 0.4));
+    if (inForest(mx, mz) || inForest(x, z)) k = 'orman';
+    else if (streamAt(mx, mz, 0.16) || streamAt(x, z, 0.16)) k = 'dere';
+    else if (ridge > 0.45 || HW(mx, mz) > 7) k = 'tepe';
+  }
+  // Tepe, saldırıyı karşılayan tarafındadır: düşman peşimizdeyse yükseklik bizde
+  const chasing = kind === 'lord' ? tg.st === 'chase' : tg.aiState === 'CHASE';
+  const r = Math.random();
+  const w = r < 0.55 ? 'acik' : r < 0.73 ? 'yagmur' : r < 0.87 ? 'sis' : 'gece';
+  BF = { k, sd: chasing ? -1 : 1, w, se: 1 + Math.floor(Math.random() * 9) };
+}
+// Arazi hızı: orman ve dere yavaşlatır, yokuş yukarı ağır gidilir
+function terrainSlow(u, px, pz) {
+  const dx = u.x - px, dz = u.z - pz, d2 = dx * dx + dz * dz;
+  if (d2 < 1e-8) return;
+  let f = 1;
+  if (bfForest(u.x, u.z)) f *= u.mounted ? 0.6 : 0.8;
+  if (bfWater(u.x, u.z)) f *= bfFord(u.x) ? 0.9 : (u.mounted ? 0.55 : 0.6);
+  const slope = (H(u.x, u.z) - H(px, pz)) / Math.sqrt(d2);
+  if (slope > 0.15) f *= clamp(1 - (slope - 0.15) * 0.9, 0.7, 1);
+  if (f < 1) { u.x = px + dx * f; u.z = pz + dz * f; }
 }
 
 // 1.2.1: meydana çimen tutamları ve kır çiçekleri, gökyüzüne bulutlar
@@ -935,7 +1074,8 @@ function buildEnvironment() {
     sc.push(c.r, c.g, c.b);
   }
   sg.setAttribute('color', new THREE.Float32BufferAttribute(sc, 3));
-  scene.add(new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })));
+  skyDome = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
+  scene.add(skyDome);
 
   // Geniş 520x520 Arazi Zemini
   const S = 520, N = 180;
@@ -1055,7 +1195,7 @@ function buildWorldTerrain() {
   const pineM = M(0x3f6b3a), roundM = M(0x5b8a3c), rockM = M(0x8b877a);
   const pineG = PINE_G, roundG = ROUND_G, trunkG = CYL(0.17, 0.27, 2.3, 6), rockG = new THREE.IcosahedronGeometry(1, 0);
   const g1 = new THREE.Color(0x67863a), g2 = new THREE.Color(0x8ea24c), fl = new THREE.Color(0x4a6a2c), dirt = new THREE.Color(0xa08a5c), rockC = new THREE.Color(0x7d7a6c);
-  const c = new THREE.Color(), tc = new THREE.Color(), o = new THREE.Object3D(), dryW = new THREE.Color(0xb3a95c);
+  const c = new THREE.Color(), tc = new THREE.Color(), o = new THREE.Object3D(), dryW = new THREE.Color(0xb3a95c), waterW = new THREE.Color(0x4f86a8);
   const nearSettle = (x, z, r) => SETTLEMENTS.some(s => Math.hypot(x - s.x, z - s.z) < r);
   for (let cx = 0; cx < NCH; cx++) for (let cz = 0; cz < NCH; cz++) {
     const ox = -480 + CS / 2 + cx * CS, oz = -480 + CS / 2 + cz * CS;
@@ -1068,6 +1208,7 @@ function buildWorldTerrain() {
       const patch = Math.sin(x * 0.011 + 1.7) * Math.cos(z * 0.009 - 0.6) + 0.5 * Math.sin((x + z) * 0.022);
       if (patch > 0.6) c.lerp(dryW, clamp((patch - 0.6) * 1.3, 0, 0.5));
       if (inForest(x, z)) c.lerp(fl, 0.55);
+      if (distRoad(x, z) > 3.4 && streamAt(x, z)) c.lerp(waterW, 0.85);
       if (distRoad(x, z) < 3.4) c.lerp(dirt, 0.8);
       if (y > 9) c.lerp(rockC, clamp((y - 9) / 8, 0, 0.8));
       cols.push(c.r, c.g, c.b);
@@ -1124,6 +1265,7 @@ function setWorldView(on) {
   battleEnvGroup.visible = !on;
   scene.fog.near = on ? 90 : 110;
   scene.fog.far = on ? 280 : 460;
+  applyWeatherLook(on);
 }
 
 function buildSiegeStructures() {
@@ -2422,8 +2564,10 @@ function spawnRosterUnits(roster, team, ownerSlot, baseX, baseZ, isSiege) {
 
 function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
   const isAtk = kind === 'siege', isSiege = isAtk || !!opt.def; // 1.6: surlarda savunma da kuşatma sahnesidir
+  pickBattlefield(kind, targetObj, isSiege);
   isSiegeMode = isSiege;
   updateTerrainGeometry();
+  applyWeatherLook(false);
 
   if (allyJoined && PL(1).captive > 0) allyJoined = false;
   const isLord = kind === 'lord';
@@ -2433,7 +2577,7 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
   worldState.activeEncounter = {
     kind, targetId: targetObj.id, name: encName,
     pre: worldState.parties.map(p => ({ ...p.roster })),
-    orig: { ...eRoster }, spawn: spawnR, epow: isAtk ? garPow(targetObj) : (targetObj.power || 100)
+    orig: { ...eRoster }, spawn: { ...eRoster }, epow: isAtk ? garPow(targetObj) : (targetObj.power || 100)
   };
   // Bir krallığın kalesine saldırmak o krallıkla savaş demektir
   for (const p of worldState.parties) p.stv = 0; // 1.6: savaş başlayınca aç bırakma kuşatması biter
@@ -2446,14 +2590,21 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
 
   units = []; horses = []; arrows = []; nextId = 1; evQueue = [];
   inputs[0] = blankInput(); inputs[1] = blankInput();
+  ordS = [{}, {}]; ordT = [{}, {}]; jointLive = false;
   siegeState = newSiegeState(isSiege, opt, isAtk ? targetObj : opt.def);
 
   addPlayer(0, isSiege);
   if (allyJoined) addPlayer(1, isSiege);
 
   const z0 = opt.def ? -21 : (isSiege ? -20 : -30); // savunmada (aynalı) avlunun içi
-  spawnRosterUnits(worldState.parties[0].roster, 0, 0, -6, z0, isSiege);
-  if (allyJoined) spawnRosterUnits(worldState.parties[1].roster, 0, 1, 6, z0, isSiege);
+  // 1.7: her ordudan sahaya en çok 36 asker çıkar; kalanlar yedekte bekler, dalga dalga gelir
+  waves = [];
+  const restOf = (r, s) => { const o = {}; for (const k in r) { const n = (r[k] || 0) - (s[k] || 0); if (n > 0) o[k] = n; } return o; };
+  const capW = (r, owner) => { const s = capRoster(r, 36); waves.push({ team: 0, owner, r: restOf(r, s), cd: 0 }); return s; };
+  waves.push({ team: 1, owner: 2, r: restOf(eRoster, spawnR), cd: 0 });
+  spawnRosterUnits(capW(worldState.parties[0].roster, 0), 0, 0, -6, z0, isSiege);
+  if (allyJoined) spawnRosterUnits(capW(worldState.parties[1].roster, 1), 0, 1, 6, z0, isSiege);
+  waveInfo = [waveLeft(0), waveLeft(1)];
 
   if (isAtk) {
     spawnRosterUnits(spawnR, 1, 2, 0, 24, true);
@@ -2503,6 +2654,8 @@ function syncSurvivingRoster(party, ownerSlot) {
   for (const u of mine) {
     if (nextRoster[u.troopKey] !== undefined) nextRoster[u.troopKey]++;
   }
+  // 1.7: sahaya hiç çıkmayan yedekler de birliğe döner
+  for (const w of waves) if (w.team === 0 && w.owner === ownerSlot) for (const k in w.r) if (nextRoster[k] !== undefined) nextRoster[k] += w.r[k];
   // Asker türü XP havuzu: sağ kalanlar kendi kazandıklarını korur, tamamen yok olan türün havuzu sıfırlanır
   party.txp = party.txp || {};
   const earned = bxp.troop[ownerSlot] || {};
@@ -2560,6 +2713,7 @@ function resolveDefeat(slot, pre) {
 function enemySurvivors(orig, spawn) {
   const surv = {};
   for (const u of units) if ((!u.dead || u.fled) && u.team === 1 && !u.boss) surv[u.troopKey] = (surv[u.troopKey] || 0) + 1;
+  for (const w of waves) if (w.team === 1) for (const k in w.r) surv[k] = (surv[k] || 0) + w.r[k]; // 1.7: savaşa girmemiş yedekler
   const out = createEmptyRoster();
   for (const k in orig) {
     if (!orig[k]) continue;
@@ -3296,6 +3450,9 @@ function stepProjectiles(dt) {
       if (a.y < uy || a.y > uTop) continue;
       const d = Math.hypot(a.x - u.x, a.z - u.z);
       if (d < (u.mounted ? 0.85 : 0.55)) {
+        if (bfForest(u.x, u.z) && Math.random() < 0.4) { // 1.7: ormanda dallar okların bir kısmını tutar
+          ev(['c', r2(u.x), r2(u.z), r2(a.y)]); arrows.splice(i, 1); break;
+        }
         const toShooter = Math.atan2(-a.vx, -a.vz);
         const front = Math.abs(angDiff(toShooter, u.mounted ? u.yaw : u.aim));
         // 1.1: kalkanlı piyade önden gelen okların çoğunu blok yapmadan da tutar
@@ -3365,6 +3522,7 @@ function cmdAura(u) {
 }
 function damage(t, by, dmg, stagger) {
   if (by && by.team === 0 && !(by.player >= 0) && (by.owner === 0 || by.owner === 1)) dmg *= cmdAura(by);
+  if (by && !isSiegeMode) dmg *= 1 + clamp((H(by.x, by.z) - H(t.x, t.z)) * 0.07, -0.2, 0.3); // 1.7: yukarıdan vuran güçlü vurur
   if (!t.dead) creditHit(by, Math.min(dmg, Math.max(0, t.hp)), t.hp - dmg <= 0);
   t.hp -= dmg; t.stagger = Math.max(t.stagger, stagger);
   if (t.atk && t.atkT < ATK_STRIKE) t.atk = 0;
@@ -3542,7 +3700,7 @@ const groupOf = u => u.role === 'rng' ? 'rng' : u.role === 'cav' ? 'cav' : 'inf'
 let slotT = 0;
 function assignGroupSlots() {
   // 1.3: düşman da (plan emirleri için) saf sırası alır; kaçanlar ve komutanlar saf dışı
-  const cnt = {}, key = u => u.team + '_' + u.owner + groupOf(u), ok = u => !u.dead && !u.rout && u.player < 0 && !u.boss;
+  const cnt = {}, key = u => u.team + '_' + (u.team === 0 ? cmdSlot(u) : u.owner) + groupOf(u), ok = u => !u.dead && !u.rout && u.player < 0 && !u.boss;
   for (const u of units) {
     if (!ok(u)) continue;
     const k = key(u);
@@ -3601,10 +3759,11 @@ const retreatPos = u => ({ x: clamp(u.x * 0.7, -40, 40), z: (siegeState.active ?
 // Diziliş evresi: savaş donuk, "tut" emri verilen gruplar anında yerine geçer
 function stepDeploy(dt) {
   deployT -= dt;
+  trackOrders();
   assignGroupSlots();
   for (const u of units) {
     if (u.dead || u.team !== 0 || u.player >= 0) continue;
-    const o = inputs[u.owner]?.ord?.[groupOf(u)];
+    const o = inputs[cmdSlot(u)]?.ord?.[groupOf(u)];
     if (!o || !o.p || (o.c !== 'hold' && o.c !== 'wall')) continue;
     const sl = slotPos(u, o);
     u.x = sl.x; u.z = sl.z; u.vx = u.vz = 0; u.yaw = u.aim = o.f || 0;
@@ -3630,6 +3789,60 @@ const PLAN_TXT = {
 };
 const isMorUnit = u => !u.dead && u.player < 0 && !u.boss && u.mor !== undefined;
 function morHit(u, v) { if (isMorUnit(u)) u.mor = clamp(u.mor - v, 0, 100); }
+// 1.7: YEDEK DALGALARI — sahadaki asker 22'nin altına inince yedekten 12'ye kadar asker kendi kenarından girer
+let waves = [], waveInfo = [0, 0];
+const waveLeft = team => waves.reduce((a, w) => a + (w.team === team ? Object.values(w.r).reduce((x, y) => x + y, 0) : 0), 0);
+function stepWaves(dt) {
+  for (const w of waves) {
+    let left = 0; for (const k in w.r) left += w.r[k];
+    if (!left || (w.team === 0 && wdT !== 0)) continue; // çekilirken yedek gelmez
+    w.cd -= dt;
+    let alive = 0;
+    for (const u of units) if (!u.dead && !u.rout && u.team === w.team && u.owner === w.owner && u.player < 0 && !u.boss && !u.gar) alive++;
+    if (alive >= 22 || (alive > 0 && w.cd > 0)) continue;
+    const n = Math.min(12, 36 - alive, left), part = {}, keys = ALL_TROOP_KEYS.filter(k => w.r[k] > 0);
+    let got = 0;
+    while (got < n) for (const k of keys) { if (got >= n) break; if (w.r[k] > 0) { w.r[k]--; part[k] = (part[k] || 0) + 1; got++; } }
+    const before = units.length;
+    const z = siegeState.active ? (w.team === siegeState.at ? -40 : 26) * siegeState.sw : (w.team === 0 ? -46 : 46);
+    spawnRosterUnits(part, w.team, w.owner, w.team === 0 ? (w.owner === 1 ? 6 : -6) : 0, z, isSiegeMode);
+    const kind = worldState.activeEncounter && worldState.activeEncounter.kind;
+    const base1 = kind === 'siege' ? 80 : kind === 'lord' ? 68 : 55;
+    for (let i = before; i < units.length; i++) {
+      const u = units[i];
+      u.mor = u.team === 0 ? clamp(40 + PL(u.owner).morale * 0.5 + u.tier * 3, 30, 100) : clamp(base1 + u.tier * 4 + Math.random() * 8, 30, 100);
+      u.mor0 = u.mor; u.rout = 0; teamStart[u.team]++;
+    }
+    w.cd = 8;
+    assignGroupSlots();
+    ev(['wv', w.team, w.owner, got]);
+  }
+  waveInfo = [waveLeft(0), waveLeft(1)];
+}
+// 1.7: ORTAK KOMUTA — açıkken bir grubun en son emrini hangi komutan verdiyse iki birlik de ona uyar
+let jointCmd = 1, ordS = [{}, {}], ordT = [{}, {}], jointLive = false;
+function trackOrders() {
+  for (const s of [0, 1]) {
+    const ord = inputs[s] && inputs[s].ord;
+    if (!ord) continue;
+    for (const g of ['inf', 'rng', 'cav']) {
+      const o = ord[g];
+      if (!o) continue;
+      if (ordS[s][g] === undefined) { ordS[s][g] = o.s; ordT[s][g] = 0; }
+      else if (o.s !== ordS[s][g]) { ordS[s][g] = o.s; ordT[s][g] = performance.now(); }
+    }
+  }
+  jointLive = !!jointCmd && units.some(c => c.player === 0 && !c.dead) && units.some(c => c.player === 1 && !c.dead);
+}
+function cmdSlot(u) {
+  if (!jointLive || u.owner > 1) return u.owner;
+  const g = groupOf(u), os = 1 - u.owner;
+  return (ordT[os][g] || 0) > (ordT[u.owner][g] || 0) ? os : u.owner;
+}
+function toggleJoint() {
+  if (mode === 'client') send({ t: 'joint' });
+  else { jointCmd = jointCmd ? 0 : 1; ev(['jc', jointCmd]); }
+}
 function initBattleMorale(kind) {
   const base1 = kind === 'siege' ? 80 : kind === 'lord' ? 68 : 55;
   teamStart = [0, 0];
@@ -3678,11 +3891,13 @@ function pickEnemyPlan(kind) {
   const r = Math.random(), rngS = c.rng / n, cavS = c.cav / n;
   if (kind === 'lord') ePlan = rngS >= 0.25 && r < 0.6 ? 'savunma' : cavS >= 0.2 && r < 0.85 ? 'kanat' : 'hat';
   else ePlan = rngS >= 0.3 && r < 0.45 ? 'savunma' : cavS >= 0.25 && r < 0.55 ? 'kanat' : 'hat';
+  if (BF.k === 'tepe' && BF.sd === 1) ePlan = 'savunma'; // 1.7: tepeyi tutan düşman yerinden kımıldamaz
   eOrd = { inf: { c: 'charge', s: 1 }, rng: { c: 'charge', s: 1 }, cav: { c: 'charge', s: 1 } };
   if (ePlan === 'savunma') {
     eOrd.inf = { c: 'hold', s: 1, p: { x: 0, z: 24 }, f: Math.PI };
     eOrd.rng = { c: 'hold', s: 1, p: { x: 0, z: 31 }, f: Math.PI };
     eOrd.cav = { c: 'hold', s: 1, p: { x: (r < 0.5 ? -1 : 1) * 16, z: 28 }, f: Math.PI };
+    if (BF.k === 'tepe' && BF.sd === 1) { eOrd.inf.p.z = 15; eOrd.rng.p.z = 21; eOrd.cav.p.z = 20; } // 1.7: sırtın önünde, okçular tepede
   } else if (ePlan === 'kanat') {
     eOrd.cav = { c: 'flank', s: 1, sd: Math.random() < 0.5 ? 1 : -1 };
   }
@@ -3832,8 +4047,9 @@ function aiUpdate(u, dt) {
 
   let holdFire = false, commander = null, o = null;
   if (u.team === 0) {
-    commander = units.find(c => c.player === u.owner && !c.dead);
-    const ownerInp = inputs[u.owner];
+    const cs = cmdSlot(u); // 1.7: ortak komutada grubun son emrini veren komutan
+    commander = units.find(c => c.player === cs && !c.dead);
+    const ownerInp = inputs[cs];
     if (ownerInp) { holdFire = ownerInp.holdFire; o = ownerInp.ord && ownerInp.ord[groupOf(u)]; }
   } else if (eOrd && !u.boss) o = eOrd[groupOf(u)]; // 1.3: düşman planının emri
   const activeCmd = o ? o.c : 'charge';
@@ -3858,11 +4074,11 @@ function aiUpdate(u, dt) {
       u.rangedMode = 1;
       const isXbow = u.troopKey === 'rng3';
       const reloadBase = u.troopKey === 'rng2' ? 1.85 : (isXbow ? 2.9 : 2.35);
-      const spread = u.tier >= 2 ? 0.045 : 0.09;
+      const spread = (u.tier >= 2 ? 0.045 : 0.09) * (BF.w === 'yagmur' ? 1.8 : 1), vis = bfVis(); // 1.7: yağmurda isabet düşer, sis ve gecede görüş kısalır
 
       if (u.onWall) {
         u.vx = 0; u.vz = 0;
-        if (t && distToEnemy < 48) {
+        if (t && distToEnemy < vis + 4) {
           const want = Math.atan2(t.x - u.x, t.z - u.z);
           u.yaw = turnTo(u.yaw, want, 6 * dt); u.aim = u.yaw;
           u.shootCd -= dt;
@@ -3890,7 +4106,7 @@ function aiUpdate(u, dt) {
         const fwdX = Math.sin(commander.yaw), fwdZ = Math.cos(commander.yaw);
         const offset = (((u.gIdx ?? u.formIdx) % 7) - 3) * (o && o.l ? 2.8 : 1.6);
         moveTarget = { x: commander.x + rightX * offset - fwdX * 2.5, z: commander.z + rightZ * offset - fwdZ * 2.5 };
-      } else if (t && distToEnemy > 25) {
+      } else if (t && distToEnemy > Math.min(25, vis - 4)) {
         moveTarget = { x: t.x, z: t.z };
       }
 
@@ -3902,13 +4118,13 @@ function aiUpdate(u, dt) {
         u.x += u.vx * dt; u.z += u.vz * dt;
       } else {
         u.vx *= 0.8; u.vz *= 0.8;
-        if (slot && (!t || distToEnemy > 44)) { u.yaw = turnTo(u.yaw, o.f || 0, 5 * dt); u.aim = u.yaw; }
-        if (t && !holdFire && distToEnemy < 44) {
+        if (slot && (!t || distToEnemy > vis)) { u.yaw = turnTo(u.yaw, o.f || 0, 5 * dt); u.aim = u.yaw; }
+        if (t && !holdFire && distToEnemy < vis) {
           const want = Math.atan2(t.x - u.x, t.z - u.z);
           u.yaw = turnTo(u.yaw, want, 7 * dt); u.aim = u.yaw;
           u.shootCd -= dt;
           if (u.shootCd <= 0) {
-            const pitch = computeBallisticPitch(t.x - u.x, (t.yOffset || 0) - (u.yOffset || 0), t.z - u.z, isXbow ? 39 : 30);
+            const pitch = computeBallisticPitch(t.x - u.x, H(t.x, t.z) + (t.yOffset || 0) - H(u.x, u.z) - (u.yOffset || 0), t.z - u.z, isXbow ? 39 : 30);
             fireProjectile(u, u.aim + (Math.random() - 0.5) * spread, pitch, isXbow);
             u.shootCd = reloadBase;
           }
@@ -4167,6 +4383,7 @@ function enforceSiegeCollision(u) {
 
 function stepBattle(dt) {
   calcTeamCenters();
+  trackOrders();
   slotT -= dt; if (slotT <= 0) { slotT = 1; assignGroupSlots(); }
   stepSiegeRam(dt);
   stepProjectiles(dt);
@@ -4181,8 +4398,10 @@ function stepBattle(dt) {
       if (u.atkT >= ATK_END) u.atk = 0;
     }
     if (u.climb) { stepClimb(u, dt); continue; } // 1.6: merdivende / kule köprüsünde
+    const px = u.x, pz = u.z;
     if (u.player >= 0) playerUpdate(u, inputs[u.player], dt);
     else aiUpdate(u, dt);
+    if (!isSiegeMode) terrainSlow(u, px, pz); // 1.7
   }
 
   const n = units.length;
@@ -4212,6 +4431,7 @@ function stepBattle(dt) {
   if (gameState === 'battle') {
     fightT += dt;
     stepMorale(dt);
+    stepWaves(dt);
     const a = units.some(u => !u.dead && u.team === 0);
     const e = units.some(u => !u.dead && u.team === 1);
     if (wdT > 0) { wdT -= dt; if (wdT <= 0) wdT = -1; }
@@ -4245,7 +4465,7 @@ function worldSnap() {
 }
 function snapshot() {
   const s = {
-    t: 's', st: gameState, res: result, isSiege: isSiegeMode, dp: deployT > 0 ? r2(deployT) : 0, mo: teamMor, ep: ePlan, bn: bossName, myId1: units.find(u => u.player === 1)?.id || 0, ak: inputs[1].seq || 0,
+    t: 's', st: gameState, res: result, isSiege: isSiegeMode, bf: [BF.k, BF.sd, BF.w, BF.se], wv: waveInfo, jc: jointCmd, dp: deployT > 0 ? r2(deployT) : 0, mo: teamMor, ep: ePlan, bn: bossName, myId1: units.find(u => u.player === 1)?.id || 0, ak: inputs[1].seq || 0,
     sg: siegeState.active ? [Math.round(siegeState.gateHp), siegeState.gateMax, siegeState.gateBroken ? 1 : 0, r2(siegeState.ramZ), siegeState.def, siegeState.meth, r2(siegeState.towZ), siegeState.towOn, Math.round(siegeState.brHp), siegeState.brOpen, siegeState.inner, Math.round(siegeState.igHp), siegeState.igOpen, siegeState.kule] : null,
     // Savaşta harita verisi saniyede 1 kez yeter (mobil veride bant genişliği tasarrufu)
     w: (gameState === 'battle' && (snapCounter++ % 20) !== 0) ? null : worldSnap(),
@@ -4270,6 +4490,15 @@ function applySnapshot(s) {
   deployT = s.dp || 0;
   if (s.mo) teamMor = s.mo;
   ePlan = s.ep || ''; bossName = s.bn || '';
+  if (s.wv) waveInfo = s.wv;
+  if (s.jc !== undefined && s.jc !== jointCmd) { jointCmd = s.jc; refreshCmdUI(); }
+  if (s.bf && s.st !== 'world' && s.bf.join() !== bfKey) {
+    bfKey = s.bf.join();
+    BF = { k: s.bf[0], sd: s.bf[1], w: s.bf[2], se: s.bf[3] };
+    isSiegeMode = !!s.isSiege;
+    updateTerrainGeometry();
+    applyWeatherLook(false);
+  }
   if (typeof s.isSiege === 'boolean' && s.isSiege !== isSiegeMode) {
     isSiegeMode = s.isSiege;
     updateTerrainGeometry();
@@ -4388,6 +4617,9 @@ function feed(text) {
 let hurtT = 0, shakeT = 0, hitStop = 0;
 function fx(e) {
   const [type] = e;
+  // 1.7: yedek dalgası ve ortak komuta bildirimleri
+  if (type === 'wv') { showToast(e[1] === 0 ? `📯 Yedekler sahaya girdi: ${e[3]} asker (${names[e[2]] || ''})` : `⚠️ Düşmana takviye geldi: ${e[3]} asker!`); return; }
+  if (type === 'jc') { showToast(e[1] ? '🤝 Ortak komuta: bir grubun son emri iki birliğe de geçer.' : '🧭 Ayrı komuta: herkes kendi askerine emir verir.'); refreshCmdUI(); return; }
   if (type === 'h') {
     const y = H(e[1], e[2]) + e[3], heavy = !!e[6];
     burst('h', e[1], y, e[2], heavy ? 18 : 10); sfx(heavy ? 'hv' : 'h', e[1], e[2]);
@@ -5534,6 +5766,7 @@ function refreshCmdUI() {
   document.querySelectorAll('.cmd-btn').forEach(b => {
     const c = b.dataset.cmd;
     if (c === 'holdfire') { b.textContent = myHoldFire ? '9 🚫 ATEŞİ KES' : '9 🏹 ATEŞ SERBEST'; b.classList.toggle('active', myHoldFire); return; }
+    if (c === 'joint') { b.style.display = mode === 'solo' ? 'none' : ''; b.textContent = jointCmd ? '🤝 ORTAK' : '🧭 AYRI'; b.classList.toggle('active', !!jointCmd); return; }
     if (c === 'loose') { const l = gs.every(g => myOrd[g].l); b.textContent = l ? '8 ↔️ GEVŞEK' : '8 ↔️ SIK'; b.classList.toggle('active', l); return; }
     b.classList.toggle('active', gs.every(g => myOrd[g].c === c));
   });
@@ -5549,6 +5782,7 @@ function requestWithdraw() {
 }
 function setSquadCommand(cmd) {
   if (cmd === 'withdraw') return requestWithdraw();
+  if (cmd === 'joint') return toggleJoint();
   if (cmd === 'holdfire') {
     myHoldFire = !myHoldFire;
     showToast(myHoldFire ? '🚫 Okçular ateşi kesti!' : '🏹 Okçular ateş serbest!');
@@ -6093,6 +6327,8 @@ function handleIncomingNetMessage(d) {
       inputs[1].holdFire = !!d.hf;
     } else if (d.t === 'rdy') {
       inputs[1].rdy = true;
+    } else if (d.t === 'joint') {
+      jointCmd = jointCmd ? 0 : 1; ev(['jc', jointCmd]);
     } else if (d.t === 'wd') {
       startWithdraw();
     }
@@ -6859,6 +7095,13 @@ function updateTopHud() {
   $('hudP1Troops').textContent = partyCount(p1) + ' Asker';
   $('hudP0Pow').textContent = calcRosterPower(p0.roster, moraleOf(0));
   $('hudP1Pow').textContent = calcRosterPower(p1.roster, moraleOf(1));
+  // 1.7: meydan, hava ve yedekler
+  const bfOn = inBattle(), bfEl = $('hudBf');
+  bfEl.style.display = bfOn ? '' : 'none';
+  if (bfOn) {
+    const t = `· ${isSiegeMode ? '🏰 Kuşatma' : BF_N[BF.k]} · ${WX_N[BF.w]}` + (waveInfo[0] || waveInfo[1] ? ` · Yedek 🟦${waveInfo[0]} 🟥${waveInfo[1]}` : '');
+    if (bfEl.textContent !== t) bfEl.textContent = t;
+  }
   const me = PL(mySlot());
   $('hudGold').textContent = me.gold;
   $('hudXp').textContent = `Sv${me.lvl} ${me.xp}/${xpNeed(me.lvl)}` + (me.pts ? ` (+${me.pts})` : '');
@@ -7004,6 +7247,7 @@ function frame(now) {
       $('deployPlan').textContent = PLAN_TXT[ePlan] ? '🔭 Keşif: ' + PLAN_TXT[ePlan] : '';
     }
     renderBattleMap();
+    stepRain(dt);
   } else {
     // Menü arka plan kamerası
     const a = clock * 0.08;
