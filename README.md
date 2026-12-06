@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.5.0**
+**Version: 1.6.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,17 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+### 1.6.0 — Sur
+- **Choose how to take a castle:** "🔥 Kuşat" now opens a siege menu.
+  - **🐏 Ram:** push it to the gate and break it.
+  - **🪜 Ladders:** four ladders against the wall. Walk into the wall at a ladder's foot to climb; one soldier per ladder at a time, defenceless while climbing.
+  - **🗼 Siege tower:** push it slowly to the wall. It blocks arrows; once docked, soldiers cross three at a time from its front.
+  - **🪨 Catapult (cities only):** hits the wall every few seconds until it opens a breach; your army waits behind and storms through.
+  - **⏳ Starve:** no battle. Surround the castle and wait (⏳ Bekle). The garrison shrinks every 20% of hunger and surrenders at 100% (castle ~100 s, city ~150 s of world time). Walking away lifts the siege; you can storm the weakened garrison at any time.
+- **Different fortress layouts:** cities have an inner wall with a second gate and archers on it. Some castles have two archer bastions beside the gate. Wall archers climb down when no defending infantry is left, so a siege can always be finished in melee.
+- **Defend your castle on the walls:** when a lord besieges the place you're staying in, "🛡️ Surlarda savun" starts a real wall defense instead of the 1.4 fight in front of the gate. Your archers and the garrison's archers stand on the walls, your infantry waits in the courtyard, and the lord attacks with a ram, ladders, a siege tower or (at cities) a catapult. Win to break the siege.
+- Co-op: the siege state (method, tower, breach, inner gate, defense mode) and the starvation progress are synced to the guest.
+
 ### 1.5.0 — Divan
 - **Kings:** each kingdom now has a king (Kral Ertuğrul, Kral Demirhan, Kraliçe Sargun) who sits in the capital. The capital's map label shows the king and the minimap marks it with a gold frame. If the capital falls, the king moves to another city or castle of the kingdom.
 - **Becoming a lord through the king:** "👑 Kralın huzuruna çık" in the king's seat opens a dialog: pay respects, swear the oath (40 renown and a non-negative king opinion, gives a village fief), ask for a castle fief (sworn, 70 renown, opinion +15), ask the king for a quest, renounce the oath. Other cities no longer take oaths; they point to the king.
