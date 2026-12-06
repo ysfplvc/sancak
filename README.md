@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.7.1**
+**Version: 1.8.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,21 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+### 1.8.0 — Hane
+- New Bannerlord-style bottom bar on the world map:
+  - **Left:** management menus with hotkeys: Character (C), Inventory (I), Party (P), Clan (L), Kingdom (K), Quests (J) and Encyclopedia (N). The message box with map news sits just above them.
+  - **Middle:** an in-game calendar (season, day, year; one day is 6 seconds), pause / normal / fast time buttons (Space, 1, 2, 3) and a camera focus button.
+  - **Right:** gold with daily net change, renown, influence, level, clan tier, troops/capacity, power, morale, food with days left, map speed and the 🚩 army button.
+  - The ▾ button collapses the bar to just the stats.
+- Top right: zoom, a minimap toggle and a ☰ menu with Encyclopedia, Events (full news history), Save, Bot mode and Settings & exit.
+- Shared clan: both players share one house. The clan's renown is that of its most renowned member. Clan tiers 0–5 each add +5 party capacity. Mercenary contracts (tier 1), oaths (tier 2), castle fiefs and founding a kingdom (tier 3) are now gated by clan tier; founding a kingdom now needs 70 renown instead of 60. The Clan screen lists tiers, members, fiefs and a daily income/expense breakdown.
+- Troop wages: every soldier is paid a daily wage based on tier. If you cannot pay, morale drops and soldiers may desert.
+- Influence: earned while sworn to a kingdom or ruling your own, from victories and fiefs.
+- Armies: spend influence to call lords of your kingdom. They follow you on the map and fight in your battles with their own troops; survivors and unused reserves return to them afterwards. Army cohesion drops every day and can be refreshed with influence. At zero the army disbands.
+- Encyclopedia with Lords, Settlements, Troop trees and Kingdoms tabs. Tap a row for details.
+- The Quests screen now also lists completed main quests, lord tasks and answered summons.
+- Narrow phone screens get a more compact bar.
+
 ### 1.7.1 — HUD and landscape
 - Bannerlord-style bottom bar on the world map: menu buttons on the left, time controls (wait, speed, running/paused) in the middle, gold, level, food, morale, troop count and power on the right. It collapses to just the resources with the ▾ button.
 - The minimap opens and closes with the 🗺️ button or the M key.
