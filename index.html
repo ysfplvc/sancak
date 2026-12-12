@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.12.0">
-<title>Sancak v1.12.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.13.0">
+<title>Sancak v1.13.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -738,7 +738,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.12.0';
+const VERSION = '1.13.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -1926,18 +1926,21 @@ function makeHorse(ci, team, ownerSlot = 0, tier = 1) {
   delete P.add;
   addParts(root, 'horse' + Math.min(tier, 5), P, R);
   const legs = [];
-  const LP = partList();
+  // 1.13: bacak dizden bükülür (üst bacak + diz altı)
+  const LP = partList(), LQ = partList();
   LP.add('hide', CYL(0.11, 0.075, 0.58, 8), 0, -0.28, 0);
-  LP.add('hide', CYL(0.058, 0.06, 0.42, 6), 0, -0.73, 0);
-  LP.add('hide', SPH(0.07), 0, -0.53, 0);
-  LP.add('hoof', CYL(0.075, 0.09, 0.11, 8), 0, -1.0, 0.01);
-  delete LP.add;
+  LQ.add('hide', SPH(0.07), 0, 0, 0);
+  LQ.add('hide', CYL(0.058, 0.06, 0.42, 6), 0, -0.2, 0);
+  LQ.add('hoof', CYL(0.075, 0.09, 0.11, 8), 0, -0.47, 0.01);
+  delete LP.add; delete LQ.add;
+  const knees = [];
   for (const [x, z] of [[0.24, 0.66], [-0.24, 0.66], [0.24, -0.7], [-0.24, -0.7]]) {
     const l = new THREE.Group(); l.position.set(x, 1.06, z);
     addParts(l, 'hleg', LP, R);
-    root.add(l); legs.push(l);
+    const k = new THREE.Group(); k.position.y = -0.53; addParts(k, 'hknee', LQ, R); l.add(k);
+    root.add(l); legs.push(l); knees.push(k);
   }
-  root.userData = { legs, ph: 0 };
+  root.userData = { legs, knees, ph: 0 };
   return root;
 }
 
@@ -4031,6 +4034,7 @@ function stepProjectiles(dt) {
         // 1.2: kalkan duvarındaki asker (yan yana kalkanlar) önden gelen okların neredeyse hepsini tutar
         if ((u.block && front < (u.inWall ? 1.5 : 1.2)) || (u.shield && !u.rangedMode && !u.mounted && !u.atk && front < (u.inWall ? 1.4 : 1.0) && Math.random() < (u.inWall ? 0.95 : 0.7))) {
           ev(['c', r2(u.x), r2(u.z), r2(a.y)]);
+          ev(['as', u.id, r2(a.y - uy), r2(Math.atan2(a.vx, a.vz)), 1]); // 1.13: ok kalkana saplanır
           arrows.splice(i, 1);
           break;
         }
@@ -4043,6 +4047,7 @@ function stepProjectiles(dt) {
         if (u.mounted && Math.random() < 0.4) { damageHorse(hb(u.horse), attacker, dmg); arrows.splice(i, 1); break; }
         if (a.y > uy + 1.55) dmg *= 1.35;
         damage(u, attacker, dmg, 0.22);
+        ev(['as', u.id, r2(a.y - uy), r2(Math.atan2(a.vx, a.vz)), 0]); // 1.13: ok gövdeye saplanır
         arrows.splice(i, 1);
         break;
       }
@@ -4804,7 +4809,7 @@ function aiUpdate(u, dt) {
     u.aim = want;
     // 1.1: atlı hücumu — vur, içinden geç, açılıp yeniden hücum et (kalabalıkta saplanmaz)
     const lead = 3.0 + h.speed * 0.4;
-    if (d < lead && u.cd <= 0) { startAtk(u, Math.random() < 0.5 ? 2 : 3); u.cd = 1.7 + Math.random() * 0.9; }
+    if (d < lead && u.cd <= 0) { startAtk(u, Math.random() < 0.45 ? 1 : angDiff(want, h.yaw) > 0 ? 2 : 3); u.cd = 1.7 + Math.random() * 0.9; } // 1.13: hedefin tarafına göre vuruş
     if (u.wheel) {
       const wx = u.wheel.x - u.x, wz = u.wheel.z - u.z, wd = Math.hypot(wx, wz);
       u.wheelT -= dt;
@@ -5230,11 +5235,12 @@ function fx(e) {
   if (type === 'h') {
     const y = H(e[1], e[2]) + e[3], heavy = !!e[6];
     burst('h', e[1], y, e[2], heavy ? 18 : 10); sfx(heavy ? 'hv' : 'h', e[1], e[2]);
-    if (e[4]) hitReact(e[4], e[5], e[1], e[2]); // 1.11
+    if (e[4]) hitReact(e[4], e[5], e[1], e[2], heavy); // 1.11
     // 1.1: vuruş hissi — vurulunca ve sert vurunca ekran sarsılır; tek kişide kısa yavaşlama
     if (e[4] === myId) { hurtT = 0.5; shakeT = Math.max(shakeT, 0.32); }
     if (e[5] && e[5] === myId) { shakeT = Math.max(shakeT, heavy ? 0.22 : 0.1); if (heavy && mode === 'solo') hitStop = 0.07; }
   }
+  else if (type === 'as') stickArrow(e[1], e[2], e[3], e[4]);
   else if (type === 'bash') { burst('d', e[1], H(e[1], e[2]) + 1.3, e[2], 8); sfx('bash', e[1], e[2]); }
   else if (type === 'brk') { burst('c', e[1], H(e[1], e[2]) + 1.5, e[2], 16); sfx('brk', e[1], e[2]); }
   else if (type === 'neigh') { burst('d', e[1], H(e[1], e[2]) + 1, e[2], 14); sfx('neigh', e[1], e[2]); }
@@ -5613,12 +5619,12 @@ const lerpA = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 const easeOut = t => 1 - (1 - clamp(t, 0, 1)) ** 3, easeIn = t => clamp(t, 0, 1) ** 2;
 const unitById = id => mode !== 'client' ? units.find(u => u.id === id) : cUnits.get(id);
 // Vuruş olayı: hedefin görüntüsüne saldırganın yönünü yaz (sunucu ve istemcide aynı çalışır)
-function hitReact(tid, aid, x, z, blocked) {
+function hitReact(tid, aid, x, z, heavy) {
   const t = unitById(tid), v = views.get('u' + tid)?.userData; if (!t || !v) return;
   const a = aid ? unitById(aid) : null;
   const wa = a ? Math.atan2(a.x - t.x, a.z - t.z) : Math.atan2(x - t.x, z - t.z);
   const yaw = views.get('u' + tid).rotation.y;
-  v.hitA = angDiff(wa, yaw); v.hitT = 0; if (blocked) v.recT = 0;
+  v.hitA = angDiff(wa, yaw); v.hitT = 0; v.hitK = heavy ? 1.7 : 1;
 }
 function poseSoldier(v, u, dt, yaw) {
   v.tm = (v.tm || 0) + dt;
@@ -5631,7 +5637,10 @@ function poseSoldier(v, u, dt, yaw) {
   if (u.dead) { poseDeath(v, u, dt); return; }
   if (v.dv !== undefined) { v.dv = undefined; B.rotation.set(0, 0, 0); v.swordGroup.rotation.set(0, 0, 0); }
   const mounted = !!u.mounted;
+  if (v.wasM && !mounted) v.fallH = 0.97; // 1.13: attan iner ya da at ölünce düşer
   v.wasM = mounted;
+  let fallY = 0;
+  if (v.fallH > 0) { v.fallV = (v.fallV || 0) + 14 * dt; v.fallH = Math.max(0, v.fallH - v.fallV * dt); fallY = v.fallH; if (!v.fallH) v.fallV = 0; }
   const run = mounted ? 0 : Math.min(1, v.spd / 4.5), still = mounted ? 0 : 1 - Math.min(1, v.spd / 1.6), gait = mounted ? 0 : Math.min(1, v.spd / 3);
 
   // Sağ kol ve gövde: hazır duruştan saldırı karelerine
@@ -5670,7 +5679,7 @@ function poseSoldier(v, u, dt, yaw) {
   let hb = 0, hs = 0;
   if (v.hitT !== undefined && v.hitT < 0.7) {
     v.hitT += dt; const t = v.hitT, k = t < 0.06 ? t / 0.06 : Math.exp(-(t - 0.06) * 6.5);
-    hb = Math.cos(v.hitA) * k; hs = Math.sin(v.hitA) * k;
+    hb = Math.cos(v.hitA) * k * (v.hitK || 1); hs = Math.sin(v.hitA) * k * (v.hitK || 1);
   }
   const stg = clamp(u.stagger || 0, 0, 0.6);
   bX -= stg * 0.55 + hb * 0.38;
@@ -5679,7 +5688,13 @@ function poseSoldier(v, u, dt, yaw) {
   v.armL.rotation.set(lx, ly, 0); v.foreL.rotation.x = le; v.wristL.rotation.x = 0;
   v.sh.rotation.x = -0.5 - lx - le; // kalkan yüzü hep öne bakar
   const breath = Math.sin(v.tm * 1.9 + u.id) * 0.018;
-  U.rotation.set(bX + breath, bY + (mounted ? clamp(angDiff(u.aim, yaw), rngOn ? -2.9 : -1.3, rngOn ? 2.9 : 1.3) : 0), hs * 0.32);
+  let lean = 0;
+  if (mounted && K) {
+    const side = angDiff(u.aim, yaw), t = u.atkT || 0;
+    const k = t < ATK_WIND ? smooth(t / ATK_WIND) * 0.4 : t < ATK_STRIKE + 0.06 ? 1 : 1 - smooth((t - ATK_STRIKE - 0.06) / (ATK_END - ATK_STRIKE - 0.06));
+    lean = -Math.sign(side) * Math.min(1, Math.abs(side) * 1.5) * 0.38 * k; bX += 0.15 * k; // 1.13: hedefin tarafına eğilir
+  }
+  U.rotation.set(bX + breath, bY + (mounted ? clamp(angDiff(u.aim, yaw), rngOn ? -2.9 : -1.3, rngOn ? 2.9 : 1.3) : 0), hs * 0.32 + lean);
   Hd.rotation.set(-bX * 0.45 - hb * 0.35, -bY * 0.4, hs * 0.2);
 
   // Bacaklar: yürüyüşte diz bükülür; dururken yarım adım açık savaş duruşu; vuruşta öndeki ayak ileri
@@ -5699,9 +5714,10 @@ function poseSoldier(v, u, dt, yaw) {
   const zs = 0.62 * gait * sc;
   v.legL.rotation.set(tL, 0, 0.05 * still + zs * Math.max(0, sw)); v.legR.rotation.set(tR, 0, -0.05 * still + zs * Math.max(0, -sw));
   v.shinL.rotation.x = kL; v.shinR.rotation.x = kR;
-  const crouch = 0.045 * still + 0.05 * kick + (u.block ? 0.05 : 0);
+  const crouch = 0.045 * still + 0.05 * kick + (u.block ? 0.05 : 0) + Math.max(0, Math.abs(hb) - 1) * 0.25;
+  if (Math.abs(hb) > 1) { const q = Math.abs(hb) - 1; kL += q * 1.2; kR += q * 0.9; }
   B.rotation.set(run * 0.08, 0, 0);
-  B.position.set(0, Math.abs(Math.cos(w)) * 0.05 * run - crouch, st * 0.55 - hb * 0.12);
+  B.position.set(0, Math.abs(Math.cos(w)) * 0.05 * run - crouch + fallY, st * 0.55 - hb * 0.12);
 }
 // 1.12: kılıç izi — vuruş anında namlunun ucu arkasında solan bir şerit bırakır (yalnız kameraya yakın askerler)
 const TRN = 9, trails = [], _tp = new THREE.Vector3();
@@ -5744,6 +5760,28 @@ function trailsFade() {
     if (tr.pts.length < 2) { tr.owner.trail = null; tr.owner = null; tr.m.visible = false; }
     else trailWrite(tr);
   }
+}
+// 1.13: isabet eden ok gövdeye ya da kalkana saplı kalır (asker başına en çok 4, sahada en çok 90)
+const STUCK = [];
+let stuckGeo = null;
+function stickArrow(id, relY, dirA, onShield) {
+  const root = views.get('u' + id), v = root?.userData; if (!v) return;
+  if (!stuckGeo) stuckGeo = bakeGeo([[CYL(0.018, 0.018, 0.62, 5), 0, 0, 0.0, Math.PI / 2], [BOX(0.1, 0.015, 0.14), 0, 0, -0.27]]);
+  v.nArr = (v.nArr || 0) + 1; if (v.nArr > 4) return;
+  const m = new THREE.Mesh(stuckGeo, mat.arrow);
+  const jit = () => (Math.random() - 0.5);
+  if (onShield && v.sh.visible) {
+    m.position.set(jit() * 0.3, jit() * 0.3, 0.3); m.rotation.set(jit() * 0.4, Math.PI + jit() * 0.4, 0);
+    v.sh.add(m);
+  } else {
+    const toS = angDiff(dirA + Math.PI, root.rotation.y), r = 0.27;
+    const ly = clamp(relY - 0.98 - (root.position.y - H(root.position.x, root.position.z) > 0.5 ? 0.97 : 0), 0.05, 0.62);
+    m.position.set(Math.sin(toS) * (r + 0.2), ly, Math.cos(toS) * (r + 0.2));
+    m.rotation.set(jit() * 0.5, toS + Math.PI + jit() * 0.5, 0);
+    v.upper.add(m);
+  }
+  STUCK.push(m);
+  if (STUCK.length > 90) { const o = STUCK.shift(); o.parent?.remove(o); }
 }
 function poseDeath(v, u, dt) {
   const B = v.body, U = v.upper, Hd = v.head;
@@ -6001,7 +6039,7 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
   for (const h of hmap.values()) {
     const key = 'h' + h.id; seen.add(key);
     const root = getView(key, () => makeHorse(h.ci, h.team, h.owner, h.tier || 1));
-    root.position.set(h.x, H(h.x, h.z), h.z); root.rotation.y = h.yaw;
+    root.position.set(h.x, H(h.x, h.z), h.z); root.rotation.order = 'YXZ'; root.rotation.y = h.yaw;
     const d = root.userData, sp = Math.abs(h.speed || 0);
     if (h.dead) {
       // 1.1: ölen at yan yatar
@@ -6011,10 +6049,30 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
       continue;
     }
     if (d.fall) { d.fall = 0; root.rotation.z = 0; }
-    d.ph += dt * (2 + sp * 1.1); const amp = Math.min(0.75, sp * 0.09);
-    const off = [0, 0.6, Math.PI, Math.PI + 0.6];
-    d.legs.forEach((l, i) => l.rotation.x = Math.sin(d.ph + off[i]) * amp);
-    root.position.y += Math.abs(Math.sin(d.ph)) * Math.min(0.12, sp * 0.012);
+    // 1.13: yürüyüşte çapraz adım, hızlanınca dörtnala (ön ve arka bacak çiftleri, gövde öne arkaya sallanır);
+    // bacak öne giderken diz bükülür. Ani duruşta (mızrak duvarı) at şaha kalkar.
+    const gal = clamp((sp - 5) / 3, 0, 1);
+    d.ph += dt * (2 + sp * (1.1 - gal * 0.25)); const amp = Math.min(0.75, sp * 0.09) * (1 + gal * 0.2);
+    const offW = [0, Math.PI, Math.PI, 0], offG = [0, 0.5, Math.PI + 0.2, Math.PI + 0.75];
+    d.legs.forEach((l, i) => {
+      const o = lerp(offW[i], offG[i], gal), a = d.ph + o;
+      l.rotation.x = Math.sin(a) * amp;
+      d.knees[i].rotation.x = (i < 2 ? 1 : -0.7) * Math.max(0, Math.cos(a)) * Math.min(1.1, amp * 1.8);
+    });
+    if (d.lsp !== undefined && d.lsp - sp > 3.5 && !d.rear) d.rear = 0.001;
+    d.lsp = sp;
+    let pitch = Math.sin(d.ph * 1) * 0.055 * gal, lift = Math.abs(Math.sin(d.ph)) * Math.min(0.12, sp * 0.012);
+    if (d.rear) {
+      d.rear += dt; const k = Math.sin(Math.min(1, d.rear / 1.1) * Math.PI), th = -0.72 * k;
+      pitch = th; lift = 0; // arka toynakların üstünde döner
+      root.position.x += Math.sin(h.yaw) * (-0.7 + 0.7 * Math.cos(th)); root.position.z += Math.cos(h.yaw) * (-0.7 + 0.7 * Math.cos(th));
+      root.position.y += -0.7 * Math.sin(th);
+      d.legs[0].rotation.x = d.legs[1].rotation.x = -0.9 * k; d.knees[0].rotation.x = d.knees[1].rotation.x = 1.2 * k;
+      if (d.rear > 1.1) d.rear = 0;
+    }
+    root.rotation.x = pitch;
+    root.position.y += lift;
+    root.updateMatrixWorld();
   }
 
   for (const u of ulist) {
@@ -6033,9 +6091,11 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
       if (h) {
         x = h.x; z = h.z; yaw = h.yaw;
         y = H(x, z) + 0.97 + Math.abs(Math.sin(views.get('h' + h.id)?.userData.ph || 0)) * Math.min(0.12, (h.speed || 0) * 0.012);
+        const hv = views.get('h' + h.id);
+        if (hv) { _tp.set(0, 0.97, 0); hv.localToWorld(_tp); x = _tp.x; y = _tp.y; z = _tp.z; v.hPitch = hv.rotation.x; } // 1.13
       }
     }
-    root.position.set(x, y, z); root.rotation.y = yaw;
+    root.position.set(x, y, z); root.rotation.order = 'YXZ'; root.rotation.set(u.mounted && !u.dead ? (v.hPitch || 0) : 0, yaw, 0);
     if (v.lx !== null) {
       const mx = x - v.lx, mz = z - v.lz, s = Math.hypot(mx, mz) / Math.max(dt, 1e-3); v.spd = lerp(v.spd, s, Math.min(1, dt * 8));
       if (s > 0.3) { const a = angDiff(Math.atan2(mx, mz), yaw); v.mvA = v.mvA === undefined ? a : v.mvA + angDiff(a, v.mvA) * Math.min(1, dt * 10); } // 1.12: hareket yönü

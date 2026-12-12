@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.12.0**
+**Version: 1.13.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,12 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+### 1.13.0 — Horses, riders and arrows
+- **Horses:** legs bend at the knee. Horses walk with a diagonal step and gallop at speed (front and hind legs in pairs, body rocking). A horse that is stopped suddenly (for example by a braced spear) rears up on its hind legs.
+- **Riders:** the rider follows the horse's movement, rearing included. Mounted soldiers lean towards the side of their target when they strike and pick an overhead chop or a cut towards that side. Rider legs hang on both sides of the horse. A rider who dismounts or whose horse dies drops to the ground instead of popping down.
+- **Arrows stick:** an arrow that hits a soldier stays in his body, and one stopped by a shield stays in the shield (up to 4 per soldier).
+- **Heavy hits** throw the target back harder and make his knees give way for a moment.
+
 ### 1.12.0 — Duelling soldiers
 - **Melee footwork:** while waiting to strike, a soldier keeps a sword's length from his opponent and circles around him, changing direction now and then. When ready he closes in and strikes, then usually steps back. Soldiers keep a little room between each other instead of piling up.
 - **Steps follow the movement:** legs step sideways when a soldier circles and walk backwards when he backs off; slow steps are clearer.
