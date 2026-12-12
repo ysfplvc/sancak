@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.11.0**
+**Version: 1.12.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,12 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+### 1.12.0 — Duelling soldiers
+- **Melee footwork:** while waiting to strike, a soldier keeps a sword's length from his opponent and circles around him, changing direction now and then. When ready he closes in and strikes, then usually steps back. Soldiers keep a little room between each other instead of piling up.
+- **Steps follow the movement:** legs step sideways when a soldier circles and walk backwards when he backs off; slow steps are clearer.
+- **Sword trails:** a faint trail follows the blade during the strike (only for soldiers near the camera).
+- Battle balance is unchanged: in six test battles the average length and losses are the same as 1.11.0.
+
 ### 1.11.0 — Real combat animation
 - **Jointed soldiers:** every soldier now has knees, elbows, wrists, a waist and a neck. Models are skinned meshes (one mesh per material), so a battle draws about 30% fewer objects than before.
 - **Whole-body attacks:** each swing has a wind-up, a fast strike and a recovery. The waist twists, the soldier takes half a step forward and puts his weight on the front leg. Overhead chop, right and left slashes and the thrust each look different; spearmen thrust high or low, mounted lancers couch the lance, the two-handed sword is held in both hands.

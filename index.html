@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.11.0">
-<title>Sancak v1.11.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.12.0">
+<title>Sancak v1.12.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -738,7 +738,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.11.0';
+const VERSION = '1.12.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -1896,7 +1896,8 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
     root.add(m); m.bind(skel);
   }
 
-  root.userData = { body, upper, head, legL, legR, shinL, shinR, armR, armL, foreR, foreL, wristR, wristL, swordGroup, sh, bowGroup, hasSh, spear: isSpear, two, skel, walk: 0, spd: 0, lx: null, lz: 0 };
+  const bTip = isSpear ? -2.9 : -0.8 - (two ? 1.32 : 0.86 + tier * 0.03) - 0.1, bMid = isSpear ? -2.2 : -0.95;
+  root.userData = { body, upper, head, legL, legR, shinL, shinR, armR, armL, foreR, foreL, wristR, wristL, swordGroup, sh, bowGroup, hasSh, spear: isSpear, two, skel, bTip, bMid, walk: 0, spd: 0, lx: null, lz: 0 };
   return root;
 }
 
@@ -4821,15 +4822,35 @@ function aiUpdate(u, dt) {
   if (!u.blockT || u.blockT <= 0) { u.yaw = turnTo(u.yaw, want, 7 * dt); u.aim = u.yaw; }
   const range = (t.mounted ? 2.4 : 1.9) + (u.spear ? 0.4 : 0);
   const moraleSpd = u.team === 0 ? moraleSpdOf(moraleOf(u.owner)) : 1.0;
-  let sp = 0; if (d > range) sp = (u.block ? 2.0 : (u.moveSpd || 3.5)) * moraleSpd * (d > 20 && !u.boss ? 0.6 : 1); else if (d < 1.1) sp = -1.2;
-  if (u.stagger > 0) sp *= 0.3;
-  const fx = Math.sin(want), fz = Math.cos(want), side = d < 4 ? u.strafe : 0;
+  // 1.12: yakın dövüş — vuruşa hazır değilken mesafe korur ve rakibin etrafında döner;
+  // hazır olunca öne atılıp vurur, vurduktan sonra geri adım atar. Kendi askerlerine yapışmaz.
+  const walkSp = (u.moveSpd || 3.5) * moraleSpd;
+  let sp = 0, side = 0, sepX = 0, sepZ = 0;
+  if (d > 4.5) sp = (u.block ? 2.0 : walkSp) * (d > 20 && !u.boss ? 0.6 : 1);
+  else {
+    u.circT = (u.circT || 0) - dt;
+    if (u.circT <= 0) { u.circT = 1.2 + Math.random() * 2.2; u.strafe = Math.random() < 0.2 ? 0 : (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.7); }
+    const pd = range + 0.75;
+    if (u.atk) sp = d > range - 0.25 ? 1.3 : 0;                                    // vuruş sürerken geri kaçmaz
+    else if (u.backT > 0) { u.backT -= dt; sp = -1.5; side = u.strafe * 0.5; }      // vurdu, geri çekiliyor
+    else if (u.cd <= 0.15 && u.stagger <= 0) { sp = d > range - 0.15 ? walkSp * 0.9 : 0; side = u.strafe * 0.3; } // hamle
+    else { sp = clamp((d - pd) * 2.2, -1.6, 2.2); side = u.strafe; }                 // kollama
+    if (d < 1.0) sp = Math.min(sp, -1.2);
+    for (const a of units) {
+      if (a === u || a.dead || a.team !== u.team || a.mounted) continue;
+      const ox = u.x - a.x, oz = u.z - a.z, q2 = ox * ox + oz * oz;
+      if (q2 < 1.6 && q2 > 1e-4) { const q = Math.sqrt(q2), f = (1.27 - q) / q; sepX += ox * f; sepZ += oz * f; }
+    }
+  }
+  if (u.stagger > 0) { sp *= 0.3; side *= 0.3; }
+  const fx = Math.sin(want), fz = Math.cos(want);
   const k = Math.min(1, 8 * dt);
-  u.vx = lerp(u.vx, fx * sp - fz * side, k); u.vz = lerp(u.vz, fz * sp + fx * side, k);
+  u.vx = lerp(u.vx, fx * sp - fz * side + sepX * 2.2, k); u.vz = lerp(u.vz, fz * sp + fx * side + sepZ * 2.2, k);
   u.x += u.vx * dt; u.z += u.vz * dt;
   if (d < range + 0.5 && u.cd <= 0 && u.stagger <= 0 && !u.block) {
     startAtk(u, 1 + Math.floor(Math.random() * 4));
     u.cd = 1.6 + Math.random() * 1.8; // 1.9: durmadan sallamaz; bekler, kollar, sonra vurur
+    u.backT = Math.random() < 0.7 ? 0.45 + Math.random() * 0.5 : 0;
   }
 }
 
@@ -5611,7 +5632,7 @@ function poseSoldier(v, u, dt, yaw) {
   if (v.dv !== undefined) { v.dv = undefined; B.rotation.set(0, 0, 0); v.swordGroup.rotation.set(0, 0, 0); }
   const mounted = !!u.mounted;
   v.wasM = mounted;
-  const run = mounted ? 0 : Math.min(1, v.spd / 4.5), still = mounted ? 0 : 1 - Math.min(1, v.spd / 1.6);
+  const run = mounted ? 0 : Math.min(1, v.spd / 4.5), still = mounted ? 0 : 1 - Math.min(1, v.spd / 1.6), gait = mounted ? 0 : Math.min(1, v.spd / 3);
 
   // Sağ kol ve gövde: hazır duruştan saldırı karelerine
   const lance = v.spear && mounted;
@@ -5668,17 +5689,61 @@ function poseSoldier(v, u, dt, yaw) {
     B.position.set(0, 0, 0);
     return;
   }
-  const w = v.walk, A = 0.55 * run, sw = Math.sin(w);
+  // 1.12: adımlar hareket yönüne göre — ileri, geri ya da yana (yan adımda bacaklar açılıp kapanır)
+  const w = v.walk, A = 0.55 * gait, sw = Math.sin(w), mvA = v.mvA || 0, fc = Math.cos(mvA), sc = Math.sin(mvA), dirS = fc < 0 ? -1 : 1;
   const kick = st / 0.45;
-  let tL = sw * A - 0.26 * still - 0.38 * kick, tR = -sw * A + 0.2 * still + 0.32 * kick;
-  let kL = (0.12 + Math.max(0, -Math.cos(w)) * 0.95) * run + 0.28 * still + 0.3 * kick;
-  let kR = (0.12 + Math.max(0, Math.cos(w)) * 0.95) * run + 0.24 * still + 0.18 * kick;
+  let tL = sw * A * fc - 0.26 * still - 0.38 * kick, tR = -sw * A * fc + 0.2 * still + 0.32 * kick;
+  let kL = (0.12 + Math.max(0, -Math.cos(w) * dirS) * 0.95) * gait + 0.28 * still + 0.3 * kick;
+  let kR = (0.12 + Math.max(0, Math.cos(w) * dirS) * 0.95) * gait + 0.24 * still + 0.18 * kick;
   if (u.block) { kL += 0.15; kR += 0.15; }
-  v.legL.rotation.set(tL, 0, 0.05 * still); v.legR.rotation.set(tR, 0, -0.05 * still);
+  const zs = 0.62 * gait * sc;
+  v.legL.rotation.set(tL, 0, 0.05 * still + zs * Math.max(0, sw)); v.legR.rotation.set(tR, 0, -0.05 * still + zs * Math.max(0, -sw));
   v.shinL.rotation.x = kL; v.shinR.rotation.x = kR;
   const crouch = 0.045 * still + 0.05 * kick + (u.block ? 0.05 : 0);
   B.rotation.set(run * 0.08, 0, 0);
   B.position.set(0, Math.abs(Math.cos(w)) * 0.05 * run - crouch, st * 0.55 - hb * 0.12);
+}
+// 1.12: kılıç izi — vuruş anında namlunun ucu arkasında solan bir şerit bırakır (yalnız kameraya yakın askerler)
+const TRN = 9, trails = [], _tp = new THREE.Vector3();
+const trMat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, side: THREE.DoubleSide, depthWrite: false });
+function trailMesh() {
+  const g = new THREE.BufferGeometry(), idx = [];
+  for (let i = 0; i < TRN - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  g.setIndex(idx);
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRN * 6), 3));
+  const col = new Float32Array(TRN * 8);
+  for (let i = 0; i < TRN; i++) { const f = 1 - i / (TRN - 1); col.set([0.92, 0.95, 1, 0.12 * f, 0.92, 0.95, 1, 0.55 * f], i * 8); }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 4));
+  const m = new THREE.Mesh(g, trMat); m.frustumCulled = false; m.renderOrder = 6; scene.add(m);
+  return m;
+}
+function trailWrite(tr) {
+  const p = tr.m.geometry.attributes.position, n = tr.pts.length;
+  for (let i = 0; i < TRN; i++) { const [a, b] = tr.pts[Math.min(i, n - 1)]; p.setXYZ(i * 2, a.x, a.y, a.z); p.setXYZ(i * 2 + 1, b.x, b.y, b.z); }
+  p.needsUpdate = true; tr.m.visible = true;
+}
+function swordTrail(v, u, root) {
+  const t = u.atkT || 0;
+  if (!(t > ATK_WIND - 0.04 && t < ATK_STRIKE + 0.11) || root.position.distanceToSquared(camera.position) > 900) return;
+  let tr = v.trail;
+  if (!tr) {
+    tr = trails.find(q => !q.owner);
+    if (!tr) { if (trails.length >= 16) return; tr = { m: trailMesh(), pts: [] }; trails.push(tr); }
+    tr.owner = v; tr.pts.length = 0; v.trail = tr;
+  }
+  v.swordGroup.updateWorldMatrix(true, false);
+  tr.pts.unshift([v.swordGroup.localToWorld(_tp.set(0, v.bMid, 0)).clone(), v.swordGroup.localToWorld(_tp.set(0, v.bTip, 0)).clone()]);
+  if (tr.pts.length > TRN) tr.pts.pop();
+  tr.used = 1; trailWrite(tr);
+}
+function trailsFade() {
+  for (const tr of trails) {
+    if (!tr.owner) continue;
+    if (tr.used) { tr.used = 0; continue; }
+    tr.pts.pop();
+    if (tr.pts.length < 2) { tr.owner.trail = null; tr.owner = null; tr.m.visible = false; }
+    else trailWrite(tr);
+  }
 }
 function poseDeath(v, u, dt) {
   const B = v.body, U = v.upper, Hd = v.head;
@@ -5718,7 +5783,8 @@ function getView(key, make) {
 }
 function clearViews() {
   for (const v of views.values()) { scene.remove(v); v.userData.skel?.dispose(); }
-  views.clear(); cUnits.clear(); cHorses.clear(); cArrows.clear();
+  views.clear();
+  for (const tr of trails) { tr.owner = null; tr.m.visible = false; } cUnits.clear(); cHorses.clear(); cArrows.clear();
   $('worldLabels').innerHTML = '';
   labelEls.clear();
 }
@@ -5883,7 +5949,7 @@ function renderWorldMap(elapsed) {
     );
   }
 
-  for (const [k, v] of views) if (!seen.has(k)) { scene.remove(v); v.userData.skel?.dispose(); views.delete(k); }
+  for (const [k, v] of views) if (!seen.has(k)) { scene.remove(v); v.userData.skel?.dispose(); if (v.userData.trail) { v.userData.trail.owner = null; v.userData.trail.m.visible = false; } views.delete(k); }
   for (const [k, el] of labelEls) if (!seen.has(k)) { el.remove(); labelEls.delete(k); }
 
   if (myParty) {
@@ -5970,11 +6036,16 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
       }
     }
     root.position.set(x, y, z); root.rotation.y = yaw;
-    if (v.lx !== null) { const s = Math.hypot(x - v.lx, z - v.lz) / Math.max(dt, 1e-3); v.spd = lerp(v.spd, s, Math.min(1, dt * 8)); }
-    v.lx = x; v.lz = z; v.walk += dt * v.spd * 2.2;
+    if (v.lx !== null) {
+      const mx = x - v.lx, mz = z - v.lz, s = Math.hypot(mx, mz) / Math.max(dt, 1e-3); v.spd = lerp(v.spd, s, Math.min(1, dt * 8));
+      if (s > 0.3) { const a = angDiff(Math.atan2(mx, mz), yaw); v.mvA = v.mvA === undefined ? a : v.mvA + angDiff(a, v.mvA) * Math.min(1, dt * 10); } // 1.12: hareket yönü
+    }
+    v.lx = x; v.lz = z; v.walk += dt * (v.spd * 2.0 + Math.min(1, v.spd * 2) * 2.4);
     poseSoldier(v, u, dt, yaw); // 1.11: eklemli poz (atta yay her yöne döner)
+    if (u.atk && u.atk !== 6 && !u.rangedMode && !u.dead) swordTrail(v, u, root);
   }
 
+  trailsFade();
   for (const ar of arlist) {
     const key = 'ar' + ar.id; seen.add(key);
     const m = getView(key, () => makeArrowMesh());
@@ -5982,7 +6053,7 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
     if (!ar.stuck && Math.hypot(ar.vx, ar.vy, ar.vz) > 0.1) m.lookAt(ar.x + ar.vx, ar.y + ar.vy, ar.z + ar.vz);
   }
 
-  for (const [k, v] of views) if (!seen.has(k)) { scene.remove(v); v.userData.skel?.dispose(); views.delete(k); }
+  for (const [k, v] of views) if (!seen.has(k)) { scene.remove(v); v.userData.skel?.dispose(); if (v.userData.trail) { v.userData.trail.owner = null; v.userData.trail.m.visible = false; } views.delete(k); }
 }
 
 // ---------- YERLEŞKE ETKİLEŞİM PANELİ (YALNIZCA 1. SEVİYE RASTGELE ASKER TOPLAMA) ----------
