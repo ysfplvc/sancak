@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.15.0">
-<title>Sancak v1.15.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.16.0">
+<title>Sancak v1.16.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -738,7 +738,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.15.0';
+const VERSION = '1.16.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -1981,7 +1981,7 @@ function fxInit() {
   const bg = new THREE.CircleGeometry(1, 9); bg.rotateX(-Math.PI / 2);
   bloodIM = new THREE.InstancedMesh(bg, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.78, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), BLOOD_N);
   bloodIM.count = 0; bloodIM.frustumCulled = false; bloodIM.renderOrder = 1; battleEnvGroup.add(bloodIM);
-  dustIM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0xb59b74, transparent: true, opacity: 0.32, depthWrite: false }), DUST_N);
+  dustIM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 5), new THREE.MeshBasicMaterial({ color: 0xd6c4a0, transparent: true, opacity: 0.17, depthWrite: false }), DUST_N); // 1.16: yumuşak, açık renkli toz
   dustIM.count = 0; dustIM.frustumCulled = false; battleEnvGroup.add(dustIM);
 }
 function bloodAt(x, z, size) {
@@ -4026,6 +4026,7 @@ function damageHorse(h, by, dmg) {
   if (!h || h.dead) return;
   h.hp = (h.hp ?? horseHp(h.tier || 1)) - dmg;
   if (h.hp <= 0) killHorse(h, by);
+  else ev(['hh', h.id, by ? r2(Math.atan2(by.x - h.x, by.z - h.z)) : 0]); // 1.16: at irkilir
 }
 // Kalkanla itme: önündeki düşmanı sendeletir, bloğunu kırar
 function shieldBash(u) {
@@ -4122,7 +4123,7 @@ function stepProjectiles(dt) {
         if (attacker && attacker.player >= 0) dmg *= (1 + 0.07 * PL(attacker.player).tr.ok) * (1 + eqv(attacker.player, 'b', 'v')) * (1 + (wsOf(attacker.player).ok || 0) * 0.002);
         if (front > 2.3) dmg *= 1.25;
         // Atlıya atılan okların bir kısmı ata saplanır
-        if (u.mounted && Math.random() < 0.4) { damageHorse(hb(u.horse), attacker, dmg); arrows.splice(i, 1); break; }
+        if (u.mounted && Math.random() < 0.4) { ev(['ash', u.horse, r2(Math.atan2(a.vx, a.vz))]); damageHorse(hb(u.horse), attacker, dmg); arrows.splice(i, 1); break; } // 1.16: ok ata saplanır
         if (a.y > uy + 1.55) dmg *= 1.35;
         damage(u, attacker, dmg, 0.22);
         ev(['as', u.id, r2(a.y - uy), r2(Math.atan2(a.vx, a.vz)), 0]); // 1.13: ok gövdeye saplanır
@@ -4308,7 +4309,9 @@ function rideHorse(u, h, mx, mz, maxSpd, dt) {
       return;
     }
     if (d < 1.5 && (dx * Math.sin(h.yaw) + dz * Math.cos(h.yaw)) / (d || 1) > 0.3) {
-      t.bumpCd = 2; t.x += dx / (d || 1) * 1.1; t.z += dz / (d || 1) * 1.1; h.speed *= 0.7;
+      const fast = h.speed > 9; // 1.16: dörtnala çarpılan asker (komutan ve bey hariç) sırtüstü yıkılır, sonra kalkar
+      t.bumpCd = 2; t.x += dx / (d || 1) * (fast ? 1.6 : 1.1); t.z += dz / (d || 1) * (fast ? 1.6 : 1.1); h.speed *= 0.7;
+      if (fast && t.player < 0 && !t.boss && !t.block) { t.kdT = 1.7; t.yaw = t.aim = Math.atan2(-dx, -dz); t.atk = 0; }
       damage(t, u, 4 + h.speed * (u.player >= 0 ? 1.0 : 0.65), 0.4);
     }
   }
@@ -5099,6 +5102,7 @@ function stepBattle(dt) {
   for (const u of units) {
     if (u.dead) { u.deadT += dt; continue; }
     u.stagger -= dt; u.cd -= dt; u.bumpCd -= dt;
+    if (u.kdT > 0) { u.kdT -= dt; u.atk = 0; u.block = 0; u.stagger = Math.max(u.stagger, 0.3); continue; } // 1.16: yerde yatan asker bir şey yapamaz
     if (u.atk) {
       u.atkT += dt * atkSpd(u); // 1.10: silah yeteneği saldırı hızını belirler
       if (!u.swung && u.atkT >= ATK_WIND) { u.swung = 1; ev(['w', r2(u.x), r2(u.z)]); }
@@ -5180,7 +5184,7 @@ function snapshot() {
     w: (gameState === 'battle' && (snapCounter++ % 20) !== 0) ? null : worldSnap(),
     u: gameState === 'world' ? [] : units.map(u => [
       u.id, u.team, r2(u.x), r2(u.z), r2(u.yaw), r2(u.aim), Math.round(u.hp), u.max,
-      (u.mounted ? 1 : 0) | (u.dead ? 2 : 0) | (u.block ? 4 : 0) | (u.rangedMode ? 8 : 0) | (u.rout ? 16 : 0) | (u.fled ? 32 : 0) | (u.boss ? 64 : 0) | (u.inWall ? 128 : 0),
+      (u.mounted ? 1 : 0) | (u.dead ? 2 : 0) | (u.block ? 4 : 0) | (u.rangedMode ? 8 : 0) | (u.rout ? 16 : 0) | (u.fled ? 32 : 0) | (u.boss ? 64 : 0) | (u.inWall ? 128 : 0) | (u.kdT > 0 ? 256 : 0),
       u.atk, r2(u.atkT), r2(Math.max(0, u.stagger)), u.player, u.horse, u.owner, u.troopKey, r2(u.yOffset || 0),
       u.player >= 0 ? Math.round(u.sta) : 0, u.player >= 0 ? u.ammo : 0, u.player >= 0 ? r2(u.ap || 0) : 0
     ]),
@@ -5265,7 +5269,7 @@ function applySnapshot(s) {
     Object.assign(u, {
       team: a[1], tx: a[2], tz: a[3], tyaw: a[4], aim: a[5], hp: a[6], max: a[7],
       mounted: a[8] & 1, dead: (a[8] & 2) >> 1, block: (a[8] & 4) >> 2, rangedMode: (a[8] & 8) >> 3,
-      rout: (a[8] & 16) ? 1 : 0, fled: (a[8] & 32) ? 1 : 0, boss: (a[8] & 64) ? 1 : 0, inWall: (a[8] & 128) ? 1 : 0,
+      rout: (a[8] & 16) ? 1 : 0, fled: (a[8] & 32) ? 1 : 0, boss: (a[8] & 64) ? 1 : 0, inWall: (a[8] & 128) ? 1 : 0, kd: (a[8] & 256) ? 1 : 0,
       atk: a[9], atkT: a[10], stagger: a[11], player: a[12], horse: a[13], owner: a[14], troopKey: a[15], yOffset: a[16],
       sta: a[17] ?? 100, ammo: a[18] ?? 0, ap: a[19] || 0
     });
@@ -5348,6 +5352,8 @@ function fx(e) {
     if (e[4] === myId) { hurtT = 0.5; shakeT = Math.max(shakeT, 0.32); }
     if (e[5] && e[5] === myId) { shakeT = Math.max(shakeT, heavy ? 0.22 : 0.1); if (heavy && mode === 'solo') hitStop = 0.07; }
   }
+  else if (type === 'hh') { const hv = views.get('h' + e[1]); if (hv) { const d = hv.userData; d.fl = 0.001; d.flS = angDiff(e[2], hv.rotation.y) > 0 ? 1 : -1; } }
+  else if (type === 'ash') stickHorseArrow(e[1], e[2]);
   else if (type === 'as') { stickArrow(e[1], e[2], e[3], e[4]); const tu = unitById(e[1]); if (tu) { sfx(e[4] ? 'thw' : 'thk', tu.x, tu.z); if (!e[4]) bloodAt(tu.x, tu.z, 0.4); } }
   else if (type === 'bash') { burst('d', e[1], H(e[1], e[2]) + 1.3, e[2], 8); sfx('bash', e[1], e[2]); }
   else if (type === 'brk') { burst('c', e[1], H(e[1], e[2]) + 1.5, e[2], 16); sfx('brk', e[1], e[2]); }
@@ -5822,6 +5828,7 @@ function poseSoldier(v, u, dt, yaw) {
   let kR = (0.12 + Math.max(0, Math.cos(w) * dirS) * 0.95) * gait + 0.24 * still + 0.18 * kick;
   if (u.block) { kL += 0.15; kR += 0.15; }
   if (wallUp) { tL -= 0.25; tR += 0.25; kL += 0.35; kR += 0.4; }
+  if (v.kdS > 0) { const q = v.kdS; tL -= 0.6 * q; tR -= 0.3 * q; kL += 0.9 * q; kR += 0.5 * q; } // 1.16: yerdeyken dizler kalkık
   const zs = 0.62 * gait * sc;
   v.legL.rotation.set(tL, 0, 0.05 * still + zs * Math.max(0, sw)); v.legR.rotation.set(tR, 0, -0.05 * still + zs * Math.max(0, -sw));
   v.shinL.rotation.x = kL; v.shinR.rotation.x = kR;
@@ -5875,6 +5882,17 @@ function trailsFade() {
 // 1.13: isabet eden ok gövdeye ya da kalkana saplı kalır (asker başına en çok 4, sahada en çok 90)
 const STUCK = [];
 let stuckGeo = null;
+function stickHorseArrow(id, dirA) {
+  const root = views.get('h' + id), d = root?.userData; if (!d) return;
+  if (!stuckGeo) stuckGeo = bakeGeo([[CYL(0.018, 0.018, 0.62, 5), 0, 0, 0.0, Math.PI / 2], [BOX(0.1, 0.015, 0.14), 0, 0, -0.27]]);
+  d.nArr = (d.nArr || 0) + 1; if (d.nArr > 4) return;
+  const m = new THREE.Mesh(stuckGeo, mat.arrow), jit = () => (Math.random() - 0.5);
+  const toS = angDiff(dirA + Math.PI, root.rotation.y);
+  m.position.set(Math.sin(toS) * 0.68, 1.38 + jit() * 0.3, clamp(Math.cos(toS) * 1.2, -0.95, 0.95));
+  m.rotation.set(jit() * 0.5, toS + Math.PI + jit() * 0.5, 0);
+  root.add(m); STUCK.push(m);
+  if (STUCK.length > 90) { const o = STUCK.shift(); o.parent?.remove(o); }
+}
 function stickArrow(id, relY, dirA, onShield) {
   const root = views.get('u' + id), v = root?.userData; if (!v) return;
   if (!stuckGeo) stuckGeo = bakeGeo([[CYL(0.018, 0.018, 0.62, 5), 0, 0, 0.0, Math.PI / 2], [BOX(0.1, 0.015, 0.14), 0, 0, -0.27]]);
@@ -6188,7 +6206,13 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
       d.legs[0].rotation.x = d.legs[1].rotation.x = -0.9 * k; d.knees[0].rotation.x = d.knees[1].rotation.x = 1.2 * k;
       if (d.rear > 1.1) d.rear = 0;
     }
-    root.rotation.x = pitch;
+    let roll = 0;
+    if (d.fl) { // 1.16: vurulan at yana savrulur, başını kaldırır
+      d.fl += dt; const k = Math.sin(Math.min(1, d.fl / 0.45) * Math.PI);
+      if (!d.rear) pitch -= 0.13 * k; roll = 0.12 * k * d.flS; lift += 0.06 * k;
+      if (d.fl > 0.45) d.fl = 0;
+    }
+    root.rotation.x = pitch; root.rotation.z = roll;
     root.position.y += lift;
     root.updateMatrixWorld();
   }
@@ -6213,7 +6237,10 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
         if (hv) { _tp.set(0, 0.97, 0); hv.localToWorld(_tp); x = _tp.x; y = _tp.y; z = _tp.z; v.hPitch = hv.rotation.x; } // 1.13
       }
     }
-    root.position.set(x, y, z); root.rotation.order = 'YXZ'; root.rotation.set(u.mounted && !u.dead ? (v.hPitch || 0) : 0, yaw, 0);
+    // 1.16: yere yıkılma — hızla sırtüstü düşer, ağır ağır kalkar
+    const kdOn = !u.dead && !u.mounted && (u.kd || u.kdT > 0);
+    v.kdS = kdOn ? Math.min(1, (v.kdS || 0) + dt * 6) : Math.max(0, (v.kdS || 0) - dt * 1.8);
+    root.position.set(x, y, z); root.rotation.order = 'YXZ'; root.rotation.set(u.mounted && !u.dead ? (v.hPitch || 0) : -1.38 * Math.sin(v.kdS * Math.PI / 2), yaw, 0);
     if (v.lx !== null) {
       const mx = x - v.lx, mz = z - v.lz, s = Math.hypot(mx, mz) / Math.max(dt, 1e-3); v.spd = lerp(v.spd, s, Math.min(1, dt * 8));
       if (s > 0.3) { const a = angDiff(Math.atan2(mx, mz), yaw); v.mvA = v.mvA === undefined ? a : v.mvA + angDiff(a, v.mvA) * Math.min(1, dt * 10); } // 1.12: hareket yönü

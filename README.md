@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.15.0**
+**Version: 1.16.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,12 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+### 1.16.0 — Cavalry impact
+- **Knocked down:** a soldier hit by a galloping horse (over 9 m/s) is thrown back, falls flat on his back, lies there for about a second and a half and gets back up. He cannot fight while down. Commanders, bosses and soldiers holding up their shield are not knocked down.
+- **Horses flinch:** a wounded horse jerks its head up and sways to the side.
+- **Arrows stick in horses:** an arrow that hits a horse stays in its flank (up to 4 per horse).
+- **Softer dust:** the dust behind galloping horses is now a pale, see-through cloud instead of solid lumps.
+
 ### 1.15.0 — Sounds and battle effects
 - **Armour sounds:** a hit on mail armour jingles, a hit on plate armour rings like metal.
 - **Voices:** wounded soldiers sometimes groan, and a dying soldier cries out.
