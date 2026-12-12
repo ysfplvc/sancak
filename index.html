@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.13.0">
-<title>Sancak v1.13.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.14.0">
+<title>Sancak v1.14.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -738,7 +738,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.13.0';
+const VERSION = '1.14.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -4287,20 +4287,40 @@ const DEPLOY_SEC = 10;
 const groupOf = u => u.role === 'rng' ? 'rng' : u.role === 'cav' ? 'cav' : 'inf';
 // Her oyuncunun her grubundaki askerlere saf içinde bir sıra numarası ver (ölenlerin yeri kapanır)
 let slotT = 0;
+// 1.14: saftaki yerler sabittir. Ön sıradan biri düşünce arkasındaki asker öne geçer; kimse yana kaymaz.
+// Grubun dizilişteki asker sayısı (gN) dizilişi kurarken sabitlenir, sütun sayısı değişmez.
+let GSLOT = {};
+const slotCols = (n, wall) => wall ? Math.max(5, Math.ceil(n / 2)) : Math.max(4, Math.ceil(Math.sqrt(n * 2.5)));
+function grpOrder(u) {
+  if (u.team === 0) { const I = inputs[cmdSlot(u)]; return I && I.ord && I.ord[groupOf(u)]; }
+  return eOrd && eOrd[groupOf(u)];
+}
 function assignGroupSlots() {
   // 1.3: düşman da (plan emirleri için) saf sırası alır; kaçanlar ve komutanlar saf dışı
-  const cnt = {}, key = u => u.team + '_' + (u.team === 0 ? cmdSlot(u) : u.owner) + groupOf(u), ok = u => !u.dead && !u.rout && u.player < 0 && !u.boss;
-  for (const u of units) {
-    if (!ok(u)) continue;
-    const k = key(u);
-    u.gIdx = cnt[k] || 0; cnt[k] = u.gIdx + 1;
+  const key = u => u.team + '_' + (u.team === 0 ? cmdSlot(u) : u.owner) + groupOf(u), ok = u => !u.dead && !u.rout && u.player < 0 && !u.boss;
+  const mem = {};
+  for (const u of units) if (ok(u)) (mem[key(u)] || (mem[key(u)] = [])).push(u);
+  for (const k in GSLOT) if (!mem[k]) delete GSLOT[k];
+  for (const k in mem) {
+    const list = mem[k], alive = new Set(list.map(u => u.id));
+    let G = GSLOT[k];
+    if (!G || list.some(u => !G.ids.includes(u.id))) G = GSLOT[k] = { ids: list.map(u => u.id), n0: list.length }; // yeni grup ya da takviye: baştan diz
+    else {
+      const o = grpOrder(list[0]), cols = slotCols(G.n0, o && o.c === 'wall'), ids = G.ids.map(id => alive.has(id) ? id : 0);
+      // önce aynı sütunda arkadaki öne geçer, sonra kalan ön boşlukları en arkadakiler doldurur
+      for (let i = 0; i < ids.length; i++) if (!ids[i]) for (let j = i + cols; j < ids.length; j += cols) if (ids[j]) { ids[i] = ids[j]; ids[j] = 0; break; }
+      for (let i = 0; i < ids.length; i++) if (!ids[i]) { let j = ids.length - 1; while (j > i && !ids[j]) j--; if (j > i && Math.floor(j / cols) > Math.floor(i / cols)) { ids[i] = ids[j]; ids[j] = 0; } }
+      while (ids.length && !ids[ids.length - 1]) ids.pop();
+      G.ids = ids;
+    }
+    const at = new Map(G.ids.map((id, i) => [id, i]));
+    for (const u of list) { u.gIdx = at.get(u.id); u.gN = G.n0; }
   }
-  for (const u of units) if (ok(u)) u.gN = cnt[key(u)];
 }
 // Emirdeki noktaya göre askerin saftaki yeri: cephe f yönüne bakar, sıralar arkaya dizilir
 function slotPos(u, o) {
   const n = u.gN || 1, wall = o.c === 'wall';
-  const cols = wall ? Math.max(5, Math.ceil(n / 2)) : Math.max(4, Math.ceil(Math.sqrt(n * 2.5)));
+  const cols = slotCols(n, wall);
   let sp = wall ? 1.05 : (o.l ? 2.8 : 1.55);
   if (u.mounted) sp *= 1.8;
   const col = u.gIdx % cols, row = Math.floor(u.gIdx / cols);
@@ -5082,7 +5102,7 @@ function snapshot() {
     w: (gameState === 'battle' && (snapCounter++ % 20) !== 0) ? null : worldSnap(),
     u: gameState === 'world' ? [] : units.map(u => [
       u.id, u.team, r2(u.x), r2(u.z), r2(u.yaw), r2(u.aim), Math.round(u.hp), u.max,
-      (u.mounted ? 1 : 0) | (u.dead ? 2 : 0) | (u.block ? 4 : 0) | (u.rangedMode ? 8 : 0) | (u.rout ? 16 : 0) | (u.fled ? 32 : 0) | (u.boss ? 64 : 0),
+      (u.mounted ? 1 : 0) | (u.dead ? 2 : 0) | (u.block ? 4 : 0) | (u.rangedMode ? 8 : 0) | (u.rout ? 16 : 0) | (u.fled ? 32 : 0) | (u.boss ? 64 : 0) | (u.inWall ? 128 : 0),
       u.atk, r2(u.atkT), r2(Math.max(0, u.stagger)), u.player, u.horse, u.owner, u.troopKey, r2(u.yOffset || 0),
       u.player >= 0 ? Math.round(u.sta) : 0, u.player >= 0 ? u.ammo : 0, u.player >= 0 ? r2(u.ap || 0) : 0
     ]),
@@ -5167,7 +5187,7 @@ function applySnapshot(s) {
     Object.assign(u, {
       team: a[1], tx: a[2], tz: a[3], tyaw: a[4], aim: a[5], hp: a[6], max: a[7],
       mounted: a[8] & 1, dead: (a[8] & 2) >> 1, block: (a[8] & 4) >> 2, rangedMode: (a[8] & 8) >> 3,
-      rout: (a[8] & 16) ? 1 : 0, fled: (a[8] & 32) ? 1 : 0, boss: (a[8] & 64) ? 1 : 0,
+      rout: (a[8] & 16) ? 1 : 0, fled: (a[8] & 32) ? 1 : 0, boss: (a[8] & 64) ? 1 : 0, inWall: (a[8] & 128) ? 1 : 0,
       atk: a[9], atkT: a[10], stagger: a[11], player: a[12], horse: a[13], owner: a[14], troopKey: a[15], yOffset: a[16],
       sta: a[17] ?? 100, ammo: a[18] ?? 0, ap: a[19] || 0
     });
@@ -5661,7 +5681,9 @@ function poseSoldier(v, u, dt, yaw) {
   let lx = -0.4, ly = 0.15, le = -0.75;
   if (v.two) { lx = sx + 0.05; ly = sy - 0.42; le = el - 0.25; }
   else if (v.spear && !mounted) { lx = -0.85; ly = -0.4; le = -0.7; }
-  if (u.block) { lx = -1.0; ly = -0.6; le = -0.9; bX += 0.1; sx = -0.15; el = -1.3; }
+  const wallUp = u.inWall && !K && u.atk !== 6 && !rngOn;
+  if (wallUp) { lx = -1.2; ly = -0.22; le = -0.5; bX += 0.2; sx = -1.0; sy = -0.35; el = -0.9; wr = -0.2; } // 1.14: kalkan duvarı — kalkan omuz hizasında, kılıç kalkanın üstünden
+  else if (u.block) { lx = -1.0; ly = -0.6; le = -0.9; bX += 0.1; sx = -0.15; el = -1.3; }
   if (u.atk === 6) {
     const t = u.atkT || 0, k = t < ATK_STRIKE ? smooth(t / ATK_STRIKE) : 1 - smooth((t - ATK_STRIKE) / (ATK_END - ATK_STRIKE));
     lx = lerp(-0.6, -1.5, k); ly = lerp(0.1, -0.3, k); le = lerp(-1.2, 0, k); bY = -0.35 * k; bX = 0.2 * k; st = 0.45 * k;
@@ -5711,10 +5733,11 @@ function poseSoldier(v, u, dt, yaw) {
   let kL = (0.12 + Math.max(0, -Math.cos(w) * dirS) * 0.95) * gait + 0.28 * still + 0.3 * kick;
   let kR = (0.12 + Math.max(0, Math.cos(w) * dirS) * 0.95) * gait + 0.24 * still + 0.18 * kick;
   if (u.block) { kL += 0.15; kR += 0.15; }
+  if (wallUp) { tL -= 0.25; tR += 0.25; kL += 0.35; kR += 0.4; }
   const zs = 0.62 * gait * sc;
   v.legL.rotation.set(tL, 0, 0.05 * still + zs * Math.max(0, sw)); v.legR.rotation.set(tR, 0, -0.05 * still + zs * Math.max(0, -sw));
   v.shinL.rotation.x = kL; v.shinR.rotation.x = kR;
-  const crouch = 0.045 * still + 0.05 * kick + (u.block ? 0.05 : 0) + Math.max(0, Math.abs(hb) - 1) * 0.25;
+  const crouch = 0.045 * still + 0.05 * kick + (u.block ? 0.05 : 0) + (wallUp ? 0.1 : 0) + Math.max(0, Math.abs(hb) - 1) * 0.25;
   if (Math.abs(hb) > 1) { const q = Math.abs(hb) - 1; kL += q * 1.2; kR += q * 0.9; }
   B.rotation.set(run * 0.08, 0, 0);
   B.position.set(0, Math.abs(Math.cos(w)) * 0.05 * run - crouch + fallY, st * 0.55 - hb * 0.12);
@@ -7714,7 +7737,7 @@ function enterBattleUI() {
   $('siegeBar').classList.toggle('hidden', !siegeState.active);
   if (isTouch) $('touch').classList.remove('hidden');
   else $('help').classList.remove('hidden');
-  camYaw = 0; camPitch = 0.16; resultShown = false;
+  camYaw = 0; camPitch = 0.16; resultShown = false; GSLOT = {};
   resetMyOrders();
   $('btnDeployGo').disabled = false; $('btnDeployGo').textContent = '⚔️ SAVAŞA BAŞLA';
 }

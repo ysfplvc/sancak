@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.13.0**
+**Version: 1.14.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,11 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+### 1.14.0 — Shield wall and ranks
+- **Shield wall stance:** soldiers in a shield wall crouch with legs wide, hold the shield at shoulder height so it overlaps the next man's, lean into it and point the sword over the top.
+- **Ranks hold their places:** in Hold and Shield wall each soldier keeps his own place. When a man in front falls, the man behind him in the same file steps up; the rest of the line does not shuffle sideways. Gaps that nobody behind can fill are closed by the rearmost soldiers.
+- The shield-wall state is now sent to the second player, so co-op shows the same stance.
+
 ### 1.13.0 — Horses, riders and arrows
 - **Horses:** legs bend at the knee. Horses walk with a diagonal step and gallop at speed (front and hind legs in pairs, body rocking). A horse that is stopped suddenly (for example by a braced spear) rears up on its hind legs.
 - **Riders:** the rider follows the horse's movement, rearing included. Mounted soldiers lean towards the side of their target when they strike and pick an overhead chop or a cut towards that side. Rider legs hang on both sides of the horse. A rider who dismounts or whose horse dies drops to the ground instead of popping down.
