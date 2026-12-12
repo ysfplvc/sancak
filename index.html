@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.14.0">
-<title>Sancak v1.14.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.15.0">
+<title>Sancak v1.15.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -738,7 +738,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.14.0';
+const VERSION = '1.15.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -1973,7 +1973,44 @@ function burst(type, x, y, z, n) {
     p.v.set((Math.random() - 0.5) * 4.5, Math.random() * 3.5 + 1.2, (Math.random() - 0.5) * 4.5);
   }
 }
+// 1.15: yerde kalan kan lekeleri (tek InstancedMesh, en eskisi yenisine yer açar) ve koşan atların tozu
+const BLOOD_N = 140, DUST_N = 160, _bo = new THREE.Object3D(), _bc = new THREE.Color();
+let bloodIM = null, bloodI = 0, dustIM = null; const dust = [];
+function fxInit() {
+  if (bloodIM) return;
+  const bg = new THREE.CircleGeometry(1, 9); bg.rotateX(-Math.PI / 2);
+  bloodIM = new THREE.InstancedMesh(bg, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.78, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), BLOOD_N);
+  bloodIM.count = 0; bloodIM.frustumCulled = false; bloodIM.renderOrder = 1; battleEnvGroup.add(bloodIM);
+  dustIM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0xb59b74, transparent: true, opacity: 0.32, depthWrite: false }), DUST_N);
+  dustIM.count = 0; dustIM.frustumCulled = false; battleEnvGroup.add(dustIM);
+}
+function bloodAt(x, z, size) {
+  fxInit();
+  const i = bloodI++ % BLOOD_N, a = Math.random() * TAU, r = Math.random() * 0.5;
+  const px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;
+  _bo.position.set(px, H(px, pz) + 0.03, pz); _bo.rotation.set(0, Math.random() * TAU, 0);
+  const sc = size * (0.6 + Math.random() * 0.6); _bo.scale.set(sc, 1, sc * (0.6 + Math.random() * 0.5)); _bo.updateMatrix();
+  bloodIM.setMatrixAt(i, _bo.matrix); bloodIM.setColorAt(i, _bc.setHSL(0.99, 0.75, 0.16 + Math.random() * 0.08));
+  bloodIM.count = Math.min(BLOOD_N, bloodI); bloodIM.instanceMatrix.needsUpdate = true; bloodIM.instanceColor.needsUpdate = true;
+}
+function fxReset() { if (!bloodIM) return; bloodI = 0; bloodIM.count = 0; dust.length = 0; dustIM.count = 0; }
+function dustAt(x, z) {
+  fxInit(); if (dust.length >= DUST_N) return;
+  dust.push({ x: x + (Math.random() - 0.5) * 0.5, y: H(x, z) + 0.15, z: z + (Math.random() - 0.5) * 0.5, t: 0, L: 0.8 + Math.random() * 0.5, s: 0.25 + Math.random() * 0.2 });
+}
+function updateDust(dt) {
+  if (!dustIM) return;
+  let n = 0;
+  for (let i = dust.length - 1; i >= 0; i--) { const d = dust[i]; d.t += dt; if (d.t >= d.L) { dust[i] = dust[dust.length - 1]; dust.pop(); } }
+  for (const d of dust) {
+    const k = d.t / d.L, sc = d.s + k * 0.9 * (1 - k * 0.6);
+    _bo.position.set(d.x, d.y + k * 0.5, d.z); _bo.rotation.set(0, 0, 0); _bo.scale.setScalar(sc * (1 - k * k)); _bo.updateMatrix();
+    dustIM.setMatrixAt(n++, _bo.matrix);
+  }
+  dustIM.count = n; dustIM.instanceMatrix.needsUpdate = true;
+}
 function updateParts(dt) {
+  updateDust(dt);
   for (const p of parts) if (p.alive) {
     p.v.y -= 12 * dt; p.m.position.addScaledVector(p.v, dt); p.life -= dt;
     if (p.life <= 0) { p.alive = 0; p.m.visible = false; }
@@ -1992,10 +2029,31 @@ function audio() {
     if (typeof musicStart === 'function') musicStart();
   } catch (e) { }
 }
-function sfx(type, x, z) {
+let sfxWin = 0, sfxN = 0;
+// 1.15: savaş uğultusu — kalabalığın uzak bağırışı ve demir sesi; yakında ne kadar çok asker dövüşürse o kadar yüksek
+let amb = null;
+function battleAmb(n) {
   const a = actx; if (!a) return;
-  const vol = clamp(1 - Math.hypot(camera.position.x - x, camera.position.z - z) / 60, 0, 1); if (vol < 0.03) return;
+  if (!amb) {
+    if (!n) return;
+    const len = a.sampleRate * 2, b = a.createBuffer(1, len, a.sampleRate), d = b.getChannelData(0);
+    let last = 0; for (let i = 0; i < len; i++) { last = last * 0.96 + (Math.random() * 2 - 1) * 0.04; d[i] = last * 6 + (Math.random() * 2 - 1) * 0.15; }
+    const src = a.createBufferSource(); src.buffer = b; src.loop = true;
+    const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = 0.8;
+    const g = a.createGain(); g.gain.value = 0;
+    const lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = 0.31; lg.gain.value = 0.25; lfo.connect(lg); lg.connect(g.gain); lfo.start();
+    src.connect(f); f.connect(g); g.connect(a.destination); src.start();
+    amb = { g, lg };
+  }
+  const v = Math.min(0.11, n * 0.007);
+  amb.g.gain.setTargetAtTime(v, a.currentTime, 0.6); amb.lg.gain.setTargetAtTime(v * 0.3, a.currentTime, 0.6);
+}
+function sfx(type, x, z, vm = 1) {
+  const a = actx; if (!a) return;
+  const vol = clamp(1 - Math.hypot(camera.position.x - x, camera.position.z - z) / 60, 0, 1) * vm; if (vol < 0.03) return;
   const t = a.currentTime, out = a.destination;
+  // 1.15: kalabalıkta ses yığılmasın — 0,1 sn içinde en çok 22 ses
+  if (t - sfxWin > 0.1) { sfxWin = t; sfxN = 0; } if (++sfxN > 22) return;
   const env = (node, v, dur, attack = 0) => {
     const g = a.createGain();
     if (attack) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + attack); }
@@ -2030,6 +2088,26 @@ function sfx(type, x, z) {
     const o = a.createOscillator(); o.type = 'triangle';
     o.frequency.setValueAtTime(340, t); o.frequency.exponentialRampToValueAtTime(110, t + 0.14);
     env(o, 0.22 * vol, 0.15); o.start(t); o.stop(t + 0.16);
+  } else if (type === 'hm') {
+    // 1.15: zincir zırh — şıngırtı
+    const s = a.createBufferSource(); s.buffer = noiseBuf; const f = a.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 3200; s.connect(f); env(f, 0.22 * vol, 0.16); s.start(t); s.stop(t + 0.18);
+    for (const fr of [3400, 4700]) { const o = a.createOscillator(); o.type = 'square'; o.frequency.value = fr * (0.9 + Math.random() * 0.2); env(o, 0.025 * vol, 0.09); o.start(t + 0.02); o.stop(t + 0.12); }
+  } else if (type === 'hp') {
+    // 1.15: plaka zırh — tok metal çınlaması
+    for (const [fr, v] of [[620, 0.13], [1430, 0.07], [2210, 0.04]]) { const o = a.createOscillator(); o.type = 'triangle'; o.frequency.value = fr * (0.95 + Math.random() * 0.1); env(o, v * vol, 0.32); o.start(t); o.stop(t + 0.33); }
+  } else if (type === 'gr' || type === 'die') {
+    // 1.15: inilti / ölüm çığlığı — sesli harf süzgeci ile alçalan ses
+    const die = type === 'die', d = die ? 0.6 : 0.22, p = (die ? 150 : 130) * (0.8 + Math.random() * 0.45);
+    const o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(p * (die ? 1.25 : 1.1), t); o.frequency.exponentialRampToValueAtTime(p * 0.65, t + d);
+    const f1 = a.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.value = die ? 700 : 560; f1.Q.value = 4; o.connect(f1);
+    const f2 = a.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.value = 1150; f2.Q.value = 5; o.connect(f2);
+    env(f1, (die ? 0.5 : 0.3) * vol, d, 0.02); env(f2, (die ? 0.25 : 0.14) * vol, d, 0.02); o.start(t); o.stop(t + d + 0.02);
+  } else if (type === 'hoof') {
+    const o = a.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(140 + Math.random() * 40, t); o.frequency.exponentialRampToValueAtTime(60, t + 0.06); env(o, 0.22 * vol, 0.08); o.start(t); o.stop(t + 0.09);
+    const s = a.createBufferSource(); s.buffer = noiseBuf; const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; s.connect(f); env(f, 0.12 * vol, 0.05); s.start(t); s.stop(t + 0.06);
+  } else if (type === 'thk' || type === 'thw') {
+    // ok saplanması: kalkanda tahta "tak", gövdede boğuk
+    const o = a.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(type === 'thw' ? 520 : 190, t); o.frequency.exponentialRampToValueAtTime(type === 'thw' ? 260 : 80, t + 0.07); env(o, 0.3 * vol, 0.1); o.start(t); o.stop(t + 0.11);
   } else if (type === 'ram') {
     const o = a.createOscillator(); o.type = 'sine';
     o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(28, t + 0.35);
@@ -5255,12 +5333,22 @@ function fx(e) {
   if (type === 'h') {
     const y = H(e[1], e[2]) + e[3], heavy = !!e[6];
     burst('h', e[1], y, e[2], heavy ? 18 : 10); sfx(heavy ? 'hv' : 'h', e[1], e[2]);
-    if (e[4]) hitReact(e[4], e[5], e[1], e[2], heavy); // 1.11
+    if (e[4]) {
+      hitReact(e[4], e[5], e[1], e[2], heavy); // 1.11
+      // 1.15: zırha göre ses ve ara sıra inilti; vurulanın dibine kan damlar
+      const tu = unitById(e[4]);
+      if (tu) {
+        const tier = tu.player >= 0 ? 5 : (TROOP_TYPES[tu.troopKey] || {}).tier || 1;
+        if (tier >= 4) sfx('hp', e[1], e[2]); else if (tier === 3) sfx('hm', e[1], e[2]);
+        if (tu.hp > 0 && Math.random() < 0.35) sfx('gr', e[1], e[2], 0.8);
+        bloodAt(e[1], e[2], heavy ? 0.75 : 0.5);
+      }
+    }
     // 1.1: vuruş hissi — vurulunca ve sert vurunca ekran sarsılır; tek kişide kısa yavaşlama
     if (e[4] === myId) { hurtT = 0.5; shakeT = Math.max(shakeT, 0.32); }
     if (e[5] && e[5] === myId) { shakeT = Math.max(shakeT, heavy ? 0.22 : 0.1); if (heavy && mode === 'solo') hitStop = 0.07; }
   }
-  else if (type === 'as') stickArrow(e[1], e[2], e[3], e[4]);
+  else if (type === 'as') { stickArrow(e[1], e[2], e[3], e[4]); const tu = unitById(e[1]); if (tu) { sfx(e[4] ? 'thw' : 'thk', tu.x, tu.z); if (!e[4]) bloodAt(tu.x, tu.z, 0.4); } }
   else if (type === 'bash') { burst('d', e[1], H(e[1], e[2]) + 1.3, e[2], 8); sfx('bash', e[1], e[2]); }
   else if (type === 'brk') { burst('c', e[1], H(e[1], e[2]) + 1.5, e[2], 16); sfx('brk', e[1], e[2]); }
   else if (type === 'neigh') { burst('d', e[1], H(e[1], e[2]) + 1, e[2], 14); sfx('neigh', e[1], e[2]); }
@@ -5816,6 +5904,7 @@ function poseDeath(v, u, dt) {
     if (v.dk) v.dv = 1;
     v.dh = v.wasM ? 1.0 : 0;
     v.dr = ((u.id * 7) % 5 - 2) * 0.12;
+    if ((u.deadT || 0) < 0.3 && !u.fled) { const r = views.get('u' + u.id); if (r) { sfx('die', r.position.x, r.position.z, 0.9); bloodAt(r.position.x, r.position.z, 0.9); } } // 1.15
   }
   const t = u.deadT || 0, t1 = v.dk ? 0.55 : v.dh ? 0.05 : 0.2;
   const k1 = smooth(t / t1), f = easeIn((t - t1 * 0.75) / 0.48);
@@ -5915,6 +6004,7 @@ function renderMinimap() {
 }
 
 function renderWorldMap(elapsed) {
+  if (amb) battleAmb(0); // 1.15
   battleDecorGroup.visible = false;
   siegeDecorGroup.visible = false;
   worldDecorGroup.visible = true;
@@ -6077,8 +6167,13 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
     const gal = clamp((sp - 5) / 3, 0, 1);
     d.ph += dt * (2 + sp * (1.1 - gal * 0.25)); const amp = Math.min(0.75, sp * 0.09) * (1 + gal * 0.2);
     const offW = [0, Math.PI, Math.PI, 0], offG = [0, 0.5, Math.PI + 0.2, Math.PI + 0.75];
+    // 1.15: her toynak yere vurduğunda ses; hızlı giden atın arkasından toz kalkar
+    const near = root.position.distanceToSquared(camera.position) < 1600;
     d.legs.forEach((l, i) => {
       const o = lerp(offW[i], offG[i], gal), a = d.ph + o;
+      const sa = Math.sin(a), pv = d.ps?.[i] ?? sa;
+      if (near && sp > 1 && pv < 0 && sa >= 0) { sfx('hoof', h.x, h.z, 0.35 + gal * 0.4); if (sp > 5 && i >= 2 && BF.w !== 'yagmur' && !bfWater(h.x, h.z)) dustAt(h.x - Math.sin(h.yaw) * 0.8, h.z - Math.cos(h.yaw) * 0.8); }
+      (d.ps || (d.ps = []))[i] = sa;
       l.rotation.x = Math.sin(a) * amp;
       d.knees[i].rotation.x = (i < 2 ? 1 : -0.7) * Math.max(0, Math.cos(a)) * Math.min(1.1, amp * 1.8);
     });
@@ -6129,6 +6224,7 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
   }
 
   trailsFade();
+  { let n = 0; for (const u of ulist) if (!u.dead && (u.atk || u.block) && Math.abs(u.x - camera.position.x) + Math.abs(u.z - camera.position.z) < 40) n++; battleAmb(n); } // 1.15
   for (const ar of arlist) {
     const key = 'ar' + ar.id; seen.add(key);
     const m = getView(key, () => makeArrowMesh());
@@ -7737,7 +7833,7 @@ function enterBattleUI() {
   $('siegeBar').classList.toggle('hidden', !siegeState.active);
   if (isTouch) $('touch').classList.remove('hidden');
   else $('help').classList.remove('hidden');
-  camYaw = 0; camPitch = 0.16; resultShown = false; GSLOT = {};
+  camYaw = 0; camPitch = 0.16; resultShown = false; GSLOT = {}; fxReset();
   resetMyOrders();
   $('btnDeployGo').disabled = false; $('btnDeployGo').textContent = '⚔️ SAVAŞA BAŞLA';
 }
