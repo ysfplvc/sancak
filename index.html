@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.16.0">
-<title>Sancak v1.16.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.17.0">
+<title>Sancak v1.17.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -345,6 +345,8 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
   position:fixed;left:50%;top:46%;width:18px;height:18px;margin:-9px 0 0 -9px;
   border:2px solid rgba(255,235,170,.85);border-radius:50%;pointer-events:none;z-index:13
 }
+#crosshair{transition:border-color .15s}
+#crosshair.full{border-color:#ff7a4a}
 #crosshair:after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;background:#ffd36b;border-radius:50%}
 
 #feed{
@@ -738,7 +740,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.16.0';
+const VERSION = '1.17.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -1868,7 +1870,7 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   }
   foreL.add(sh);
 
-  const bowGroup = new THREE.Group(); bowGroup.position.set(0, -0.26, 0.22);
+  const bowGroup = new THREE.Group(); bowGroup.position.set(0, -0.32, 0); // 1.17: yay elin içinde; yönü her karede ayarlanır
   {
     const P = partList();
     if (troopKey === 'rng3') {
@@ -1880,10 +1882,15 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
       P.add('wood', CYL(0.026, 0.02, 0.68, 6), 0, 0.31, -0.04, -0.28, 0, 0);
       P.add('wood', CYL(0.02, 0.026, 0.68, 6), 0, -0.31, -0.04, 0.28, 0, 0);
       P.add('leather', CYL(0.034, 0.034, 0.14, 6), 0, 0, 0.03);
-      P.add('feather', BOX(0.012, 1.2, 0.012), 0, 0, -0.14);
     }
     delete P.add;
     addParts(bowGroup, 'bow' + (troopKey === 'rng3' ? 'x' : 'b'), P, R);
+    if (troopKey !== 'rng3') {
+      // 1.17: kiriş iki parça — gerilince V olur; yayın üstünde takılı ok
+      if (!SGEO.bstr) { SGEO.bstr = new THREE.BoxGeometry(0.01, 1, 0.01).translate(0, 0.5, 0); SGEO.narr = bakeGeo([[CYL(0.016, 0.016, 0.82, 5), 0, 0, 0.41, Math.PI / 2], [CONE(0.03, 0.09, 4), 0, 0, 0.86, Math.PI / 2], [BOX(0.1, 0.012, 0.13), 0, 0, 0.1]]); }
+      const strU = new THREE.Mesh(SGEO.bstr, R('feather')), strL = new THREE.Mesh(SGEO.bstr, R('feather')), nArr = new THREE.Mesh(SGEO.narr, mat.arrow);
+      bowGroup.add(strU, strL, nArr); bowGroup.userData = { strU, strL, nArr };
+    }
   }
   foreL.add(bowGroup);
 
@@ -1989,8 +1996,8 @@ function bloodAt(x, z, size) {
   const i = bloodI++ % BLOOD_N, a = Math.random() * TAU, r = Math.random() * 0.5;
   const px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;
   _bo.position.set(px, H(px, pz) + 0.03, pz); _bo.rotation.set(0, Math.random() * TAU, 0);
-  const sc = size * (0.6 + Math.random() * 0.6); _bo.scale.set(sc, 1, sc * (0.6 + Math.random() * 0.5)); _bo.updateMatrix();
-  bloodIM.setMatrixAt(i, _bo.matrix); bloodIM.setColorAt(i, _bc.setHSL(0.99, 0.75, 0.16 + Math.random() * 0.08));
+  const sc = size * 0.5 * (0.6 + Math.random() * 0.6); _bo.scale.set(sc, 1, sc * (0.6 + Math.random() * 0.5)); _bo.updateMatrix(); // 1.17: daha küçük
+  bloodIM.setMatrixAt(i, _bo.matrix); bloodIM.setColorAt(i, _bc.setHSL(0.995, 0.85, 0.13 + Math.random() * 0.06, THREE.SRGBColorSpace)); // koyu kırmızı (pembe değil)
   bloodIM.count = Math.min(BLOOD_N, bloodI); bloodIM.instanceMatrix.needsUpdate = true; bloodIM.instanceColor.needsUpdate = true;
 }
 function fxReset() { if (!bloodIM) return; bloodI = 0; bloodIM.count = 0; dust.length = 0; dustIM.count = 0; }
@@ -3109,7 +3116,7 @@ function placeWallArchers(team) {
 
 // 1.2: her grubun kendi emri var (c: emir, p: tutulacak nokta, f: yüz yönü, l: gevşek düzen, sd: kanat yönü, s: emir sırası)
 const blankOrders = () => ({ inf: { c: 'charge', s: 0 }, rng: { c: 'charge', s: 0 }, cav: { c: 'charge', s: 0 } });
-const blankInput = () => ({ mx: 0, mz: 0, aim: 0, block: false, atkReq: 0, mountReq: false, wpnReq: false, ord: blankOrders(), holdFire: false, rdy: false });
+const blankInput = () => ({ mx: 0, mz: 0, aim: 0, block: false, hold: false, atkReq: 0, mountReq: false, wpnReq: false, ord: blankOrders(), holdFire: false, rdy: false });
 let deployT = 0; // 1.2: savaş öncesi diziliş süresi (sn)
 // 1.3: düşman planı ve emirleri, savaş süresi, moral sayaçları, geri çekilme, sahadaki düşman komutanı
 let eOrd = null, ePlan = '', fightT = 0, morT = 0, teamStart = [0, 0], teamMor = [0, 0], wdT = 0, bossName = '';
@@ -4046,9 +4053,9 @@ function shieldBash(u) {
   ev(['bash', r2(t.x), r2(t.z)]);
   damage(t, u, 5, 1.1);
 }
-function fireProjectile(shooter, yaw, pitchAngle, isCrossbow) {
+function fireProjectile(shooter, yaw, pitchAngle, isCrossbow, power = 1) {
   if (!shooter.onWall) shooter.ammo = Math.max(0, (shooter.ammo || 0) - 1);
-  const speed = isCrossbow ? 39 : 30;
+  const speed = (isCrossbow ? 39 : 30) * (0.55 + 0.45 * power); // 1.17: az gerilen yay kısa atar
   const startY = H(shooter.x, shooter.z) + (shooter.yOffset || 0) + (shooter.mounted ? 2.4 : 1.55);
   const startX = shooter.x + Math.sin(yaw) * 0.55;
   const startZ = shooter.z + Math.cos(yaw) * 0.55;
@@ -4061,7 +4068,7 @@ function fireProjectile(shooter, yaw, pitchAngle, isCrossbow) {
     vx: Math.sin(yaw) * speed * cosP,
     vy: Math.sin(pitchAngle) * speed,
     vz: Math.cos(yaw) * speed * cosP,
-    dmg: shooter.baseDmg || (isCrossbow ? 40 : 24),
+    dmg: (shooter.baseDmg || (isCrossbow ? 40 : 24)) * (0.35 + 0.65 * power),
     xb: isCrossbow ? 1 : 0,
     stuck: 0,
     life: 5.0
@@ -4150,6 +4157,8 @@ function startAtk(u, dir) {
       if (u.player >= 0) ev(['k', `🏹 ${names[u.player]}: oklar bitti, kılıç kuşanıldı`]);
       return;
     }
+    // 1.17: komutan yayı basılı tutarak gerer, bırakınca atar (arbalet anında atar)
+    if (u.player >= 0 && u.troopKey !== 'rng3') { if (!u.drawing) { u.drawing = 1; u.drw = 0; u.drwFull = 0; } return; }
     // 1.4: oyuncu kendi nişangâhına atar (misafir de kendi açısını yollar)
     const pi = u.player >= 0 ? inputs[u.player] : null;
     const pitch = pi && pi.ap !== undefined ? pi.ap : 0.08;
@@ -4157,7 +4166,7 @@ function startAtk(u, dir) {
     u.atk = 4; u.atkT = ATK_STRIKE; u.hitDone = 1; u.swung = 1;
     return;
   }
-  u.atk = dir; u.atkT = 0; u.hitDone = 0; u.swung = 0; u.atkId = atkCounter++; u.block = 0; u.blockT = 0;
+  u.atk = dir; u.atkT = 0; u.hitDone = 0; u.swung = 0; u.atkId = atkCounter++; u.block = 0; u.blockT = 0; u.holdT = 0;
   // Yorgun komutan daha zayıf vurur
   if (u.player >= 0) { u.tired = u.sta < STA_ATK ? 1 : 0; u.sta = Math.max(0, u.sta - STA_ATK); }
 }
@@ -4251,6 +4260,7 @@ function strike(u) {
   if (u.mounted) dmg += speedOf(u) * (u.player >= 0 ? 2.2 * (1 + 0.08 * PL(u.player).tr.bin) * (1 + eqv(u.player, 'h', 'ch')) : 1.1);
   if (u.player >= 0) {
     dmg *= (u.tired ? 0.6 : 1.15) * wsDmg(u);
+    dmg *= 1 + Math.min(0.35, (u.holdT || 0) * 0.5); // 1.17: basılı tutularak güçlendirilmiş vuruş
     if (u.mounted && u.spear) dmg += speedOf(u) * 1.4; // 1.10: kargı hücumu
   }
   if (guardBroken) dmg *= 0.5;
@@ -4328,6 +4338,7 @@ function toggleMount(u) {
   }
 }
 
+let bowTipShown = 0;
 function playerUpdate(u, inp, dt) {
   u.aim = u.rangedMode && inp.ay !== undefined ? inp.ay : inp.aim; u.ap = inp.ap || 0;
   if (inp.mountReq) { inp.mountReq = false; toggleMount(u); }
@@ -4349,6 +4360,20 @@ function playerUpdate(u, inp, dt) {
       if (inp.block && !u.rangedMode && !u.mounted && d !== 6) d = 6;
       if (d === 5) d = u.alt = u.alt === 2 ? 3 : 2;
       startAtk(u, d);
+    }
+  }
+  // 1.17: yay germe — basılı tuttukça gerilir; bırakınca gerildiği kadar güçlü ok çıkar; çok uzun tutunca nişan titrer
+  if (u.drawing) {
+    if (!u.rangedMode || u.stagger > 0.25) { u.drawing = 0; u.drw = 0; }
+    else if (inp.hold) {
+      const T = 0.8 / (1 + (wsOf(u.player).ok || 0) * 0.006);
+      if (u.drw < 1) u.drw = Math.min(1, u.drw + dt / T); else u.drwFull += dt;
+    } else {
+      const p = u.drw, wob = u.drwFull > 2.5 ? Math.min(1, (u.drwFull - 2.5) / 2) * 0.07 : 0;
+      fireProjectile(u, (inp.ay ?? u.aim) + (Math.random() - 0.5) * wob, (inp.ap ?? 0.08) + (Math.random() - 0.5) * wob, false, p);
+      u.atk = 4; u.atkT = ATK_STRIKE; u.hitDone = 1; u.swung = 1;
+      u.drawing = 0; u.drw = 0; u.drwFull = 0;
+      if (p < 0.35 && u.player === 0 && mode !== 'client' && !bowTipShown) { bowTipShown = 1; showToast('🏹 Yayı germek için saldırıyı basılı tut, sonra bırak.'); }
     }
   }
   // 1.1: dayanıklılık — dinlenirken hızlı, blokta yavaş dolar
@@ -4759,6 +4784,7 @@ function aiUpdate(u, dt) {
   // Okçu / Arbaletçi Yapay Zekâsı (1.1: oku biten okçu kılıçla dövüşür)
   if (u.role === 'rng' && (u.ammo > 0 || u.onWall)) {
     const distToEnemy = t ? Math.hypot(t.x - u.x, t.z - u.z) : 999;
+    u.drw = 0;
     if (!u.onWall && distToEnemy < 4.5) {
       u.rangedMode = 0;
     } else {
@@ -4772,7 +4798,7 @@ function aiUpdate(u, dt) {
         if (t && distToEnemy < vis + 4) {
           const want = Math.atan2(t.x - u.x, t.z - u.z);
           u.yaw = turnTo(u.yaw, want, 6 * dt); u.aim = u.yaw;
-          u.shootCd -= dt;
+          u.shootCd -= dt; u.drw = clamp(1 - u.shootCd / 0.9, 0, 1);
           if (u.shootCd <= 0) {
             const pitch = computeBallisticPitch(t.x - u.x, (t.yOffset || 0) - u.yOffset, t.z - u.z, isXbow ? 39 : 30);
             fireProjectile(u, u.aim + (Math.random() - 0.5) * spread, pitch, isXbow);
@@ -4813,7 +4839,7 @@ function aiUpdate(u, dt) {
         if (t && !holdFire && distToEnemy < vis) {
           const want = Math.atan2(t.x - u.x, t.z - u.z);
           u.yaw = turnTo(u.yaw, want, 7 * dt); u.aim = u.yaw;
-          u.shootCd -= dt;
+          u.shootCd -= dt; u.drw = clamp(1 - u.shootCd / 0.9, 0, 1);
           if (u.shootCd <= 0) {
             const pitch = computeBallisticPitch(t.x - u.x, H(t.x, t.z) + (t.yOffset || 0) - H(u.x, u.z) - (u.yOffset || 0), t.z - u.z, isXbow ? 39 : 30);
             fireProjectile(u, u.aim + (Math.random() - 0.5) * spread, pitch, isXbow);
@@ -5104,6 +5130,12 @@ function stepBattle(dt) {
     u.stagger -= dt; u.cd -= dt; u.bumpCd -= dt;
     if (u.kdT > 0) { u.kdT -= dt; u.atk = 0; u.block = 0; u.stagger = Math.max(u.stagger, 0.3); continue; } // 1.16: yerde yatan asker bir şey yapamaz
     if (u.atk) {
+      const pin = u.player >= 0 ? inputs[u.player] : null;
+      if (pin && pin.hold && u.atk <= 4 && !u.rangedMode && !u.swung && u.atkT >= ATK_WIND * 0.9 && (u.holdT || 0) < 3) {
+        // 1.17: silah havada bekler; uzun bekleyen vuruş daha sert iner. Bloğa basmak vuruştan vazgeçirir.
+        u.atkT = ATK_WIND * 0.9; u.holdT = (u.holdT || 0) + dt; if (!PL(u.player).test) u.sta = Math.max(0, u.sta - 5 * dt);
+        if (pin.block) { u.atk = 0; u.holdT = 0; }
+      } else
       u.atkT += dt * atkSpd(u); // 1.10: silah yeteneği saldırı hızını belirler
       if (!u.swung && u.atkT >= ATK_WIND) { u.swung = 1; ev(['w', r2(u.x), r2(u.z)]); }
       if (!u.hitDone && u.atkT >= ATK_STRIKE) { u.hitDone = 1; strike(u); }
@@ -5186,7 +5218,7 @@ function snapshot() {
       u.id, u.team, r2(u.x), r2(u.z), r2(u.yaw), r2(u.aim), Math.round(u.hp), u.max,
       (u.mounted ? 1 : 0) | (u.dead ? 2 : 0) | (u.block ? 4 : 0) | (u.rangedMode ? 8 : 0) | (u.rout ? 16 : 0) | (u.fled ? 32 : 0) | (u.boss ? 64 : 0) | (u.inWall ? 128 : 0) | (u.kdT > 0 ? 256 : 0),
       u.atk, r2(u.atkT), r2(Math.max(0, u.stagger)), u.player, u.horse, u.owner, u.troopKey, r2(u.yOffset || 0),
-      u.player >= 0 ? Math.round(u.sta) : 0, u.player >= 0 ? u.ammo : 0, u.player >= 0 ? r2(u.ap || 0) : 0
+      u.player >= 0 ? Math.round(u.sta) : 0, u.player >= 0 ? u.ammo : 0, u.player >= 0 ? r2(u.ap || 0) : 0, r2(u.drw || 0)
     ]),
     h: gameState === 'world' ? [] : horses.map(h => [h.id, r2(h.x), r2(h.z), r2(h.yaw), r2(h.speed), h.rider, h.ci, h.team, h.owner, h.tier || 1, h.dead ? 1 : 0]),
     ar: gameState === 'world' ? [] : arrows.map(a => [a.id, r2(a.x), r2(a.y), r2(a.z), r2(a.vx), r2(a.vy), r2(a.vz), a.stuck]),
@@ -5271,7 +5303,7 @@ function applySnapshot(s) {
       mounted: a[8] & 1, dead: (a[8] & 2) >> 1, block: (a[8] & 4) >> 2, rangedMode: (a[8] & 8) >> 3,
       rout: (a[8] & 16) ? 1 : 0, fled: (a[8] & 32) ? 1 : 0, boss: (a[8] & 64) ? 1 : 0, inWall: (a[8] & 128) ? 1 : 0, kd: (a[8] & 256) ? 1 : 0,
       atk: a[9], atkT: a[10], stagger: a[11], player: a[12], horse: a[13], owner: a[14], troopKey: a[15], yOffset: a[16],
-      sta: a[17] ?? 100, ammo: a[18] ?? 0, ap: a[19] || 0
+      sta: a[17] ?? 100, ammo: a[18] ?? 0, ap: a[19] || 0, drw: a[20] || 0
     });
     if (u.dead && !wasDead) u.deadT = 0;
     if (Math.hypot(u.tx - u.x, u.tz - u.z) > 6) { u.x = u.tx; u.z = u.tz; }
@@ -5740,6 +5772,54 @@ function hitReact(tid, aid, x, z, heavy) {
   const yaw = views.get('u' + tid).rotation.y;
   v.hitA = angDiff(wa, yaw); v.hitT = 0; v.hitK = heavy ? 1.7 : 1;
 }
+// 1.17: iki kemikli kol IK'sı — omuz S'den el hedefi T'ye (üst gövde uzayında); dirsek 'pole' yönüne bükülür
+const _ik = [0, 1, 2, 3, 4, 5, 6, 7].map(() => new THREE.Vector3()), _iq = new THREE.Quaternion(), _iq2 = new THREE.Quaternion(), _DN = new THREE.Vector3(0, -1, 0), _im = new THREE.Matrix4();
+function ikArm(arm, fore, S, T, pole, L1 = 0.32, L2 = 0.32) {
+  const d = _ik[0].subVectors(T, S); const D = clamp(d.length(), 0.08, L1 + L2 - 0.002); d.normalize();
+  const a = (L1 * L1 - L2 * L2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+  const n = _ik[1].copy(pole).addScaledVector(d, -pole.dot(d)).normalize();
+  const E = _ik[2].copy(d).multiplyScalar(a).addScaledVector(n, h);
+  arm.quaternion.setFromUnitVectors(_DN, _ik[3].copy(E).normalize());
+  const Fw = _ik[4].copy(d).multiplyScalar(D).sub(E).normalize().applyQuaternion(_iq.copy(arm.quaternion).invert());
+  fore.quaternion.setFromUnitVectors(_DN, Fw);
+}
+const BOW_SL = new THREE.Vector3(0.36, 0.54, 0), BOW_SR = new THREE.Vector3(-0.36, 0.54, 0);
+const BI_G = new THREE.Vector3(0.3, 0.12, 0.3), BI_R = new THREE.Vector3(-0.42, 0.02, 0.1), BI_Z = new THREE.Vector3(0.15, -0.55, 0.82).normalize(), BI_Y = new THREE.Vector3(0.7, 0.6, 0.1).normalize();
+const POLE_L = new THREE.Vector3(0.2, -1, -0.3), POLE_R = new THREE.Vector3(-0.6, 0.15, -1);
+// Yay duruşu: yan durur, sol kol hedefe uzanır, sağ el kirişi yanağa çeker. rdy: hazır olma (0 aşağıda, 1 nişanda)
+function bowArms(v, u, dt, rdy, bYb, p, xb) {
+  const drw = xb ? 0 : clamp(u.drw || 0, 0, 1);
+  // bırakma: kiriş titrer, sağ el geriye savrulur
+  if ((v.pdrw || 0) > 0.3 && drw < 0.05) v.rel = 0;
+  v.pdrw = drw;
+  let kick = 0, vib = 0;
+  if (v.rel !== undefined) { v.rel += dt; const t = v.rel; kick = t < 0.08 ? t / 0.08 : Math.exp(-(t - 0.08) * 7); vib = Math.sin(t * 70) * Math.exp(-t * 14); if (t > 0.6) v.rel = undefined; }
+  const cp = Math.cos(p * 0.55), dL = _ik[5].set(Math.sin(-bYb) * cp, Math.sin(p * 0.55) + 0.06, Math.cos(-bYb) * cp).normalize();
+  const G = _ik[6].copy(BOW_SL).addScaledVector(dL, xb ? 0.48 : 0.61).lerp(BI_G, 1 - rdy);
+  ikArm(v.armL, v.foreL, BOW_SL, G, POLE_L);
+  v.wristL.rotation.set(0, 0, 0);
+  // yayın yönü: Z = atış yönü, Y = yukarı (üst gövde uzayında) → ön kol uzayına çevir
+  const Z = _ik[7].copy(dL).lerp(BI_Z, 1 - rdy).normalize(), Y = _ik[3].set(0, 1, 0).lerp(BI_Y, 1 - rdy);
+  Y.addScaledVector(Z, -Y.dot(Z)).normalize(); const X = _ik[4].crossVectors(Y, Z);
+  _iq.setFromRotationMatrix(_im.makeBasis(X, Y, Z));
+  _iq2.copy(v.armL.quaternion).multiply(v.foreL.quaternion).invert();
+  v.bowGroup.quaternion.copy(_iq2).multiply(_iq);
+  // kiriş ve ok
+  const nz = -0.14 - 0.75 * drw + vib * 0.03, B = v.bowGroup.userData;
+  if (B.strU) {
+    for (const [m, ty] of [[B.strU, 0.64], [B.strL, -0.64]]) {
+      const dx = 0, dy = ty, dz = -0.134 - nz, L = Math.hypot(dy, dz);
+      m.position.set(0, 0, nz); m.scale.set(1, L, 1); m.quaternion.setFromUnitVectors(_ik[0].set(0, 1, 0), _ik[1].set(dx, dy / L, dz / L));
+    }
+    B.nArr.visible = drw > 0.02 || (u.player >= 0 && rdy > 0.8 && !u.atk);
+    B.nArr.position.set(0, 0, nz);
+  }
+  // sağ el: kirişin tutulduğu yer (ok çentiği); arbalette dipçik
+  const Rt = _ik[0].copy(G).addScaledVector(Z, xb ? -0.42 : -0.14 - 0.75 * drw).add(_ik[1].set(xb ? 0 : -0.02, xb ? -0.06 : 0, 0));
+  Rt.addScaledVector(dL, -0.18 * kick); Rt.y += 0.05 * kick; Rt.lerp(BI_R, 1 - rdy);
+  ikArm(v.armR, v.foreR, BOW_SR, _ik[2].copy(Rt), POLE_R);
+  v.wristR.rotation.set(0, 0, 0);
+}
 function poseSoldier(v, u, dt, yaw) {
   v.tm = (v.tm || 0) + dt;
   const B = v.body, U = v.upper, Hd = v.head;
@@ -5785,10 +5865,15 @@ function poseSoldier(v, u, dt, yaw) {
   // Tutulan darbe: kalkan geri teper
   if (v.recT !== undefined && v.recT < 0.4) { v.recT += dt; const k = Math.exp(-v.recT * 9); lx += 0.45 * k; le -= 0.3 * k; bX -= 0.12 * k; }
 
+  let bYb = 0, bP = 0, xb = v.bowGroup.userData.strU ? 0 : 1;
   if (rngOn) {
+    // 1.17: komutan yay elindeyken hep nişanda; okçu yalnız gererken / atarken nişan alır, arada yayı indirir
     const ap = u.id === myId && u.player >= 0 ? aimPitch : (u.player >= 0 ? (u.ap || 0) : 0.1);
-    lx = -1.5 - ap; ly = 0.25; le = 0;
-    sx = -1.4 - ap; sy = -0.5; el = -0.45; wr = 0; bY = -0.15; bX = 0.04;
+    const want = u.player >= 0 || (u.drw || 0) > 0.02 || u.atk ? 1 : 0;
+    v.rdy = (v.rdy ?? want) + (want - (v.rdy ?? want)) * Math.min(1, dt * 7);
+    bP = clamp(ap, -0.4, 0.7) * v.rdy;
+    bYb = lerp(-0.1, xb ? -0.4 : -1.45, v.rdy);
+    bY = bYb; bX = 0.03 - 0.45 * bP;
   }
 
   // Darbe tepkisi: vurulan taraf saldırgandan uzağa savrulur
@@ -5810,8 +5895,12 @@ function poseSoldier(v, u, dt, yaw) {
     const k = t < ATK_WIND ? smooth(t / ATK_WIND) * 0.4 : t < ATK_STRIKE + 0.06 ? 1 : 1 - smooth((t - ATK_STRIKE - 0.06) / (ATK_END - ATK_STRIKE - 0.06));
     lean = -Math.sign(side) * Math.min(1, Math.abs(side) * 1.5) * 0.38 * k; bX += 0.15 * k; // 1.13: hedefin tarafına eğilir
   }
-  U.rotation.set(bX + breath, bY + (mounted ? clamp(angDiff(u.aim, yaw), rngOn ? -2.9 : -1.3, rngOn ? 2.9 : 1.3) : 0), hs * 0.32 + lean);
-  Hd.rotation.set(-bX * 0.45 - hb * 0.35, -bY * 0.4, hs * 0.2);
+  // 1.17: atlıda gövdenin nişana dönüşü yumuşak (arkaya bakınca bir anda öbür yana atlamaz)
+  const aoT = mounted ? clamp(angDiff(u.aim, yaw), rngOn ? -2.2 : -1.3, rngOn ? 2.2 : 1.3) : 0;
+  v.aOff = (v.aOff || 0) + (aoT - (v.aOff || 0)) * Math.min(1, dt * 9);
+  U.rotation.set(bX + breath, bY + v.aOff, hs * 0.32 + lean);
+  Hd.rotation.set(-bX * 0.45 - hb * 0.35, rngOn ? -bYb * 0.95 : -bY * 0.4, hs * 0.2);
+  if (rngOn) bowArms(v, u, dt, v.rdy, bYb, bP, xb);
 
   // Bacaklar: yürüyüşte diz bükülür; dururken yarım adım açık savaş duruşu; vuruşta öndeki ayak ileri
   if (mounted) {
@@ -6887,7 +6976,7 @@ const keys = new Set(); let joy = { x: 0, y: 0 }; let rdx = 0, rdy = 0;
 const input = { mx: 0, mz: 0, aim: 0, block: false };
 
 // 1.4: nişangâhın gösterdiği nokta. Ok, atıcıdan bu noktaya düşecek açıyla atılır (yön + yay açısı)
-let aimYaw = 0, aimPitch = 0.1;
+let aimYaw = 0, aimPitch = 0.1, myDrw = 0;
 function updateAimPoint(me, cx, cy, cz, dx, dy, dz, dist, ulist) {
   let best = 150;
   for (let t = dist + 0.8; t < 150; t += 0.7) {
@@ -6902,10 +6991,11 @@ function updateAimPoint(me, cx, cy, cz, dx, dy, dz, dist, ulist) {
     const ox = vx - dx * pr, oy = vy - dy * pr, oz = vz - dz * pr;
     if (ox * ox + oy * oy + oz * oz < 0.85) best = pr;
   }
+  best = Math.min(best, 110); // 1.17: göğe bakınca nişan sonsuza kaçmaz
   const px = cx + dx * best, py = cy + dy * best, pz = cz + dz * best;
   const sx = me.x, sz = me.z, sy = H(sx, sz) + (me.yOffset || 0) + (me.mounted ? 2.4 : 1.55);
   aimYaw = Math.atan2(px - sx, pz - sz);
-  aimPitch = computeBallisticPitch(px - sx, py - sy, pz - sz, 30);
+  aimPitch = lerp(aimPitch, computeBallisticPitch(px - sx, py - sy, pz - sz, 30), 0.25); // 1.17: açı bir anda sıçramaz
 }
 function gatherInput() {
   const now = performance.now(), gdt = giT ? Math.min(0.05, (now - giT) / 1000) : 0; giT = now;
@@ -6928,11 +7018,12 @@ function gatherInput() {
   }
   const fx = Math.sin(camYaw), fz = Math.cos(camYaw), rx = -Math.cos(camYaw), rz = Math.sin(camYaw);
   input.mx = fx * jy + rx * jx; input.mz = fz * jy + rz * jx; input.aim = camYaw; input.block = blockHeld || keys.has('KeyQ');
-  input.ay = aimYaw; input.ap = aimPitch;
-  if (deployT > 0) { input.mx = input.mz = 0; input.block = false; } // 1.2: dizilişte herkes yerinde
+  input.ay = aimYaw; input.ap = aimPitch; input.hold = atkHeld;
+  if (deployT > 0) { input.mx = input.mz = 0; input.block = false; input.hold = false; } // 1.2: dizilişte herkes yerinde
 }
 
-function doAttack(dir) { audio(); if (mode === 'client') send({ t: 'a', d: dir }); else inputs[0].atkReq = dir; }
+let atkHeld = false; // 1.17: saldırı tuşu basılı mı (kılıç havada bekler, yay gerilir)
+function doAttack(dir) { audio(); if (mode === 'client') send({ t: 'a', d: dir, h: atkHeld ? 1 : 0 }); else { inputs[0].atkReq = dir; inputs[0].hold = atkHeld; } }
 function doMount() { if (mode === 'client') send({ t: 'm' }); else inputs[0].mountReq = true; }
 function doToggleWeapon() { if (mode === 'client') send({ t: 'w' }); else inputs[0].wpnReq = true; }
 
@@ -7352,10 +7443,10 @@ addEventListener('mousedown', e => {
   if (e.button === 0) {
     let dir = 5;
     if (Math.hypot(rdx, rdy) > 4) dir = Math.abs(rdy) > Math.abs(rdx) ? (rdy < 0 ? 1 : 4) : (rdx > 0 ? 2 : 3);
-    doAttack(dir);
+    atkHeld = true; doAttack(dir);
   } else if (e.button === 2) blockHeld = true;
 });
-addEventListener('mouseup', e => { if (e.button === 2) blockHeld = false; });
+addEventListener('mouseup', e => { if (e.button === 2) blockHeld = false; if (e.button === 0) atkHeld = false; });
 addEventListener('contextmenu', e => e.preventDefault());
 
 // Dokunmatik Kontroller
@@ -7411,15 +7502,28 @@ const lookEnd = e => { if (e.pointerId === lookPid) lookPid = null; };
 lz.addEventListener('pointerup', lookEnd); lz.addEventListener('pointercancel', lookEnd);
 
 const bAtk = $('bAtk'); let ax0 = 0, ay0 = 0;
-bAtk.addEventListener('pointerdown', e => { e.stopPropagation(); bAtk.setPointerCapture(e.pointerId); ax0 = e.clientX; ay0 = e.clientY; bAtk.classList.add('on'); });
-bAtk.addEventListener('pointerup', e => {
-  bAtk.classList.remove('on');
-  const dx = e.clientX - ax0, dy = e.clientY - ay0;
-  let dir = 5;
-  if (Math.hypot(dx, dy) > 18) dir = Math.abs(dy) > Math.abs(dx) ? (dy < 0 ? 1 : 4) : (dx > 0 ? 2 : 3);
-  doAttack(dir);
+// 1.17: basılı tut — kılıç havada bekler, yay gerilir; parmağı kaydırmak vuruş yönünü seçer; bırakınca vurur / atar
+let atkStarted = false, atkTmr = 0;
+const swipeDir = (dx, dy) => Math.hypot(dx, dy) > 18 ? (Math.abs(dy) > Math.abs(dx) ? (dy < 0 ? 1 : 4) : (dx > 0 ? 2 : 3)) : 5;
+bAtk.addEventListener('pointerdown', e => {
+  e.stopPropagation(); bAtk.setPointerCapture(e.pointerId); ax0 = e.clientX; ay0 = e.clientY; bAtk.classList.add('on');
+  atkHeld = true; atkStarted = false; clearTimeout(atkTmr);
+  const me = myBattleUnits().find(u => u.id === myId);
+  if (me && me.rangedMode) { atkStarted = true; doAttack(5); }
+  else atkTmr = setTimeout(() => { if (atkHeld && !atkStarted) { atkStarted = true; doAttack(5); } }, 150);
 });
-bAtk.addEventListener('pointercancel', () => bAtk.classList.remove('on'));
+bAtk.addEventListener('pointermove', e => {
+  if (!atkHeld || atkStarted) return;
+  const d = swipeDir(e.clientX - ax0, e.clientY - ay0);
+  if (d !== 5) { atkStarted = true; clearTimeout(atkTmr); doAttack(d); }
+});
+const atkUp = e => {
+  bAtk.classList.remove('on'); clearTimeout(atkTmr); atkHeld = false;
+  if (!atkStarted && e.type === 'pointerup') doAttack(swipeDir(e.clientX - ax0, e.clientY - ay0));
+  atkStarted = false;
+};
+bAtk.addEventListener('pointerup', atkUp);
+bAtk.addEventListener('pointercancel', atkUp);
 
 const bBlk = $('bBlk');
 bBlk.addEventListener('pointerdown', e => { e.stopPropagation(); bBlk.setPointerCapture(e.pointerId); blockHeld = true; bBlk.classList.add('on'); });
@@ -7588,9 +7692,9 @@ function handleIncomingNetMessage(d) {
     } else if (d.t === 'enc') {
       if (worldState.pending && worldState.pending.dec === 1) resolveEncounter(d.c);
     } else if (d.t === 'i') {
-      Object.assign(inputs[1], { mx: d.mx, mz: d.mz, aim: d.aim, block: d.b, ay: d.ay, ap: d.ap, seq: d.q || 0 });
+      Object.assign(inputs[1], { mx: d.mx, mz: d.mz, aim: d.aim, block: d.b, hold: !!d.h, ay: d.ay, ap: d.ap, seq: d.q || 0 });
     } else if (d.t === 'a') {
-      inputs[1].atkReq = d.d;
+      inputs[1].atkReq = d.d; inputs[1].hold = !!d.h;
     } else if (d.t === 'm') {
       inputs[1].mountReq = true;
     } else if (d.t === 'w') {
@@ -8070,7 +8174,7 @@ function tick(dt) {
       for (const e of evQueue) { fx(e); if (mode === 'host') netEv.push(e); }
       evQueue = [];
     } else if (inBattle()) {
-      Object.assign(inputs[0], { mx: input.mx, mz: input.mz, aim: input.aim, block: input.block, ay: input.ay, ap: input.ap });
+      Object.assign(inputs[0], { mx: input.mx, mz: input.mz, aim: input.aim, block: input.block, ay: input.ay, ap: input.ap, hold: atkHeld && deployT <= 0 }); // 1.17: tuşun o anki durumu
       if (deployT > 0) stepDeploy(dt); else stepBattle(dt);
       for (const e of evQueue) { fx(e); if (mode === 'host') netEv.push(e); }
       evQueue = [];
@@ -8086,7 +8190,7 @@ function tick(dt) {
     sendAcc += dt;
     if (sendAcc > 0.033 && inBattle()) {
       sendAcc = 0;
-      send({ t: 'i', mx: r2(input.mx), mz: r2(input.mz), aim: r2(input.aim), b: input.block, ay: r2(input.ay), ap: r2(input.ap), q: ++inputSeq });
+      send({ t: 'i', mx: r2(input.mx), mz: r2(input.mz), aim: r2(input.aim), b: input.block, h: atkHeld && deployT <= 0 ? 1 : 0, ay: r2(input.ay), ap: r2(input.ap), q: ++inputSeq });
     }
   }
 }
@@ -8451,6 +8555,14 @@ function frame(now) {
     camera.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 18));
     camera.lookAt(camera.position.x + dirX * 20, camera.position.y + dirY * 20, camera.position.z + dirZ * 20);
     if (me && !me.dead) updateAimPoint(me, cx, cy, cz, dirX, dirY, dirZ, dist, ulist);
+    { // 1.17: yay gerildikçe kamera yakınlaşır, nişangâh daralır; ok çıkınca hafif sarsıntı
+      const dr = me && !me.dead && me.rangedMode ? (me.drw || 0) : 0;
+      if (myDrw > 0.45 && dr < 0.05 && me && me.rangedMode) shakeT = Math.max(shakeT, 0.05);
+      myDrw = dr;
+      const fv = 60 - 10 * dr * dr;
+      if (Math.abs(camera.fov - fv) > 0.05) { camera.fov = lerp(camera.fov, fv, Math.min(1, dt * (dr ? 5 : 12))); camera.updateProjectionMatrix(); }
+      const ch = $('crosshair'); ch.style.transform = dr ? `scale(${(1.5 - 0.75 * dr).toFixed(2)})` : ''; ch.classList.toggle('full', dr >= 1);
+    }
     fadeTrees(camera.position.x, camera.position.y, camera.position.z, tx, ty - 0.6, tz); // 1.11
     if (shakeT > 0) {
       const s = shakeT * 0.35;

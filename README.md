@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.16.0**
+**Version: 1.17.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,14 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+### 1.17.0 — Hold to attack, real bow drawing
+- **Hold the attack button:** the weapon stays raised for as long as you hold it and comes down when you let go. A blow held for a moment hits up to 35% harder. Pressing block while the weapon is raised cancels the blow (feint). Holding drains a little stamina; after 3 seconds the blow falls by itself.
+- **On touch screens:** press and hold the attack button; slide your finger to choose the direction of the blow; lift to strike. A quick tap still strikes at once.
+- **Drawing the bow:** hold attack to draw, release to shoot. The further you draw, the faster, further and harder the arrow flies; a quick tap only gives a weak arrow. While drawing the camera zooms in a little and the crosshair narrows; it turns orange at full draw. Holding at full draw for too long makes the aim shake. The crossbow still shoots at once.
+- **New bow stance:** archers stand side-on, the left arm holds the bow upright towards the target, the right hand pulls the string back to the cheek. The string bends into a V and the arrow sits on the bow. When the arrow is loosed the string snaps and the hand flies back. Soldier archers lower the bow between shots and draw before each one (their rate of fire is unchanged).
+- **Smooth aiming:** the aim angle no longer jumps when you look up at the sky, and a mounted archer's body turns smoothly instead of flipping.
+- **Blood** marks are smaller and dark red instead of pink.
+
 ### 1.16.0 — Cavalry impact
 - **Knocked down:** a soldier hit by a galloping horse (over 9 m/s) is thrown back, falls flat on his back, lies there for about a second and a half and gets back up. He cannot fight while down. Commanders, bosses and soldiers holding up their shield are not knocked down.
 - **Horses flinch:** a wounded horse jerks its head up and sways to the side.
