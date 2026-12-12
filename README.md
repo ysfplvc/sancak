@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.10.1**
+**Version: 1.11.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,14 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+### 1.11.0 — Real combat animation
+- **Jointed soldiers:** every soldier now has knees, elbows, wrists, a waist and a neck. Models are skinned meshes (one mesh per material), so a battle draws about 30% fewer objects than before.
+- **Whole-body attacks:** each swing has a wind-up, a fast strike and a recovery. The waist twists, the soldier takes half a step forward and puts his weight on the front leg. Overhead chop, right and left slashes and the thrust each look different; spearmen thrust high or low, mounted lancers couch the lance, the two-handed sword is held in both hands.
+- **Stance:** soldiers stand in a fighting stance (knees bent, front foot forward, sword raised), knees bend while walking, and the shield faces forward. Blocking raises the shield and crouches; the shield bash lunges.
+- **Hit reactions:** a hit soldier recoils away from the side the blow came from (body, head and step). A blocked blow knocks the shield back with sparks.
+- **Varied deaths:** soldiers fall away from the blow — backwards, forwards or to the side — some first drop to their knees, riders fall from the saddle, and the sword drops from the hand.
+- **Forest camera:** trees between the camera and your commander turn see-through, so the fight stays visible.
+
 ### 1.10.1 — Faster commander
 - The commander attacks faster from the start: one-handed sword 135%, two-handed sword 110%, spear and lance 120%, archery 80% (skills still add up to 40%, or 60% for archery).
 - Enemy soldiers swing at a speed set by their tier: recruits 86%, veterans 94%, royal guards 102%.
