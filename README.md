@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.32.0**
+**Version: 1.33.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,14 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.33.0
+- Three save slots: 1 autosave + 2 manual slots, in solo and in co-op (cloud)
+- Map camera: no more shaking, two-finger twist turns the right way, two-finger up/down drag tilts the view down to the horizon, the map no longer slides while you travel
+- Compass icon instead of the target icon; the minimap shows a direction arrow and a north marker
+- Your own lords talk about the current wars and only besiege castles on your order (new siege-order buttons in their talk window)
+- Lords no longer set up a siege where you are already besieging
+- Warband-style castles: stone block texture, battlements, square towers, gatehouse, tall keep and timber houses, both on the world map and in sieges; siege walls are taller
 
 ### 1.32.0
 - New character creation screen: the portrait is drawn live from the real 3D commander model (bare-headed), not a flat drawing.
