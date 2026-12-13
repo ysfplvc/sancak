@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.17.0">
-<title>Sancak v1.17.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.18.0">
+<title>Sancak v1.18.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -560,7 +560,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
   <div id="joyZone"></div>
   <div id="lookZone"></div>
   <div id="joy"><div id="knob"></div></div>
-  <div class="tbtn" id="bAtk">SALDIR<small>kaydır: yön</small></div>
+  <div class="tbtn" id="bAtk">SALDIR<small>tut · kaydır: bak</small></div>
   <div class="tbtn" id="bBlk">BLOK</div>
   <div class="tbtn" id="bMnt">AT</div>
   <div class="tbtn" id="bWpn">YAY</div>
@@ -740,7 +740,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.17.0';
+const VERSION = '1.18.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -7502,23 +7502,28 @@ const lookEnd = e => { if (e.pointerId === lookPid) lookPid = null; };
 lz.addEventListener('pointerup', lookEnd); lz.addEventListener('pointercancel', lookEnd);
 
 const bAtk = $('bAtk'); let ax0 = 0, ay0 = 0;
-// 1.17: basılı tut — kılıç havada bekler, yay gerilir; parmağı kaydırmak vuruş yönünü seçer; bırakınca vurur / atar
-let atkStarted = false, atkTmr = 0;
-const swipeDir = (dx, dy) => Math.hypot(dx, dy) > 18 ? (Math.abs(dy) > Math.abs(dx) ? (dy < 0 ? 1 : 4) : (dx > 0 ? 2 : 3)) : 5;
+// 1.17: basılı tut — kılıç havada bekler, yay gerilir; bırakınca vurur / atar
+// 1.18: saldırı düğmesi aynı zamanda bakış alanıdır — parmağı kaydırmak kamerayı (nişanı) döndürür.
+// Vuruş yönü, basıştan sonraki ilk kaydırmadan seçilir (masaüstünde farenin son hareketi gibi); kaydırma yoksa sırayla.
+let atkStarted = false, atkTmr = 0, apx = 0, apy = 0, atkPid = null;
+const swipeDir = (dx, dy) => Math.hypot(dx, dy) > 12 ? (Math.abs(dy) > Math.abs(dx) ? (dy < 0 ? 1 : 4) : (dx > 0 ? 2 : 3)) : 5;
 bAtk.addEventListener('pointerdown', e => {
-  e.stopPropagation(); bAtk.setPointerCapture(e.pointerId); ax0 = e.clientX; ay0 = e.clientY; bAtk.classList.add('on');
+  e.stopPropagation(); bAtk.setPointerCapture(e.pointerId); atkPid = e.pointerId;
+  ax0 = apx = e.clientX; ay0 = apy = e.clientY; bAtk.classList.add('on');
   atkHeld = true; atkStarted = false; clearTimeout(atkTmr);
   const me = myBattleUnits().find(u => u.id === myId);
   if (me && me.rangedMode) { atkStarted = true; doAttack(5); }
-  else atkTmr = setTimeout(() => { if (atkHeld && !atkStarted) { atkStarted = true; doAttack(5); } }, 150);
+  else atkTmr = setTimeout(() => { if (atkHeld && !atkStarted) { atkStarted = true; doAttack(swipeDir(apx - ax0, apy - ay0)); } }, 130);
 });
 bAtk.addEventListener('pointermove', e => {
-  if (!atkHeld || atkStarted) return;
-  const d = swipeDir(e.clientX - ax0, e.clientY - ay0);
-  if (d !== 5) { atkStarted = true; clearTimeout(atkTmr); doAttack(d); }
+  if (e.pointerId !== atkPid || !atkHeld) return;
+  camYaw -= (e.clientX - apx) * 0.006;
+  camPitch = clamp(camPitch + (e.clientY - apy) * 0.004, -0.55, 1.1);
+  apx = e.clientX; apy = e.clientY;
 });
 const atkUp = e => {
-  bAtk.classList.remove('on'); clearTimeout(atkTmr); atkHeld = false;
+  if (e.pointerId !== atkPid) return;
+  bAtk.classList.remove('on'); clearTimeout(atkTmr); atkHeld = false; atkPid = null;
   if (!atkStarted && e.type === 'pointerup') doAttack(swipeDir(e.clientX - ax0, e.clientY - ay0));
   atkStarted = false;
 };
@@ -8354,7 +8359,7 @@ const TIPS = {
   w3: '🌳 <b>Komutan & Birlik</b> düğmesinden askerlerini terfi ettirebilirsin. Savaştan sağ çıkan askerler deneyim toplar.',
   w4: '⚔️ Bir orduyla karşılaştın. <b>Saldır / Savaş</b>: savaşa kendin girersin. <b>Askerlerini gönder</b>: savaş kendiliğinden çözülür. <b>Kaç / Vazgeç</b>: savaştan kaçınırsın.',
   w5: '⭐ Seviye atladın! <b>Komutan & Birlik</b> ekranındaki komutan bölümünden puanını dağıt.',
-  b1: '🕹️ <b>Savaş!</b> Sol üstteki ✌️/☝️ kontrolü değiştirir. <b>İki parmak:</b> sol çubuk yürütür, ekranın sağını kaydırınca bakarsın; saldırı düğmeleri sağ üstte. <b>Tek parmak:</b> sol çubuk hem yürütür hem döndürür, bakış hep önünde. 🎥 kamerayı yakın/uzak yapar. <b>SALDIR</b> basılıyken kaydır: vuruş yönü. Bilgisayarda: WASD, fare, V kamera.',
+  b1: '🕹️ <b>Savaş!</b> Sol üstteki ✌️/☝️ kontrolü değiştirir. <b>İki parmak:</b> sol çubuk yürütür, ekranın sağını kaydırınca bakarsın; saldırı düğmeleri sağ üstte. <b>Tek parmak:</b> sol çubuk hem yürütür hem döndürür, bakış hep önünde. 🎥 kamerayı yakın/uzak yapar. <b>SALDIR</b>: basılı tut, silah kalkar / yay gerilir; parmağını kaydırarak nişan al, bırakınca vur. İlk kaydırdığın yön vuruş yönünü seçer. Bilgisayarda: WASD, fare, V kamera.',
   b2: '📣 Savaştan önce 10 saniyelik <b>diziliş</b> var: üstten grup seç (Piyade, Okçu, Atlı), sağ üstteki haritaya dokun, grup oraya dizilir. Savaşta da her grubun kendi emri olur: <b>HÜCUM</b>, <b>TAKİP</b>, <b>TUT</b>, <b>DUVAR</b>, <b>KANAT</b>, <b>GERİ</b>. İlk savaşta HÜCUM yeterli.'
 };
 let tipsSeen = {};

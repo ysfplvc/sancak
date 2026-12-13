@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.17.0**
+**Version: 1.18.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,12 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+### 1.18.0 — Attack button also aims (touch screens)
+- On phones the **SALDIR** button now also works as the look area: while you hold it, sliding your finger turns the camera and the aim, just like the right side of the screen.
+- So one thumb can hold the attack, aim and release: hold to raise the weapon or draw the bow, slide to aim, lift to strike or shoot.
+- The direction of a sword blow is picked from the first slide after pressing (like the last mouse movement on a computer); with no slide the blows alternate. A quick tap still strikes at once.
+- The button label and the battle tip explain the new control.
+
 ### 1.17.0 — Hold to attack, real bow drawing
 - **Hold the attack button:** the weapon stays raised for as long as you hold it and comes down when you let go. A blow held for a moment hits up to 35% harder. Pressing block while the weapon is raised cancels the blow (feint). Holding drains a little stamina; after 3 seconds the blow falls by itself.
 - **On touch screens:** press and hold the attack button; slide your finger to choose the direction of the blow; lift to strike. A quick tap still strikes at once.
