@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.19.0**
+**Version: 1.20.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,14 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+### 1.20.0 — Bracing spears, wounded and fleeing soldiers
+- **Spearmen brace against cavalry:** when a horse comes galloping at them (between 2.6 and 10 m away), foot spearmen turn to face it, kneel on one knee, plant the butt of the spear by their hip and point the head up at the horse's chest. Once the rider is on top of them they get up and fight.
+- **The wounded limp:** a soldier below 35% health cannot bend his right leg, drops on that step and sways as he walks.
+- **Fleeing soldiers throw away their shields:** the shield falls to the ground and stays there; they run pumping their arms and look back over their shoulder now and then.
+- **Archers widen their stance** while aiming.
+- **Blood marks follow the slope** of the ground instead of sinking into hillsides.
+- Fix: after switching from the bow back to the sword, the forearm and wrist could stay twisted.
+
 ### 1.19.0 — Fluid hit feel
 - **The game never slows down for a hit any more.** The old random screen shake and the whole-game slow motion on heavy hits are gone.
 - **Your own arm catches:** when your blade lands, only your swing pauses for a split second (0.05 s, 0.07 s on heavy hits), as if it bit into the target. Everyone else keeps moving.

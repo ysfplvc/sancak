@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.19.0">
-<title>Sancak v1.19.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.20.0">
+<title>Sancak v1.20.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -753,7 +753,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.19.0';
+const VERSION = '1.20.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -1995,6 +1995,7 @@ function burst(type, x, y, z, n) {
 }
 // 1.15: yerde kalan kan lekeleri (tek InstancedMesh, en eskisi yenisine yer açar) ve koşan atların tozu
 const BLOOD_N = 140, DUST_N = 160, _bo = new THREE.Object3D(), _bc = new THREE.Color();
+const _bUp = new THREE.Vector3(0, 1, 0), _bN = new THREE.Vector3(), _bQy = new THREE.Quaternion();
 let bloodIM = null, bloodI = 0, dustIM = null; const dust = [];
 function fxInit() {
   if (bloodIM) return;
@@ -2008,7 +2009,9 @@ function bloodAt(x, z, size) {
   fxInit();
   const i = bloodI++ % BLOOD_N, a = Math.random() * TAU, r = Math.random() * 0.5;
   const px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;
-  _bo.position.set(px, H(px, pz) + 0.03, pz); _bo.rotation.set(0, Math.random() * TAU, 0);
+  const e = 0.4, nx = H(px - e, pz) - H(px + e, pz), nz = H(px, pz - e) - H(px, pz + e); // 1.20: leke yamacın eğimine yatar
+  _bo.position.set(px, H(px, pz) + 0.04, pz);
+  _bo.quaternion.setFromUnitVectors(_bUp, _bN.set(nx, 2 * e, nz).normalize()).multiply(_bQy.setFromAxisAngle(_bUp, Math.random() * TAU));
   const sc = size * 0.5 * (0.6 + Math.random() * 0.6); _bo.scale.set(sc, 1, sc * (0.6 + Math.random() * 0.5)); _bo.updateMatrix(); // 1.17: daha küçük
   bloodIM.setMatrixAt(i, _bo.matrix); bloodIM.setColorAt(i, _bc.setHSL(0.995, 0.85, 0.13 + Math.random() * 0.06, THREE.SRGBColorSpace)); // koyu kırmızı (pembe değil)
   bloodIM.count = Math.min(BLOOD_N, bloodI); bloodIM.instanceMatrix.needsUpdate = true; bloodIM.instanceColor.needsUpdate = true;
@@ -2030,7 +2033,7 @@ function updateDust(dt) {
   dustIM.count = n; dustIM.instanceMatrix.needsUpdate = true;
 }
 function updateParts(dt) {
-  updateDust(dt);
+  updateDust(dt); if (typeof updateDrops === 'function') updateDrops(dt);
   for (const p of parts) if (p.alive) {
     p.v.y -= 12 * dt; p.m.position.addScaledVector(p.v, dt); p.life -= dt;
     if (p.life <= 0) { p.alive = 0; p.m.visible = false; }
@@ -4794,6 +4797,24 @@ function aiUpdate(u, dt) {
   const slot = o && o.p && (activeCmd === 'hold' || activeCmd === 'wall') && u.gN ? slotPos(u, o) : null;
   // Geri çekilen asker dövüşmez
   if (activeCmd === 'retreat') t = null;
+  // 1.20: yaya mızrakçı hızla yaklaşan atlıyı görünce diz çöker, mızrağın dibini yere dayar ve ucunu ata çevirir
+  u.brace = 0;
+  if (u.spear && !u.mounted && !u.rangedMode && activeCmd !== 'retreat' && !u.atk && u.stagger <= 0) {
+    let cav = null, cd = 10;
+    for (const e of units) {
+      if (e.dead || e.team === u.team || !e.mounted) continue;
+      const dx = e.x - u.x, dz = e.z - u.z, d = Math.hypot(dx, dz);
+      if (d >= cd || d < 2.6) continue; // dibine giren atlıyla diz çökmeden dövüşür
+      const h = hb(e.horse); if (!h || h.speed < 6) continue;
+      if ((Math.sin(h.yaw) * -dx + Math.cos(h.yaw) * -dz) / d < 0.5) continue; // at bize doğru gelmiyor
+      cd = d; cav = e;
+    }
+    if (cav) {
+      u.brace = 1; u.yaw = turnTo(u.yaw, Math.atan2(cav.x - u.x, cav.z - u.z), 7 * dt); u.aim = u.yaw;
+      u.vx *= 0.5; u.vz *= 0.5; u.block = 0; u.blockT = 0;
+      return;
+    }
+  }
 
   // Kalkanlı asker blok yapan rakibe kalkanla dalar
   if (activeCmd !== 'retreat' && u.shield && !u.mounted && t && t.block && u.cd <= 0 && !u.atk && u.stagger <= 0 && Math.hypot(t.x - u.x, t.z - u.z) < 1.9 && Math.random() < 0.3) {
@@ -5235,7 +5256,7 @@ function snapshot() {
     w: (gameState === 'battle' && (snapCounter++ % 20) !== 0) ? null : worldSnap(),
     u: gameState === 'world' ? [] : units.map(u => [
       u.id, u.team, r2(u.x), r2(u.z), r2(u.yaw), r2(u.aim), Math.round(u.hp), u.max,
-      (u.mounted ? 1 : 0) | (u.dead ? 2 : 0) | (u.block ? 4 : 0) | (u.rangedMode ? 8 : 0) | (u.rout ? 16 : 0) | (u.fled ? 32 : 0) | (u.boss ? 64 : 0) | (u.inWall ? 128 : 0) | (u.kdT > 0 ? 256 : 0),
+      (u.mounted ? 1 : 0) | (u.dead ? 2 : 0) | (u.block ? 4 : 0) | (u.rangedMode ? 8 : 0) | (u.rout ? 16 : 0) | (u.fled ? 32 : 0) | (u.boss ? 64 : 0) | (u.inWall ? 128 : 0) | (u.kdT > 0 ? 256 : 0) | (u.brace ? 512 : 0),
       u.atk, r2(u.atkT), r2(Math.max(0, u.stagger)), u.player, u.horse, u.owner, u.troopKey, r2(u.yOffset || 0),
       u.player >= 0 ? Math.round(u.sta) : 0, u.player >= 0 ? u.ammo : 0, u.player >= 0 ? r2(u.ap || 0) : 0, r2(u.drw || 0)
     ]),
@@ -5320,7 +5341,7 @@ function applySnapshot(s) {
     Object.assign(u, {
       team: a[1], tx: a[2], tz: a[3], tyaw: a[4], aim: a[5], hp: a[6], max: a[7],
       mounted: a[8] & 1, dead: (a[8] & 2) >> 1, block: (a[8] & 4) >> 2, rangedMode: (a[8] & 8) >> 3,
-      rout: (a[8] & 16) ? 1 : 0, fled: (a[8] & 32) ? 1 : 0, boss: (a[8] & 64) ? 1 : 0, inWall: (a[8] & 128) ? 1 : 0, kd: (a[8] & 256) ? 1 : 0,
+      rout: (a[8] & 16) ? 1 : 0, fled: (a[8] & 32) ? 1 : 0, boss: (a[8] & 64) ? 1 : 0, inWall: (a[8] & 128) ? 1 : 0, kd: (a[8] & 256) ? 1 : 0, brace: (a[8] & 512) ? 1 : 0,
       atk: a[9], atkT: a[10], stagger: a[11], player: a[12], horse: a[13], owner: a[14], troopKey: a[15], yOffset: a[16],
       sta: a[17] ?? 100, ammo: a[18] ?? 0, ap: a[19] || 0, drw: a[20] || 0
     });
@@ -5856,13 +5877,47 @@ function bowArms(v, u, dt, rdy, bYb, p, xb) {
   ikArm(v.armR, v.foreR, BOW_SR, _ik[2].copy(Rt), POLE_R);
   v.wristR.rotation.set(0, 0, 0);
 }
+// 1.20: diz çöken mızrakçı — sağ el kalçada, mızrak ileri-yukarı (dibi yerde), sol el mızrağı önden tutar
+const BR_D = new THREE.Vector3(0.05, 0.85, 0.6).normalize(), BR_R = new THREE.Vector3(-0.2, 0.02, 0.2), POLE_BR = new THREE.Vector3(-1, -0.2, -0.4), POLE_BL = new THREE.Vector3(0.6, -1, 0);
+const _brq = [0, 1, 2, 3, 4, 5].map(() => new THREE.Quaternion());
+function braceArms(v, k) {
+  _brq[0].copy(v.armR.quaternion); _brq[1].copy(v.foreR.quaternion); _brq[2].copy(v.wristR.quaternion); _brq[3].copy(v.armL.quaternion); _brq[4].copy(v.foreL.quaternion);
+  ikArm(v.armR, v.foreR, BOW_SR, BR_R, POLE_BR);
+  // bilek: mızrak (bilek -Y yönü) BR_D'ye baksın
+  _iq.copy(v.armR.quaternion).multiply(v.foreR.quaternion).invert();
+  v.wristR.quaternion.setFromUnitVectors(_DN, _ik[5].copy(BR_D).applyQuaternion(_iq));
+  ikArm(v.armL, v.foreL, BOW_SL, _ik[6].copy(BR_R).addScaledVector(BR_D, 0.5).add(_ik[7].set(0.06, 0, 0)), POLE_BL);
+  if (k < 0.99) {
+    v.armR.quaternion.slerpQuaternions(_brq[0], v.armR.quaternion, k); v.foreR.quaternion.slerpQuaternions(_brq[1], v.foreR.quaternion, k);
+    v.wristR.quaternion.slerpQuaternions(_brq[2], v.wristR.quaternion, k); v.armL.quaternion.slerpQuaternions(_brq[3], v.armL.quaternion, k);
+    v.foreL.quaternion.slerpQuaternions(_brq[4], v.foreL.quaternion, k);
+  }
+}
+// kaçan askerin attığı kalkan yere düşer ve bir süre orada kalır
+const drops = [];
+function dropShield(v) {
+  v.shDrop = 1;
+  v.sh.updateWorldMatrix(true, false);
+  const c = v.sh.clone(); v.sh.matrixWorld.decompose(c.position, c.quaternion, c.scale);
+  c.visible = true; scene.add(c);
+  const q1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + (Math.random() - 0.5) * 0.3, Math.random() * TAU, 0, 'YXZ'));
+  drops.push({ m: c, t: 0, y0: c.position.y, g: H(c.position.x, c.position.z) + 0.05, q0: c.quaternion.clone(), q1 });
+  if (drops.length > 30) scene.remove(drops.shift().m);
+}
+function updateDrops(dt) {
+  for (const d of drops) if (d.t < 1) {
+    d.t = Math.min(1, d.t + dt / 0.45); const k = d.t * d.t;
+    d.m.position.y = lerp(d.y0, d.g, k); d.m.quaternion.slerpQuaternions(d.q0, d.q1, Math.min(1, d.t * 1.3));
+  }
+}
 function poseSoldier(v, u, dt, yaw) {
   v.tm = (v.tm || 0) + dt;
   const B = v.body, U = v.upper, Hd = v.head;
   const rngOn = !!u.rangedMode;
   v.bowGroup.visible = rngOn;
   v.swordGroup.visible = !rngOn;
-  v.sh.visible = !rngOn && v.hasSh;
+  v.sh.visible = !rngOn && v.hasSh && !v.shDrop;
+  if (u.rout && !u.dead && v.hasSh && !v.shDrop && !rngOn) dropShield(v); // 1.20: kaçan asker kalkanını atar
 
   if (u.dead) { poseDeath(v, u, dt); return; }
   if (v.dv !== undefined) { v.dv = undefined; B.rotation.set(0, 0, 0); v.swordGroup.rotation.set(0, 0, 0); }
@@ -5906,6 +5961,13 @@ function poseSoldier(v, u, dt, yaw) {
   if (v.recT !== undefined && v.recT < 0.4) { v.recT += dt; const k = Math.exp(-v.recT * 9); lx += 0.45 * k; le -= 0.3 * k; bX -= 0.12 * k; }
 
   let bYb = 0, bP = 0, xb = v.bowGroup.userData.strU ? 0 : 1;
+  // 1.20: diz çökme (mızrak) yumuşak geçiş
+  v.brS = (v.brS || 0) + ((u.brace && v.spear && !mounted ? 1 : 0) - (v.brS || 0)) * Math.min(1, dt * 7);
+  if (v.brS > 0.01) { bX += 0.22 * v.brS; bY *= 1 - v.brS; }
+  if (u.rout && !mounted && !K) { // kaçan asker kollarını sallayarak koşar, silahı kaldırmaz
+    const sw0 = Math.sin(v.walk) * run;
+    sx = -0.25 + 0.75 * sw0; sy = 0; el = -1.25; wr = 0; lx = -0.25 - 0.75 * sw0; ly = 0.1; le = -1.2; bX += 0.12;
+  }
   if (rngOn) {
     // 1.17: komutan yay elindeyken hep nişanda; okçu yalnız gererken / atarken nişan alır, arada yayı indirir
     const ap = u.id === myId && u.player >= 0 ? aimPitch : (u.player >= 0 ? (u.ap || 0) : 0.1);
@@ -5925,8 +5987,9 @@ function poseSoldier(v, u, dt, yaw) {
   const stg = clamp(u.stagger || 0, 0, 0.6);
   bX -= stg * 0.55 + hb * 0.38;
 
-  v.armR.rotation.set(sx, sy, 0); v.foreR.rotation.x = el; v.wristR.rotation.x = wr;
-  v.armL.rotation.set(lx, ly, 0); v.foreL.rotation.x = le; v.wristL.rotation.x = 0;
+  // 1.20: tam sıfırlama — yay/diz çökme duruşundan çıkınca ön kol ve bilek yamuk kalmasın
+  v.armR.rotation.set(sx, sy, 0); v.foreR.rotation.set(el, 0, 0); v.wristR.rotation.set(wr, 0, 0);
+  v.armL.rotation.set(lx, ly, 0); v.foreL.rotation.set(le, 0, 0); v.wristL.rotation.set(0, 0, 0);
   v.sh.rotation.x = -0.5 - lx - le; // kalkan yüzü hep öne bakar
   const breath = Math.sin(v.tm * 1.9 + u.id) * 0.018;
   let lean = 0;
@@ -5941,6 +6004,12 @@ function poseSoldier(v, u, dt, yaw) {
   U.rotation.set(bX + breath, bY + v.aOff, hs * 0.32 + lean);
   Hd.rotation.set(-bX * 0.45 - hb * 0.35, rngOn ? -bYb * 0.95 : -bY * 0.4, hs * 0.2);
   if (rngOn) bowArms(v, u, dt, v.rdy, bYb, bP, xb);
+  if (v.brS > 0.01 && !rngOn) braceArms(v, v.brS);
+  if (u.rout && !mounted) { // 1.20: kaçarken arkasına bakar
+    const lb = Math.max(0, Math.sin(v.tm * 1.4 + u.id) - 0.55) / 0.45;
+    v.lkb = (v.lkb || 0) + (lb - (v.lkb || 0)) * Math.min(1, dt * 6);
+    Hd.rotation.y += (u.id % 2 ? 1 : -1) * 1.5 * v.lkb;
+  }
 
   // Bacaklar: yürüyüşte diz bükülür; dururken yarım adım açık savaş duruşu; vuruşta öndeki ayak ileri
   if (mounted) {
@@ -5958,13 +6027,19 @@ function poseSoldier(v, u, dt, yaw) {
   if (u.block) { kL += 0.15; kR += 0.15; }
   if (wallUp) { tL -= 0.25; tR += 0.25; kL += 0.35; kR += 0.4; }
   if (v.kdS > 0) { const q = v.kdS; tL -= 0.6 * q; tR -= 0.3 * q; kL += 0.9 * q; kR += 0.5 * q; } // 1.16: yerdeyken dizler kalkık
+  // 1.20: yaralı (canı %35'in altında) sağ bacağını bükemez, o bacağa basınca gövde çöker
+  const wnd = u.hp / (u.max || 1) < 0.35 && !u.rout ? Math.min(1, gait * 1.5) : 0;
+  let limpY = 0, limpZ = 0;
+  if (wnd) { kR *= 1 - 0.65 * wnd; tR *= 0.7; const p = Math.max(0, Math.sin(w)); limpY = 0.06 * p * wnd; limpZ = -0.09 * Math.sin(w) * wnd; }
+  if (v.brS > 0.01) { const q = v.brS; tL = lerp(tL, -1.3, q); kL = lerp(kL, 1.4, q); tR = lerp(tR, 0.25, q); kR = lerp(kR, 1.75, q); }
   const zs = 0.62 * gait * sc;
-  v.legL.rotation.set(tL, 0, 0.05 * still + zs * Math.max(0, sw)); v.legR.rotation.set(tR, 0, -0.05 * still + zs * Math.max(0, -sw));
+  const bowSt = rngOn && v.rdy ? 0.17 * v.rdy * (1 - gait) : 0; // 1.20: nişan alan okçu ayaklarını açar
+  v.legL.rotation.set(tL, 0, 0.05 * still + zs * Math.max(0, sw) + bowSt); v.legR.rotation.set(tR, 0, -0.05 * still + zs * Math.max(0, -sw) - bowSt);
   v.shinL.rotation.x = kL; v.shinR.rotation.x = kR;
   const crouch = 0.045 * still + 0.05 * kick + (u.block ? 0.05 : 0) + (wallUp ? 0.1 : 0) + Math.max(0, Math.abs(hb) - 1) * 0.25;
   if (Math.abs(hb) > 1) { const q = Math.abs(hb) - 1; kL += q * 1.2; kR += q * 0.9; }
-  B.rotation.set(run * 0.08, 0, 0);
-  B.position.set(0, Math.abs(Math.cos(w)) * 0.05 * run - crouch + fallY, st * 0.55 - hb * 0.12);
+  B.rotation.set(run * 0.08 + (u.rout ? 0.12 * run : 0), 0, limpZ);
+  B.position.set(0, Math.abs(Math.cos(w)) * 0.05 * run - crouch - limpY - 0.4 * (v.brS || 0) + fallY, st * 0.55 - hb * 0.12);
 }
 // 1.12: kılıç izi — vuruş anında namlunun ucu arkasında solan bir şerit bırakır (yalnız kameraya yakın askerler)
 const TRN = 9, trails = [], _tp = new THREE.Vector3();
@@ -6080,6 +6155,7 @@ function getView(key, make) {
 }
 function clearViews() {
   for (const v of views.values()) { scene.remove(v); v.userData.skel?.dispose(); }
+  for (const d of drops) scene.remove(d.m); drops.length = 0; // 1.20
   views.clear();
   for (const tr of trails) { tr.owner = null; tr.m.visible = false; } cUnits.clear(); cHorses.clear(); cArrows.clear();
   $('worldLabels').innerHTML = '';
