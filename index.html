@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.30.0">
-<title>Sancak v1.30.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.31.0">
+<title>Sancak v1.31.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -876,7 +876,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.30.0';
+const VERSION = '1.31.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -1619,9 +1619,17 @@ const LADX = [-20, -14, 14, 20];
 // 1.30: kuşatma sahnesinin ölçüleri (yerel z: saldıran eksi tarafta, ön sur WZ'de)
 // WT: surun yarı kalınlığı, WH: sur yolu yüksekliği, CW: yarı genişlik, BZ: arka sur, IZ: şehirde iç sur, SB: merdiven dibi, stx: taş merdivenler, kx: kuleli kalede burçlar
 const SG = { WZ: 18, WT: 1.4, WH: 5.6, CW: 36, BZ: 54, IZ: 0, SB: 26.6, stx: [-30, -8, 8, 30], kx: 25 };
+const SG_OBS = {
+  // kale: arkada büyük iç kule (keep), yanlarda kışla, ahır, evler, ortada kuyu
+  c: [[0, 46, 6, 4, 'keep'], [-22, 38, 5, 3, 'bar'], [22, 37, 3.2, 3, 'h'], [25, 46.5, 3, 2.6, 'h'], [-25, 48, 4, 2.6, 'st'], [-12, 32, 1.1, 1.1, 'well'], [14, 48, 2.6, 2.2, 'h']],
+  // şehir: dış avluda pazar ve evler, iç avluda büyük iç kule, cami/kilise yerine büyük salon, evler
+  t: [[-24, 34, 4, 3, 'h'], [24, 34, 4, 3, 'h'], [-34, 40, 3, 2.6, 'h'], [34, 40, 3, 2.6, 'h'], [14, 31, 1.1, 1.1, 'well'], [-16, 41, 3, 2.2, 'h'],
+    [0, 64, 7, 4.5, 'keep'], [-24, 57, 5, 3, 'bar'], [24, 57, 4, 3, 'h'], [-31, 67, 3.2, 2.6, 'h'], [31, 67, 3.2, 2.6, 'h'], [14, 52, 1.1, 1.1, 'well']]
+};
 function sgDims(city) {
   SG.CW = city ? 44 : 36; SG.BZ = city ? 74 : 54; SG.IZ = city ? 46 : 0;
   SG.stx = city ? [-37, -8, 8, 37] : [-30, -8, 8, 30];
+  SG.obs = SG_OBS[city ? 't' : 'c'];
 }
 const catStones = [];
 let worldTargetRing = null;
@@ -2086,6 +2094,25 @@ function buildWallSet(CW, BZ, city) {
   for (const sx of stx) for (let k = 0; k < n; k++) {
     const h = WH * (1 - (k + 0.5) / n) + 0.25;
     g.add(mesh(BOX(2.2, h, L / n + 0.02), k % 2 ? mat.stone : mat.stoneDark, sx, h / 2, top + (k + 0.5) * L / n));
+  }
+  // 1.31: avlu yapıları
+  for (const [bx, bz, hx, hz, ty] of SG_OBS[city ? 't' : 'c']) {
+    if (ty === 'well') {
+      g.add(mesh(CYL(1.0, 1.1, 1.0, 10), mat.stone, bx, 0.5, bz), mesh(BOX(0.15, 2.2, 0.15), mat.wood, bx - 0.8, 1.1, bz), mesh(BOX(0.15, 2.2, 0.15), mat.wood, bx + 0.8, 1.1, bz));
+      const r = mesh(CONE(1.4, 0.9, 4), mat.roofRed, bx, 2.6, bz); r.rotation.y = Math.PI / 4; g.add(r);
+      continue;
+    }
+    const h = ty === 'keep' ? 9 : ty === 'bar' ? 3.6 : ty === 'st' ? 2.8 : 3.2;
+    g.add(mesh(BOX(hx * 2, h, hz * 2), ty === 'keep' ? mat.stoneDark : ty === 'h' || ty === 'st' ? mat.cloth : mat.stone, bx, h / 2, bz));
+    if (ty === 'keep') {
+      for (let i = 0; i < 4; i++) { const ox = i % 2 ? hx : -hx, oz = i < 2 ? -hz : hz; g.add(mesh(CYL(1.4, 1.5, h + 2, 8), mat.stoneDark, bx + ox, (h + 2) / 2, bz + oz), mesh(CONE(1.8, 2.2, 8), mat.roofRed, bx + ox, h + 3.1, bz + oz)); }
+      for (let x = -hx + 0.6; x < hx; x += 1.6) g.add(mesh(BOX(0.8, 0.8, 0.5), mat.stone, bx + x, h + 0.4, bz - hz + 0.25), mesh(BOX(0.8, 0.8, 0.5), mat.stone, bx + x, h + 0.4, bz + hz - 0.25));
+      g.add(mesh(BOX(2.2, 3.0, 0.3), mat.wood, bx, 1.5, bz - hz - 0.1));
+    } else {
+      const roof = mesh(new THREE.CylinderGeometry(0.01, Math.hypot(hx, 1.1) * 1.05, hz * 2 + 0.4, 3, 1), mat.roofRed, bx, h + 1.0, bz);
+      roof.rotation.x = Math.PI / 2; roof.rotation.y = 0; roof.scale.set(1, 1, 0.55); g.add(roof);
+      g.add(mesh(BOX(1.0, 1.8, 0.2), mat.wood, bx, 0.9, bz - hz - 0.05));
+    }
   }
   if (city) {
     // İç sur ve ikinci kapı
@@ -3473,11 +3500,12 @@ function stepWorld(dt) {
   // 1.4: zaman yalnız oyuncu birliği yürürken (ya da Bekle açıkken) akar
   const humans = mode !== 'solo' && isCoopConnected() ? [0, 1] : [0];
   const moving = humans.some(sl => PL(sl).captive <= 0 && Math.hypot(worldState.parties[sl].tx - worldState.parties[sl].x, worldState.parties[sl].tz - worldState.parties[sl].z) > 0.35);
-  worldState.flow = moving || worldState.wait || humans.every(sl => PL(sl).captive > 0) ? 1 : 0;
+  const building = humans.some(sl => { const b = worldState.parties[sl].bld; return b && b.t < BUILD_T[b.m]; }); // 1.31: yapım sürerken zaman akar
+  worldState.flow = moving || building || worldState.wait || humans.every(sl => PL(sl).captive > 0) ? 1 : 0;
   // Varış anında zaman durmuş olsa da yerleşkeye girilir
   for (const p of worldState.parties) if (!p.inS && !p.fol && PL(p.slot).captive <= 0 && Math.hypot(p.tx - p.x, p.tz - p.z) <= 0.35) tryEnterSettlement(p);
   if (!worldState.flow) return;
-  stepStarve(dt);
+  stepStarve(dt); stepBuild(dt);
 
   // Yerleşkelerin 1. seviye asker havuzu yenilenmesi, yağma ve garnizon toparlanması
   worldState.garT = (worldState.garT || 0) + dt;
@@ -3811,7 +3839,7 @@ let units = [], horses = [], arrows = [], nextId = 1, atkCounter = 1, evQueue = 
 let names = ['Ev Sahibi', 'Müttefik'];
 let gameState = 'menu';
 let result = '';
-let siegeState = { active: false, sw: 1, at: 0, gateHp: 650, gateMax: 650, gateBroken: false, ramZ: -6, ramHitCd: 0 };
+let siegeState = { active: false, sw: 1, at: 0, gateHp: 1500, gateMax: 1500, gateBroken: false, ramZ: -6, ramHitCd: 0 };
 // 1.6: kuşatma durumu. def = oyuncu surları savunuyor (geometri aynalanır: sw = -1, saldıran takım at = 1)
 // meth: ram (koçbaşı), lad (merdiven), tow (kuşatma kulesi), cat (mancınık, yalnız şehir)
 const METH_NAME = { ram: '🐏 Koçbaşı', lad: '🪜 Merdiven', tow: '🗼 Kuşatma kulesi', cat: '🪨 Mancınık' };
@@ -3821,14 +3849,17 @@ function newSiegeState(active, opt, s) {
   if (!meth) { const m = ['ram', 'lad', 'tow', 'cat']; meth = def ? m[Math.floor(Math.random() * m.length)] : 'ram'; }
   sgDims(city);
   return {
-    active, def, sw: def ? -1 : 1, at: def ? 1 : 0, meth, gateHp: 650, gateMax: 650, gateBroken: false, ramZ: -4, ramHitCd: 0,
+    active, def, sw: def ? -1 : 1, at: def ? 1 : 0, meth, gateHp: 1500, gateMax: 1500, gateBroken: false, ramZ: -4, ramHitCd: 0,
     lb: [0, 0, 0, 0], towX: -14, towZ: -8, towOn: 0, brX: 12, brHp: 420, brMax: 420, brOpen: 0, catCd: 6,
-    inner: city ? 1 : 0, igHp: 380, igMax: 380, igOpen: 0, kule: s && s.type === 'castle' && s.id % 2 === 0 ? 1 : 0, dmT: 0
+    inner: city ? 1 : 0, igHp: 900, igMax: 900, igOpen: 0, kule: s && s.type === 'castle' && s.id % 2 === 0 ? 1 : 0, dmT: 0
   };
 }
 // Okçuları burçlara dizer: kuleli kalede iki burç, şehirde iç sur, kalanı dış sur
 function placeWallArchers(team) {
-  const S = siegeState, arch = units.filter(u => u.team === team && u.role === 'rng' && u.player < 0 && !u.dead && !u.boss);
+  const S = siegeState;
+  // 1.31: kale halkından gönüllü okçular surlara çıkar (orduya sayılmaz, ganimet/esir değildir)
+  if (team === 1 && S.at === 0) for (let k = 0; k < (S.inner ? 6 : 4); k++) { const m = newUnit(1, 0, 30, { owner: 2, troopKey: 'rng1', role: 'rng', formIdx: 90 + k }); m.mil = 1; }
+  const arch = units.filter(u => u.team === team && u.role === 'rng' && u.player < 0 && !u.dead && !u.boss);
   let i = 0;
   const W = SG, put = (u, x, wz, y) => { u.x = x; u.wz = wz; u.z = wz * S.sw; u.plz = wz; u.yOffset = y; u.onWall = 1; };
   if (S.kule) for (const x of [-W.kx, W.kx]) if (i < arch.length) { put(arch[i], x, W.WZ - 2.6, 7.4); arch[i++].kuleT = 1; }
@@ -3840,7 +3871,7 @@ function placeWallArchers(team) {
   // Savunan piyadenin bir bölüğü sur yolunda nöbet tutar (tırmananı yukarıda karşılar)
   if (team === S.at || team === 0) return;
   const inf = units.filter(u => u.team === team && u.role === 'inf' && u.player < 0 && !u.dead && !u.boss);
-  const share = S.meth === 'lad' || S.meth === 'tow' ? 0.45 : 0.22, n = Math.round(inf.length * share);
+  const share = S.meth === 'lad' || S.meth === 'tow' ? 0.45 : 0, n = Math.round(inf.length * share);
   const spots = S.meth === 'lad' ? LADX : S.meth === 'tow' ? [S.towX] : [-14, -5, 5, 14];
   for (let k = 0; k < n; k++) { const u = inf[k], x = spots[k % spots.length] + (Math.floor(k / spots.length) % 3 - 1) * 1.4; put(u, x, W.WZ, W.WH); u.post = x; }
 }
@@ -3944,7 +3975,7 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
     orig: { ...eRoster }, spawn: { ...eRoster }, epow: isAtk ? garPow(targetObj) : (targetObj.power || 100)
   };
   // Bir krallığın kalesine saldırmak o krallıkla savaş demektir
-  for (const p of worldState.parties) p.stv = 0; // 1.6: savaş başlayınca aç bırakma kuşatması biter
+  for (const p of worldState.parties) { p.stv = 0; p.bld = null; } // 1.6: savaş başlayınca aç bırakma kuşatması ve araç yapımı biter
   if (isAtk && targetObj.owner > 0 && !worldState.kw[targetObj.owner]) {
     worldState.kw[targetObj.owner] = 1;
     wnews(`⚔️ ${KINGDOMS[targetObj.owner].n} artık Sancak'a düşman! Lordları sizi ve kalelerinizi hedef alacak.`, 1);
@@ -3960,7 +3991,7 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
   addPlayer(0, isSiege);
   if (allyJoined) addPlayer(1, isSiege);
 
-  const z0 = opt.def ? -21 : (isSiege ? -20 : -30); // savunmada (aynalı) avlunun içi
+  const z0 = opt.def ? -30 : (isSiege ? -20 : -30); // savunmada (aynalı) avlunun içi
   // 1.7: her ordudan sahaya en çok 36 asker çıkar; kalanlar yedekte bekler, dalga dalga gelir
   waves = [];
   const restOf = (r, s) => { const o = {}; for (const k in r) { const n = (r[k] || 0) - (s[k] || 0); if (n > 0) o[k] = n; } return o; };
@@ -3984,7 +4015,7 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
   waveInfo = [waveLeft(0), waveLeft(1)];
 
   if (isAtk) {
-    spawnRosterUnits(spawnR, 1, 2, 0, 24, true);
+    spawnRosterUnits(spawnR, 1, 2, 0, 30, true);
     placeWallArchers(1); // kuşatmada düşman okçuları burçlarda
   } else if (opt.def) {
     placeWallArchers(0); // 1.30: kendi okçuların surlarda
@@ -4093,7 +4124,7 @@ function resolveDefeat(slot, pre) {
 // Sahada sağ kalan düşmanlar, asıl ordu ölçeğine geri çevrilir
 function enemySurvivors(orig, spawn) {
   const surv = {};
-  for (const u of units) if ((!u.dead || u.fled) && u.team === 1 && !u.boss) surv[u.troopKey] = (surv[u.troopKey] || 0) + 1;
+  for (const u of units) if ((!u.dead || u.fled) && u.team === 1 && !u.boss && !u.mil) surv[u.troopKey] = (surv[u.troopKey] || 0) + 1;
   for (const w of waves) if (w.team === 1) for (const k in w.r) surv[k] = (surv[k] || 0) + w.r[k]; // 1.7: savaşa girmemiş yedekler
   const out = createEmptyRoster();
   for (const k in orig) {
@@ -4812,7 +4843,7 @@ function fireProjectile(shooter, yaw, pitchAngle, isCrossbow, power = 1) {
   arrows.push({
     id: nextId++,
     team: shooter.team,
-    ownerId: shooter.id,
+    ownerId: shooter.id, w: shooter.onWall ? 1 : 0, // 1.31: surdan atılan ok kendi surunun dişlerine takılmaz
     x: startX, y: startY, z: startZ,
     vx: Math.sin(yaw) * speed * cosP,
     vy: Math.sin(pitchAngle) * speed,
@@ -4965,6 +4996,12 @@ function damage(t, by, dmg, stagger) {
   if (by && by.team === 0 && !(by.player >= 0) && (by.owner === 0 || by.owner === 1)) dmg *= cmdAura(by);
   if (by && !isSiegeMode) dmg *= 1 + clamp((H(by.x, by.z) - H(t.x, t.z)) * 0.07, -0.2, 0.3); // 1.7: yukarıdan vuran güçlü vurur
   dmg *= DMG_K * tempoMul();
+  if (siegeState.active) { // 1.31: kale savunanı korur; tırmanan ve merdivendeki savunmasızdır
+    const S = siegeState;
+    if (t.team !== S.at) dmg *= t.onWall ? 0.65 : 0.72;
+    if (t.climb) dmg *= 1.5;
+    if (by && by.team !== S.at && by.onWall && !by.rangedMode && t.team === S.at) dmg *= 1.25; // yukarıdan vuran
+  }
   if (t.player >= 0 && PL(t.player).test) dmg = 0; // 1.10: test modu — komutan ölümsüz
   if (!t.dead) creditHit(by, Math.min(dmg, Math.max(0, t.hp)), t.hp - dmg <= 0);
   if (t.player >= 0) stagger *= 0.5; // 1.10.1: komutan darbelere daha dayanıklı
@@ -4985,7 +5022,7 @@ function strike(u) {
   if (S.active && u.team === S.at && !u.climb && !u.onWall && !u.stair) {
     const lz = u.z * S.sw;
     if (!S.gateBroken && Math.abs(u.x) < 3.4 && Math.abs(lz - 16.5) < 2.2) {
-      S.gateHp = Math.max(0, S.gateHp - 26 * moraleDmgMul);
+      S.gateHp = Math.max(0, S.gateHp - 9 * moraleDmgMul); // 1.31: kılıçla kapı zor kırılır
       if (u.player >= 0) bxp.cmd[u.player] += 4;
       ev(['ram', 0, 18 * S.sw]);
       if (S.gateHp <= 0) { S.gateBroken = true; ev(['k', '💥 Sur kapısı kırıldı! Avluya hücum!']); }
@@ -4993,7 +5030,7 @@ function strike(u) {
     }
     // 1.6: şehrin iç kapısı
     if (S.inner && !S.igOpen && Math.abs(u.x) < 3.4 && Math.abs(lz - (SG.IZ - 1.5)) < 2.2) {
-      S.igHp = Math.max(0, S.igHp - 26 * moraleDmgMul);
+      S.igHp = Math.max(0, S.igHp - 9 * moraleDmgMul);
       if (u.player >= 0) bxp.cmd[u.player] += 4;
       ev(['ram', 0, SG.IZ * S.sw]);
       if (S.igHp <= 0) { S.igOpen = 1; ev(['k', '💥 İç kapı kırıldı! İç avluya girin!']); }
@@ -5302,7 +5339,7 @@ function stepWaves(dt) {
     let got = 0;
     while (got < n) for (const k of keys) { if (got >= n) break; if (w.r[k] > 0) { w.r[k]--; part[k] = (part[k] || 0) + 1; got++; } }
     const before = units.length;
-    const z = siegeState.active ? (w.team === siegeState.at ? -40 : 26) * siegeState.sw : (w.team === 0 ? -46 : 46);
+    const z = siegeState.active ? (w.team === siegeState.at ? -40 : 31) * siegeState.sw : (w.team === 0 ? -46 : 46);
     spawnRosterUnits(part, w.team, w.owner, w.team === 0 ? (w.owner === 1 ? 6 : -6) : 0, z, isSiegeMode);
     if (w.al) for (let i = before; i < units.length; i++) units[i].al = w.al;
     const kind = worldState.activeEncounter && worldState.activeEncounter.kind;
@@ -5796,6 +5833,15 @@ const pushersAt = (x, lz, r) => { const S = siegeState; let n = 0; for (const u 
 function stepSiegeRam(dt) {
   const S = siegeState;
   if (!S.active) return;
+  // 1.31: kapı altında kızgın yağ ve taş — kapıyı döven kalabalık ağır bedel öder
+  if (!S.gateBroken && units.some(w => !w.dead && w.onWall && w.team !== S.at && Math.abs(w.x) < 9 && (w.wz || SG.WZ) === SG.WZ)) {
+    S.oilT = (S.oilT ?? 6) - dt;
+    if (S.oilT <= 0) {
+      S.oilT = 4;
+      const hit = units.filter(u => !u.dead && u.team === S.at && Math.abs(u.x) < 3.6 && u.z * S.sw > SG.WZ - SG.WT - 4.5 && u.z * S.sw < SG.WZ);
+      if (hit.length) { ev(['k', '🔥 Kapının üstünden kızgın yağ döküldü!']); for (const u of hit) damage(u, null, 34, 0.6); }
+    }
+  }
   if (S.meth === 'ram' && !S.gateBroken) {
     const pushers = pushersAt(0, S.ramZ, 3.6);
     if (pushers > 0 && S.ramZ < 14.3) S.ramZ = Math.min(14.3, S.ramZ + Math.min(2.7, 0.55 + pushers * 0.35) * dt);
@@ -5842,14 +5888,15 @@ function stepSiegeRam(dt) {
 function siegeArrowBlock(a) {
   const S = siegeState, W = SG, lz = a.z * S.sw;
   const brk = S.brOpen && Math.abs(a.x - S.brX) < 3;
-  if (Math.abs(lz - W.WZ) < W.WT && a.y < W.WH) {
+  if (!a.w && Math.abs(lz - W.WZ) < W.WT && a.y < W.WH) {
     const gap = (Math.abs(a.x) < 3.0 && S.gateBroken && a.y < 4.6) || brk;
     if (!gap) return true;
   }
   // Mazgal dişleri sur yolundakileri dışarıdan gelen oka karşı korur
-  if (!brk && a.y >= W.WH && a.y < W.WH + 1.0 && Math.abs(lz - (W.WZ - W.WT + 0.25)) < 0.3 && ((a.x + 60) % 2.4) < 1.2) return true;
+  if (!brk && !a.w && a.y >= W.WH && a.y < W.WH + 1.0 && Math.abs(lz - (W.WZ - W.WT + 0.25)) < 0.3 && ((a.x + 60) % 2.4) < 1.2) return true;
   if (S.inner && Math.abs(lz - W.IZ) < 1.0 && a.y < 4.4 && !(Math.abs(a.x) < 2.8 && S.igOpen)) return true;
   if (S.meth === 'tow' && Math.abs(a.x - S.towX) < 2 && Math.abs(lz - S.towZ) < 2 && a.y < W.WH + 2.4) return true;
+  if (lz > W.WZ) for (const o of W.obs || []) if (Math.abs(a.x - o[0]) < o[2] && Math.abs(lz - o[1]) < o[3] && a.y < (o[4] === 'keep' ? 9 : 3.4)) return true;
   return false;
 }
 function tryClimb(u) {
@@ -6005,7 +6052,7 @@ function enforceSiegeCollision(u) {
     const sx = W.stx[i];
     if (Math.abs(u.x - sx) < 1.25 && lz > W.WZ + W.WT - 0.2 && lz < W.SB) {
       if (!u.mounted && plz >= W.SB - 0.05 && Math.abs(u.x - sx) < 0.9) { u.stair = i + 1; u.yOffset = W.WH * clamp((W.SB - lz) / (W.SB - W.WZ - W.WT), 0, 1); set(lz); return; }
-      u.x = sx + (u.x < sx ? -1.25 : 1.25);
+      u.x = sx + (u.x < sx ? -1.25 : 1.25); lz += 0.09; // 1.31: merdivenin dibinden dolaşsın
     }
   }
   if (S.inner && Math.abs(lz - W.IZ) < 1.3) {
@@ -6024,6 +6071,12 @@ function enforceSiegeCollision(u) {
     box(S.towX, S.towZ, 2.05, 2.05);
   }
   if (S.meth === 'cat') box(12, -17, 1.6, 2.4);
+  if (lz > W.WZ) for (const o of W.obs || []) {
+    const cx = o[0], cz = o[1], hx = o[2] + 0.45, hz = o[3] + 0.45, dx = u.x - cx, dz = lz - cz;
+    if (Math.abs(dx) >= hx || Math.abs(dz) >= hz) continue;
+    if (hx - Math.abs(dx) < hz - Math.abs(dz)) { u.x = cx + (dx < 0 ? -hx : hx); lz += (dz < 0 ? -0.07 : 0.07); }
+    else { lz = cz + (dz < 0 ? -hz : hz); u.x += (dx < 0 ? -0.07 : 0.07); }
+  }
   set(clamp(lz, -60, W.BZ - W.WT - 0.6));
 }
 
@@ -6111,7 +6164,7 @@ function worldSnap() {
     dy: W.day || 0,
     kd: [W.war, W.kw, W.realm || 0],
     st: SETTLEMENTS.map(x => [x.id, x.owner, x.stock, Math.ceil(x.regenCd), x.pool, x.type === 'village' ? 0 : garPow(x), Math.ceil(x.raid || 0), x.bs || 0, x.fief || 0]),
-    p: W.parties.map(p => [p.slot, r2(p.x), r2(p.z), r2(p.tx), r2(p.tz), r2(p.yaw), p.roster, p.cap, p.txp || {}, p.inS || 0, p.stv || 0]),
+    p: W.parties.map(p => [p.slot, r2(p.x), r2(p.z), r2(p.tx), r2(p.tz), r2(p.yaw), p.roster, p.cap, p.txp || {}, p.inS || 0, p.stv || 0, p.bld ? [p.bld.s, p.bld.m, Math.round(p.bld.t)] : 0]),
     fl: [W.flow || 0, W.wait || 0].concat(W.parties.map(p => { const s = p.stv && SETTLEMENTS.find(x => x.id === p.stv - 1); return s ? Math.round(s.hun || 0) : 0; })),
     b: W.bandits.filter(b => full || nearAnyPlayer(b.x, b.z)).map(b => [b.id, b.name, r2(b.x), r2(b.z), b.power, b.aiState, b.dead, partyCount(b), b.hid ? 1 : 0, b.hunt ? 1 : 0]),
     L: W.lords.filter(l => full || nearAnyPlayer(l.x, l.z)).map(l => [l.id, l.k, l.n, r2(l.x), r2(l.z), l.power, l.st, l.dead, partyCount(l), r2(l.yaw || 0), l.tgt, l.inS || 0])
@@ -6161,7 +6214,7 @@ function applySnapshot(s) {
   siegeState = s.sg ? {
     active: true, gateHp: s.sg[0], gateMax: s.sg[1], gateBroken: !!s.sg[2], ramZ: s.sg[3], def: s.sg[4] || 0, sw: s.sg[4] ? -1 : 1, at: s.sg[4] ? 1 : 0,
     meth: s.sg[5] || 'ram', towX: -14, towZ: s.sg[6] || 0, towOn: s.sg[7] || 0, brX: 12, brHp: s.sg[8] || 0, brMax: 420, brOpen: s.sg[9] || 0,
-    inner: s.sg[10] || 0, igHp: s.sg[11] || 0, igMax: 380, igOpen: s.sg[12] || 0, kule: s.sg[13] || 0, lb: [0, 0, 0, 0]
+    inner: s.sg[10] || 0, igHp: s.sg[11] || 0, igMax: 900, igOpen: s.sg[12] || 0, kule: s.sg[13] || 0, lb: [0, 0, 0, 0]
   } : { active: false, sw: 1, at: 0 };
 
   if (s.w) {
@@ -6192,7 +6245,7 @@ function applySnapshot(s) {
     }
     for (const pa of s.w.p) {
       const p = worldState.parties[pa[0]];
-      if (p) Object.assign(p, { tx: pa[1], tz: pa[2], goalX: pa[3], goalZ: pa[4], yaw: pa[5], roster: pa[6], cap: pa[7], txp: pa[8] || {}, inS: pa[9] || 0, stv: pa[10] || 0 });
+      if (p) Object.assign(p, { tx: pa[1], tz: pa[2], goalX: pa[3], goalZ: pa[4], yaw: pa[5], roster: pa[6], cap: pa[7], txp: pa[8] || {}, inS: pa[9] || 0, stv: pa[10] || 0, bld: pa[11] ? { s: pa[11][0], m: pa[11][1], t: pa[11][2] } : null });
     }
     if (s.w.fl) { worldState.flow = s.w.fl[0]; worldState.wait = s.w.fl[1]; worldState.stvH = [s.w.fl[2] || 0, s.w.fl[3] || 0]; }
     for (const ba of (s.w.b || [])) {
@@ -7481,10 +7534,10 @@ function openSiegeChoice(s, j = 0, noStarve = 0) {
   siegePick = { s, j };
   const city = s.type === 'city', kule = s.type === 'castle' && s.id % 2 === 0;
   $('siegeTitle').textContent = `🏰 ${s.name} Kuşatması`;
-  $('siegeInfo').textContent = `Garnizon ⚡${garPowShown(s)}` + (city ? ' · Şehir: iç sur ve ikinci kapı var.' : kule ? ' · Kuleli kale: kapının iki yanında okçu burçları var.' : '') + '\nNasıl alacaksın?';
+  $('siegeInfo').textContent = `Garnizon ⚡${garPowShown(s)}` + (city ? ' · Şehir: iç sur ve ikinci kapı var.' : kule ? ' · Kuleli kale: kapının iki yanında okçu burçları var.' : '') + '\nNasıl alacaksın? Önce aracı yaparsın; yapım sürerken zaman akar.';
   const box = $('siegeBtns'); box.innerHTML = '';
-  const opts = [['ram', '🐏 Koçbaşı', 'Kapıya it ve kır. Dengeli; kapı kırılınca herkes girer.'], ['lad', '🪜 Merdiven', 'Dört merdivenle sura tırman. Tek tek çıkarsın; surdaki nöbetçiler tırmananı yukarıda karşılar. Avluya surdaki taş merdivenlerden inilir.'], ['tow', '🗼 Kuşatma kulesi', 'Kuleyi yavaşça surlara it; oklara kalkan olur. Dayanınca içindeki merdivenle çıkılır, köprüden sur yoluna geçilir.']];
-  opts.push(['cat', '🪨 Mancınık', 'Surda gedik açar; askerlerin geride bekler, gedik açılınca hücum. Yavaş ama kayıpsız başlar.']);
+  const opts = [['ram', '🐏 Koçbaşı (3 gün)', 'Kapıya it ve kır. Dengeli; kapı kırılınca herkes girer.'], ['lad', '🪜 Merdiven (1 gün)', 'Dört merdivenle sura tırman. Tek tek çıkarsın; surdaki nöbetçiler tırmananı yukarıda karşılar. Avluya surdaki taş merdivenlerden inilir.'], ['tow', '🗼 Kuşatma kulesi (8 gün)', 'Kuleyi yavaşça surlara it; oklara kalkan olur. Dayanınca içindeki merdivenle çıkılır, köprüden sur yoluna geçilir.']];
+  opts.push(['cat', '🪨 Mancınık (8 gün)', 'Surda gedik açar; askerlerin geride bekler, gedik açılınca hücum. Yavaş ama kayıpsız başlar.']);
   if (!j && !noStarve) opts.push(['starve', '⏳ Aç bırak', 'Savaşmadan çevresini sar. Beklerken (⏳ Bekle) garnizon erir; açlık %100 olunca teslim olur. Uzaklaşırsan kuşatma kalkar.']);
   for (const [m, l, d] of opts) {
     const b = document.createElement('button'); b.className = m === 'starve' ? 'btn' : 'btn danger';
@@ -7494,6 +7547,29 @@ function openSiegeChoice(s, j = 0, noStarve = 0) {
   }
   const c = document.createElement('button'); c.className = 'btn'; c.textContent = 'Vazgeç'; c.onclick = () => $('siegeModal').classList.add('hidden'); box.appendChild(c);
   $('siegeModal').classList.remove('hidden');
+}
+// 1.31: kuşatma aracı yapım süresi (dünya saniyesi; 6 sn = 1 gün)
+const BUILD_T = { lad: 6, ram: 18, tow: 48, cat: 48 };
+function startBuild(slot, s, meth) {
+  const p = worldState.parties[slot];
+  if (p.bld && p.bld.s === s.id && p.bld.m === meth) return;
+  p.bld = { s: s.id, m: meth, t: 0 }; p.stv = 0; p.tx = p.x; p.tz = p.z; p.fol = null;
+  if (s.owner > 0 && !worldState.kw[s.owner]) { worldState.kw[s.owner] = 1; wnews(`⚔️ ${KINGDOMS[s.owner].n} artık Sancak'a düşman! Lordları sizi ve kalelerinizi hedef alacak.`, 1); }
+  const d = Math.round(BUILD_T[meth] / 6);
+  wnews(`🔨 ${names[slot]}, ${s.name} önünde ${METH_NAME[meth]} yapıyor (${d} gün). Zaman kendiliğinden akar.`, 1);
+  lastRenderedSettleKey = '';
+}
+function stepBuild(dt) {
+  for (const p of worldState.parties) {
+    const b = p.bld; if (!b) continue;
+    const s = SETTLEMENTS.find(x => x.id === b.s);
+    if (!s || s.owner === 0 || PL(p.slot).captive > 0 || Math.hypot(p.x - s.x, p.z - s.z) > 16 || !playerCanSiege(p.slot, s.owner) || besiegerOf(s)) {
+      p.bld = null; if (s) wnews(`🏳️ ${s.name} önündeki kuşatma hazırlığı bırakıldı.`, 1); continue;
+    }
+    if (b.t >= BUILD_T[b.m]) continue;
+    b.t = Math.min(BUILD_T[b.m], b.t + dt);
+    if (b.t >= BUILD_T[b.m]) { wnews(`✅ ${METH_NAME[b.m]} hazır: ${s.name} hücuma açık!`, 1); lastRenderedSettleKey = ''; }
+  }
 }
 // 1.6: aç bırakma — oyuncu yerleşkenin önünde bekledikçe garnizon erir, sonunda teslim olur
 function startStarve(slot, s) {
@@ -7535,7 +7611,11 @@ function beginSiege(slot, s, j, meth = '') {
   // 0.9: arkadaşının tımarına dokunulmaz (farklı krallara hizmet etseniz bile)
   if (s.fief && s.fief !== slot + 1) return;
   if (meth === 'starve') { if (!L) startStarve(slot, s); return; }
-  if (!METH_NAME[meth] || (meth === 'cat' && s.type !== 'city')) meth = 'ram';
+  if (!METH_NAME[meth]) meth = 'ram';
+  // 1.31: araç önce yapılır (lordun kampına katılınca onun araçları hazırdır)
+  const p = worldState.parties[slot];
+  if (!L && !(p.bld && p.bld.s === s.id && p.bld.m === meth && p.bld.t >= BUILD_T[meth])) { startBuild(slot, s, meth); return; }
+  p.bld = null;
   if (L) shrinkRoster(s.gar, clamp(L.power / (L.power + garPow(s)) * 0.6, 0.15, 0.6)); // lordun ordusu surları zayıflatmış
   const allyJoined = Math.hypot(worldState.parties[0].x - worldState.parties[1].x, worldState.parties[0].z - worldState.parties[1].z) < 28;
   beginCombatEncounter('siege', s, allyJoined, { meth });
@@ -7563,7 +7643,7 @@ function updateSettlementPanel(s) {
 
   const poolSig = (s.pool || []).join(',');
   const lordsIn = worldState.lords.filter(l => !l.dead && l.inS === s.id + 1);
-  const key = `${worldState.parties[ms].inS}_${lordsIn.map(l => l.id).join('.')}_${worldState.realm}_${worldState.lords.length}_${s.id}_${s.owner}_${s.stock}_${ps.gold}_${ps.tr.tic}_${poolSig}_${ps.merc}_${Math.ceil((ps.mercT || 0) / 30)}_${(worldState.kw || []).join('')}_${(worldState.war || []).join('')}_${ps.renown}_${s.bs}_${s.raid > 0}_${ps.sworn}_${s.fief}_${ps.task ? ps.task.tgt : 0}_${ps.food >= 20}_${Math.round(garPowShown(s) / 20)}_${partyCount(worldState.parties[ms])}`;
+  const key = `${worldState.parties[ms].inS}_${lordsIn.map(l => l.id).join('.')}_${worldState.realm}_${worldState.lords.length}_${s.id}_${s.owner}_${s.stock}_${ps.gold}_${ps.tr.tic}_${poolSig}_${ps.merc}_${Math.ceil((ps.mercT || 0) / 30)}_${(worldState.kw || []).join('')}_${(worldState.war || []).join('')}_${ps.renown}_${s.bs}_${s.raid > 0}_${ps.sworn}_${s.fief}_${ps.task ? ps.task.tgt : 0}_${ps.food >= 20}_${Math.round(garPowShown(s) / 20)}_${partyCount(worldState.parties[ms])}_${(b => b ? b.m + Math.round(b.t) : '')(worldState.parties[ms].bld)}`;
   if (key === lastRenderedSettleKey) return;
   lastRenderedSettleKey = key;
 
@@ -7623,6 +7703,15 @@ function updateSettlementPanel(s) {
       addAct(`⏳ Aç bırakılıyor: açlık %${Math.round((worldState.stvH || [0, 0])[ms] || 0)} (⏳ Bekle ile zaman akar)`, 0, true, () => { });
       addAct('⚔️ Hücum et', 0, false, () => openSiegeChoice(s, 0, 1), 'btn danger sm');
       addAct('🏳️ Kuşatmayı kaldır', 0, false, () => sendSettleAction(s.id, 'stv_end'));
+      return;
+    }
+    const bd = worldState.parties[ms].bld;
+    if (bd && bd.s === s.id) {
+      const T = BUILD_T[bd.m], ok = bd.t >= T;
+      addAct(ok ? `✅ ${METH_NAME[bd.m]} hazır` : `🔨 ${METH_NAME[bd.m]} yapılıyor: %${Math.round(bd.t / T * 100)} (${Math.ceil((T - bd.t) / 6)} gün)`, 0, true, () => { });
+      if (ok) addAct('⚔️ Hücum et', 0, false, () => requestSiege(s, 0, bd.m), 'btn danger sm');
+      addAct('🔁 Başka yöntem', 0, false, () => openSiegeChoice(s, 0, 1));
+      addAct('🏳️ Vazgeç', 0, false, () => sendSettleAction(s.id, 'bld_end'));
       return;
     }
     if (!partner && playerCanSiege(ms, s.owner)) addAct(`🔥 ${s.type === 'city' ? 'Şehri' : 'Kaleyi'} Kuşat`, 0, false, () => openSiegeChoice(s), 'btn danger sm');
@@ -7742,6 +7831,7 @@ function handleSettlementAction(slot, settleId, action) {
   if (action === 'enter') { if (canEnter(slot, s) && Math.hypot(s.x - party.x, s.z - party.z) < 9) { party.inS = s.id + 1; party.fol = null; party.tx = party.x = s.x; party.tz = party.z = s.z; } else notify('🚫 Kapılar sana kapalı.'); lastRenderedSettleKey = ''; return; }
   if (action === 'exit') { exitSettlement(slot); lastRenderedSettleKey = ''; return; }
   if (action === 'defend') { beginDefense(slot, s); return; }
+  if (action === 'bld_end') { if (party.bld && party.bld.s === s.id) { party.bld = null; wnews(`🏳️ ${s.name} önündeki kuşatma hazırlığı bırakıldı.`, 1); } lastRenderedSettleKey = ''; return; }
   if (action === 'stv_end') { if (party.stv === s.id + 1) { party.stv = 0; s.hun = 0; wnews(`🏳️ ${s.name} kuşatması kalktı.`, 1); } lastRenderedSettleKey = ''; return; }
   if (action === 'deliver') {
     const t = ps.task;

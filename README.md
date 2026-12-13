@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.30.0**
+**Version: 1.31.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,12 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.31.0
+- Siege engines take time to build on the world map, and time flows by itself while they are built: ladder 1 day, ram 3 days, siege tower 8 days, catapult 8 days. The settlement panel shows the progress; when it is ready, "Attack" starts the assault. You can switch method or give up. Joining a lord's siege needs no building (his engines are ready).
+- Castle and city courtyards have buildings: a keep, barracks, houses, a stable and a well. They block movement and arrows.
+- Siege balance: an assault with an army equal to the garrison now usually fails; about 1.5x the garrison is needed. Defenders are protected by walls and stone, climbers are vulnerable, boiling oil is poured on those beating the gate, the gate is much tougher (swords barely hurt it), and a few townsfolk volunteer as archers on the walls (they are not counted as prisoners or loot).
+- Attacking archers follow into the castle once the way is open.
 
 ### 1.30.0
 - Bigger castles and cities in siege battles (castle 72 m wide, city 88 m), with side and back walls, corner towers and gate towers.
