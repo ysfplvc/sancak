@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.25.0">
-<title>Sancak v1.25.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.26.0">
+<title>Sancak v1.26.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -63,6 +63,10 @@ button{font:inherit;cursor:pointer}
 .row input{margin:0;text-transform:uppercase;letter-spacing:.2em}
 .row .btn{width:auto;margin:0;padding:0 16px;white-space:nowrap}
 #menu{background:linear-gradient(rgba(8,6,4,.1),rgba(8,6,4,.78))}
+#storyModal.intro{align-items:flex-end;background:linear-gradient(rgba(8,6,4,0) 40%,rgba(8,6,4,.88));padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+#storyModal.intro .card{width:min(620px,100%);max-height:62vh}
+@media (max-height:500px){#storyModal.intro{padding:6px}#storyModal.intro .card{max-height:74vh;padding:8px 12px}#storyModal.intro h2{font-size:15px;margin:0}#storyModal.intro .sub{font-size:11.5px;line-height:1.35!important;margin:3px 0 5px}#storyModal.intro .btn{padding:6px;margin-bottom:0;font-size:12.5px}#storyModal.intro #storyDots{margin-bottom:3px}#btnStorySkip:not(.hidden){margin-top:5px}}
+body.intro #worldUI,body.intro #statBar,body.intro #worldLabels,body.intro #tipBox,body.intro #netPill{display:none!important}
 .ch-row{display:flex;gap:8px;margin-bottom:8px}
 .ch-row .btn{margin:0}
 .ch-sw{flex:1;height:34px;border-radius:9px;border:2px solid transparent;cursor:pointer}
@@ -717,7 +721,21 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
   <div class="card">
     <h2 id="storyTitle">Kül</h2>
     <p class="sub" id="storyText" style="white-space:pre-line;text-align:left;line-height:1.5"></p>
+    <div id="storyDots" class="hidden" style="letter-spacing:.3em;color:var(--gold);font-size:12px;margin-bottom:8px"></div>
     <button class="btn primary" id="btnStory">Devam</button>
+    <button class="btn hidden" id="btnStorySkip">Geç ⏭️</button>
+  </div>
+</div>
+
+<!-- 1.26: İLK GÖREVDEN SONRA: HİKAYE Mİ, SERBEST OYUN MU? -->
+<div class="screen hidden" id="storyAsk" style="z-index:46">
+  <div class="card">
+    <h2 id="saTitle">İLK GÖREV TAMAM</h2>
+    <p class="sub" id="saText" style="white-space:pre-line;line-height:1.5"></p>
+    <div id="saBtns">
+      <button class="btn primary" id="btnStoryGo">📜 Hikayeye devam et</button>
+      <button class="btn" id="btnStoryFree">🗺️ Hikayeyi geç (serbest oyun)</button>
+    </div>
   </div>
 </div>
 
@@ -826,7 +844,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.25.0';
+const VERSION = '1.26.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -3333,6 +3351,7 @@ function updateCastleColors() {
 }
 
 function stepWorld(dt) {
+  if (worldState.quest.ask || worldState.quest.hold) return; // 1.26: hikaye penceresi açıkken dünya durur
   // 1.10: test modu — para ve erzak hiç bitmez
   for (const sl of [0, 1]) { const ps = PL(sl); if (ps.test) { if (ps.gold < 50000) ps.gold = 99999; if (ps.food < 40) ps.food = 99; } }
   // Karar penceresi açıkken dünya durur
@@ -6106,8 +6125,7 @@ const QUESTS = [
   { t: 'Zafer', d: 'Diyar tek sancak altında. Sefer tamamlandı; dilediğin kadar oynamaya devam edebilirsin.' }
 ];
 const STORIES = {
-  intro: ['Kül', 'Kara Sancak Kaçakları bir gece Yeşilova\'nın çiftliklerini ateşe verdi. Ambarlar yandı, sürüler dağıldı; geride kül ve birkaç öfkeli genç kaldı.\n\nElinde babadan kalma bir kılıç, yanında can dostun. Kimse sizi korumayacak; önce kendi adamlarınızı toplamalısınız.'],
-  q1: ['Yola çıkış', 'Etrafında artık bir avuç değil, bir birlik var. Köylüler sana "yüzbaşı" demeye başladı bile.\n\nŞimdi yolları kesen çetelerden birini dağıt; adın duyulsun, adamların kan görsün.'],
+  q1: ['Yola çıkış', 'Etrafında artık bir avuç değil, bir birlik var. Köylüler sana "{ad} {unvan}" demeye başladı bile.\n\nŞimdi yolları kesen çetelerden birini dağıt; adın duyulsun, adamların kan görsün.'],
   q2: ['İz', 'Yendiğin eşkıyalardan biri konuştu: Kara Sancak Kaçakları kuzeyde, Kastron ile Sideron kaleleri arasında kamp kurmuş.\n\nOnlar seni beklemiyor. Bu sefer kül olan onlar olacak.'],
   q3: ['Kül soğudu', 'Kara Sancak\'ın çadırları yanıyor. Çete liderinin üstünden bir lordun mühürlü mektubu çıktı: Yeşilova\'yı yaktıran oymuş.\n\nİntikamın ilk yarısı alındı. Bir lorda karşı durmak için ise bir krallığın kılıcı olmak gerekecek.\n\nMühür, Arion Krallığı\'nın dükü Dük Palas\'a ait.\n\n(Ödül: her oyuncuya 150 dinar, 60 XP, 10 ün.)'],
   q4: ['Kılıç kirası', 'Sözleşme imzalandı. Artık bir krallığın kılıcısın: ücretini al, düşmanlarına sefer aç.\n\nBir paralı askerin adı, savaş meydanında duyulur. İşvereninin düşmanlarına karşı üç zafer kazan.'],
@@ -6115,20 +6133,109 @@ const STORIES = {
   q6: ['Kılıcın sesi', 'Dük Palas\'ın sancağı çamura düştü; kendisi canını zor kurtarıp kaçtı. Adınız artık kralların sofrasında anılıyor.\n\nBir paralı asker için bu kadarı yeter. Ama toprak, unvan ve yemin başka bir hikaye: bir hükümdara diz çök, karşılığında toprak al.\n\n(Ödül: her oyuncuya 200 dinar, 80 XP, 15 ün ve bir Çelik Kılıç.)'],
   q7: ['Yemin', 'Taht salonunda dizini kırdın, kılıcını hükümdarın ayaklarına koydun. Artık bir vasalsın: hükümdarın düşmanları senin düşmanın, onun savaşları senin derdin.\n\nKarşılığında bir köy verdi; vergisi senin. Ama bir köy, bir lordu lord yapmaz. Kendi kaleni kazan.'],
   q8: ['Taş duvarlar', 'Surlara artık senin sancağın çekildi. Vergisi senin, garnizonu senin; düşerse utancı da senin.\n\nDüşman lordları bu kaleyi geri almak isteyecek. Garnizonu güçlü tut ve hükümdarın çağırdığında yanında ol.\n\n(Ödül: her oyuncuya 150 dinar, 10 ün.)'],
-  q9: ['Lord', 'Çağrıya uydun; hükümdarının sancağı ile seninki aynı surlara yürüdü. Lordlar artık adını saygıyla anıyor.\n\nKöylüden yüzbaşıya, yüzbaşıdan lorda. Sırada taç var: ya bir hükümdara isyan et ya da boş toprakta kendi sancağını dik.\n\n(Ödül: her oyuncuya 250 dinar, 100 XP ve bir Savaş Atı.)'],
-  q10: ['Taç', 'Sancağın artık bir krallığın sancağı. Yeşilova\'nın külünden çıkan iki köylü, kralların masasına oturdu.\n\nAma bir kral tek başına her surda duramaz. Kale ve şehirlerine güvendiğin beyler ata; onlar da senin adına savaşsın.'],
+  q9: ['Lord', 'Çağrıya uydun; hükümdarının sancağı ile seninki aynı surlara yürüdü. Lordlar artık {hanedan} adını saygıyla anıyor.\n\nBir köylü olarak yola çıktın; bugün adın beylerle birlikte anılıyor. Sırada taç var: ya bir hükümdara isyan et ya da boş toprakta kendi sancağını dik.\n\n(Ödül: her oyuncuya 250 dinar, 100 XP ve bir Savaş Atı.)'],
+  q10: ['Taç', 'Sancağın artık bir krallığın sancağı. Yeşilova\'nın külünden doğan {hanedan} Hanedanı, kralların masasına oturdu.\n\nAma bir kral tek başına her surda duramaz. Kale ve şehirlerine güvendiğin beyler ata; onlar da senin adına savaşsın.'],
   q11: ['Beyler', 'İlk beyin yemin etti. Artık krallığın senin olmadığın yerde de savaşıyor.\n\nDiyarda başka sancaklar da dalgalanıyor. Savaş ilan et, barış satın al, ama sonunda bütün kale ve şehirler tek sancak altında birleşmeli.\n\n(Ödül: her oyuncuya 300 dinar, 15 ün ve bir Pul Zırh.)'],
-  win: ['Tek sancak', 'Bütün kale ve şehirlerde artık senin sancağın dalgalanıyor. Küllerden çıkan iki köylü, bir ülkenin kaderini değiştirdi.\n\nYeşilova\'nın külü soğudu; yerinde bir krallık yükseldi.\n\nSefer zaferle bitti. Dilersen diyarı gezmeye ve savaşmaya devam edebilir, ☰ menüden kaydedip ana menüye dönebilirsin.']
+  win: ['Tek sancak', 'Bütün kale ve şehirlerde artık senin sancağın dalgalanıyor. Küllerden doğan {hanedan} Hanedanı bir ülkenin kaderini değiştirdi.\n\nYeşilova\'nın külü soğudu; yerinde bir krallık yükseldi.\n\nSefer zaferle bitti. Dilersen diyarı gezmeye ve savaşmaya devam edebilir, ☰ menüden kaydedip ana menüye dönebilirsin.']
 };
+// 1.26: dört sayfalık giriş; her sayfanın arkasında oyunun kendi haritası görünür
+const INTRO = [
+  ['Diyar', 'Yıl 1250. Diyar üç sancak arasında bölünmüş: güneyde Kayra Beyliği, doğuda Safarid Sultanlığı, kuzeyde Arion Krallığı.\n\nHükümdarlar birbirine kılıç çekerken yollar eşkıyaya kaldı. Köylüyü koruyan yok.'],
+  ['Ocak', 'Yeşilova, Kayra toprağında küçük bir köy. {tam}, sen burada büyüdün.\n\nBabandan sana iki şey kaldı: eski bir kılıç ve ocağının adı: {hanedan}.'],
+  ['Kül', 'Bir gece Kara Sancak Kaçakları köyü bastı. Ambarlar yandı, sürüler dağıldı.\n\nSabah olduğunda geride yalnız kül ve birkaç öfkeli genç kalmıştı.'],
+  ['Yemin', 'Küllerin başında ant içtin: bu ocak sönmeyecek. Bir gün {hanedan} adı diyarın dört bir yanında anılacak.\n\nYanında {dost}. Yola koyul, {ad} {unvan}: köylerden gönüllü topla, on kişilik bir birlik kur.']
+];
+let introPage = -1, introFire = null;
+function storyFill(t) {
+  const fn = PL(0).ch.fn || names[0];
+  return t.replace(/\{(ad|tam|unvan|hanedan|dost)\}/g, (m, k) => k === 'ad' ? fn : k === 'tam' ? names[0] : k === 'unvan' ? plTitle(0)
+    : k === 'hanedan' ? dynName() : mode === 'solo' ? 'can dostun' : `can dostun ${names[1]}`);
+}
+// Sayfa kamerası: [x, z, uzaklık, eğim]
+function introCam() {
+  const v = SETTLEMENTS.find(x => x.id === 7), p = worldState.parties[0];
+  const c = SETTLEMENTS.find(x => x.id === 0);
+  return [[c.x, c.z, 58, 0.75], [v.x, v.z, 24, 0.7], [v.x, v.z, 27, 0.55], [p.x, p.z, 17, 0.5]][introPage];
+}
+function setIntroFire(on) {
+  if (introFire) { worldDecorGroup.remove(introFire); introFire = null; }
+  if (!on) return;
+  const v = SETTLEMENTS.find(x => x.id === 7), g = new THREE.Group();
+  g.position.set(v.x, HW(v.x, v.z), v.z);
+  const fm = new THREE.MeshBasicMaterial({ color: 0xff8a1f }), ym = new THREE.MeshBasicMaterial({ color: 0xffd23a });
+  const sm = new THREE.MeshBasicMaterial({ color: 0x2b2724, transparent: true, opacity: 0.55, depthWrite: false });
+  for (const [x, z] of [[-1.6, -1.0], [1.7, -0.6], [0.1, 1.6]]) {
+    for (let i = 0; i < 3; i++) { const f = mesh(CONE(0.5, 1.5, 6), i ? fm : ym, x + (i - 1) * 0.55, 2.3, z + (i % 2) * 0.4); f.userData.fire = i + x; g.add(f); }
+    for (let i = 0; i < 6; i++) { const k = mesh(SPH(0.6), sm, x, 3, z); k.userData.smoke = i / 6 + x * 0.13; g.add(k); }
+  }
+  worldDecorGroup.add(g); introFire = g;
+}
+function animIntroFire(t) {
+  if (!introFire) return;
+  for (const o of introFire.children) {
+    if (o.userData.smoke !== undefined) {
+      const k = ((t * 0.16 + o.userData.smoke) % 1 + 1) % 1;
+      o.position.y = 2.6 + k * 8; o.scale.setScalar(0.5 + k * 2.2);
+    } else { const f = 0.8 + Math.sin(t * 11 + o.userData.fire * 4) * 0.25; o.scale.set(f, f * 1.2, f); }
+  }
+}
+function introShow(i) {
+  introPage = i;
+  const last = i === INTRO.length - 1;
+  $('storyTitle').textContent = INTRO[i][0];
+  $('storyText').textContent = storyFill(INTRO[i][1]);
+  $('storyDots').textContent = INTRO.map((x, n) => n === i ? '●' : '○').join('');
+  $('storyDots').classList.remove('hidden');
+  $('btnStory').textContent = last ? '⚔️ Sefere başla' : 'Devam';
+  $('btnStorySkip').classList.toggle('hidden', last);
+  $('storyModal').classList.add('intro'); $('storyModal').classList.remove('hidden');
+  document.body.classList.add('intro');
+  setIntroFire(i === 2);
+}
+function closeStory() {
+  introPage = -1; setIntroFire(false);
+  document.body.classList.remove('intro');
+  $('storyModal').classList.add('hidden'); $('storyModal').classList.remove('intro');
+  $('storyDots').classList.add('hidden'); $('btnStorySkip').classList.add('hidden');
+}
 function showStory(id) {
+  if (mode === 'client') return; // 1.26: hikaye yalnız seferi kurana gösterilir
+  if (id === 'intro') { introShow(0); return; }
   const st = STORIES[id]; if (!st) return;
+  closeStory();
   $('storyTitle').textContent = st[0];
-  $('storyText').textContent = st[1];
+  $('storyText').textContent = storyFill(st[1]);
+  $('btnStory').textContent = 'Devam';
   $('storyModal').classList.remove('hidden');
 }
-$('btnStory').onclick = () => $('storyModal').classList.add('hidden');
+$('btnStory').onclick = () => { if (introPage >= 0 && introPage < INTRO.length - 1) introShow(introPage + 1); else closeStory(); };
+$('btnStorySkip').onclick = closeStory;
+// Hikaye okunurken ve seçim beklerken dünya durur; misafir bunu küçük bir bilgi penceresiyle görür
+function storyUI() {
+  const q = worldState.quest, host = mode !== 'client';
+  if (host) q.hold = gameState === 'world' && !$('storyModal').classList.contains('hidden') ? 1 : 0;
+  const show = gameState === 'world' && (host ? !!q.ask : !!(q.ask || q.hold));
+  $('storyAsk').classList.toggle('hidden', !show);
+  if (!show) return;
+  $('saBtns').classList.toggle('hidden', !host);
+  $('saTitle').textContent = host ? 'İLK GÖREV TAMAM' : '📜 HİKAYE';
+  const t = host ? 'Artık bir birliğin var. Bundan sonrası senin kararın.\n\nHikayeyi geçersen ana görevler ve ödülleri kapanır; köy, kale ve lord görevleri sürer. Bu seçim geri alınamaz.'
+    : `${names[0]} hikayede ilerliyor. Birazdan devam edeceksiniz…`;
+  if ($('saText').textContent !== t) $('saText').textContent = t;
+}
+function chooseStory(skip) {
+  const q = worldState.quest;
+  if (mode === 'client' || !q.ask) return;
+  q.ask = 0; q.skip = skip ? 1 : 0;
+  $('storyAsk').classList.add('hidden');
+  if (skip) showToast('🗺️ Serbest oyun: diyar senin.'); else showStory('q' + q.step);
+  saveCampaign();
+}
+$('btnStoryGo').onclick = () => chooseStory(false);
+$('btnStoryFree').onclick = () => chooseStory(true);
 function checkQuest() {
   const q = worldState.quest;
+  if (q.skip || q.ask) return; // 1.26: serbest oyun ya da seçim bekleniyor
   // 0.8: paralı asker sözleşmesi imzalanınca "Kılıç kirası" tamamlanır
   if (q.step === 3 && q.done && (PL(0).merc || (mode !== 'solo' && PL(1).merc))) q.step = 4;
   if (q.step === 6 && !q.done6) {
@@ -6163,7 +6270,7 @@ function checkQuest() {
   q.shown = q.shown || 0;
   if (q.step > q.shown) {
     q.shown = q.step;
-    ev(['story', 'q' + q.step]);
+    if (q.step === 1) q.ask = 1; else ev(['story', 'q' + q.step]); // 1.26: ilk görevden sonra oyuncu seçer
     if (q.step === 3 && !q.done) {
       q.done = 1;
       for (const s of [0, 1]) { PL(s).gold += 150; gainCmdXp(s, 60); PL(s).renown += 10; }
@@ -6219,7 +6326,7 @@ function questItems() {
   const ps = PL(mySlot());
   const items = [];
   const seats = SETTLEMENTS.filter(s => s.type !== 'village');
-  if (!worldState.won) items.push(['m' + q.step, `📜 Ana görev: ${Q.t}`, Q.d.replace('{cnt}', q.cnt || 0).replace('{own}', seats.filter(s => s.owner === 0).length).replace('{tot}', seats.length)]);
+  if (!worldState.won && !q.skip) items.push(['m' + q.step, `📜 Ana görev: ${Q.t}`, Q.d.replace('{cnt}', q.cnt || 0).replace('{own}', seats.filter(s => s.owner === 0).length).replace('{tot}', seats.length)]);
   if (ps.call) {
     const L = lordById(ps.call.lid), s = SETTLEMENTS.find(x => x.id === ps.call.sid);
     items.push(['c' + ps.call.lid + '.' + ps.call.sid, '📯 Çağrı', `${L ? L.n : ''} seni ${s ? s.name : ''} kuşatmasına çağırıyor. Kalan: ${Math.ceil(ps.call.t)} sn`]);
@@ -8920,7 +9027,7 @@ function applySave(sv) {
   worldState.pl = pl;
   for (const p of pl) p.call = null; // sefer çağrıları kayıtla taşınmaz (lordlar evinde başlar)
   worldState.parties = parties.map(p => { const [x, z] = dryPt(p.x * sc, p.z * sc); return { ...p, x, z, tx: x, tz: z, cap: 30, txp: p.txp || {} }; });
-  worldState.quest = { step: 0, done: 0, cnt: 0, ...(W.quest || {}) };
+  worldState.quest = { step: 0, done: 0, cnt: 0, ...(W.quest || {}), hold: 0 };
   worldState.won = W.won || 0;
   if (!old) {
     const fresh0 = worldState.bandits;
@@ -9413,6 +9520,7 @@ $('btnCloseKing').onclick = () => $('kingModal').classList.add('hidden');
 function updateTopHud() {
   if (gameState === 'menu' || gameState === 'lobby') return;
   tutorialTick();
+  storyUI();
   const p0 = worldState.parties[0];
   const p1 = worldState.parties[1];
   // 1.7: meydan, hava ve yedekler (yalnız savaşta, sol üstte)
@@ -9454,15 +9562,18 @@ function frame(now) {
   if (gameState === 'world') {
     renderWorldMap(clock);
     const myP = worldState.parties[mode === 'client' ? 1 : 0];
-    const tx = myP ? myP.x : 0;
-    const tz = myP ? myP.z : 0;
+    const ic = introPage >= 0 ? introCam() : null; // 1.26: hikaye sayfasının manzarası
+    const tx = ic ? ic[0] : myP ? myP.x : 0;
+    const tz = ic ? ic[1] : myP ? myP.z : 0;
     const ty = HWs(tx, tz);
-    const dist = 42 * worldZoom;
+    const dist = ic ? ic[2] : 42 * worldZoom;
     updateWorldChunks(tx, tz);
+    animIntroFire(clock);
     if (keys.has('KeyQ')) worldYaw += dt * 1.6;
     if (keys.has('KeyE')) worldYaw -= dt * 1.6;
-    camera.position.lerp(new THREE.Vector3(tx + Math.sin(worldYaw) * dist * 0.85, ty + dist * worldTilt, tz + Math.cos(worldYaw) * dist * 0.85), Math.min(1, dt * 10));
-    camera.lookAt(tx, ty, tz);
+    const yaw = ic ? clock * 0.06 : worldYaw, tilt = ic ? ic[3] : worldTilt;
+    camera.position.lerp(new THREE.Vector3(tx + Math.sin(yaw) * dist * 0.85, ty + dist * tilt, tz + Math.cos(yaw) * dist * 0.85), Math.min(1, dt * (ic ? 2.5 : 10)));
+    camera.lookAt(tx, ic ? ty - dist * 0.2 : ty, tz); // hikayede manzara kartın üstünde kalsın
     sun.position.set(tx + 35, ty + 65, tz + 22);
     sun.target.position.set(tx, ty, tz);
   } else if (inBattle()) {
