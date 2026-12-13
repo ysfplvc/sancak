@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.28.0**
+**Version: 1.29.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,10 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.29.0
+- Free map: drag with one finger to scroll the world map away from your party (two fingers zoom and rotate; on a computer the right mouse button rotates and tilts). The 🎯 button lights up while you look elsewhere and brings the camera back to your party.
+- Fog of war: settlements are always visible, but lords, bandits and bounty hunters are only shown on the map and minimap within sight of your own party. In co-op each player sees around their own party. The minimap draws your sight circle.
 
 ### 1.28.0
 - Fixed: battle order buttons (Charge, Follow, Line…) did nothing once the fight started; the look area on the right covered the bottom order bar.

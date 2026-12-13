@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.28.0">
-<title>Sancak v1.28.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.29.0">
+<title>Sancak v1.29.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -876,7 +876,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.28.0';
+const VERSION = '1.29.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -7039,19 +7039,23 @@ function renderMinimap() {
   for (let k = 1; k <= 3; k++) { const s = kingSeat(k); if (!s) continue; const [mx, my] = toM(s.x, s.z); ctx.strokeRect(mx - 5, my - 5, 10, 10); }
   // Lord orduları (üçgen)
   for (const L of worldState.lords) {
-    if (L.dead || L.inS) continue;
+    if (L.dead || L.inS || !seesMap(L.x, L.z)) continue;
     const [mx, my] = toM(L.x, L.z);
     ctx.fillStyle = ownerCol(L.k);
     ctx.beginPath(); ctx.moveTo(mx, my - 3.5); ctx.lineTo(mx + 3, my + 2.5); ctx.lineTo(mx - 3, my + 2.5); ctx.closePath(); ctx.fill();
   }
   // Haydutlar (pusudakiler görünmez)
   for (const b of worldState.bandits) {
-    if (b.dead || b.hid) continue;
+    if (b.dead || b.hid || !seesMap(b.x, b.z)) continue;
     const [mx, my] = toM(b.x, b.z);
     ctx.fillStyle = b.hunt ? '#f4f4f0' : '#17171a';
     ctx.strokeStyle = b.hunt ? '#111' : (b.aiState === 'CHASE' ? '#ff4d4d' : (b.aiState === 'FLEE' ? '#f6e05e' : '#cfcfcf')); ctx.lineWidth = 1;
     ctx.beginPath(); ctx.arc(mx, my, 2.3, 0, TAU); ctx.fill(); ctx.stroke();
   }
+  // 1.29: görüş alanı ve kameranın baktığı yer
+  { const me = worldState.parties[mySlot()];
+    if (me) { const [mx, my] = toM(me.x, me.z); ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(mx, my, VIS_R * msc, 0, TAU); ctx.stroke();
+      if (camOff) { const [vx, vy] = toM(me.x + camOff.x, me.z + camOff.z); ctx.strokeStyle = '#f6e05e'; ctx.strokeRect(vx - 4, vy - 4, 8, 8); } } }
   // Oyuncular
   for (const p of worldState.parties) {
     const [mx, my] = toM(p.x, p.z);
@@ -7070,7 +7074,7 @@ function renderWorldMap(elapsed) {
   const seen = new Set();
   const ms = mySlot();
   const myParty = worldState.parties[ms];
-  const cx = myParty ? myParty.x : 0, cz = myParty ? myParty.z : 0;
+  const cx = (myParty ? myParty.x : 0) + (camOff ? camOff.x : 0), cz = (myParty ? myParty.z : 0) + (camOff ? camOff.z : 0);
   const LR = 150 * Math.max(1, worldZoom); // etiketler yalnızca yakındakiler için
   // 1.5: dokunulan lordun yanına varınca konuşma açılır
   if (talkWant && myParty) {
@@ -7120,7 +7124,7 @@ function renderWorldMap(elapsed) {
 
   const LST = { army: '🚩 Orduda', siege: '🔥 Kuşatıyor', raid: '🔥 Yağmalıyor', march: '➡️ Seferde', flee: '🏃 Çekiliyor', home: '🏠 Dönüyor' };
   for (const L of worldState.lords) {
-    if (L.dead || L.inS) continue;
+    if (L.dead || L.inS || !seesMap(L.x, L.z)) continue;
     const k = 'wl' + L.id;
     seen.add(k);
     const pawn = getView(k, () => { const g = makeMapPawn(mat.roofK[L.k] || mat.roofRed, flagMat(L.k)); g.scale.setScalar(1.25); return g; });
@@ -7138,7 +7142,7 @@ function renderWorldMap(elapsed) {
   }
 
   for (const b of worldState.bandits) {
-    if (b.dead || b.hid) continue;
+    if (b.dead || b.hid || !seesMap(b.x, b.z)) continue;
     const k = 'wb' + b.id;
     seen.add(k);
     const pawn = getView(k, () => makeMapPawn(b.hunt ? mat.hunter : mat.bandit, flagMat(b.hunt ? 'h' : 'b')));
@@ -8201,10 +8205,23 @@ $('btnFast').onclick = () => requestTime(2);
 
 // 0.8.1: Harita kamerası döndürülebilir. Dokun = yürü, sürükle = döndür/eğ, iki parmak = yakınlaştır
 let worldYaw = 0, worldTilt = 1.05;
+const VIS_R = 70; // 1.29: savaş sisi — birliğinin görebildiği yarıçap
+const seesMap = (x, z) => { const p = worldState.parties[mySlot()]; return !p || Math.hypot(x - p.x, z - p.z) < VIS_R; };
 let camOff = null; // 1.28: harita oyuncudan ayrı bir yere bakıyorsa { x, z } (oyuncuya göre)
 function lookAtMap(x, z) { const p = worldState.parties[mySlot()]; if (p) camOff = { x: x - p.x, z: z - p.z }; }
 const wPtr = new Map();
-let wPinch = 0;
+let wPinch = 0, wTwist = 0;
+// 1.29: haritayı parmakla kaydır; görüntü parmağın altında kayar
+function panMap(dx, dy) {
+  const me = worldState.parties[mySlot()]; if (!me) return;
+  const k = 42 * worldZoom * 1.9 / innerHeight;
+  const sy = Math.sin(worldYaw), cy = Math.cos(worldYaw);
+  const o = camOff || { x: 0, z: 0 };
+  o.x += (-cy * dx - sy * dy) * k;
+  o.z += (sy * dx - cy * dy) * k;
+  o.x = clamp(me.x + o.x, -WORLD_HALF, WORLD_HALF) - me.x; o.z = clamp(me.z + o.z, -WORLD_HALF, WORLD_HALF) - me.z;
+  camOff = Math.hypot(o.x, o.z) > 0.5 ? o : null;
+}
 function worldTap(cx, cy) {
   ptrVec.x = (cx / innerWidth) * 2 - 1;
   ptrVec.y = -(cy / innerHeight) * 2 + 1;
@@ -8343,8 +8360,8 @@ function pickWorldParty(cx, cy) {
     const sx = (_pv.x + 1) / 2 * innerWidth, sy = (1 - _pv.y) / 2 * innerHeight, d = Math.hypot(sx - cx, sy - cy);
     if (d < bd) { bd = d; best = { k, id, name }; }
   };
-  for (const L of worldState.lords) if (!L.dead && !L.inS) test(L.x, L.z, 'L', L.id, L.n);
-  for (const b of worldState.bandits) if (!b.dead && !b.hid) test(b.x, b.z, 'b', b.id, b.name);
+  for (const L of worldState.lords) if (!L.dead && !L.inS && seesMap(L.x, L.z)) test(L.x, L.z, 'L', L.id, L.n);
+  for (const b of worldState.bandits) if (!b.dead && !b.hid && seesMap(b.x, b.z)) test(b.x, b.z, 'b', b.id, b.name);
   return best;
 }
 cvs.addEventListener('pointerdown', e => {
@@ -8354,7 +8371,7 @@ cvs.addEventListener('pointerdown', e => {
     try { cvs.setPointerCapture(e.pointerId); } catch (err) { }
     if (wPtr.size === 2) {
       const [a, b] = [...wPtr.values()];
-      wPinch = Math.hypot(a.x - b.x, a.y - b.y);
+      wPinch = Math.hypot(a.x - b.x, a.y - b.y); wTwist = Math.atan2(b.y - a.y, b.x - a.x);
       for (const p of wPtr.values()) p.moved = true;
     }
     return;
@@ -8373,12 +8390,17 @@ cvs.addEventListener('pointermove', e => {
     const d = Math.hypot(a.x - b.x, a.y - b.y);
     if (wPinch > 0 && d > 0) worldZoom = clamp(worldZoom * wPinch / d, 0.7, 2.2);
     wPinch = d;
+    const tw = Math.atan2(b.y - a.y, b.x - a.x);
+    let da = tw - wTwist; if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU;
+    worldYaw -= da; wTwist = tw;
     return;
   }
   if (!p.moved && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 10) p.moved = true;
   if (p.moved) {
-    worldYaw -= dx * 0.008;
-    worldTilt = clamp(worldTilt + dy * 0.004, 0.55, 1.8);
+    if (p.btn === 2 || p.btn === 1) { // fare: sağ ya da orta tuş döndürür ve eğer
+      worldYaw -= dx * 0.008;
+      worldTilt = clamp(worldTilt + dy * 0.004, 0.55, 1.8);
+    } else panMap(dx, dy);
   }
 });
 const wPtrUp = e => {
@@ -9642,6 +9664,7 @@ function updateTopHud() {
   renderEncounter();
   if (!$('kingModal').classList.contains('hidden') && clock - kingT > 1) { kingT = clock; renderKingdoms(); }
   if (talkUI) { if (worldState.pending) closeTalk(); else if (clock - talkT > 0.4) { talkT = clock; renderTalk(); } }
+  $('btnCamFocus').classList.toggle('primary', !!camOff);
   $('compassIco').style.transform = `rotate(${(-worldYaw * 180 / Math.PI).toFixed(1)}deg)`;
   const cap = me.captive > 0;
   $('captiveBox').classList.toggle('hidden', !cap || gameState !== 'world');
