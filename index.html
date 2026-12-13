@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.33.0">
-<title>Sancak v1.33.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.34.0">
+<title>Sancak v1.34.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -722,6 +722,13 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 </div>
 
 <!-- 0.8.1: KRALLIKLAR EKRANI -->
+<div class="screen hidden" id="dipModal" style="z-index:41">
+  <div class="card wide" style="text-align:left">
+    <h2 style="text-align:center" id="dipTitle">🤝 DİPLOMASİ</h2>
+    <div id="dipBody"></div>
+    <button class="btn primary" id="btnCloseDip" style="margin-top:8px;width:100%">Geri</button>
+  </div>
+</div>
 <div class="screen hidden" id="kingModal" style="z-index:40">
   <div class="card wide" style="text-align:left">
     <h2 style="text-align:center">👑 KRALLIKLAR</h2>
@@ -918,7 +925,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.33.0';
+const VERSION = '1.34.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -1258,7 +1265,7 @@ function stoneTex(base, seed) {
 }
 mat.stoneT = new THREE.MeshStandardMaterial({ map: stoneTex([150, 143, 128], 7), roughness: 0.95 });
 mat.stoneTD = new THREE.MeshStandardMaterial({ map: stoneTex([118, 112, 100], 11), roughness: 0.95 });
-mat.plaster = M(0xdcd2bb); mat.beam = M(0x4a3524); mat.thatch = M(0x8a6a3a);
+mat.plaster = M(0xdcd2bb); mat.beam = M(0x4a3524); mat.thatch = M(0x8a6a3a); mat.win = M(0x221c17); mat.fieldA = M(0xc8b04e); mat.fieldB = M(0x6f9a3a); mat.fieldC = M(0x7c5c3c); mat.fieldR = M(0x8f7a34);
 // Doku ölçüsü korunarak kutu / silindir (UV'ler boyuta göre)
 const SBOX = (w, h, d) => geo(`sb${w},${h},${d}`, () => {
   const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv, dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
@@ -1290,6 +1297,7 @@ function bakeUV(list) {
 function GB() {
   const P = {};
   return {
+    _P: P,
     add(mk, g, ...a) { (P[mk] || (P[mk] = [])).push([g, ...a]); },
     build(key, R = k => mat[k]) {
       const grp = new THREE.Group();
@@ -1315,16 +1323,79 @@ function gbTower(B, x, z, w, d, h, roof) {
 }
 // Üçgen prizma (beşik çatı): sırt z boyunca, tepe yukarıda; taban genişliği 1.732, boy 1.5
 const PRISM = () => geo('prism', () => { const g = new THREE.CylinderGeometry(1, 1, 1, 3, 1); g.rotateX(-Math.PI / 2); return g; });
-function gbHouse(B, x, z, w, d, h, ry = 0) {
+// 1.34: ayrıntılı ev. o: { two: iki kat, ch: baca, st: taş alt kat, roof: çatı malzemesi }
+function gbHouse(B, x, z, w, d, h, ry = 0, o = {}) {
   const c = Math.cos(ry), sn = Math.sin(ry), P = (lx, lz) => [x + lx * c + lz * sn, z - lx * sn + lz * c];
-  B.add('plaster', BOX(w, h, d), x, h / 2, z, 0, ry, 0);
-  for (const lx of [-w / 2, 0, w / 2]) for (const lz of [-d / 2 - 0.03, d / 2 + 0.03]) { const [px, pz] = P(lx, lz); B.add('beam', BOX(0.18, h, 0.08), px, h / 2, pz, 0, ry, 0); }
-  for (const lz of [-d / 2 - 0.04, d / 2 + 0.04]) { const [px, pz] = P(0, lz); B.add('beam', BOX(w, 0.16, 0.08), px, h * 0.55, pz, 0, ry, 0); }
-  const rh = Math.min(w, d) * 0.5 / 1.5; // çatı yüksekliği ölçeği (prizma 1.5 boy)
-  B.add('roof', PRISM(), x, h + 0.5 * rh, z, 0, ry, 0, (w + 0.4) / 1.732, rh, d + 0.4);
-  const [dx, dz] = P(0, -d / 2 - 0.06); B.add('beam', BOX(0.9, 1.6, 0.08), dx, 0.8, dz, 0, ry, 0);
+  const add = (mk, g, lx, y, lz, rx = 0, rz = 0, sx = 1, sy = 1, sz = 1) => { const [px, pz] = P(lx, lz); B.add(mk, g, px, y, pz, rx, ry, rz, sx, sy, sz); };
+  const two = o.two, h1 = two ? h * 0.52 : h, h2 = h - h1, ov = two ? Math.min(0.35, w * 0.08) : 0, rf = o.roof || 'roof';
+  const fine = h > 2.4; // haritada küçük evlerde ince ayrıntı yok
+  add('stoneTD', BOX(w + 0.12, 0.35, d + 0.12), 0, 0.17, 0);
+  add(o.st ? 'stoneT' : 'plaster', o.st ? SBOX(w, h1, d) : BOX(w, h1, d), 0, h1 / 2, 0);
+  if (two) add('plaster', BOX(w + ov * 2, h2, d + ov * 2), 0, h1 + h2 / 2, 0);
+  const W2 = w + ov * 2, D2 = d + ov * 2;
+  // çatkı: köşe dikmeleri, kat kirişleri
+  const beams = (ww, dd, y0, hh) => {
+    for (const lx of [-ww / 2, ww / 2]) for (const lz of [-dd / 2, dd / 2]) add('beam', BOX(0.16, hh, 0.16), lx, y0 + hh / 2, lz);
+    for (const lz of [-dd / 2 - 0.03, dd / 2 + 0.03]) { add('beam', BOX(ww, 0.14, 0.07), 0, y0 + hh - 0.07, lz); if (fine) add('beam', BOX(0.12, hh, 0.07), 0, y0 + hh / 2, lz); }
+    for (const lx of [-ww / 2 - 0.03, ww / 2 + 0.03]) add('beam', BOX(0.07, 0.14, dd), lx, y0 + hh - 0.07, 0);
+    if (fine) for (const sg of [-1, 1]) for (const lz of [-dd / 2 - 0.04, dd / 2 + 0.04]) { // çapraz payanda
+      const L = Math.hypot(ww / 2, hh) * 0.92, an = Math.atan2(ww / 2, hh);
+      add('beam', BOX(0.1, L, 0.06), sg * ww / 4, y0 + hh / 2, lz, 0, sg * an);
+    }
+  };
+  if (!o.st) beams(w, d, 0, h1);
+  if (two) beams(W2, D2, h1, h2);
+  // pencereler (uzun yüzlerde) ve kepenkler
+  if (fine) {
+    const nW = Math.max(1, Math.floor(d / 1.7));
+    for (let i = 0; i < nW; i++) {
+      const lz = -d / 2 + (i + 0.5) * d / nW;
+      for (const sg of [-1, 1]) {
+        for (const [yy, ww] of two ? [[h1 * 0.6, w], [h1 + h2 * 0.5, W2]] : [[h1 * 0.6, w]]) {
+          add('win', BOX(0.06, 0.6, 0.5), sg * (ww / 2 + 0.02), yy, lz);
+          add('beam', BOX(0.08, 0.08, 0.7), sg * (ww / 2 + 0.04), yy - 0.34, lz);
+          add('wood', BOX(0.05, 0.62, 0.24), sg * (ww / 2 + 0.05), yy, lz - 0.4);
+        }
+      }
+    }
+    // kapı (ön alın yüzünde), üstünde küçük saçak
+    add('wood', BOX(0.95, 1.7, 0.08), 0, 0.85 + 0.2, -d / 2 - 0.04);
+    add('beam', BOX(1.15, 0.12, 0.1), 0, 1.95, -d / 2 - 0.06);
+    if (two) add('win', BOX(0.5, 0.55, 0.06), 0, h1 + h2 * 0.5, -D2 / 2 - 0.02);
+  } else add('beam', BOX(Math.min(0.9, w * 0.3), Math.min(1.6, h1 * 0.8), 0.08), 0, Math.min(0.8, h1 * 0.4), -d / 2 - 0.05);
+  // çatı + mahya
+  const rh = Math.min(W2, D2) * 0.55 / 1.5;
+  add(rf, PRISM(), 0, h + 0.5 * rh, 0, 0, 0, (W2 + 0.5) / 1.732, rh, D2 + 0.5);
+  if (fine) add('beam', BOX(0.16, 0.16, D2 + 0.6), 0, h + 1.5 * rh, 0);
+  if (o.ch) add('stoneT', SBOX(0.6, rh * 1.5 + 0.9, 0.6), W2 * 0.22, h + (rh * 1.5 + 0.9) / 2, D2 * 0.28);
 }
-
+// Avlu eşyaları: fıçı, sandık, saman balyası, araba, çit
+function gbBarrel(B, x, z, n = 3) { for (let i = 0; i < n; i++) { const a = i * 2.1; B.add('wood', CYL(0.32, 0.36, 0.85, 8), x + Math.cos(a) * 0.5 * (i > 0), 0.43, z + Math.sin(a) * 0.5 * (i > 0)); B.add('metal', CYL(0.34, 0.34, 0.06, 8), x + Math.cos(a) * 0.5 * (i > 0), 0.62, z + Math.sin(a) * 0.5 * (i > 0)); } }
+function gbCrates(B, x, z) { B.add('wood', BOX(0.8, 0.8, 0.8), x, 0.4, z, 0, 0.3, 0); B.add('wood', BOX(0.7, 0.7, 0.7), x + 0.9, 0.35, z + 0.2, 0, -0.2, 0); B.add('wood', BOX(0.6, 0.6, 0.6), x + 0.3, 1.1, z + 0.1, 0, 0.6, 0); }
+function gbHay(B, x, z, n = 3) { for (let i = 0; i < n; i++) B.add('thatch', CYL(0.5, 0.5, 1.1, 10), x + i * 1.15, 0.5, z, 0, 0, Math.PI / 2); }
+function gbCart(B, x, z, ry = 0) {
+  const c = Math.cos(ry), sn = Math.sin(ry), P = (lx, lz) => [x + lx * c + lz * sn, z - lx * sn + lz * c];
+  let [px, pz] = P(0, 0); B.add('wood', BOX(1.4, 0.5, 2.2), px, 0.9, pz, 0, ry, 0);
+  for (const sg of [-1, 1]) { [px, pz] = P(sg * 0.8, 0.2); B.add('dark', CYL(0.55, 0.55, 0.12, 12), px, 0.55, pz, 0, ry, Math.PI / 2); }
+  for (const sg of [-1, 1]) { [px, pz] = P(sg * 0.4, -1.9); B.add('beam', BOX(0.1, 0.1, 1.8), px, 0.75, pz, 0.15, ry, 0); }
+  [px, pz] = P(0, 0.3); B.add('thatch', BOX(1.2, 0.4, 1.6), px, 1.35, pz, 0, ry, 0);
+}
+function gbFence(B, x0, z0, x1, z1) {
+  const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(2, Math.round(L / 1.6)), ry = Math.atan2(x1 - x0, z1 - z0);
+  for (let i = 0; i <= n; i++) B.add('beam', BOX(0.12, 0.9, 0.12), x0 + (x1 - x0) * i / n, 0.45, z0 + (z1 - z0) * i / n);
+  for (const y of [0.4, 0.75]) B.add('beam', BOX(0.06, 0.08, L), (x0 + x1) / 2, y, (z0 + z1) / 2, 0, ry, 0);
+}
+function gbStable(B, x, z, w, d) {
+  B.add('stoneT', SBOX(w, 2.6, 0.4), x, 1.3, z + d / 2 - 0.2);
+  for (const sx of [-w / 2, w / 2]) B.add('stoneT', SBOX(0.4, 2.6, d), x + sx, 1.3, z);
+  for (let i = 0; i <= 3; i++) B.add('beam', BOX(0.2, 2.6, 0.2), x - w / 2 + i * w / 3, 1.3, z - d / 2 + 0.1);
+  B.add('beam', BOX(w, 0.2, 0.2), x, 2.6, z - d / 2 + 0.1);
+  for (let i = 1; i < 3; i++) B.add('beam', BOX(0.1, 1.2, d * 0.8), x - w / 2 + i * w / 3, 0.6, z + 0.2); // bölmeler
+  B.add('wood', BOX(w * 0.85, 0.35, 0.4), x, 0.4, z + d / 2 - 0.6); // yemlik
+  B.add('thatch', BOX(w * 0.8, 0.15, d * 0.7), x, 0.08, z + 0.3);
+  const rh = d * 0.45 / 1.5;
+  B.add('roof', PRISM(), x, 2.6 + 0.5 * rh, z, 0, Math.PI / 2, 0, (d + 0.6) / 1.732, rh, w + 0.6);
+}
 // ---------- 0.8: KRALLIKLAR VE 30 YERLEŞKE (6 ŞEHİR, 8 KALE, 16 KÖY) ----------
 // Sahip: 0 = oyuncuların Sancak'ı, 1-3 = krallıklar
 const KINGDOMS = [
@@ -1763,7 +1834,7 @@ function sgDims(city) {
   SG.obs = SG_OBS[city ? 't' : 'c'];
   SG.kx = city ? 33 : 27;
   // 1.33: surun önüne taşan kare kuleler ve kapı kuleleri (dışarıdaki askerler içinden geçemez): [x, z, yarıX, yarıZ]
-  SG.tw = [[-SG.kx, SG.WZ - SG.WT - 1.8, 2.9, 1.9], [SG.kx, SG.WZ - SG.WT - 1.8, 2.9, 1.9], [-4.7, SG.WZ - SG.WT - 1.9, 1.75, 2.0], [4.7, SG.WZ - SG.WT - 1.9, 1.75, 2.0]];
+  SG.tw = [[-SG.kx, SG.WZ - SG.WT - 1.8, 2.9, 1.9], [SG.kx, SG.WZ - SG.WT - 1.8, 2.9, 1.9], [-4.7, SG.WZ - SG.WT - 1.9, 1.75, 2.0], [4.7, SG.WZ - SG.WT - 1.9, 1.75, 2.0], [-SG.CW, SG.WZ, 3.5, 3.5], [SG.CW, SG.WZ, 3.5, 3.5]];
 }
 const catStones = [];
 let worldTargetRing = null;
@@ -2046,9 +2117,9 @@ function buildEnvironment() {
   for (const s of SETTLEMENTS) {
     const rMat = mat.roofK[s.owner] || mat.roofRed;
     let model;
-    if (s.type === 'city') model = makeCityMesh(rMat);
-    else if (s.type === 'castle') model = makeCastleMesh(rMat);
-    else model = makeVillageMesh();
+    if (s.type === 'city') model = makeCityMesh(rMat, s);
+    else if (s.type === 'castle') model = makeCastleMesh(rMat, s);
+    else model = makeVillageMeshS(s);
     if (s.type !== 'village') addSettleFlag(s, model);
     model.position.set(s.x, HW(s.x, s.z), s.z);
     worldDecorGroup.add(model);
@@ -2073,7 +2144,7 @@ function buildWorldTerrain() {
   const pineG = PINE_G, roundG = ROUND_G, trunkG = CYL(0.17, 0.27, 2.3, 6), rockG = new THREE.IcosahedronGeometry(1, 0);
   const g1 = new THREE.Color(0x67863a), g2 = new THREE.Color(0x8ea24c), fl = new THREE.Color(0x4a6a2c), dirt = new THREE.Color(0xa08a5c), rockC = new THREE.Color(0x7d7a6c);
   const c = new THREE.Color(), tc = new THREE.Color(), o = new THREE.Object3D(), dryW = new THREE.Color(0xb3a95c), bedC = new THREE.Color(0x9e9068), lushC = new THREE.Color(0x4c7a30);
-  const nearSettle = (x, z, r) => SETTLEMENTS.some(s => Math.hypot(x - s.x, z - s.z) < r + (s.type === 'city' ? 10 : s.type === 'castle' ? 6 : 0));
+  const nearSettle = (x, z, r) => SETTLEMENTS.some(s => Math.hypot(x - s.x, z - s.z) < r + (s.type === 'city' ? 16 : s.type === 'castle' ? 6 : 6));
   for (let cx = 0; cx < NCH; cx++) for (let cz = 0; cz < NCH; cz++) {
     const ox = -720 + CS / 2 + cx * CS, oz = -720 + CS / 2 + cz * CS;
     const tg = new THREE.PlaneGeometry(CS, CS, SEG, SEG); tg.rotateX(-Math.PI / 2); tg.translate(ox, 0, oz);
@@ -2243,7 +2314,7 @@ function buildWallSet(CW, BZ, city) {
   const stx = city ? [-37, -8, 8, 37] : [-30, -8, 8, 30], top = W.WZ + W.WT, n = 16, L = W.SB - top;
   for (const sx of stx) {
     for (let k = 0; k < n; k++) { const h = WH * (1 - (k + 0.5) / n) + 0.25; B.add('stoneTD', SBOX(2.2, h, L / n + 0.02), sx, h / 2, top + (k + 0.5) * L / n); }
-    for (const ox of [-1.2, 1.2]) B.add('stoneT', SBOX(0.25, 0.9, L * 0.9), sx + ox, WH * 0.5 + 0.45, top + L * 0.48, -Math.atan(WH / L), 0, 0); // yan korkuluk
+    for (const ox of [-1.25, 1.25]) B.add('stoneTD', SBOX(0.3, 0.9, 0.3), sx + ox, 0.45, W.SB - 0.15); // merdiven dibinde dikme
   }
   // Avlu yapıları
   for (const [bx, bz, hx, hz, ty] of SG_OBS[city ? 't' : 'c']) {
@@ -2260,9 +2331,18 @@ function buildWallSet(CW, BZ, city) {
       for (let k = 0; k < 4; k++) B.add('stoneTD', SBOX(2.6, 0.4 * (k + 1), 0.7), bx, 0.2 * (k + 1), bz - hz - 0.5 - (3 - k) * 0.7);
       continue;
     }
-    if (ty === 'bar') { B.add('stoneT', SBOX(hx * 2, 3.8, hz * 2), bx, 1.9, bz); B.add('roof', PRISM(), bx, 3.8 + 0.5 * hz * 0.6, bz, 0, Math.PI / 2, 0, (hz * 2 + 0.4) / 1.732, hz * 0.6, hx * 2 + 0.4); continue; }
-    gbHouse(B, bx, bz, hx * 2, hz * 2, ty === 'st' ? 2.6 : 3.0);
+    if (ty === 'bar') { gbHouse(B, bx, bz, hz * 2, hx * 2, 5.2, Math.PI / 2 * Math.sign(bx || 1), { two: 1, st: 1, ch: 1 }); continue; }
+    if (ty === 'st') { gbStable(B, bx, bz, hx * 2, hz * 2); gbHay(B, bx - hx + 0.6, bz - hz - 1.4, 2); continue; }
+    const big = hx * hz > 7;
+    gbHouse(B, bx, bz, hx * 2, hz * 2, big ? 4.6 : 3.4, bx > 0 ? -0.0 : 0, { two: big, ch: (bx * 7 + bz) % 3 < 1.5 });
   }
+  // Eşyalar: fıçılar, sandıklar, arabalar, saman, çitler
+  for (const [px, pz, ty] of city
+    ? [[-18, 30, 'b'], [20, 29, 'c'], [-6, 36, 'cart'], [8, 40, 'h'], [-28, 46, 'b'], [30, 45, 'c'], [-8, 60, 'b'], [10, 58, 'c'], [20, 66, 'cart']]
+    : [[-16, 27, 'b'], [18, 26, 'c'], [6, 30, 'cart'], [-10, 42, 'h'], [10, 40, 'b'], [-30, 42, 'c'], [28, 42, 'b']]) {
+    if (ty === 'b') gbBarrel(B, px, pz); else if (ty === 'c') gbCrates(B, px, pz); else if (ty === 'h') gbHay(B, px, pz); else gbCart(B, px, pz, 0.6);
+  }
+  if (!city) gbFence(B, -31, 52, -19, 52);
   const g = B.build(city ? 'wallT' : 'wallC', k => k === 'roof' ? mat.roofRed : mat[k]);
   if (city) {
     // İç sur ve ikinci kapı
@@ -2354,35 +2434,126 @@ function buildSiegeStructures() {
 }
 
 // 1.33: haritada Warband tarzı kale ve şehir (taş surlar, kare kuleler, donjon, evler); geometri bir kez kurulur, hepsi paylaşır
-function mapCastleGB(city) {
-  const B = GB(), R = city ? 11 : 7.2, WH = city ? 3.4 : 3.0, T = 0.9;
-  B.add('stoneTD', SBOX(2 * R + 3, 2.4, 2 * R + 3), 0, -0.9, 0);                     // temel (yamaçta havada kalmasın)
-  for (const [x0, z0, x1, z1] of [[-R, -R, R, -R], [-R, R, R, R], [-R, -R, -R, R], [R, -R, R, R]]) {
+// 1.34: her yerleşke kendi tohumundan (id) üretilir: biçim, kuleler, donjon, ev dizilişi farklı
+function gbRoundTower(B, x, z, r, h, roof) {
+  B.add('stoneTD', SCYL(r + 0.3, 1.0, 12), x, 0.3, z);
+  B.add('stoneT', SCYL(r, h, 12), x, h / 2, z);
+  B.add('stoneTD', SCYL(r + 0.25, 0.4, 12), x, h + 0.2, z);
+  const n = Math.max(6, Math.round(r * 5));
+  for (let i = 0; i < n; i++) { const a = i / n * TAU; if (i % 2) continue; B.add('stoneT', SBOX(0.55, 0.9, 0.4), x + Math.cos(a) * (r + 0.05), h + 0.85, z + Math.sin(a) * (r + 0.05), 0, -a + Math.PI / 2, 0); }
+  if (roof) B.add('roof', CONE(r + 0.35, r * 1.6 + 0.6, 12), x, h + 0.8 + r * 0.8 + 0.3, z);
+}
+function gbWindmill(B, x, z, hY) {
+  const y = hY(x, z);
+  B.add('stoneT', SCYL(1.0, 4.2, 10), x, y + 2.1, z);
+  B.add('roof', CONE(1.25, 1.4, 10), x, y + 4.9, z);
+  for (let i = 0; i < 2; i++) B.add('wood', BOX(0.22, 4.6, 0.08), x, y + 4.0, z + 1.15, 0, 0, 0.4 + i * Math.PI / 2);
+  for (let i = 0; i < 4; i++) { const a = 0.4 + i * Math.PI / 2; B.add('plaster', BOX(0.7, 1.7, 0.04), x - Math.sin(a) * 1.3 + Math.cos(a) * 0.38, y + 4.0 + Math.cos(a) * 1.3 + Math.sin(a) * 0.38, z + 1.2, 0, 0, a); }
+}
+// Bir alt yapıyı (ev, çit) verilen noktaya ve yüksekliğe taşıyarak ekler
+function gbAt(B, x, y, z, fn) { const Q = GB(); fn(Q); for (const mk in Q._P) for (const it of Q._P[mk]) { const [g, px = 0, py = 0, pz = 0, ...rest] = it; B.add(mk, g, px + x, py + y, pz + z, ...rest); } }
+function mapCastleGB(s, city) {
+  const r = rng(s.id * 7919 + (city ? 31 : 17)), B = GB();
+  const base = HW(s.x, s.z), hY = (x, z) => HW(s.x + x, s.z + z) - base;
+  const Rx = (city ? 11 : 7.2) * (0.92 + r() * 0.22), Rz = Rx * (0.78 + r() * 0.34), WH = (city ? 3.4 : 3.0) + r() * 0.6, T = 0.9;
+  const round = r() < 0.5, twH = WH + 2.0 + r() * 0.8;
+  B.add('stoneTD', SBOX(2 * Rx + 3, 2.4, 2 * Rz + 3), 0, -0.9, 0);
+  for (const [x0, z0, x1, z1] of [[-Rx, -Rz, Rx, -Rz], [-Rx, Rz, Rx, Rz], [-Rx, -Rz, -Rx, Rz], [Rx, -Rz, Rx, Rz]]) {
     const L = Math.hypot(x1 - x0, z1 - z0), along = x0 === x1;
     B.add('stoneT', along ? SBOX(T, WH, L) : SBOX(L, WH, T), (x0 + x1) / 2, WH / 2, (z0 + z1) / 2);
     if (along) gbMerlonsZ(B, 'stoneT', z0 + 1.4, z1 - 1.4, WH, x0 + Math.sign(x0) * 0.3, 0.35, 1.5, 0.7, 0.7);
     else gbMerlons(B, 'stoneT', x0 + 1.4, x1 - 1.4, WH, z0 + Math.sign(z0) * 0.3, 0.35, 1.5, 0.7, 0.7);
   }
-  for (const sx of [-R, R]) for (const sz of [-R, R]) gbTower(B, sx, sz, 2.8, 2.8, WH + 2.2, true);
-  if (city) for (const [x, z] of [[0, -R], [0, R], [-R, 0], [R, 0]]) gbTower(B, x, z, 2.6, 2.6, WH + 1.8, true);
-  // kapı kulesi (güney yüzü: harita kamerasına bakar)
-  for (const sx of [-1.6, 1.6]) gbTower(B, sx, R + 0.2, 1.6, 2.4, WH + 1.6, false);
-  B.add('dark', BOX(1.6, 2.2, 0.2), 0, 1.1, R + 0.5);
-  // donjon
-  const kh = city ? 9.5 : 7.6, kw = city ? 5.2 : 4.2;
-  gbTower(B, city ? -2 : 0, city ? -3 : -1.5, kw, kw, kh, false);
-  B.add('stoneT', SCYL(0.9, kh + 2.4, 10), (city ? -1.5 : 0) + kw / 2, (kh + 2.4) / 2, (city ? -2 : -1.5) - kw / 2);
-  B.add('roof', CONE(1.25, 2.0, 10), (city ? -1.5 : 0) + kw / 2, kh + 3.4, (city ? -2 : -1.5) - kw / 2);
-  // evler
-  const hs = city ? [[-7, 5, 2.6, 2.2, 0.2], [-3, 6.5, 2.2, 2.0, -0.1], [5, 5.5, 2.8, 2.2, 0.15], [7, 0, 2.4, 2.4, 0.5], [6.5, -6, 2.6, 2.2, -0.3], [-7.5, -1, 2.2, 2.0, 1.2], [2.5, 1.5, 2.2, 2.0, 0.8], [-6.5, -7, 2.4, 2.0, 0.1]]
-    : [[-4, 4, 2.2, 1.8, 0.2], [3.8, 3.6, 2.4, 1.8, -0.2], [4, -3.2, 2.0, 1.8, 0.6]];
-  for (const [x, z, w, d, ry] of hs) gbHouse(B, x, z, w, d, 1.8, ry);
+  const tower = (x, z, w, h) => round ? gbRoundTower(B, x, z, w * 0.55, h, true) : gbTower(B, x, z, w, w, h, true);
+  for (const sx of [-Rx, Rx]) for (const sz of [-Rz, Rz]) tower(sx, sz, 2.8, twH);
+  const mids = city ? [[0, -Rz], [-Rx, 0], [Rx, 0]] : (r() < 0.5 ? [[-Rx, 0], [Rx, 0]] : []);
+  for (const [x, z] of mids) tower(x, z, 2.5, twH - 0.4);
+  if (city) for (const sx of [-Rx * 0.5, Rx * 0.5]) tower(sx, Rz, 2.4, twH - 0.4);
+  // kapı kulesi (güney)
+  for (const sx of [-1.6, 1.6]) gbTower(B, sx, Rz + 0.2, 1.6, 2.4, WH + 1.6, false);
+  B.add('dark', BOX(1.6, 2.2, 0.2), 0, 1.1, Rz + 0.5);
+  // donjon: yeri ve biçimi değişir; sancak tepesinde
+  const kh = city ? 9.5 : 7.6, kw = (city ? 5.0 : 4.0) + r() * 0.8;
+  const kx = (r() - 0.5) * Rx * 0.6, kz = -Rz * (0.15 + r() * 0.3);
+  if (r() < 0.35) { gbRoundTower(B, kx, kz, kw * 0.55, kh, false); }
+  else {
+    gbTower(B, kx, kz, kw, kw * (0.85 + r() * 0.3), kh, false);
+    if (r() < 0.6) { B.add('stoneT', SCYL(0.85, kh + 2.2, 10), kx + kw / 2, (kh + 2.2) / 2, kz - kw / 2); B.add('roof', CONE(1.2, 2.0, 10), kx + kw / 2, kh + 3.2, kz - kw / 2); }
+  }
+  // evler: donjondan ve kapı yolundan uzakta, birbirine girmeden
+  const hs = [], want = city ? 10 + Math.floor(r() * 5) : 4 + Math.floor(r() * 3);
+  for (let i = 0; i < 160 && hs.length < want; i++) {
+    const x = (r() * 2 - 1) * (Rx - 2.3), z = (r() * 2 - 1) * (Rz - 2.3);
+    if (Math.abs(x - kx) < kw / 2 + 2 && Math.abs(z - kz) < kw / 2 + 2) continue;
+    if (Math.abs(x) < 1.8 && z > 0) continue;
+    if (hs.some(q => Math.hypot(q[0] - x, q[1] - z) < 2.7)) continue;
+    hs.push([x, z]);
+  }
+  for (const [x, z] of hs) gbHouse(B, x, z, 1.9 + r() * 0.9, 1.7 + r() * 0.6, city && r() < 0.5 ? 2.5 : 1.8, Math.round(r() * 3) * Math.PI / 2 + (r() - 0.5) * 0.3);
+  if (city) {
+    // büyük salon (çan kuleli) ve surun dışında mahalle, değirmen
+    const hx = -kx * 0.8, hz = Rz * 0.35;
+    if (!hs.some(q => Math.hypot(q[0] - hx, q[1] - hz) < 3.5)) { gbHouse(B, hx, hz, 3.2, 5.5, 3.0, 0); B.add('stoneT', SBOX(1.6, 6.2, 1.6), hx, 3.1, hz + 3.2); B.add('roof', CONE(1.4, 2.4, 4), hx, 7.4, hz + 3.2, 0, Math.PI / 4, 0); }
+    const sub = 5 + Math.floor(r() * 4);
+    for (let i = 0, n = 0; i < 60 && n < sub; i++) {
+      const a = (r() - 0.5) * 2.4, d = Math.max(Rx, Rz) + 4 + r() * 6, x = Math.sin(a) * d, z = Math.cos(a) * d;
+      if (Math.abs(x) < 2.2 || nearRiver(s.x + x, s.z + z, 2)) continue;
+      const w = 2 + r() * 0.8, dd = 1.8 + r() * 0.5, ry = r() * TAU; gbAt(B, x, hY(x, z), z, Q => gbHouse(Q, 0, 0, w, dd, 1.7, ry)); n++;
+    }
+    const ma = r() * TAU, md = Math.max(Rx, Rz) + 9;
+    if (!nearRiver(s.x + Math.cos(ma) * md, s.z + Math.sin(ma) * md, 3)) gbWindmill(B, Math.cos(ma) * md, Math.sin(ma) * md, hY);
+  }
+  B.flag = [kx, kh + 0.5, kz];
   return B;
 }
-const mapCastleB = { c: null, t: null };
-function makeCityMesh(roofMat) {
-  const B = mapCastleB.t || (mapCastleB.t = mapCastleGB(true));
-  return B.build('mapT', k => k === 'roof' ? roofMat : mat[k]);
+const mapCastleB = {};
+function makeCityMesh(roofMat, s) {
+  const B = mapCastleB[s.id] || (mapCastleB[s.id] = mapCastleGB(s, true));
+  const g = B.build('mapS' + s.id, k => k === 'roof' ? roofMat : mat[k]); g.userData.flag = B.flag; return g;
+}
+function makeCastleMesh(roofMat, s) {
+  const B = mapCastleB[s.id] || (mapCastleB[s.id] = mapCastleGB(s, false));
+  const g = B.build('mapS' + s.id, k => k === 'roof' ? roofMat : mat[k]); g.userData.flag = B.flag; return g;
+}
+// Köy: evler, tarlalar (araziye oturur), çitli ağıl, kuyu, saman yığınları, bazen değirmen ya da ambar
+function makeVillageMeshS(s) {
+  const r = rng(s.id * 4099 + 5), B = GB();
+  const base = HW(s.x, s.z), hY = (x, z) => HW(s.x + x, s.z + z) - base;
+  const bad = (x, z, m) => nearRiver(s.x + x, s.z + z, m) || distRoad(s.x + x, s.z + z) < m;
+  const hs = [], want = 5 + Math.floor(r() * 4);
+  for (let i = 0; i < 120 && hs.length < want; i++) {
+    const a = r() * TAU, d = 1.5 + r() * 6.5, x = Math.cos(a) * d, z = Math.sin(a) * d;
+    if (hs.some(q => Math.hypot(q[0] - x, q[1] - z) < 2.9) || bad(x, z, 1.8)) continue;
+    hs.push([x, z]);
+  }
+  for (const [x, z] of hs) {
+    const w = 2 + r() * 0.9, d = 1.7 + r() * 0.6, y = hY(x, z);
+    const B2 = GB(); gbHouse(B2, 0, 0, w, d, 1.6 + r() * 0.3, r() * TAU);
+    // yüksekliğe oturt: parçaları kaydırarak ekle
+    for (const mk in B2._P) for (const it of B2._P[mk]) { const [g, px = 0, py = 0, pz = 0, ...rest] = it; B.add(mk, g, px + x, py + y, pz + z, ...rest); }
+  }
+  // kuyu ve saman yığınları
+  B.add('stoneT', SCYL(0.7, 0.8, 10), 0, hY(0, 0) + 0.4, 0); B.add('roof', CONE(1.0, 0.7, 4), 0, hY(0, 0) + 1.9, 0, 0, Math.PI / 4, 0);
+  for (const sx of [-0.55, 0.55]) B.add('beam', BOX(0.1, 1.5, 0.1), sx, hY(0, 0) + 0.9, 0);
+  for (let i = 0; i < 3; i++) { const a = r() * TAU, d = 7 + r() * 2, x = Math.cos(a) * d, z = Math.sin(a) * d; if (!bad(x, z, 1)) B.add('thatch', CONE(0.9, 1.5, 8), x, hY(x, z) + 0.7, z); }
+  // tarlalar
+  const FC = ['fieldA', 'fieldB', 'fieldC'];
+  for (let i = 0, n = 0, want2 = 3 + Math.floor(r() * 3); i < 40 && n < want2; i++) {
+    const a = r() * TAU, d = 11 + r() * 6, x = Math.cos(a) * d, z = Math.sin(a) * d, fw = 4 + r() * 3, fd = 5 + r() * 4, ry = a + (r() - 0.5) * 0.4;
+    if (bad(x, z, Math.max(fw, fd) / 2 + 1)) continue;
+    const y = hY(x, z), c = FC[Math.floor(r() * 3)];
+    B.add(c, BOX(fw, 0.7, fd), x, y - 0.25, z, 0, ry, 0);
+    if (c !== 'fieldC') for (let k = 0; k < 5; k++) { const o = (k - 2) * fw / 5.5, ox = Math.cos(ry) * o, oz = -Math.sin(ry) * o; B.add('fieldR', BOX(0.25, 0.75, fd - 0.4), x + ox, y - 0.2, z + oz, 0, ry, 0); }
+    n++;
+  }
+  // çitli ağıl
+  { const a = r() * TAU, x = Math.cos(a) * 9, z = Math.sin(a) * 9; if (!bad(x, z, 3)) { const y = hY(x, z), P = [[-2, -1.6], [2, -1.6], [2, 1.6], [-2, 1.6]]; for (let i = 0; i < 4; i++) { const [a0, b0] = P[i], [a1, b1] = P[(i + 1) % 4]; const B3 = GB(); gbFence(B3, a0, b0, a1, b1); for (const mk in B3._P) for (const it of B3._P[mk]) { const [g, px = 0, py = 0, pz = 0, ...rest] = it; B.add(mk, g, px + x, py + y, pz + z, ...rest); } } } }
+  // bazen yel değirmeni ya da büyük ambar
+  const ex = r();
+  if (ex < 0.35) { const a = r() * TAU, x = Math.cos(a) * 10, z = Math.sin(a) * 10; if (!bad(x, z, 2)) gbWindmill(B, x, z, hY); }
+  else if (ex < 0.7) { const a = r() * TAU, x = Math.cos(a) * 8.5, z = Math.sin(a) * 8.5; if (!bad(x, z, 2.5)) { const B2 = GB(); gbHouse(B2, 0, 0, 3.4, 4.6, 2.2, a); for (const mk in B2._P) for (const it of B2._P[mk]) { const [g, px = 0, py = 0, pz = 0, ...rest] = it; B.add(mk, g, px + x, py + hY(x, z), pz + z, ...rest); } } }
+  const roofK = r() < 0.6 ? 'thatch' : 'roofVillage';
+  return B.build('vil' + s.id, k => k === 'roof' ? mat[roofK] : mat[k]);
 }
 function makeCityMeshOld(roofMat) {
   const g = new THREE.Group();
@@ -2399,7 +2570,7 @@ function makeCityMeshOld(roofMat) {
   return g;
 }
 
-function makeCastleMesh(roofMat) {
+function makeCastleMeshV33(roofMat) {
   const B = mapCastleB.c || (mapCastleB.c = mapCastleGB(false));
   return B.build('mapC', k => k === 'roof' ? roofMat : mat[k]);
 }
@@ -2484,11 +2655,11 @@ function flagURL(k) {
 const flagImg = k => `<img src="${flagURL(k)}" alt="" style="height:15px;width:24px;vertical-align:-2px;border-radius:2px;margin-right:6px;box-shadow:0 0 0 1px rgba(0,0,0,.5)">`;
 // Kale ve şehirlerin tepesinde sahibinin sancağı dalgalanır
 function addSettleFlag(s, model) {
-  const top = s.type === 'city' ? 10.1 : 8.1, L = 3.6; // 1.33: sancak donjonun tepesinde
-  model.add(mesh(CYL(0.07, 0.09, L, 6), mat.wood, 0, top + L / 2, 0));
-  model.add(mesh(CONE(0.14, 0.3, 6), mat.gold, 0, top + L + 0.15, 0));
+  const [fx, top, fz] = model.userData.flag || [0, s.type === 'city' ? 10.1 : 8.1, 0], L = 3.6; // 1.34: sancak donjonun tepesinde (yeri yerleşkeye göre)
+  model.add(mesh(CYL(0.07, 0.09, L, 6), mat.wood, fx, top + L / 2, fz));
+  model.add(mesh(CONE(0.14, 0.3, 6), mat.gold, fx, top + L + 0.15, fz));
   const cg = new THREE.PlaneGeometry(2.6, 1.6, 10, 2); cg.translate(1.3, 0, 0);
-  const cloth = new THREE.Mesh(cg, flagMat(s.owner)); cloth.position.set(0.08, top + L - 0.85, 0); cloth.castShadow = true;
+  const cloth = new THREE.Mesh(cg, flagMat(s.owner)); cloth.position.set(fx + 0.08, top + L - 0.85, fz); cloth.castShadow = true;
   cloth.userData.base = Float32Array.from(cg.attributes.position.array);
   model.add(cloth); flags.push(cloth); s.flag = cloth;
 }
@@ -3353,6 +3524,9 @@ function linkVillages() {
 }
 function setOwner(s, owner) {
   const prev = s.owner;
+  const wv = s.type === 'city' ? 30 : s.type === 'castle' ? 20 : 4;
+  if (owner === 0 && prev > 0) warNote(prev, 'tk', wv);
+  if (prev === 0 && owner > 0) warNote(owner, 'ls', wv);
   s.owner = owner;
   s.gar = shrinkRoster({ ...gdefOf(s) }, 0.5);
   s.bs = 0;
@@ -3360,6 +3534,47 @@ function setOwner(s, owner) {
   linkVillages();
   updateCastleColors();
   return prev;
+}
+// 1.34: savaş takibi — her düşman krallık için hedef, başlangıç ve olaylar (kazanılan/kaybedilen savaş, alınan/kaybedilen yer, yağma)
+const WAR_GOALS = {
+  land: ['🏰 Toprak', 'Bir kale ya da şehrini almak. Hedef alınınca barışta onlardan haraç da istenebilir.'],
+  gold: ['💰 Haraç', 'Onları yenip haraca bağlamak. Kazandıkça ödeyecekleri haraç büyür.'],
+  brk: ['⚔️ Gücünü kır', 'Ordularını sahada dağıtmak. Kazanılan her meydan savaşı iki kat sayılır.'],
+  def: ['🛡️ Savunma', 'Onlar saldırdı: topraklarını korumak.']
+};
+function warRec(k) {
+  const W = worldState; W.wars = W.wars || [0, 0, 0, 0];
+  if (!(k >= 1 && k <= 3)) return null;
+  if (!W.kw[k]) { W.wars[k] = 0; return null; }
+  if (!W.wars[k]) W.wars[k] = { g: 'brk', tg: 0, d0: W.day || 0, t: 0, won: 0, lost: 0, tk: 0, ls: 0, rr: 0 };
+  return W.wars[k];
+}
+function warNote(k, f, n = 1) { const w = warRec(k); if (w) w[f] += n; }
+// Savaş durumu: -100 (yeniliyoruz) .. +100 (kazanıyoruz)
+function warScore(k) {
+  const w = warRec(k); if (!w) return 0;
+  let v = w.won * (w.g === 'brk' ? 12 : 7) - w.lost * 7 + w.tk - w.ls - w.rr * 3;
+  if (w.g === 'land' && w.tg) { const t = SETTLEMENTS.find(x => x.id === w.tg); if (t && t.owner === 0) v += 25; }
+  const r = realmPower() / Math.max(1, kingdomPower(k));
+  v += clamp((r - 1) * 18, -25, 25);
+  return Math.round(clamp(v, -100, 100));
+}
+const warAge = k => { const w = warRec(k); return w ? w.t : 0; };
+// Barış şartları: savaşın gidişatına ve hedefe göre
+function peaceTerms(k) {
+  const sc = warScore(k), w = warRec(k), age = warAge(k), out = [];
+  if (!w) return out;
+  const tg = w.g === 'land' && w.tg ? SETTLEMENTS.find(x => x.id === w.tg) : null;
+  if (tg && tg.owner === k && sc >= 55) out.push({ id: 'cede', txt: `🏰 Zafer barışı: ${tg.name} bize bırakılır`, ok: true });
+  const pay = Math.round((sc - 15) * (w.g === 'gold' ? 14 : 8) / 50) * 50;
+  if (sc >= 30 && pay > 0) out.push({ id: 'pay', txt: `💰 Zafer barışı: onlar ${pay}🪙 haraç öder`, ok: true, g: pay });
+  const wOk = sc >= 10 || (sc >= -10 && age > 300);
+  out.push({ id: 'white', txt: '🕊️ Beyaz barış: kimse bir şey vermez', ok: wOk, why: wOk ? '' : (sc >= -10 ? 'Savaş daha yeni; biraz daha sürmeli.' : 'Savaşta gerideyiz; bunu kabul etmezler.') });
+  if (sc < 10) {
+    const cost = Math.max(100, Math.round((150 + Math.max(0, -sc) * 9) / 50) * 50);
+    out.push({ id: 'trib', txt: `💰 Haraçla barış: biz ${cost}🪙 öderiz`, ok: true, g: -cost });
+  }
+  return out;
 }
 function killLord(L) { L.dead = 1; L.respawn = 120; L.st = 'idle'; L.inS = 0; for (const s of SETTLEMENTS) if (s.bs === L.id) s.bs = 0; }
 
@@ -3560,6 +3775,7 @@ function lordDecide(L, home) {
 function finishLordAction(L, s) {
   if (L.st === 'raid') {
     s.raid = 120; s.stock = 0; s.pool = [];
+    if (s.owner === 0) warNote(L.k, 'rr');
     if (s.owner === 0 || nearAnyPlayer(s.x, s.z)) wnews(`🔥 ${s.name} yağmalandı (${L.n}, ${KINGDOMS[L.k].n}).`, s.owner === 0 ? 1 : 0);
     L.st = 'idle'; L.cd = 90;
     return;
@@ -3598,6 +3814,7 @@ function finishLordAction(L, s) {
 function lordBattle(A, B) {
   const res = autoResolve(A.power, B.power);
   const [w, l] = res.aWins ? [A, B] : [B, A];
+  if (w.k === 0) warNote(l.k, 'won'); else if (l.k === 0) warNote(w.k, 'lost');
   shrinkRoster(w.roster, res.winLoss);
   shrinkRoster(l.roster, res.loseLoss);
   if (nearAnyPlayer(w.x, w.z)) wnews(`⚔️ ${w.n} (${KINGDOMS[w.k].n}) sahada ${l.n} (${KINGDOMS[l.k].n}) ordusunu bozguna uğrattı.`);
@@ -3610,6 +3827,24 @@ function stepDiplomacy(dt) {
   const W = worldState;
   W.truce = W.truce || [0, 0, 0, 0]; W.dipCd = W.dipCd || [0, 0, 0, 0];
   for (let k = 1; k <= 3; k++) { W.truce[k] = Math.max(0, W.truce[k] - dt); W.dipCd[k] = Math.max(0, W.dipCd[k] - dt); }
+  W.offer = W.offer || [0, 0, 0, 0];
+  for (let k = 1; k <= 3; k++) {
+    const w = warRec(k);
+    if (!w) { W.offer[k] = 0; continue; }
+    w.t += dt;
+    if (W.offer[k]) { W.offer[k].t -= dt; if (W.offer[k].t <= 0) W.offer[k] = 0; }
+    // Yenilen krallık elçi gönderir (en çok 90 sn'de bir değerlendirir)
+    w.oc = (w.oc || 0) + dt;
+    if (w.oc > 90 && !W.offer[k]) {
+      w.oc = 0;
+      const sc = warScore(k);
+      if (sc >= 45 && Math.random() < 0.5) {
+        const g = Math.round((sc * 6) / 50) * 50;
+        W.offer[k] = { g, t: 120 };
+        wnews(`✉️ ${KINGDOMS[k].n} elçi gönderdi: ${g}🪙 haraç karşılığında barış istiyor. (👑 Krallıklar → Diplomasi)`, 1);
+      }
+    }
+  }
   W.warT = (W.warT || 0) + dt;
   if (W.warT < 240) return;
   W.warT = 0;
@@ -3617,7 +3852,7 @@ function stepDiplomacy(dt) {
   if (W.realm) {
     for (let k = 1; k <= 3; k++) {
       if (W.kw[k] || W.truce[k] > 0 || !kingdomSeats(k).length || [0, 1].some(s => PL(s).sworn === k || PL(s).merc === k)) continue;
-      if (kFavor(0, k) < 10 && Math.random() < 0.25) { W.kw[k] = 1; wnews(`📯 ${KINGDOMS[k].n} savaş ilan etti! Hedef: ${KINGDOMS[0].n}`, 1); break; }
+      if (kFavor(0, k) < 10 && Math.random() < 0.25) { W.kw[k] = 1; warRec(k).g = 'def'; wnews(`📯 ${KINGDOMS[k].n} savaş ilan etti! Hedef: ${KINGDOMS[0].n}`, 1); break; }
     }
   }
   const pairs = [[1, 2], [1, 3], [2, 3]];
@@ -4281,6 +4516,65 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
   else showToast(`⚔️ ${encName} ile savaş başladı!`);
 }
 
+// 1.34: GEZİNTİ — kendi kalende ya da şehrinde yürü. Savaş yok; garnizon nöbette. Yerleşkedeki ortak da katılır.
+function beginWalk(s) {
+  if (gameState !== 'world' || mode === 'client') return;
+  const P = worldState.parties, ally = mode !== 'solo' && P[1].inS === s.id + 1 && PL(1).captive <= 0;
+  pickBattlefield('siege', s, true);
+  isSiegeMode = true;
+  updateTerrainGeometry();
+  applyWeatherLook(false);
+  worldState.activeEncounter = { kind: 'walk', targetId: s.id, name: s.name, pre: P.map(p => ({ ...p.roster })), orig: {}, spawn: {}, epow: 0, slots: ally ? [0, 1] : [0] };
+  worldState.allyReinforced = ally;
+  bxp = { cmd: [0, 0], kills: [0, 0], troop: [{}, {}], tk: [{}, {}] };
+  units = []; horses = []; arrows = []; nextId = 1; evQueue = []; waves = [];
+  inputs[0] = blankInput(); inputs[1] = blankInput();
+  ordS = [{}, {}]; ordT = [{}, {}]; jointLive = false;
+  siegeState = newSiegeState(true, { meth: 'none' }, s);
+  Object.assign(siegeState, { walk: 1, gateBroken: true, gateHp: 0, igOpen: 1, igHp: 0 });
+  const W = SG;
+  for (const sl of ally ? [0, 1] : [0]) { const u = addPlayer(sl, true); u.x = sl ? 2 : -2; u.z = u.plz = W.WZ + W.WT + 4; }
+  // Garnizon: okçular surlarda nöbette, piyadenin yarısı avluda devriye, yarısı kapıda
+  const gr = capRoster(rosterTotal(s.gar || {}) > 0 ? s.gar : { inf1: 6, rng1: 4 }, 24), before = units.length;
+  spawnRosterUnits(gr, 0, 0, 0, W.WZ + 10, true);
+  const gu = units.slice(before);
+  for (const u of gu) { u.gar = 1; u.walkG = 1; }
+  placeWallArchers(0);
+  const pts = s.type === 'city' ? [[-20, 26], [20, 26], [-30, 40], [30, 40], [0, 34], [-12, 42], [12, 42]] : [[-18, 26], [18, 26], [-10, 34], [10, 34], [0, 30], [-26, 30], [26, 30]];
+  let k = 0;
+  for (const u of gu) {
+    if (u.onWall) continue;
+    if (k % 2 === 0) { const a = pts[k % pts.length], b = pts[(k + 3) % pts.length]; u.wp = [a, b]; u.wi = 0; u.x = a[0]; u.z = a[1]; }
+    else { const side = (k >> 1) % 2 ? 1 : -1; u.x = side * (3.6 + (k >> 2) * 1.2); u.z = W.WZ + W.WT + 1.6; u.yaw = 0; }
+    u.plz = u.z; k++;
+  }
+  gameState = 'battle'; result = ''; deployT = 0;
+  initBattleMorale('siege');
+  assignGroupSlots();
+  myId = units.find(u => u.player === 0).id;
+  enterBattleUI();
+  sendStartBattle();
+  showToast(`🚶 ${s.name}: gezintidesin. Surlara taş merdivenlerden çıkabilirsin. Çıkmak için 🏃 ÇEKİL.`);
+}
+// Nöbetçi davranışı: devriye noktaları arasında yürür ya da yerinde durur
+function walkGuard(u, dt) {
+  u.tgt = null; u.atk = 0; u.block = 0;
+  if (u.onWall || !u.wp) { u.vx *= 0.8; u.vz *= 0.8; return; }
+  const [gx, gz] = u.wp[u.wi];
+  if (Math.hypot(gx - u.x, gz - u.z) < 0.8) { u.wait = (u.wait || 0) + dt; u.vx *= 0.7; u.vz *= 0.7; if (u.wait > 3 + (u.id % 4)) { u.wait = 0; u.wi = 1 - u.wi; } return; }
+  siegeMove(u, gx, gz, dt, 1.6);
+}
+function endWalk() {
+  const enc = worldState.activeEncounter;
+  gameState = 'world'; result = '';
+  units = []; horses = []; arrows = [];
+  siegeState = { active: false, sw: 1, at: 0 };
+  worldState.activeEncounter = null; worldState.allyReinforced = false;
+  enterWorldUI();
+  send({ t: 'startWorld', names, ...chInfo() });
+  lastRenderedSettleKey = '';
+  if (enc) showToast(`🏰 ${enc.name} gezintisi bitti.`);
+}
 // Savaş içi kişisel XP sayaçları: komutan eylemleri ve asker türü başına deneyim
 let bxp = { cmd: [0, 0], kills: [0, 0], troop: [{}, {}], tk: [{}, {}] };
 function creditHit(by, dmg, killed) {
@@ -4835,30 +5129,58 @@ function appointLord(slot, s) {
 const kingdomPower = k => worldState.lords.filter(l => l.k === k && !l.dead).reduce((a, l) => a + (l.power || 0), 0)
   + SETTLEMENTS.filter(s => s.owner === k && s.type !== 'village').reduce((a, s) => a + garPow(s), 0);
 const realmPower = () => kingdomPower(0) + [0, 1].filter(s => PL(s).captive <= 0).reduce((a, s) => a + calcRosterPower(worldState.parties[s].roster, moraleOf(s)), 0);
-function sendDip(a, k) { if (mode === 'client') send({ t: 'dip', a, k }); else handleDip(0, a, k); }
-function handleDip(slot, a, k) {
+function sendDip(a, k, x) { if (mode === 'client') send({ t: 'dip', a, k, x }); else handleDip(0, a, k, x); }
+function handleDip(slot, a, k, x) {
   const W = worldState, ps = PL(slot);
   const isLocal = (slot === 0 && mode !== 'client') || (slot === 1 && mode === 'client');
   const notify = m => { if (isLocal) showToast(m); else ev(['k', m]); };
   if (!W.realm || ps.sworn || !(k >= 1 && k <= 3)) return;
-  W.truce = W.truce || [0, 0, 0, 0]; W.dipCd = W.dipCd || [0, 0, 0, 0];
+  W.truce = W.truce || [0, 0, 0, 0]; W.dipCd = W.dipCd || [0, 0, 0, 0]; W.offer = W.offer || [0, 0, 0, 0]; W.wars = W.wars || [0, 0, 0, 0];
+  const endWar = txt => {
+    W.kw[k] = 0; W.wars[k] = 0; W.offer[k] = 0; W.truce[k] = 300;
+    for (const L of W.lords) if (L.k === k && (L.st === 'siege' || L.st === 'march')) { const t = SETTLEMENTS.find(q => q.id === L.tgt); if (t && t.owner === 0) { L.st = 'idle'; L.cd = 30; } }
+    for (const q of SETTLEMENTS) if (q.owner === 0 && q.bs && (lordById(q.bs) || {}).k === k) q.bs = 0;
+    wnews(`🕊️ ${KINGDOMS[0].n} ile ${KINGDOMS[k].n} barış imzaladı: ${txt}. 5 dakika ateşkes.`, 1);
+  };
   if (a === 'war') {
     if (W.kw[k]) return;
     if ([0, 1].some(s => PL(s).merc === k || PL(s).sworn === k)) return notify('Paralı askeri ya da vasalı olduğunuz krallığa savaş açamazsınız.');
-    W.kw[k] = 1; addKRel(slot, k, -10);
-    wnews(`⚔️ ${KINGDOMS[0].n}, ${KINGDOMS[k].n} krallığına savaş ilan etti!`, 1);
-  } else if (a === 'peace' || a === 'tribute') {
+    const [g, tg] = String(x || 'brk').split(':');
+    if (!WAR_GOALS[g] || g === 'def') return;
+    const t = g === 'land' ? SETTLEMENTS.find(q => q.id === +tg && q.owner === k && q.type !== 'village') : null;
+    if (g === 'land' && !t) return notify('Hedef seçilmedi.');
+    const broke = W.truce[k] > 0;
+    W.kw[k] = 1; W.truce[k] = 0; W.offer[k] = 0; W.wars[k] = 0;
+    const w = warRec(k); w.g = g; w.tg = t ? t.id : 0;
+    addKRel(slot, k, broke ? -30 : -10);
+    if (broke) for (let o = 1; o <= 3; o++) if (o !== k) addKRel(slot, o, -5); // ateşkesi bozmak herkesin gözünde ayıp
+    wnews(`⚔️ ${KINGDOMS[0].n}, ${KINGDOMS[k].n} krallığına savaş ilan etti! Hedef: ${WAR_GOALS[g][0]}${t ? ' — ' + t.name : ''}${broke ? ' (ateşkes bozuldu!)' : ''}`, 1);
+  } else if (a === 'gift') {
+    if (ps.gold < 200) return notify('Hediye için 200🪙 gerekir.');
+    if (W.dipCd[k] > 0) return notify(`Elçin yeni döndü; ${Math.ceil(W.dipCd[k])} sn bekle.`);
+    ps.gold -= 200; addKRel(slot, k, 6); addRel(slot, KING_ID(k), 8); W.dipCd[k] = 30;
+    notify(`🎁 ${KINGS[k].n} hediyeni kabul etti. İlişki arttı.`);
+  } else if (a === 'offer') { // düşmanın teklifini kabul et
+    const o = W.offer[k]; if (!W.kw[k] || !o) return;
+    ps.gold += o.g; endWar(`${KINGDOMS[k].n} ${o.g}🪙 haraç ödedi`);
+  } else if (a === 'peace') {
     if (!W.kw[k]) return;
     if (W.dipCd[k] > 0) return notify(`${KINGDOMS[k].n} elçini yeni geri çevirdi; ${Math.ceil(W.dipCd[k])} sn bekle.`);
-    const r = realmPower() / Math.max(1, kingdomPower(k)), fav = kFavor(slot, k);
-    const ok = a === 'peace' ? (r >= 1.1 || fav >= 25) : (ps.gold >= TRIBUTE && (r >= 0.6 || fav >= 0));
-    if (!ok) {
-      W.dipCd[k] = 60;
-      return wnews(`✉️ ${KINGDOMS[k].n} barışı reddetti` + (a === 'tribute' && ps.gold < TRIBUTE ? ` (${TRIBUTE}🪙 haraç gerekir).` : '. Daha güçlü olmalısın ya da itibarın artmalı.'), 1);
-    }
-    if (a === 'tribute') ps.gold -= TRIBUTE;
-    W.kw[k] = 0; W.truce[k] = 300;
-    wnews(`🕊️ ${KINGDOMS[0].n} ile ${KINGDOMS[k].n} barış imzaladı${a === 'tribute' ? ` (${TRIBUTE}🪙 haraç)` : ''}. 5 dakika ateşkes.`, 1);
+    const term = peaceTerms(k).find(q => q.id === x);
+    if (!term) return;
+    if (!term.ok) { W.dipCd[k] = 45; return wnews(`✉️ ${KINGDOMS[k].n} barışı reddetti. ${term.why || ''}`, 1); }
+    if (term.id === 'trib') {
+      if (ps.gold < -term.g) return notify(`Haraç için ${-term.g}🪙 gerekir.`);
+      ps.gold += term.g; endWar(`${-term.g}🪙 haraç ödendi`);
+    } else if (term.id === 'pay') { ps.gold += term.g; addKRel(slot, k, -5); endWar(`${KINGDOMS[k].n} ${term.g}🪙 haraç ödedi`); }
+    else if (term.id === 'cede') {
+      const t = SETTLEMENTS.find(q => q.id === warRec(k).tg);
+      if (!t || t.owner !== k) return;
+      for (const L of W.lords) if (L.home === t.id && L.k === k) { const h = nearestSeat(k, L.x, L.z); if (h && h.id !== t.id) L.home = h.id; }
+      setOwner(t, 0); addKRel(slot, k, -10);
+      endWar(`${t.name} ${KINGDOMS[0].n} sancağına geçti`);
+      checkVictory();
+    } else endWar('beyaz barış');
   }
 }
 // 1.6: yerleşkenin ele geçirilmesi (kuşatma zaferi ya da aç bırakılıp teslim alma)
@@ -4935,6 +5257,7 @@ function finalizeBattleRewards(win, retreat) {
         loot = 120 + Math.round(L.power * 0.4);
         xpGain = 60 + Math.round(L.power * 0.3);
         wnews(`⚔️ ${L.n} (${KINGDOMS[L.k].n}) ordusu Sancak'a yenildi!`, 1);
+        warNote(L.k, 'won', 2);
         killLord(L);
         mercWin(L.k, slots);
         for (const s of slots) {
@@ -4946,6 +5269,7 @@ function finalizeBattleRewards(win, retreat) {
       }
       moralDelta = 12; renown = 6;
     } else if (L) {
+      warNote(L.k, 'lost', 2);
       L.roster = encSurvivors(enc); L.st = 'idle'; L.think = 8;
       if (enc.defend) { L.st = 'siege'; L.tgt = enc.defend - 1; L.t = 4; } // savunma kırıldı: kuşatma sürer
     }
@@ -5284,7 +5608,7 @@ function strike(u) {
     }
     // 1.6: şehrin iç kapısı
     if (S.inner && !S.igOpen && Math.abs(u.x) < 3.4 && Math.abs(lz - (SG.IZ - 1.5)) < 2.2) {
-      S.igHp = Math.max(0, S.igHp - 9 * moraleDmgMul);
+      S.igHp = Math.max(0, S.igHp - 14 * moraleDmgMul);
       if (u.player >= 0) bxp.cmd[u.player] += 4;
       ev(['ram', 0, SG.IZ * S.sw]);
       if (S.igHp <= 0) { S.igOpen = 1; ev(['k', '💥 İç kapı kırıldı! İç avluya girin!']); }
@@ -5799,6 +6123,7 @@ function fleeField(u) {
 }
 // 1.3: oyuncu savaştan çekilir — askerler geri kaçar, birkaç saniye sonra savaş biter
 function startWithdraw() {
+  if (gameState === 'battle' && siegeState.walk) return endWalk();
   if (gameState !== 'battle' || deployT > 0 || wdT > 0) return;
   wdT = 6;
   for (const u of units) if (u.team === 0 && u.player < 0 && !u.dead) { u.rout = 1; u.wd = 1; u.routT = 0; u.tgt = null; }
@@ -5806,6 +6131,7 @@ function startWithdraw() {
 }
 
 function aiUpdate(u, dt) {
+  if (u.walkG) return walkGuard(u, dt);
   if (u.rout) return routUpdate(u, dt);
   u.think -= dt;
   if (u.think <= 0 || !u.tgt || u.tgt.dead) {
@@ -6135,7 +6461,7 @@ function stepSiegeRam(dt) {
     const D = 1 - S.at;
     const ground = units.some(u => !u.dead && u.team === D && !u.onWall && u.player < 0 && !u.rout);
     const inside = units.some(u => !u.dead && u.team === S.at && u.z * S.sw > SG.WZ + SG.WT && !u.onWall);
-    if (!ground && inside) for (const w of units) if (!w.dead && w.onWall && w.team === D) { const z = (w.wz || SG.WZ) === SG.WZ || w.kuleT ? SG.WZ + SG.WT + 0.8 : w.wz + 1.6; w.onWall = 0; w.kuleT = 0; w.post = undefined; w.yOffset = 0; w.z = z * S.sw; w.plz = z; }
+    if (!ground && inside) for (const w of units) if (!w.dead && w.onWall && w.team === D && !(S.inner && !S.igOpen && w.wz === SG.IZ)) { const z = (w.wz || SG.WZ) === SG.WZ || w.kuleT ? SG.WZ + SG.WT + 0.8 : w.wz + 1.6; w.onWall = 0; w.kuleT = 0; w.post = undefined; w.yOffset = 0; w.z = z * S.sw; w.plz = z; }
   }
 }
 // Sur ve iç surda ok tutulur; kapı/gedik açıksa geçer; kule gövdesi de oku durdurur
@@ -6260,7 +6586,7 @@ function siegeAttackAI(u, t, dt) {
     return true;
   }
   // İçeride: hedef iç surun ardındaysa iç kapıya yüklen
-  if (S.inner && !S.igOpen && lz < SG.IZ - 1 && t && tlz > SG.IZ + 0.6) {
+  if (S.inner && !S.igOpen && lz < SG.IZ - 1 && t && (tlz > SG.IZ + 0.6 || (t.onWall && t.wz === SG.IZ))) {
     const gx = ((u.formIdx || 0) % 3 - 1) * 1.2;
     if (Math.hypot(gx - u.x, SG.IZ - 1.7 - lz) > 1.0) siegeMove(u, gx, SG.IZ - 1.7, dt);
     else { u.vx *= 0.8; u.vz *= 0.8; u.yaw = turnTo(u.yaw, S.sw > 0 ? 0 : Math.PI, 8 * dt); u.aim = u.yaw; if (u.cd <= 0 && !u.atk) { startAtk(u, 1); u.cd = 1.7 + Math.random() * 0.8; } }
@@ -6302,6 +6628,11 @@ function enforceSiegeCollision(u) {
       else lz = bz;
     }
   }
+  const box = (cx, cz, hx, hz) => {
+    const dx = u.x - cx, dz = lz - cz;
+    if (Math.abs(dx) >= hx || Math.abs(dz) >= hz) return;
+    if (hx - Math.abs(dx) < hz - Math.abs(dz)) u.x = cx + (dx < 0 ? -hx : hx); else lz = cz + (dz < 0 ? -hz : hz);
+  };
   // Taş merdivenin gövdesi: yalnız dibinden çıkılır
   for (let i = 0; i < W.stx.length; i++) {
     const sx = W.stx[i];
@@ -6310,16 +6641,12 @@ function enforceSiegeCollision(u) {
       u.x = sx + (u.x < sx ? -1.25 : 1.25); lz += 0.09; // 1.31: merdivenin dibinden dolaşsın
     }
   }
-  if (S.inner && Math.abs(lz - W.IZ) < 1.3) {
-    const open = Math.abs(u.x) < 2.8 && (S.igOpen || u.team !== S.at);
+  if (S.inner && (Math.abs(lz - W.IZ) < 1.3 || (plz < W.IZ) !== (lz < W.IZ))) {
+    const open = Math.abs(u.x) < 2.8 && S.igOpen; // 1.34: kapalı iç kapıdan savunan da geçemez
     if (!open) lz = plz < W.IZ ? W.IZ - 1.3 : W.IZ + 1.3;
   }
-  // Kuşatma araçları katıdır: içinden geçilmez
-  const box = (cx, cz, hx, hz) => {
-    const dx = u.x - cx, dz = lz - cz;
-    if (Math.abs(dx) >= hx || Math.abs(dz) >= hz) return;
-    if (hx - Math.abs(dx) < hz - Math.abs(dz)) u.x = cx + (dx < 0 ? -hx : hx); else lz = cz + (dz < 0 ? -hz : hz);
-  };
+  if (S.inner) { for (const tx of [-4.2, 4.2]) box(tx, W.IZ, 1.75, 2.0); }
+  // Kuşatma araçları katıdır: içinden geçilmez (box yukarıda tanımlı)
   if (S.meth === 'ram' && !S.gateBroken) box(0, S.ramZ + 0.4, 1.35, 3.3);
   if (S.meth === 'tow') {
     if (S.towOn && u.team === S.at && !u.mounted && Math.abs(u.x - S.towX) < 1.5 && lz < S.towZ - 1.3 && lz > S.towZ - 3.0 && tryClimb(u)) return;
@@ -6328,7 +6655,8 @@ function enforceSiegeCollision(u) {
   if (S.meth === 'cat') box(12, -17, 1.6, 2.4);
   if (lz < W.WZ) for (const t of W.tw) box(t[0], t[1], t[2] + 0.4, t[3] + 0.4);
   if (lz > W.WZ) for (const o of W.obs || []) {
-    const cx = o[0], cz = o[1], hx = o[2] + 0.45, hz = o[3] + 0.45, dx = u.x - cx, dz = lz - cz;
+    const ex = o[4] === 'keep' ? 1.5 : o[4] === 'h' || o[4] === 'bar' ? 0.65 : 0.45; // donjonun köşe kuleleri, evlerin taşan üst katı
+    const cx = o[0], cz = o[1], hx = o[2] + ex, hz = o[3] + ex, dx = u.x - cx, dz = lz - cz;
     if (Math.abs(dx) >= hx || Math.abs(dz) >= hz) continue;
     if (hx - Math.abs(dx) < hz - Math.abs(dz)) { u.x = cx + (dx < 0 ? -hx : hx); lz += (dz < 0 ? -0.07 : 0.07); }
     else { lz = cz + (dz < 0 ? -hz : hz); u.x += (dx < 0 ? -0.07 : 0.07); }
@@ -6397,7 +6725,8 @@ function stepBattle(dt) {
     const a = units.some(u => !u.dead && u.team === 0);
     const e = units.some(u => !u.dead && u.team === 1);
     if (wdT > 0) { wdT -= dt; if (wdT <= 0) wdT = -1; }
-    if (!e) { gameState = 'end'; result = 'win'; finalizeBattleRewards(true); }
+    if (siegeState.walk) { /* gezinti: kazanma/kaybetme yok */ }
+    else if (!e) { gameState = 'end'; result = 'win'; finalizeBattleRewards(true); }
     else if (wdT < 0 || (wdT > 0 && !a)) { wdT = 0; gameState = 'end'; result = 'retreat'; finalizeBattleRewards(false, true); }
     else if (!a) { gameState = 'end'; result = 'lose'; finalizeBattleRewards(false); }
   }
@@ -6418,7 +6747,7 @@ function worldSnap() {
     reinforce: W.allyReinforced,
     ts: timeScale,
     dy: W.day || 0,
-    kd: [W.war, W.kw, W.realm || 0],
+    kd: [W.war, W.kw, W.realm || 0, W.wars || 0, W.truce || 0, W.offer || 0, W.dipCd || 0],
     st: SETTLEMENTS.map(x => [x.id, x.owner, x.stock, Math.ceil(x.regenCd), x.pool, x.type === 'village' ? 0 : garPow(x), Math.ceil(x.raid || 0), x.bs || 0, x.fief || 0]),
     p: W.parties.map(p => [p.slot, r2(p.x), r2(p.z), r2(p.tx), r2(p.tz), r2(p.yaw), p.roster, p.cap, p.txp || {}, p.inS || 0, p.stv || 0, p.bld ? [p.bld.s, p.bld.m, Math.round(p.bld.t)] : 0]),
     fl: [W.flow || 0, W.wait || 0].concat(W.parties.map(p => { const s = p.stv && SETTLEMENTS.find(x => x.id === p.stv - 1); return s ? Math.round(s.hun || 0) : 0; })),
@@ -6429,7 +6758,7 @@ function worldSnap() {
 function snapshot() {
   const s = {
     t: 's', st: gameState, res: result, isSiege: isSiegeMode, bf: [BF.k, BF.sd, BF.w, BF.se], wv: waveInfo, jc: jointCmd, dp: deployT > 0 ? r2(deployT) : 0, mo: teamMor, ep: ePlan, bn: bossName, myId1: units.find(u => u.player === 1)?.id || 0, ak: inputs[1].seq || 0,
-    sg: siegeState.active ? [Math.round(siegeState.gateHp), siegeState.gateMax, siegeState.gateBroken ? 1 : 0, r2(siegeState.ramZ), siegeState.def, siegeState.meth, r2(siegeState.towZ), siegeState.towOn, Math.round(siegeState.brHp), siegeState.brOpen, siegeState.inner, Math.round(siegeState.igHp), siegeState.igOpen, siegeState.kule] : null,
+    sg: siegeState.active ? [Math.round(siegeState.gateHp), siegeState.gateMax, siegeState.gateBroken ? 1 : 0, r2(siegeState.ramZ), siegeState.def, siegeState.meth, r2(siegeState.towZ), siegeState.towOn, Math.round(siegeState.brHp), siegeState.brOpen, siegeState.inner, Math.round(siegeState.igHp), siegeState.igOpen, siegeState.kule, siegeState.walk || 0] : null,
     // Savaşta harita verisi saniyede 1 kez yeter (mobil veride bant genişliği tasarrufu)
     w: (gameState === 'battle' && (snapCounter++ % 20) !== 0) ? null : worldSnap(),
     u: gameState === 'world' ? [] : units.map(u => [
@@ -6470,7 +6799,7 @@ function applySnapshot(s) {
   siegeState = s.sg ? {
     active: true, gateHp: s.sg[0], gateMax: s.sg[1], gateBroken: !!s.sg[2], ramZ: s.sg[3], def: s.sg[4] || 0, sw: s.sg[4] ? -1 : 1, at: s.sg[4] ? 1 : 0,
     meth: s.sg[5] || 'ram', towX: -14, towZ: s.sg[6] || 0, towOn: s.sg[7] || 0, brX: 12, brHp: s.sg[8] || 0, brMax: 420, brOpen: s.sg[9] || 0,
-    inner: s.sg[10] || 0, igHp: s.sg[11] || 0, igMax: 900, igOpen: s.sg[12] || 0, kule: s.sg[13] || 0, lb: [0, 0, 0, 0]
+    inner: s.sg[10] || 0, igHp: s.sg[11] || 0, igMax: 900, igOpen: s.sg[12] || 0, kule: s.sg[13] || 0, walk: s.sg[14] || 0, lb: [0, 0, 0, 0]
   } : { active: false, sw: 1, at: 0 };
 
   if (s.w) {
@@ -6478,7 +6807,7 @@ function applySnapshot(s) {
     if (s.w.q) worldState.quest = s.w.q;
     worldState.won = s.w.won || 0;
     worldState.allyReinforced = s.w.reinforce;
-    if (s.w.kd) { worldState.war = s.w.kd[0]; worldState.kw = s.w.kd[1]; worldState.realm = s.w.kd[2] || 0; syncRealmName(); }
+    if (s.w.kd) { worldState.war = s.w.kd[0]; worldState.kw = s.w.kd[1]; worldState.realm = s.w.kd[2] || 0; if (s.w.kd[3]) { worldState.wars = s.w.kd[3]; worldState.truce = s.w.kd[4]; worldState.offer = s.w.kd[5]; worldState.dipCd = s.w.kd[6]; } syncRealmName(); }
     worldState.pending = s.w.pend || null;
     if (s.w.ts) timeScale = s.w.ts;
     if (s.w.dy !== undefined) worldState.day = s.w.dy;
@@ -8033,6 +8362,8 @@ function updateSettlementPanel(s) {
     if (bey) addAct(`🛡️ Bey: ${bey.n}${bey.dead ? ' (ordusu dağıldı, toparlanıyor)' : ` · ⚡${bey.power}`}`, 0, true, () => { });
     else addAct(`🛡️ Vasal lord ata (${APPOINT_COST}🪙)`, APPOINT_COST, false, () => sendSettleAction(s.id, 'appoint'), 'btn primary sm');
   }
+  // 1.34: kendi kalende / şehrinde gezinti
+  if (seat && (s.owner === 0 || s.fief === ms + 1) && inS0 && mode !== 'client') addAct(s.type === 'city' ? '🚶 Şehirde gez' : '🚶 Kalede gez', 0, false, () => sendSettleAction(s.id, 'walk'), 'btn primary sm');
   // 0.9: kendi kalende (Sancak ya da tımar) garnizonu yönet
   if (seat && (s.owner === 0 || s.fief === ms + 1)) {
     addAct(`🛡️ Garnizona 3 asker bırak (⚡${gp})`, 0, partyCount(worldState.parties[ms]) <= 1, () => sendSettleAction(s.id, 'garIn'));
@@ -8096,6 +8427,7 @@ function handleSettlementAction(slot, settleId, action) {
   if (action === 'enter') { if (canEnter(slot, s) && Math.hypot(s.x - party.x, s.z - party.z) < 9) { party.inS = s.id + 1; party.fol = null; party.tx = party.x = s.x; party.tz = party.z = s.z; } else notify('🚫 Kapılar sana kapalı.'); lastRenderedSettleKey = ''; return; }
   if (action === 'exit') { exitSettlement(slot); lastRenderedSettleKey = ''; return; }
   if (action === 'defend') { beginDefense(slot, s); return; }
+  if (action === 'walk') { if (slot === 0 && s.type !== 'village' && (s.owner === 0 || s.fief === slot + 1) && party.inS === s.id + 1) beginWalk(s); return; }
   if (action === 'bld_end') { if (party.bld && party.bld.s === s.id) { party.bld = null; wnews(`🏳️ ${s.name} önündeki kuşatma hazırlığı bırakıldı.`, 1); } lastRenderedSettleKey = ''; return; }
   if (action === 'stv_end') { if (party.stv === s.id + 1) { party.stv = 0; s.hun = 0; wnews(`🏳️ ${s.name} kuşatması kalktı.`, 1); } lastRenderedSettleKey = ''; return; }
   if (action === 'deliver') {
@@ -8568,6 +8900,7 @@ function refreshCmdUI() {
 let wdAsk = 0;
 function requestWithdraw() {
   if (deployT > 0 || gameState !== 'battle') return;
+  if (siegeState.walk) { if (mode === 'client') send({ t: 'wd' }); else startWithdraw(); return; }
   if (performance.now() - wdAsk > 3000) { wdAsk = performance.now(); showToast('🏃 Savaştan çekilmek için 3 sn içinde tekrar bas. (Moral −5, askerlerin kaçarken vurulabilir)'); return; }
   wdAsk = 0;
   if (mode === 'client') send({ t: 'wd' }); else startWithdraw();
@@ -9219,7 +9552,7 @@ function handleIncomingNetMessage(d) {
     } else if (d.t === 'partyAct') {
       handlePartyManage(1, d.act);
     } else if (d.t === 'dip') {
-      handleDip(1, d.a, d.k);
+      handleDip(1, d.a, d.k, d.x);
     } else if (d.t === 'siege') {
       beginSiege(1, SETTLEMENTS.find(x => x.id === d.id), d.j || 0, d.m || '');
     } else if (d.t === 'ts') {
@@ -9684,7 +10017,7 @@ function buildSave() {
       parties: W.parties.map(p => ({ slot: p.slot, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), roster: p.roster, txp: p.txp || {} })),
       bandits: W.bandits.map(b => ({ id: b.id, tplIdx: b.tplIdx, x: r2(b.x), z: r2(b.z), ox: b.ox, oz: b.oz, roster: b.roster, dead: b.dead, respawn: r2(b.respawn || 0) })),
       lords: W.lords.map(l => ({ id: l.id, x: r2(l.x), z: r2(l.z), roster: l.roster, dead: l.dead, respawn: r2(l.respawn || 0), home: l.home })),
-      war: W.war, kw: W.kw, warT: r2(W.warT || 0), realm: W.realm || 0, truce: W.truce || [0, 0, 0, 0],
+      war: W.war, kw: W.kw, warT: r2(W.warT || 0), realm: W.realm || 0, truce: W.truce || [0, 0, 0, 0], wars: W.wars || [0, 0, 0, 0],
       vl: W.lords.filter(l => l.id >= 100).map(l => ({ id: l.id, k: l.k, n: l.n }))
     },
     st: SETTLEMENTS.map(s => [s.id, s.owner, s.stock, Math.ceil(s.regenCd), s.pool, s.gar || {}, Math.ceil(s.raid || 0), s.fief || 0])
@@ -9723,6 +10056,7 @@ function applySave(sv) {
     for (const f of fresh0) if (!worldState.bandits.some(b => b.id === f.id)) worldState.bandits.push(f); // eski kayıtta olmayan kelle avcıları
     worldState.war = W.war || worldState.war;
     worldState.kw = W.kw || worldState.kw;
+    worldState.wars = W.wars || [0, 0, 0, 0];
     worldState.warT = W.warT || 0;
   }
   for (const a of sv.st || []) {
@@ -10112,9 +10446,9 @@ function renderKingdoms() {
     }).join('');
     const fallen = !sOf(k).some(s => s.type !== 'village') && W.lords.filter(l => l.k === k).every(l => l.dead);
     const truce = (W.truce || [])[k] > 0 ? ` · 🕊️ ateşkes ${Math.ceil(W.truce[k])} sn` : '';
-    const dip = !canDip || fallen ? '' : (W.kw[k]
-      ? `<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn xs" data-dip="peace:${k}">🕊️ Barış teklif et</button><button class="btn xs" data-dip="tribute:${k}">💰 Haraçla barış (${TRIBUTE}🪙)</button></div>`
-      : `<div style="display:flex;gap:6px;margin-top:6px"><button class="btn xs danger" data-dip="war:${k}">⚔️ Savaş ilan et</button></div>`);
+    const wsc = W.kw[k] ? warScore(k) : 0;
+    const dip = !canDip || fallen ? '' : `<div style="display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap"><button class="btn xs" data-dipk="${k}">🤝 Diplomasi</button>`
+      + (W.kw[k] ? `<span style="font-size:12px">Savaş durumu: <b style="color:${wsc > 0 ? '#68d391' : wsc < 0 ? '#fc8181' : 'inherit'}">${wsc > 0 ? '+' : ''}${wsc}</b>${(W.offer || [])[k] ? ' · ✉️ <b style="color:#f6e05e">barış teklifi var</b>' : ''}</span>` : '') + '</div>';
     h += row(flagImg(k) + KINGDOMS[k].n + (fallen ? ' (yıkıldı)' : ''), ownerCol(k),
       `<div style="font-size:12px">${rel} · ${sum(k)}${W.kw[k] ? ` · <span style="color:#fc8181">${KINGDOMS[0].n} ile savaşta</span>` : ''}${truce}</div>` + dip
       + `<div style="font-size:12px;margin-top:3px">👑 ${KINGS[k].n} · ${kingSeat(k) ? kingSeat(k).name : 'tahtı yok'} · sana bakışı ${kingOpinion(ms, k)}</div>`
@@ -10125,11 +10459,69 @@ function renderKingdoms() {
 }
 $('btnKingdoms').onclick = () => { renderKingdoms(); kingT = clock; $('kingModal').classList.remove('hidden'); };
 $('kingBody').addEventListener('click', e => {
-  const b = e.target.closest('[data-dip]'); if (!b) return;
-  const [a, k] = b.dataset.dip.split(':');
-  if (a === 'war' && !confirm(`${KINGDOMS[+k].n} krallığına savaş ilan edilecek. Emin misin?`)) return;
-  sendDip(a, +k);
-  setTimeout(() => { renderKingdoms(); kingT = clock; }, 150);
+  const b = e.target.closest('[data-dipk]'); if (!b) return;
+  openDip(+b.dataset.dipk);
+});
+// 1.34: DİPLOMASİ EKRANI
+let dipK = 0, dipT = 0, dipGoal = '';
+function openDip(k) { dipK = k; dipGoal = ''; renderDip(); dipT = clock; $('dipModal').classList.remove('hidden'); }
+$('btnCloseDip').onclick = () => { $('dipModal').classList.add('hidden'); dipK = 0; renderKingdoms(); };
+function renderDip() {
+  const W = worldState, k = dipK, ms = mySlot(), ps = PL(ms);
+  if (!k) return;
+  const bar = (v, lo, hi, txtL, txtR) => { const p = (v - lo) / (hi - lo) * 100; return `<div style="position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,#c53030,#4a4a4a 50%,#2f855a);margin:4px 0 2px"><div style="position:absolute;left:calc(${clamp(p, 0, 100)}% - 3px);top:-3px;width:6px;height:18px;border-radius:3px;background:#f6e05e;box-shadow:0 0 4px #000"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;opacity:.7"><span>${txtL}</span><span>${txtR}</span></div>`; };
+  const mp = Math.round(realmPower()), kp = Math.round(kingdomPower(k));
+  const fav = kFavor(ms, k), op = kingOpinion(ms, k);
+  $('dipTitle').innerHTML = `${flagImg(k)} ${KINGDOMS[k].n}`;
+  let h = `<div style="font-size:12px">👑 ${KINGS[k].n} · sana bakışı <b>${op}</b> · lordların itibarın <b>${fav > 0 ? '+' : ''}${fav}</b>${(W.truce || [])[k] > 0 ? ` · 🕊️ ateşkes ${Math.ceil(W.truce[k])} sn` : ''}</div>`;
+  h += `<div style="font-size:12px;margin-top:6px">⚖️ Güç dengesi: ${KINGDOMS[0].n} ⚡${mp} · ${KINGDOMS[k].n} ⚡${kp}</div>` + bar(mp / Math.max(1, mp + kp) * 2 - 1, -1, 1, 'onlar güçlü', 'biz güçlüyüz');
+  const canDip = W.realm && !ps.sworn;
+  if (!canDip) h += '<div style="font-size:12px;margin-top:8px;opacity:.8">Diplomasiyi yalnız kendi krallığının hükümdarı yürütebilir.</div>';
+  const w = warRec(k);
+  if (w) {
+    const sc = warScore(k), T = Math.floor(w.t / 60);
+    const tg = w.tg ? SETTLEMENTS.find(q => q.id === w.tg) : null;
+    h += `<div class="troop-row" style="display:block;border-left:4px solid #fc8181;margin-top:8px"><div style="font-family:Cinzel,serif;font-weight:800;color:#fc8181">⚔️ SAVAŞTAYIZ · ${T} dk</div>`
+      + `<div style="font-size:12px">Hedef: <b>${WAR_GOALS[w.g][0]}</b>${tg ? ` — ${tg.name} (${tg.owner === 0 ? '<span style="color:#68d391">alındı ✔</span>' : 'henüz onlarda'})` : ''} · <span style="opacity:.75">${WAR_GOALS[w.g][1]}</span></div>`
+      + `<div style="font-size:12px;margin-top:4px">Savaş durumu: <b style="color:${sc > 0 ? '#68d391' : sc < 0 ? '#fc8181' : 'inherit'}">${sc > 0 ? '+' : ''}${sc}</b></div>` + bar(sc, -100, 100, 'kaybediyoruz', 'kazanıyoruz')
+      + `<div style="font-size:12px;margin-top:4px">🗡️ Kazanılan meydan savaşı ${w.won} · kaybedilen ${w.lost} · 🏰 alınan yer puanı ${w.tk} · kaybedilen ${w.ls} · 🔥 yağmalanan köyümüz ${w.rr}</div></div>`;
+    const o = (W.offer || [])[k];
+    if (canDip && o) h += `<div class="troop-row" style="display:block;border-left:4px solid #f6e05e;margin-top:6px"><div style="font-size:13px">✉️ Elçileri bekliyor: <b>${o.g}🪙</b> haraç ödeyip barış istiyorlar (${Math.ceil(o.t)} sn).</div><button class="btn xs" style="margin-top:4px" data-dipa="offer">✔ Teklifi kabul et</button></div>`;
+    if (canDip) {
+      h += '<div style="font-family:Cinzel,serif;font-weight:800;margin-top:8px">🕊️ BARIŞ ŞARTLARI</div><div style="display:flex;flex-direction:column;gap:5px;margin-top:4px">';
+      for (const t of peaceTerms(k)) h += `<button class="btn xs" style="text-align:left;${t.ok ? '' : 'opacity:.6'}" data-dipa="peace" data-dipx="${t.id}">${t.txt} · ${t.ok ? '<span style="color:#68d391">kabul ederler</span>' : '<span style="color:#fc8181">reddederler</span>'}</button>`;
+      h += '</div>';
+      if (W.dipCd[k] > 0) h += `<div style="font-size:11px;opacity:.7;margin-top:3px">Elçin yeni döndü: ${Math.ceil(W.dipCd[k])} sn sonra yeniden teklif edebilirsin.</div>`;
+    }
+  } else {
+    h += `<div style="font-size:12px;margin-top:8px">🕊️ Barıştayız.</div>`;
+    if (canDip) {
+      h += `<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn xs" data-dipa="gift">🎁 Hediye gönder (200🪙)</button></div>`;
+      h += '<div style="font-family:Cinzel,serif;font-weight:800;margin-top:10px">⚔️ SAVAŞ İLAN ET: HEDEF SEÇ</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">';
+      for (const g of ['land', 'gold', 'brk']) h += `<button class="btn xs${dipGoal === g ? ' primary' : ''}" data-dipg="${g}">${WAR_GOALS[g][0]}</button>`;
+      h += '</div>';
+      if (dipGoal) {
+        h += `<div style="font-size:12px;opacity:.8;margin-top:4px">${WAR_GOALS[dipGoal][1]}</div>`;
+        if (dipGoal === 'land') {
+          const mine = SETTLEMENTS.filter(q => q.owner === 0);
+          const dd = q => Math.min(...mine.map(m => Math.hypot(m.x - q.x, m.z - q.z)), 1e9);
+          const ts = kingdomSeats(k).sort((a, b) => dd(a) - dd(b)).slice(0, 5);
+          h += '<div style="display:flex;flex-direction:column;gap:5px;margin-top:4px">' + ts.map(q => `<button class="btn xs danger" style="text-align:left" data-dipa="war" data-dipx="land:${q.id}">⚔️ Savaş ilan et — hedef ${q.type === 'city' ? '🏛️' : '🏰'} ${q.name} (garnizon ⚡${garPow(q)})</button>`).join('') + '</div>';
+        } else h += `<button class="btn xs danger" style="margin-top:6px" data-dipa="war" data-dipx="${dipGoal}">⚔️ Savaş ilan et — ${WAR_GOALS[dipGoal][0]}</button>`;
+        if ((W.truce || [])[k] > 0) h += '<div style="font-size:11px;color:#fc8181;margin-top:3px">⚠️ Ateşkes sürüyor: bozarsan bütün krallıklarda itibarın düşer.</div>';
+      }
+    }
+  }
+  $('dipBody').innerHTML = h;
+}
+$('dipBody').addEventListener('click', e => {
+  const g = e.target.closest('[data-dipg]');
+  if (g) { dipGoal = g.dataset.dipg; renderDip(); return; }
+  const b = e.target.closest('[data-dipa]'); if (!b) return;
+  const a = b.dataset.dipa, x = b.dataset.dipx;
+  if (a === 'war' && !confirm(`${KINGDOMS[dipK].n} krallığına savaş ilan edilecek. Emin misin?`)) return;
+  sendDip(a, dipK, x);
+  setTimeout(() => { renderDip(); dipT = clock; }, 150);
 });
 
 // ---------- 1.0: İLK OYUN İPUÇLARI ----------
@@ -10267,14 +10659,15 @@ function updateTopHud() {
   const bfOn = inBattle(), bfEl = $('hudBf');
   $('topHud').classList.toggle('hidden', !bfOn);
   if (bfOn) {
-    const t = `${isSiegeMode ? '🏰 Kuşatma' : BF_N[BF.k]} · ${WX_N[BF.w]}` + (waveInfo[0] || waveInfo[1] ? ` · Yedek 🟦${waveInfo[0]} 🟥${waveInfo[1]}` : '');
+    const t = `${isSiegeMode ? (siegeState.walk ? '🚶 Gezinti' : '🏰 Kuşatma') : BF_N[BF.k]} · ${WX_N[BF.w]}` + (waveInfo[0] || waveInfo[1] ? ` · Yedek 🟦${waveInfo[0]} 🟥${waveInfo[1]}` : '');
     if (bfEl.textContent !== t) bfEl.textContent = t;
   }
   const me = PL(mySlot());
   if (gameState === 'world') updateStatBar(me);
   renderQuestLine();
   renderEncounter();
-  if (!$('kingModal').classList.contains('hidden') && clock - kingT > 1) { kingT = clock; renderKingdoms(); }
+  if (!$('kingModal').classList.contains('hidden') && $('dipModal').classList.contains('hidden') && clock - kingT > 1) { kingT = clock; renderKingdoms(); }
+  if (!$('dipModal').classList.contains('hidden') && clock - dipT > 1) { dipT = clock; renderDip(); }
   if (talkUI) { if (worldState.pending) closeTalk(); else if (clock - talkT > 0.4) { talkT = clock; renderTalk(); } }
   $('btnCamFocus').classList.toggle('primary', !!camAt);
   $('compassIco').style.transform = `rotate(${(worldYaw * 180 / Math.PI).toFixed(1)}deg)`;
@@ -10388,7 +10781,8 @@ function frame(now) {
       const S = siegeState, P = (a, b) => Math.max(0, Math.round(a / b * 100)), mine0 = ulist.find(u => u.id === myId);
       let pct = P(S.gateHp, S.gateMax), txt;
       const over = S.gateBroken || S.brOpen;
-      if (S.def) {
+      if (S.walk) { pct = 100; txt = `🚶 ${(worldState.activeEncounter || {}).name || 'Kale'}: gezinti · surlara taş merdivenlerden çık · 🏃 ÇEKİL ile çık`; }
+      else if (S.def) {
         if (over) txt = '💥 Düşman avluya girdi! Onları geri püskürt!';
         else if (S.meth === 'lad') txt = '🪜 Düşman merdivenlerle surlara tırmanıyor! Merdiven diplerini tut.';
         else if (S.meth === 'tow') { txt = S.towOn ? '🗼 Kule surlara dayandı! Köprünün ucunu tut!' : '🗼 Kuşatma kulesi yaklaşıyor — okçular, iticileri vurun!'; pct = P(14.6 - S.towZ, 22.6); }

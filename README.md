@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.33.0**
+**Version: 1.34.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,14 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.34.0
+- Diplomacy screen (Kingdoms → Diplomacy): power balance, gifts, declare war with a war goal (land with a chosen target, tribute, or breaking their armies)
+- War tracking: war score from battles won/lost, settlements taken/lost and raided villages; peace terms follow the score and the goal (victory peace with a ceded castle or tribute paid to you, white peace, or tribute you pay); losing kingdoms send envoys offering tribute for peace
+- Inner city gate now blocks everyone while closed; inner wall archers stay on the wall until it breaks; corner and gate towers are solid; removed the odd slanted stair railings
+- Detailed courtyard buildings: timber framing, windows, shutters, doors, chimneys, two storeys, a real stable; barrels, crates, carts and hay in the courtyards
+- Every castle and city on the map looks different (shape, round or square towers, keep, houses); cities have suburbs and windmills; villages have fields, fences, haystacks, wells, windmills or barns
+- Walk around your own castle or city from the settlement menu (co-op partner in the same place joins); guards on the walls and patrols in the courtyard
 
 ### 1.33.0
 - Three save slots: 1 autosave + 2 manual slots, in solo and in co-op (cloud)
