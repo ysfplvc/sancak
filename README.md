@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.27.0**
+**Version: 1.28.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,15 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.28.0
+- Fixed: battle order buttons (Charge, Follow, Line…) did nothing once the fight started; the look area on the right covered the bottom order bar.
+- The battle order bar now fits on phone screens (smaller text, key numbers hidden on touch, icons hidden on narrow screens).
+- Settlement panel: Exit button at the top right; other actions in order, then food and tavern; recruit buttons stay fixed in a bottom row and grey out when no volunteers are left.
+- Battle result screen: morale, commander XP and loot on top, then a table per troop type with XP earned, kills, dead, wounded and remaining.
+- Wounded soldiers: some fallen soldiers survive wounded after a won battle or a retreat, and rejoin the party one by one (faster inside a settlement).
+- Lord window: kingdom, troops, power and relation shown as large bold boxes; "your power" and the side line removed.
+- Encyclopedia: tapping a settlement centres the map on it; the target button returns the camera to your party.
 
 ### 1.27.0
 - Fixed: an AI lord chasing another lord no longer waits forever at the gate when the target takes shelter in a castle or city; the chase is dropped.

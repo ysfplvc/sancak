@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.27.0">
-<title>Sancak v1.27.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.28.0">
+<title>Sancak v1.28.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -223,6 +223,12 @@ body.mm-off #minimap{display:none}
 }
 .settlement-header{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .settlement-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px}
+.settlement-actions:empty{display:none}
+#settleRecruit{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-top:1px solid var(--line);padding-top:7px}
+#settleRecruit.hidden{display:none}
+#settleRecruit .btn{margin:0}
+.settle-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:none}
+#settleExit{margin:0;padding:5px 11px;font-size:12px;width:auto}
 .world-hint{
   background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px;
   font-size:11px;text-align:center;opacity:.92
@@ -291,10 +297,16 @@ body.ph-fight #cmdWrap{
 }
 body.ph-fight #cmdWrap::-webkit-scrollbar{display:none}
 body.ph-fight .cmd-row{display:contents}
-body.ph-fight .grp-btn,body.ph-fight .cmd-btn{padding:6px 9px;font-size:10.5px}
-body.ph-fight .cmd-row + .cmd-row .cmd-btn:first-child{margin-left:6px}
-body.ph-fight .grp-btn:first-child{margin-left:auto}
-body.ph-fight .cmd-row:last-child .cmd-btn:last-child{margin-right:auto}
+body.ph-fight .grp-btn,body.ph-fight .cmd-btn{padding:6px 3px;font-size:clamp(7.5px,1.05vw,10.5px);flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:clip;letter-spacing:-.1px}
+body.ph-fight .cmd-row + .cmd-row .cmd-btn:first-child{margin-left:5px}
+body.ph-fight #cmdWrap{overflow-x:hidden}
+.grp-btn i,.cmd-btn i{font-style:normal}
+.cmd-btn .kn{opacity:.75;margin-right:3px}
+.cmd-btn .ic{margin-right:3px}
+body.is-touch .cmd-btn .kn{display:none}
+@media (max-width:1100px){body.ph-fight .cmd-btn .ic,body.ph-fight .grp-btn .ic{display:none}}
+/* 1.28: sağdaki bakış alanı alt emir şeridini örtmesin (yoksa emirlere dokunuş kameraya gidiyordu) */
+body.ph-fight #lookZone{bottom:calc(46px + env(safe-area-inset-bottom))}
 /* Savaşta alt şerit için dokunmatik düğmeler ve can kutusu yukarı kayar */
 body.ph-fight #bAtk{bottom:calc(68px + env(safe-area-inset-bottom))}
 body.ph-fight #bBlk{bottom:calc(64px + env(safe-area-inset-bottom))}
@@ -389,9 +401,22 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 /* Savaş Sonu Penceresi */
 #banner{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:30;padding:16px;background:rgba(10,8,6,.68)}
 #banner .card h1{font-size:32px}
+#talkInfo{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 10px}
+#talkInfo:empty{display:none}
+#talkInfo .ti{background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:9px;padding:6px 4px;text-align:center;font-size:11px;opacity:.95}
+#talkInfo .ti b{display:block;font-size:16px;font-weight:800;margin-top:2px;color:var(--ink)}
+@media (max-width:560px){#talkInfo{grid-template-columns:repeat(2,1fr)}}
 .stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
 .stat-box{background:rgba(0,0,0,.38);border:1px solid var(--line);border-radius:10px;padding:8px 4px;font-size:11px}
 .stat-box b{display:block;font-size:13px;margin-top:3px;color:var(--gold)}
+#banner .card{max-height:calc(100vh - 24px);overflow-y:auto}
+#resTable{margin:0 0 10px;max-height:38vh;overflow-y:auto}
+#resTable table{width:100%;border-collapse:collapse;font-size:11.5px}
+#resTable th{font-size:10px;font-weight:700;opacity:.8;padding:3px 4px;border-bottom:1px solid var(--line);text-align:center}
+#resTable td{padding:4px;text-align:center;border-bottom:1px solid rgba(216,178,90,.15)}
+#resTable td:first-child,#resTable th:first-child{text-align:left}
+#resTable tr.me td{color:var(--gold);font-weight:700}
+@media (max-height:520px){#banner .card h1{font-size:22px;margin:0}.stats-grid{margin:6px 0}#banner .card{padding:10px 14px}}
 
 /* Mobil Dokunmatik Kontroller */
 #touch{position:fixed;inset:0;z-index:15;pointer-events:none}
@@ -504,9 +529,13 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
           <div id="settleTitle" style="font-family:Cinzel,serif;font-size:17px;font-weight:800">Yeşilova Köyü</div>
           <div id="settleSub" style="font-size:11px;opacity:.82">1. Seviye gönüllü topla veya erzak al.</div>
         </div>
-        <div id="settleTimer" style="font-size:11px;color:var(--gold);font-weight:700;text-align:right"></div>
+        <div class="settle-right">
+          <button class="btn sm hidden" id="settleExit">🚪 Çık</button>
+          <div id="settleTimer" style="font-size:11px;color:var(--gold);font-weight:700;text-align:right"></div>
+        </div>
       </div>
       <div id="settleActions" class="settlement-actions"></div>
+      <div id="settleRecruit" class="hidden"></div>
     </div>
 
     <div class="world-hint hidden" id="captiveBox" style="border-color:#fc8181;color:#fc8181">⛓️ Esirsin. <span id="captiveTime">0</span> sn sonra serbest kalacaksın.</div>
@@ -554,18 +583,18 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
       <button class="grp-btn" data-grp="cav">ATLI</button>
     </div>
     <div class="cmd-row">
-      <button class="cmd-btn active" data-cmd="charge">1 ⚔️ HÜCUM</button>
-      <button class="cmd-btn" data-cmd="follow">2 🚩 TAKİP</button>
-      <button class="cmd-btn" data-cmd="line">3 🛡️ HAT</button>
-      <button class="cmd-btn" data-cmd="hold">4 📍 TUT</button>
-      <button class="cmd-btn" data-cmd="wall">5 🧱 DUVAR</button>
+      <button class="cmd-btn active" data-cmd="charge"><i class="kn">1</i><i class="ic">⚔️</i>HÜCUM</button>
+      <button class="cmd-btn" data-cmd="follow"><i class="kn">2</i><i class="ic">🚩</i>TAKİP</button>
+      <button class="cmd-btn" data-cmd="line"><i class="kn">3</i><i class="ic">🛡️</i>HAT</button>
+      <button class="cmd-btn" data-cmd="hold"><i class="kn">4</i><i class="ic">📍</i>TUT</button>
+      <button class="cmd-btn" data-cmd="wall"><i class="kn">5</i><i class="ic">🧱</i>DUVAR</button>
     </div>
     <div class="cmd-row">
-      <button class="cmd-btn" data-cmd="flank">6 ↪️ KANAT</button>
-      <button class="cmd-btn" data-cmd="retreat">7 🏳️ GERİ</button>
-      <button class="cmd-btn" data-cmd="loose">8 ↔️ SIK</button>
-      <button class="cmd-btn" data-cmd="holdfire">9 🏹 ATEŞ SERBEST</button>
-      <button class="cmd-btn wd" data-cmd="withdraw">0 🏃 ÇEKİL</button>
+      <button class="cmd-btn" data-cmd="flank"><i class="kn">6</i><i class="ic">↪️</i>KANAT</button>
+      <button class="cmd-btn" data-cmd="retreat"><i class="kn">7</i><i class="ic">🏳️</i>GERİ</button>
+      <button class="cmd-btn" data-cmd="loose"><i class="kn">8</i><i class="ic">↔️</i>SIK</button>
+      <button class="cmd-btn" data-cmd="holdfire"><i class="kn">9</i><i class="ic">🏹</i>ATEŞ</button>
+      <button class="cmd-btn wd" data-cmd="withdraw"><i class="kn">0</i><i class="ic">🏃</i>ÇEKİL</button>
       <button class="cmd-btn jt" data-cmd="joint" title="Ortak komuta: iki komutanın son emri iki birliğe de geçer">🤝 ORTAK</button>
     </div>
   </div>
@@ -659,6 +688,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <div class="screen hidden" id="talkModal" style="z-index:42">
   <div class="card">
     <h2 id="talkTitle">KONUŞMA</h2>
+    <div id="talkInfo"></div>
     <p class="sub" id="talkText" style="white-space:pre-line;line-height:1.45;text-align:left"></p>
     <div id="talkBtns" style="display:flex;flex-direction:column;gap:8px"></div>
   </div>
@@ -745,10 +775,12 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
     <h1 id="banTitle">ZAFER</h1>
     <p class="sub" id="banSub">Düşman birliği dağıtıldı.</p>
     <div class="stats-grid">
-      <div class="stat-box">Ganimet & XP<b id="resGold">+100 🪙 / +60 XP</b></div>
-      <div class="stat-box">Kalan Müttefik<b id="resAllySurv">0</b></div>
-      <div class="stat-box">Moral & Durum<b id="resMoralChange">+10 Moral</b></div>
+      <div class="stat-box">Moral<b id="resMoralChange">+10 Moral</b></div>
+      <div class="stat-box">Komutan XP<b id="resXp">+60 XP</b></div>
+      <div class="stat-box">Ganimet<b id="resGold">+100 🪙</b></div>
     </div>
+    <div id="resTable"></div>
+    <div id="resAllySurv" style="font-size:11.5px;opacity:.85;margin:-4px 0 10px"></div>
     <button class="btn primary" id="btnReturnMap">🗺️ Dünya Haritasına Dön</button>
     <button class="btn" id="btnMenu">Ana Menü</button>
   </div>
@@ -844,7 +876,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.27.0';
+const VERSION = '1.28.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -3392,6 +3424,15 @@ function stepWorld(dt) {
     if (pd.t > 45) resolveEncounter(pd.att ? 'retreat' : (pd.together || pd.dec === 0 ? 'battle' : 'auto'));
     return;
   }
+  // 1.28: yaralılar iyileşip birliğe döner (yerleşkede iki kat hızlı)
+  for (const sl of [0, 1]) {
+    const ps = PL(sl), w = ps.wnd;
+    if (!w) continue;
+    const ks = ALL_TROOP_KEYS.filter(k => w[k] > 0);
+    if (!ks.length) continue;
+    ps.wndT = (ps.wndT || 0) + dt * (worldState.parties[sl].inS ? 2 : 1);
+    if (ps.wndT >= 8) { ps.wndT = 0; const k = ks[0]; w[k]--; worldState.parties[sl].roster[k] = (worldState.parties[sl].roster[k] || 0) + 1; }
+  }
   const p0 = worldState.parties[0];
   const p1 = worldState.parties[1];
   // 1.4: kilitlenilen birliğin peşinden git
@@ -3872,7 +3913,7 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
     wnews(`⚔️ ${KINGDOMS[targetObj.owner].n} artık Sancak'a düşman! Lordları sizi ve kalelerinizi hedef alacak.`, 1);
   }
   worldState.allyReinforced = allyJoined;
-  bxp = { cmd: [0, 0], kills: [0, 0], troop: [{}, {}] };
+  bxp = { cmd: [0, 0], kills: [0, 0], troop: [{}, {}], tk: [{}, {}] };
 
   units = []; horses = []; arrows = []; nextId = 1; evQueue = [];
   inputs[0] = blankInput(); inputs[1] = blankInput();
@@ -3934,7 +3975,7 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
 }
 
 // Savaş içi kişisel XP sayaçları: komutan eylemleri ve asker türü başına deneyim
-let bxp = { cmd: [0, 0], kills: [0, 0], troop: [{}, {}] };
+let bxp = { cmd: [0, 0], kills: [0, 0], troop: [{}, {}], tk: [{}, {}] };
 function creditHit(by, dmg, killed) {
   if (!by || by.team !== 0) return;
   const slot = by.owner === 1 ? 1 : 0;
@@ -3945,6 +3986,7 @@ function creditHit(by, dmg, killed) {
   } else if (by.troopKey && !by.al) {
     const t = bxp.troop[slot];
     t[by.troopKey] = (t[by.troopKey] || 0) + dmg * 0.08 + (killed ? 3 : 0);
+    if (killed && bxp.tk) bxp.tk[slot][by.troopKey] = (bxp.tk[slot][by.troopKey] || 0) + 1;
   }
 }
 
@@ -4109,7 +4151,7 @@ function autoBattle(pd, target, slots) {
   const eR = { ...target.roster };
   W.activeEncounter = { kind: pd.kind, targetId: target.id, name: pd.name, pre: W.parties.map(p => ({ ...p.roster })), orig: eR, spawn: eR, epow: target.power || 100, auto: 1, slots };
   W.allyReinforced = slots.length === 2;
-  bxp = { cmd: [0, 0], kills: [0, 0], troop: [{}, {}] };
+  bxp = { cmd: [0, 0], kills: [0, 0], troop: [{}, {}], tk: [{}, {}] };
   // 1.1: otomatik savaşta da birlik üstünlükleri sayılır (mızrak > atlı > okçu)
   const myR = createEmptyRoster();
   for (const s of slots) for (const k of ALL_TROOP_KEYS) myR[k] += W.parties[s].roster[k] || 0;
@@ -4637,7 +4679,20 @@ function finalizeBattleRewards(win, retreat) {
       out = resolveDefeat(s, (enc && enc.pre && enc.pre[s]) || {});
     }
     ps.morale = clamp(ps.morale + moralDelta, 10, 100);
-    ps.last = { loot: win && lootSlots.includes(s) ? share : 0, xp: act + res, mor: moralDelta, out, kills: bxp.kills[s], item, sold };
+    // 1.28: asker türü başına rapor; düşenlerin bir kısmı yaralı olarak kurtulur, zamanla birliğe döner
+    const rp = [], pre = (enc && enc.pre && enc.pre[s]) || {}, post = worldState.parties[s].roster, earned = bxp.troop[s] || {}, tk = (bxp.tk && bxp.tk[s]) || {};
+    const keep = out === 'win' || out === 'retreat' || out === 'escape';
+    ps.wnd = keep ? (ps.wnd || {}) : {};
+    for (const k of ALL_TROOP_KEYS) {
+      const a = pre[k] || 0, b = post[k] || 0;
+      if (!a && !b) continue;
+      const fell = Math.max(0, a - b);
+      let wd = 0;
+      if (keep) for (let i = 0; i < fell; i++) if (Math.random() < (win ? 0.4 : 0.25)) wd++;
+      if (wd) ps.wnd[k] = (ps.wnd[k] || 0) + wd;
+      rp.push([k, Math.round((earned[k] || 0) + (win ? b * 4 : 0)), tk[k] || 0, fell - wd, wd, b]);
+    }
+    ps.last = { loot: win && lootSlots.includes(s) ? share : 0, xp: act + res, mor: moralDelta, out, kills: bxp.kills[s], item, sold, rp };
   }
   if (win && enc && enc.kind === 'siege') checkVictory();
 }
@@ -6509,7 +6564,7 @@ function renderEncy() {
       for (const x of SETTLEMENTS.filter(y => y.type === type)) {
         const kin = KINGDOMS[x.owner] ? KINGDOMS[x.owner].n : '';
         const lin = W.lords.filter(l => !l.dead && l.inS === x.id + 1).map(l => l.n);
-        h += row(`<span style="color:${ownerCol(x.owner)}">${x.name}</span>`, `${kin}${x.bs ? ' · 🔥 kuşatmada' : ''}${x.raid > 0 ? ' · 🔥 yağmalı' : ''}`,
+        h += row(`<span style="color:${ownerCol(x.owner)}" data-go="${x.id}">🗺️ ${x.name}</span>`, `${kin}${x.bs ? ' · 🔥 kuşatmada' : ''}${x.raid > 0 ? ' · 🔥 yağmalı' : ''}`,
           `Sahibi: ${kin}${x.fief ? ' · ' + names[x.fief - 1] + ' tımarı' : ''}<br>${type !== 'village' ? `Garnizon gücü: ⚡${Math.round(typeof garPowShown === 'function' ? garPowShown(x) : garPow(x))}<br>` : ''}Gönüllü: ${x.stock}/${x.maxStock}${lin.length ? '<br>İçeride: ' + lin.join(', ') : ''}`);
       }
     }
@@ -6536,7 +6591,10 @@ function renderEncy() {
     }
   }
   $('encyBody').innerHTML = h;
-  $('encyBody').querySelectorAll('.list-row.click').forEach(r => r.onclick = () => r.classList.toggle('open'));
+  $('encyBody').querySelectorAll('.list-row.click').forEach(r => {
+    const go = r.querySelector('[data-go]');
+    r.onclick = go ? () => { const S = SETTLEMENTS.find(q => q.id === +go.dataset.go); if (S) { lookAtMap(S.x, S.z); $('encyModal').classList.add('hidden'); } } : () => r.classList.toggle('open');
+  });
 }
 // 1.7.1: mini harita ve alt bar açılır-kapanır; seçim hatırlanır (telefonda ilk açılışta kapalı)
 function hudPref(k, def) { const v = localStorage.getItem('sancak-' + k); return v === null ? def : v === '1'; }
@@ -7346,13 +7404,16 @@ function updateSettlementPanel(s) {
   $('settleTitle').textContent = s.name;
   const actions = $('settleActions');
   actions.innerHTML = '';
-  const addAct = (label, cost, disabled, onClick, cls = 'btn sm') => {
+  $('settleRecruit').innerHTML = ''; $('settleRecruit').classList.add('hidden');
+  const ex = $('settleExit'), inS0 = worldState.parties[ms].inS === s.id + 1;
+  ex.classList.toggle('hidden', !inS0); ex.onclick = () => sendSettleAction(s.id, 'exit');
+  const addAct = (label, cost, disabled, onClick, cls = 'btn sm', box = actions) => {
     const b = document.createElement('button');
     b.className = cls;
     b.textContent = label;
     b.disabled = disabled || ps.gold < cost;
     b.onclick = onClick;
-    actions.appendChild(b);
+    box.appendChild(b);
   };
   const kn = KINGDOMS[s.owner].n;
   const seat = s.type !== 'village';
@@ -7371,7 +7432,6 @@ function updateSettlementPanel(s) {
         : 'Bu savaş seni ilgilendirmiyor; kuşatma bitene kadar kapılar kapalı.');
     const inside = worldState.parties[ms].inS === s.id + 1;
     if (inside && foe) addAct(`🛡️ Surlarda savun (garnizon ⚡${gp} seninle)`, 0, false, () => sendSettleAction(s.id, 'defend'), 'btn danger sm');
-    if (inside) addAct('🚪 Çık (Esc)', 0, false, () => sendSettleAction(s.id, 'exit'));
     if (ally) addAct(`⚔️ Kuşatmaya katıl (${besL.n} yanında)`, 0, false, () => openSiegeChoice(s, besL.id), 'btn danger sm');
     if (foe) addAct(`🛡️ ${besL.n} ordusuna saldır`, 0, false, () => walkTo(besL.x, besL.z), 'btn danger sm');
     if (!inside) addAct('🚶 Karışma', 0, false, () => { ignoreSettle = s.id; updateSettlementPanel(s); });
@@ -7380,7 +7440,6 @@ function updateSettlementPanel(s) {
 
   // 1.4: konaklama — içerideysen çık, dışarıdaysan (izin varsa) gir
   const inside = worldState.parties[ms].inS === s.id + 1;
-  if (inside) addAct('🚪 Çık (Esc)', 0, false, () => sendSettleAction(s.id, 'exit'), 'btn primary sm');
   if (inside) for (const l of lordsIn) addAct(`💬 ${l.n} ile konuş`, 0, false, () => openTalk('L', l.id));
   else if (canEnter(ms, s)) addAct('🏠 İçeri gir ve konakla', 0, false, () => sendSettleAction(s.id, 'enter'), 'btn primary sm');
   // 0.9: görev — erzak teslimi (yağmalanmış köyde de yapılır)
@@ -7426,16 +7485,11 @@ function updateSettlementPanel(s) {
   if (inside) $('settleType').textContent = '🏠 KONAKLIYORSUN · ' + $('settleType').textContent;
 
   const pr = b => priceOf(ms, b);
-  if (cntInf1 > 0) addAct(`🛡️ +1 Acemi Piyade [${cntInf1}] (${pr(20)}🪙)`, pr(20), false, () => sendSettleAction(s.id, 'rec_inf1'));
-  if (cntRng1 > 0) addAct(`🏹 +1 Acemi Okçu [${cntRng1}] (${pr(30)}🪙)`, pr(30), false, () => sendSettleAction(s.id, 'rec_rng1'));
-  if (cntCav1 > 0) addAct(`🐎 +1 Acemi Atlı [${cntCav1}] (${pr(45)}🪙)`, pr(45), false, () => sendSettleAction(s.id, 'rec_cav1'));
-
-  if (s.type === 'village' || s.type === 'city') {
-    const foodAmt = s.type === 'city' ? 25 : 15;
-    const foodCost = s.type === 'city' ? 50 : 35;
-    addAct(`🍖 +${foodAmt} Erzak (${pr(foodCost)}🪙)`, pr(foodCost), false, () => sendSettleAction(s.id, 'buy_food'));
-    addAct(`🍺 Han Ziyafeti +20 Moral (${pr(40)}🪙)`, pr(40), false, () => sendSettleAction(s.id, 'feast'));
-  }
+  // 1.28: gönüllü düğmeleri en altta hep durur; gönüllü kalmayınca soluklaşır
+  const rb = $('settleRecruit'); rb.classList.remove('hidden');
+  addAct(`🛡️ Acemi Piyade [${cntInf1}] · ${pr(20)}🪙`, pr(20), cntInf1 <= 0, () => sendSettleAction(s.id, 'rec_inf1'), 'btn sm', rb);
+  addAct(`🏹 Acemi Okçu [${cntRng1}] · ${pr(30)}🪙`, pr(30), cntRng1 <= 0, () => sendSettleAction(s.id, 'rec_rng1'), 'btn sm', rb);
+  addAct(`🐎 Acemi Atlı [${cntCav1}] · ${pr(45)}🪙`, pr(45), cntCav1 <= 0, () => sendSettleAction(s.id, 'rec_cav1'), 'btn sm', rb);
 
   // 1.5: köy muhtarından görev
   if (!seat && !hostileToPlayer(s.owner, ms)) {
@@ -7493,6 +7547,13 @@ function updateSettlementPanel(s) {
     if (playerCanSiege(ms, s.owner)) addAct(`⚔️ Kuşat (${kn} ile savaş!)`, 0, false, () => {
       if (confirm(`${kn} ile savaşa girilecek. Lordları sana ve Sancak'ın yerlerine saldıracak. Emin misin?`)) openSiegeChoice(s);
     }, 'btn danger sm');
+  }
+  // 1.28: erzak ve han her zaman diğer işlerden sonra gelir
+  if (s.type === 'village' || s.type === 'city') {
+    const foodAmt = s.type === 'city' ? 25 : 15;
+    const foodCost = s.type === 'city' ? 50 : 35;
+    addAct(`🍖 +${foodAmt} Erzak (${pr(foodCost)}🪙)`, pr(foodCost), false, () => sendSettleAction(s.id, 'buy_food'));
+    addAct(`🍺 Han Ziyafeti +20 Moral (${pr(40)}🪙)`, pr(40), false, () => sendSettleAction(s.id, 'feast'));
   }
 }
 
@@ -7965,18 +8026,19 @@ function setSquadGroup(grp) {
   refreshCmdUI();
 }
 
+const cmdLbl = (n, ic, t) => (n !== '' ? '<i class="kn">' + n + '</i>' : '') + '<i class="ic">' + ic + '</i>' + t;
 function refreshCmdUI() {
   document.querySelectorAll('.grp-btn').forEach(b => {
     const g = b.dataset.grp;
     b.classList.toggle('active', g === myGroup);
-    b.textContent = GRP_N[g].toLocaleUpperCase('tr-TR') + (g === 'all' ? '' : ' ' + (CMD_ICON[myOrd[g].c] || ''));
+    b.innerHTML = GRP_N[g].toLocaleUpperCase('tr-TR') + (g === 'all' ? '' : ' <i class="ic">' + (CMD_ICON[myOrd[g].c] || '') + '</i>');
   });
   const gs = selGroups();
   document.querySelectorAll('.cmd-btn').forEach(b => {
     const c = b.dataset.cmd;
-    if (c === 'holdfire') { b.textContent = myHoldFire ? '9 🚫 ATEŞİ KES' : '9 🏹 ATEŞ SERBEST'; b.classList.toggle('active', myHoldFire); return; }
-    if (c === 'joint') { b.style.display = mode === 'solo' ? 'none' : ''; b.textContent = jointCmd ? '🤝 ORTAK' : '🧭 AYRI'; b.classList.toggle('active', !!jointCmd); return; }
-    if (c === 'loose') { const l = gs.every(g => myOrd[g].l); b.textContent = l ? '8 ↔️ GEVŞEK' : '8 ↔️ SIK'; b.classList.toggle('active', l); return; }
+    if (c === 'holdfire') { b.innerHTML = cmdLbl(9, myHoldFire ? '🚫' : '🏹', myHoldFire ? 'ATEŞ KES' : 'ATEŞ'); b.classList.toggle('active', myHoldFire); return; }
+    if (c === 'joint') { b.style.display = mode === 'solo' ? 'none' : ''; b.innerHTML = cmdLbl('', jointCmd ? '🤝' : '🧭', jointCmd ? 'ORTAK' : 'AYRI'); b.classList.toggle('active', !!jointCmd); return; }
+    if (c === 'loose') { const l = gs.every(g => myOrd[g].l); b.innerHTML = cmdLbl(8, '↔️', l ? 'GEVŞEK' : 'SIK'); b.classList.toggle('active', l); return; }
     b.classList.toggle('active', gs.every(g => myOrd[g].c === c));
   });
 }
@@ -8139,6 +8201,8 @@ $('btnFast').onclick = () => requestTime(2);
 
 // 0.8.1: Harita kamerası döndürülebilir. Dokun = yürü, sürükle = döndür/eğ, iki parmak = yakınlaştır
 let worldYaw = 0, worldTilt = 1.05;
+let camOff = null; // 1.28: harita oyuncudan ayrı bir yere bakıyorsa { x, z } (oyuncuya göre)
+function lookAtMap(x, z) { const p = worldState.parties[mySlot()]; if (p) camOff = { x: x - p.x, z: z - p.z }; }
 const wPtr = new Map();
 let wPinch = 0;
 function worldTap(cx, cy) {
@@ -8212,15 +8276,16 @@ function renderTalk() {
   const ms = mySlot(), ps = PL(ms), p = worldState.parties[ms];
   const tm = ps.tmsg && ps.tmsg.n > talkSeen && ps.tmsg.key === talkUI.kd + talkUI.id ? ps.tmsg.m : '';
   const btn = [];
-  let title, text;
+  let title, text, info = null;
   if (talkUI.kd === 'L') {
     const L = worldState.lords.find(l => l.id === talkUI.id);
     if (!L || L.dead) return closeTalk();
     const hostile = hostileToPlayer(L.k, ms), own = L.k === 0, liege = L.k > 0 && (ps.sworn === L.k || ps.merc === L.k);
     const r = lrel(ms, L.id), myPow = calcRosterPower(p.roster, moraleOf(ms)), cd = key => talkCd(ms, key) > 0;
     title = `🛡️ ${L.n}`;
-    text = `${KINGDOMS[L.k].n} · ${L.count !== undefined ? L.count : partyCount(L)} asker · ⚡${L.power}\nSenin gücün ⚡${myPow} · ilişkiniz ${r > 0 ? '+' : ''}${r}`
-      + (hostile ? '\n⚔️ Krallığı seninle savaşta.' : own ? '\n🚩 Senin beyin.' : liege ? '\n👑 Aynı sancak altındasınız.' : '\n🤝 Tarafsız.');
+    info = [['Krallık', `<span style="color:${ownerCol(L.k)}">${KINGDOMS[L.k].n}</span>`], ['Asker', L.count !== undefined ? L.count : partyCount(L)], ['Güç', '⚡' + L.power],
+      ['İlişki', `<span style="color:${r < 0 ? '#fc8181' : r > 0 ? '#68d391' : 'inherit'}">${r > 0 ? '+' : ''}${r}</span>`]];
+    text = '';
     if (!hostile) {
       btn.push(['💬 Sohbet et', 'chat', cd('L' + L.id)]);
       if (!own) btn.push([ps.task ? '📜 Görev iste (elinde görev var)' : '📜 Görev iste', 'task', !!ps.task || r < -20]);
@@ -8253,12 +8318,13 @@ function renderTalk() {
       btn.push([ps.task ? '📜 Görev iste (elinde görev var)' : '📜 Kraldan görev iste', 'task', !!ps.task || op < -20]);
     }
   }
-  const full = text + (tm ? '\n\n' + tm : '');
-  const sig = title + full + JSON.stringify(btn);
+  const full = text + (tm ? (text ? '\n\n' : '') + tm : '');
+  const sig = title + full + JSON.stringify(btn) + JSON.stringify(info);
   if (sig === talkSig) return;
   talkSig = sig;
   $('talkTitle').textContent = title;
   $('talkText').textContent = full;
+  $('talkInfo').innerHTML = info ? info.map(([a, b]) => `<div class="ti">${a}<b>${b}</b></div>`).join('') : '';
   const box = $('talkBtns'); box.innerHTML = '';
   const ask = { attack: 'Saldırmak istediğine emin misin?', swear: 'Yemin edeceksin: paralı askerlik biter, bu krallığın düşmanları senin de düşmanın olur. Emin misin?', renounce: 'Yeminden dönersen bütün tımarların krala döner ve bu krallıkla ilişkin düşer. Emin misin?' };
   for (const [l, a, dis, cls] of btn) {
@@ -8325,7 +8391,8 @@ const wPtrUp = e => {
 cvs.addEventListener('pointerup', wPtrUp);
 cvs.addEventListener('pointercancel', wPtrUp);
 cvs.addEventListener('contextmenu', e => { if (gameState === 'world') e.preventDefault(); });
-$('btnCamFocus').onclick = () => { worldYaw = 0; worldTilt = 1.05; worldZoom = 1; }; // 1.8: kamerayı birliğine odakla
+document.body.classList.toggle('is-touch', !!isTouch);
+$('btnCamFocus').onclick = () => { worldYaw = 0; worldTilt = 1.05; worldZoom = 1; camOff = null; }; // 1.8: kamerayı birliğine odakla
 
 addEventListener('mousemove', e => {
   if (document.pointerLockElement !== cvs) return;
@@ -9195,10 +9262,19 @@ function showResult() {
   if (!win && OUT[L.out]) $('banSub').textContent = OUT[L.out];
   if (result === 'retreat') { $('banTitle').textContent = 'GERİ ÇEKİLDİN'; $('banSub').textContent = '🏃 Birliğin savaş alanından çekildi; kurtulan askerler seninle.'; }
   if (win && worldState.won) { $('banTitle').textContent = 'SEFER KAZANILDI'; $('banSub').textContent = 'Bütün kale ve şehirler sancağının altında!'; }
-  $('resGold').textContent = `+${L.loot || 0} 🪙 / +${L.xp || 0} XP` + (L.kills ? ` · ${L.kills} ⚔` : '')
-    + (L.item && ITEMS[L.item] ? ` · 🎁 ${ITEMS[L.item].n}${L.sold ? ' (çanta dolu, satıldı)' : ''}` : '');
-  const surv = (mode === 'client' ? [...cUnits.values()] : units).filter(u => (!u.dead || u.fled) && u.team === 0 && u.player < 0).length;
-  $('resAllySurv').textContent = surv + ' Asker';
+  $('resGold').textContent = `+${L.loot || 0} 🪙` + (L.item && ITEMS[L.item] ? ` · 🎁 ${ITEMS[L.item].n}${L.sold ? ' (satıldı)' : ''}` : '');
+  $('resXp').textContent = `+${L.xp || 0} XP`;
+  // 1.28: birlikteki her asker türü için kazanılan XP, öldürülen, ölen, yaralı ve kalan
+  const rp = L.rp || [], tot = [0, 0, 0, 0, 0];
+  let rows = `<tr class="me"><td>👤 ${cleanName(names[mySlot()]) || 'Komutan'}</td><td>+${L.xp || 0}</td><td>${L.kills || 0}</td><td>—</td><td>—</td><td>—</td></tr>`;
+  for (const [k, xp, kl, dd, wd, lf] of rp) {
+    const T = TROOP_TYPES[k]; if (!T) continue;
+    tot[0] += xp; tot[1] += kl; tot[2] += dd; tot[3] += wd; tot[4] += lf;
+    rows += `<tr><td>${T.name}</td><td>+${xp}</td><td>${kl}</td><td>${dd ? '<span style="color:#fc8181">' + dd + '</span>' : 0}</td><td>${wd ? '<span style="color:#f6e05e">' + wd + '</span>' : 0}</td><td>${lf}</td></tr>`;
+  }
+  if (rp.length > 1) rows += `<tr style="font-weight:700"><td>Toplam</td><td>+${tot[0]}</td><td>${tot[1]}</td><td>${tot[2]}</td><td>${tot[3]}</td><td>${tot[4]}</td></tr>`;
+  $('resTable').innerHTML = `<table><tr><th>Asker</th><th>XP</th><th>⚔ Öldürdü</th><th>☠ Öldü</th><th>🤕 Yaralı</th><th>Kalan</th></tr>${rows}</table>`;
+  $('resAllySurv').textContent = tot[3] ? `🤕 Yaralılar dinlenince birliğe döner (yerleşkede daha hızlı).` : '';
   $('resMoralChange').textContent = ((L.mor || 0) >= 0 ? '+' : '') + (L.mor || 0) + ' Moral';
   $('btnReturnMap').classList.toggle('hidden', mode === 'client');
   setTimeout(() => $('banner').classList.remove('hidden'), 900);
@@ -9593,8 +9669,8 @@ function frame(now) {
     renderWorldMap(clock);
     const myP = worldState.parties[mode === 'client' ? 1 : 0];
     const ic = introPage >= 0 ? introCam() : null; // 1.26: hikaye sayfasının manzarası
-    const tx = ic ? ic[0] : myP ? myP.x : 0;
-    const tz = ic ? ic[1] : myP ? myP.z : 0;
+    const tx = clamp(ic ? ic[0] : (myP ? myP.x : 0) + (camOff ? camOff.x : 0), -WORLD_HALF, WORLD_HALF);
+    const tz = clamp(ic ? ic[1] : (myP ? myP.z : 0) + (camOff ? camOff.z : 0), -WORLD_HALF, WORLD_HALF);
     const ty = HWs(tx, tz);
     const dist = ic ? ic[2] : 42 * worldZoom;
     updateWorldChunks(tx, tz);
