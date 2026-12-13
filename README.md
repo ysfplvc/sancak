@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.20.0**
+**Version: 1.21.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,13 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+### 1.21.0 — A wider world and real rivers
+- **The world map is 1.5 times larger** (1350 x 1350). Every town, castle, village and bandit camp keeps its place relative to the others, so travel takes longer; armies on the map march a little faster (about 15%) to make up for it. Edge mountains, forests and terrain cover the new area.
+- **Three real rivers replace the old scattered streams:** the Ulu Irmak crosses the whole south, the Gümüşdere comes down from the western mountains and joins it, and the Akçay winds from the north to the east edge. They start narrow in the mountains, widen downstream, meander, and cut valleys with grassy banks into the land.
+- **No random crossing:** nobody can walk into a river. Rivers can only be crossed on stone bridges (wherever a road meets a river) or at a few shallow fords (light water with stepping stones, slow to cross). Players, lords and bandits find their own way to the nearest bridge or ford; clicking on the water sends you to the nearest bank.
+- Rivers, bridges and fords are shown on the minimap. A battle fought near a river gets a stream on the battlefield.
+- Old saves are moved onto the bigger map automatically.
+
 ### 1.20.0 — Bracing spears, wounded and fleeing soldiers
 - **Spearmen brace against cavalry:** when a horse comes galloping at them (between 2.6 and 10 m away), foot spearmen turn to face it, kneel on one knee, plant the butt of the spear by their hip and point the head up at the horse's chest. Once the rider is on top of them they get up and fight.
 - **The wounded limp:** a soldier below 35% health cannot bend his right leg, drops on that step and sways as he walks.
