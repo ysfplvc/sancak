@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.23.0**
+**Version: 1.24.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,15 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.24.0
+- New kingdoms: Kayra Beyliği (turquoise, Göktürk-style golden wolf banner; Turak Han; Batur, Mengü, Konur Bey), Safarid Sultanlığı (yellow-orange, Mamluk-style crescent banner; Sultan Kalav; Emir Sungur, Aybek, Kutuz), Arion Krallığı (dark red, Byzantine-style double-headed eagle; Kral Andron; Dük Niketas, Laskaris, Palas).
+- Each kingdom has a capital, a second city and three castles (new castle: Mermerhisar). Villages renamed to fit their kingdom. Army mix differs per kingdom (Kayra horse archers, Safarid heavy cavalry, Arion spear infantry).
+- Banners wave on every castle and city in the owner's colours and change when it is captured; lords carry their banner on the map; the Kingdoms screen shows each banner.
+- Bandits are now near-black on the map and minimap.
+- Three white bounty-hunter bands (Ak Kurtlar, Ak Şahinler, Ak Yeminliler): no kingdom, they hunt bandits near their camps and fight them on the map. They only fight the player if the player locks on and attacks them; they leave the story bandits alone.
+- Story villain is now Dük Palas of Arion. The companion party is purple.
+- Old saves: the player's own places and fiefs are kept, other places go to the new kingdoms; bounty hunters are added.
 
 ### 1.23.0
 - New title screen over the rotating landscape: single-player continue / new, Co-op, Settings.

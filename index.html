@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.23.0">
-<title>Sancak v1.23.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.24.0">
+<title>Sancak v1.24.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -794,7 +794,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.23.0';
+const VERSION = '1.24.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -1022,7 +1022,7 @@ const mat = {
   skin: M(0xd9a77c), dark: M(0x3b3128), leather: M(0x6b4a2e), metal: M(0xb9bdc4, { r: 0.35, m: 0.75 }),
   steelDark: M(0x718096, { r: 0.3, m: 0.85 }), wood: M(0x7a5634),
   team: [M(0x2f5fa8), M(0xa83232)], teamDark: [M(0x1d3a6b), M(0x6a1e1e)],
-  ally2: M(0x1f8a85), ally2Dark: M(0x135956),
+  ally2: M(0x6b46c1), ally2Dark: M(0x43307a), // 1.24: yol arkadaşı mor (turkuaz artık Kayra'nın)
   gold: M(0xd6a844, { r: 0.35, m: 0.7 }),
   horse: [M(0x6b4a33), M(0x3a2c22), M(0xcfc4b2), M(0x8a6a48), M(0x222226)], mane: M(0x221a14),
   stone: M(0x88847c), stoneDark: M(0x5e5b54), roofBlue: M(0x2f5fa8), roofRed: M(0xa83232), roofVillage: M(0xb7791f),
@@ -1031,8 +1031,9 @@ const mat = {
   mail: M(0x7f868f, { r: 0.55, m: 0.6 }), cloth: M(0x9a8763), eye: M(0x18120d), lip: M(0xa86b55),
   hair: [M(0x2a1d14), M(0x4a3020), M(0x15110e), M(0x7a5a33)], hoof: M(0x2b2420)
 };
-// Sahibine göre çatı rengi: 0 Sancak (oyuncular), 1 Akşehir, 2 Demir, 3 Sargon
-mat.roofK = [mat.roofBlue, M(0xc98a2a), mat.roofRed, M(0x7b4bb3)];
+// Sahibine göre çatı rengi: 0 Sancak (oyuncular), 1 Kayra (turkuaz), 2 Safarid (sarı-turuncu), 3 Arion (koyu kırmızı)
+mat.roofK = [mat.roofBlue, M(0x1fa99a), M(0xe0901a), M(0x8a1c2c)];
+mat.bandit = M(0x1c1c1f); mat.hunter = M(0xeeeee8); // 1.24: haydutlar siyaha yakın, kelle avcıları beyaz
 const gcache = {};
 const geo = (k, fn) => gcache[k] || (gcache[k] = fn());
 const BOX = (w, h, d) => geo(`b${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
@@ -1115,9 +1116,9 @@ function mesh(g, m, x = 0, y = 0, z = 0) { const o = new THREE.Mesh(g, m); o.pos
 // Sahip: 0 = oyuncuların Sancak'ı, 1-3 = krallıklar
 const KINGDOMS = [
   { n: 'Sancak', c: '#6d9ae6' },
-  { n: 'Akşehir Beyliği', c: '#e8a33d' },
-  { n: 'Demir Hanedanı', c: '#e06a6a' },
-  { n: 'Sargon Krallığı', c: '#b48be6' }
+  { n: 'Kayra Beyliği', c: '#2ec4b6' },
+  { n: 'Safarid Sultanlığı', c: '#f2a93b' },
+  { n: 'Arion Krallığı', c: '#d04a5c' }
 ];
 const ownerCol = o => (KINGDOMS[o] || KINGDOMS[0]).c;
 const mkS = (id, type, name, k, x, z, garrison) => ({
@@ -1127,39 +1128,40 @@ const mkS = (id, type, name, k, x, z, garrison) => ({
   garrison, gar: garrison ? { ...garrison } : {}, raid: 0, bs: 0, mesh: null
 });
 const SETTLEMENTS = [
-  // Şehirler
-  mkS(0, 'city', 'Başkent Akşehir', 1, -84, 96, { inf3: 10, rng2: 6, cav3: 4 }),
-  mkS(1, 'city', 'Demirhisar Şehri', 2, 236, -192, { inf4: 11, rng3: 7, cav3: 4 }),
-  mkS(2, 'city', 'Liman Kenti Sargon', 3, -256, -224, { inf3: 12, rng3: 6, cav4: 3 }),
-  mkS(15, 'city', 'Altınova Şehri', 2, 310, 330, { inf3: 10, rng2: 7, cav2: 4 }),
-  mkS(16, 'city', 'Ulukent', 1, -340, 320, { inf3: 9, rng2: 6, cav3: 5 }),
-  mkS(17, 'city', 'Kuzgunhisar', 2, 330, -370, { inf4: 9, rng3: 6, cav3: 4 }),
-  // Kaleler
-  mkS(3, 'castle', 'Gölhisar Kalesi', 1, 76, 124, { inf2: 8, rng2: 4 }),
-  mkS(4, 'castle', 'Kızılkale', 2, 96, -72, { inf3: 9, rng2: 5 }),
-  mkS(5, 'castle', 'Bozkır Kalesi', 3, -112, -96, { inf2: 9, rng2: 5 }),
-  mkS(6, 'castle', 'Kartal Yuvası', 3, 28, -268, { inf4: 10, rng3: 6 }),
-  mkS(18, 'castle', 'Akçakale', 1, -30, 360, { inf2: 9, rng2: 5 }),
-  mkS(19, 'castle', 'Sarp Kale', 2, 380, 40, { inf3: 9, rng2: 5 }),
-  mkS(20, 'castle', 'Kayalı Kale', 3, -380, -40, { inf2: 8, rng2: 5, cav2: 2 }),
-  mkS(21, 'castle', 'Sisli Kale', 3, -120, -390, { inf3: 8, rng2: 5 }),
+  // Şehirler (her krallığın bir başkenti ve bir şehri)
+  mkS(0, 'city', 'Kayıbalık', 1, -84, 96, { inf3: 8, rng3: 7, cav3: 5 }),
+  mkS(16, 'city', 'Otağkent', 1, -340, 320, { inf2: 8, rng2: 7, cav3: 5 }),
+  mkS(1, 'city', 'Kızılkale', 2, 236, -192, { inf4: 10, rng3: 6, cav4: 4 }),
+  mkS(15, 'city', 'Ribatkent', 2, 310, 330, { inf3: 10, rng2: 6, cav3: 4 }),
+  mkS(2, 'city', 'Arkadya', 3, -256, -224, { inf4: 12, rng3: 6, cav3: 3 }),
+  mkS(21, 'city', 'Monemva', 3, -120, -390, { inf3: 11, rng3: 6, cav2: 3 }),
+  // Kaleler (her krallığa üç)
+  mkS(3, 'castle', 'Akhisar', 1, 76, 124, { inf2: 8, rng2: 4 }),
+  mkS(18, 'castle', 'Kurtkale', 1, -30, 360, { inf2: 7, rng2: 5, cav2: 2 }),
+  mkS(20, 'castle', 'Taşlıbel', 1, -380, -40, { inf2: 8, rng2: 5, cav2: 2 }),
+  mkS(4, 'castle', 'Burçkale', 2, 96, -72, { inf3: 9, rng2: 5 }),
+  mkS(19, 'castle', 'Sancakburç', 2, 380, 40, { inf3: 9, rng2: 5 }),
+  mkS(17, 'castle', 'Kumhisar', 2, 330, -370, { inf3: 9, rng3: 5, cav2: 2 }),
+  mkS(5, 'castle', 'Kastron', 3, -112, -96, { inf2: 9, rng2: 5 }),
+  mkS(6, 'castle', 'Sideron', 3, 28, -268, { inf4: 10, rng3: 6 }),
+  mkS(30, 'castle', 'Mermerhisar', 3, -330, -170, { inf3: 9, rng2: 5 }),
   // Köyler (sahibi en yakın kale ya da şehirdir)
   mkS(7, 'village', 'Yeşilova Köyü', 1, -144, 48),
   mkS(8, 'village', 'Pınarbaşı Köyü', 1, -12, 68),
   mkS(9, 'village', 'Taşlıca Köyü', 1, 152, 56),
   mkS(10, 'village', 'Gümüşdere Köyü', 1, -168, 172),
   mkS(11, 'village', 'Çamlıbel Köyü', 1, 176, 184),
-  mkS(12, 'village', 'Ovacık Köyü', 2, 4, -44),
-  mkS(13, 'village', 'Kavaklık Köyü', 3, -192, -152),
-  mkS(14, 'village', 'Söğütlü Köyü', 2, 188, -116),
-  mkS(22, 'village', 'Değirmenli Köyü', 2, 240, 400),
+  mkS(12, 'village', 'Nahle Köyü', 2, 4, -44),
+  mkS(13, 'village', 'Elaion Köyü', 3, -192, -152),
+  mkS(14, 'village', 'Zeytuniye Köyü', 2, 188, -116),
+  mkS(22, 'village', 'Rabiye Köyü', 2, 240, 400),
   mkS(23, 'village', 'Ilıca Köyü', 1, 90, 300),
   mkS(24, 'village', 'Karaağaç Köyü', 1, -250, 380),
-  mkS(25, 'village', 'Dutluk Köyü', 2, 320, -40),
-  mkS(26, 'village', 'Yaylacık Köyü', 2, 200, -330),
-  mkS(27, 'village', 'Kumluk Köyü', 3, -330, 120),
-  mkS(28, 'village', 'Sazlıdere Köyü', 3, -300, -300),
-  mkS(29, 'village', 'Ardıçlı Köyü', 2, -10, -400)
+  mkS(25, 'village', 'Hurmalık Köyü', 2, 320, -40),
+  mkS(26, 'village', 'Kervanbaşı Köyü', 2, 200, -330),
+  mkS(27, 'village', 'Kumluk Köyü', 1, -330, 120),
+  mkS(28, 'village', 'Petrion Köyü', 3, -300, -300),
+  mkS(29, 'village', 'Kalavrya Köyü', 3, -10, -400)
 ];
 
 // Yollar: her yerleşke en yakın iki komşusuna (ve en yakın kale/şehre) bağlanır
@@ -1785,6 +1787,7 @@ function buildEnvironment() {
     if (s.type === 'city') model = makeCityMesh(rMat);
     else if (s.type === 'castle') model = makeCastleMesh(rMat);
     else model = makeVillageMesh();
+    if (s.type !== 'village') addSettleFlag(s, model);
     model.position.set(s.x, HW(s.x, s.z), s.z);
     worldDecorGroup.add(model);
     s.mesh = model;
@@ -2075,14 +2078,82 @@ function makeVillageMesh() {
   return g;
 }
 
-function makeMapPawn(bannerMat) {
+// 1.24: krallık sancakları: 0 Sancak (altın yıldız), 1 Kayra (Göktürk kurdu), 2 Safarid (Memlük hilali),
+// 3 Arion (çift başlı kartal), b haydut (kemikler), h kelle avcısı (hedef)
+const FLAG_BG = { 0: '#2f5fa8', 1: '#1fa99a', 2: '#e9a02c', 3: '#7e1626', b: '#17171a', h: '#f1efe8' };
+function drawFlag(k, c) {
+  const g = c.getContext('2d'), W = c.width, H = c.height;
+  g.fillStyle = FLAG_BG[k] || '#555'; g.fillRect(0, 0, W, H);
+  g.save(); g.translate(W / 2, H / 2); g.scale(W / 128, H / 80);
+  const poly = (pts, col, mx = 1) => { g.fillStyle = col; g.beginPath(); g.moveTo(pts[0] * mx, pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i] * mx, pts[i + 1]); g.closePath(); g.fill(); };
+  const dot = (x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+  const k1 = String(k);
+  if (k1 === '1') {
+    const gold = '#f2c94c';
+    poly([-28, 2, -12, -6, -2, -12, 0, -14, 4, -32, 10, -16, 16, -30, 20, -12, 26, -2, 28, 26, 6, 26, -2, 14, -14, 10, -26, 8], gold);
+    dot(2, -4, 2.4, '#0f5f57');
+    g.strokeStyle = '#0f5f57'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-26, 6); g.lineTo(-13, 6); g.stroke();
+  } else if (k1 === '2') {
+    dot(0, 0, 21, '#fbf6e8'); dot(8, -4, 18, FLAG_BG[2]);
+    poly([-64, 30, 64, 30, 64, 36, -64, 36], '#9a2a1a'); poly([-64, -36, 64, -36, 64, -30, -64, -30], '#9a2a1a');
+  } else if (k1 === '3') {
+    const gold = '#e8c25a';
+    for (const m of [1, -1]) {
+      poly([-5, -2, -30, -22, -35, -9, -30, -4, -34, 4, -26, 6, -28, 14, -14, 10, -6, 10], gold, m);
+      poly([-3, -4, -12, -14, -8, -19, 2, -6], gold, m);
+      poly([-15, -17, -22, -15, -15, -13], gold, m);
+      poly([-14, -24, -8, -24, -8, -21, -14, -21], gold, m);
+    }
+    dot(-11, -16, 5, gold); dot(11, -16, 5, gold);
+    g.fillStyle = gold; g.beginPath(); g.ellipse(0, 4, 7, 12, 0, 0, TAU); g.fill();
+    poly([-6, 14, 6, 14, 10, 30, 0, 25, -10, 30], gold);
+  } else if (k1 === '0') {
+    poly([-14, -14, 14, -14, 14, 14, -14, 14], '#f2c94c');
+    g.rotate(Math.PI / 4); poly([-14, -14, 14, -14, 14, 14, -14, 14], '#f2c94c');
+  } else if (k1 === 'b') {
+    g.strokeStyle = '#8d8d8d'; g.lineWidth = 6; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-22, -18); g.lineTo(22, 22); g.moveTo(22, -18); g.lineTo(-22, 22); g.stroke();
+    dot(0, -4, 11, '#c9c9c9'); dot(-4, -5, 2.6, '#17171a'); dot(4, -5, 2.6, '#17171a');
+  } else if (k1 === 'h') {
+    g.strokeStyle = '#26221c'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, 20, 0, TAU); g.stroke();
+    g.beginPath(); g.arc(0, 0, 10, 0, TAU); g.stroke(); dot(0, 0, 3.5, '#a3271f');
+  }
+  g.restore();
+}
+const flagMats = {}, flagUrls = {};
+function flagMat(k) {
+  if (flagMats[k]) return flagMats[k];
+  const c = document.createElement('canvas'); c.width = 128; c.height = 80; drawFlag(k, c);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return (flagMats[k] = new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.85 }));
+}
+function flagURL(k) {
+  if (flagUrls[k]) return flagUrls[k];
+  const c = document.createElement('canvas'); c.width = 64; c.height = 40; drawFlag(k, c);
+  return (flagUrls[k] = c.toDataURL());
+}
+const flagImg = k => `<img src="${flagURL(k)}" alt="" style="height:15px;width:24px;vertical-align:-2px;border-radius:2px;margin-right:6px;box-shadow:0 0 0 1px rgba(0,0,0,.5)">`;
+// Kale ve şehirlerin tepesinde sahibinin sancağı dalgalanır
+function addSettleFlag(s, model) {
+  const top = s.type === 'city' ? 8.0 : 5.4, L = 3.6;
+  model.add(mesh(CYL(0.07, 0.09, L, 6), mat.wood, 0, top + L / 2, 0));
+  model.add(mesh(CONE(0.14, 0.3, 6), mat.gold, 0, top + L + 0.15, 0));
+  const cg = new THREE.PlaneGeometry(2.6, 1.6, 10, 2); cg.translate(1.3, 0, 0);
+  const cloth = new THREE.Mesh(cg, flagMat(s.owner)); cloth.position.set(0.08, top + L - 0.85, 0); cloth.castShadow = true;
+  cloth.userData.base = Float32Array.from(cg.attributes.position.array);
+  model.add(cloth); flags.push(cloth); s.flag = cloth;
+}
+
+function makeMapPawn(bannerMat, fMat) {
   const g = new THREE.Group();
   const horseBody = mesh(BOX(0.95, 0.9, 1.8), mat.horse[0], 0, 0.9, 0);
   const horseHead = mesh(BOX(0.48, 0.75, 0.68), mat.horse[0], 0, 1.45, 0.9); horseHead.rotation.x = 0.3;
   const rider = mesh(CYL(0.38, 0.46, 1.15, 7), bannerMat, 0, 1.85, 0);
   const helm = mesh(SPH(0.34), mat.gold, 0, 2.6, 0);
   const pole = mesh(CYL(0.05, 0.05, 3.4, 5), mat.wood, -0.58, 2.3, -0.2);
-  const flag = mesh(BOX(0.08, 0.95, 1.2), bannerMat, -0.58, 3.35, -0.8);
+  let flag;
+  if (fMat) { flag = new THREE.Mesh(geo('pawnFlag', () => new THREE.PlaneGeometry(1.4, 0.9)), fMat); flag.position.set(-0.58, 3.45, -0.9); flag.rotation.y = Math.PI / 2; }
+  else flag = mesh(BOX(0.08, 0.95, 1.2), bannerMat, -0.58, 3.35, -0.8);
   g.add(horseBody, horseHead, rider, helm, pole, flag);
   return g;
 }
@@ -2536,7 +2607,11 @@ const BANDIT_TEMPLATES = [
   { name: 'Orman Haydutları', roster: { inf1: 4, rng1: 4, rng2: 2 }, amb: 1 },
   { name: 'Bozkır Akıncıları', roster: { inf2: 5, rng1: 3, cav1: 3, cav2: 1 } },
   { name: 'Kara Sancak Kaçakları', roster: { inf3: 6, rng2: 4, cav3: 3 } },
-  { name: 'Demir Pençe Savaşçıları', roster: { inf4: 6, inf3: 4, rng3: 4, cav4: 3 } }
+  { name: 'Demir Pençe Savaşçıları', roster: { inf4: 6, inf3: 4, rng3: 4, cav4: 3 } },
+  // 1.24: kelle avcıları — krallıksız, haydut avlar; oyuncu üstüne gitmedikçe dokunmaz
+  { name: 'Ak Kurtlar', roster: { inf3: 5, rng3: 4, cav3: 5 }, hunt: 1 },
+  { name: 'Ak Şahinler', roster: { rng3: 6, cav3: 4, cav4: 2 }, hunt: 1 },
+  { name: 'Ak Yeminliler', roster: { inf4: 6, rng2: 4, cav3: 3 }, hunt: 1 }
 ];
 
 // ---------- OYUNCU BAŞINA DURUM (0.7: kişisel dinar, erzak, moral, XP, özellikler) ----------
@@ -2729,7 +2804,7 @@ function spawnBanditGroup(id, ox, oz, tplIdx) {
   return {
     id,
     name: tpl.name,
-    tplIdx,
+    tplIdx, hunt: tpl.hunt ? 1 : 0,
     x: ox, z: oz, ox, oz, ax, az,
     roster,
     power: calcRosterPower(roster, 70),
@@ -2743,18 +2818,18 @@ function spawnBanditGroup(id, ox, oz, tplIdx) {
 
 // ---------- 0.8: KRALLIKLAR VE HARİTADA DOLAŞAN LORD ORDULARI ----------
 const LORD_DEFS = [
-  { id: 1, k: 1, n: 'Tuğrul Bey' }, { id: 2, k: 1, n: 'Alp Bey' }, { id: 3, k: 1, n: 'Ayaz Bey' },
-  { id: 4, k: 2, n: 'Kara Bey' }, { id: 5, k: 2, n: 'Demir Bey' }, { id: 6, k: 2, n: 'Kılıç Bey' },
-  { id: 7, k: 3, n: 'Oğuz Bey' }, { id: 8, k: 3, n: 'Turan Bey' }, { id: 9, k: 3, n: 'Yağmur Hatun' }
+  { id: 1, k: 1, n: 'Batur Bey' }, { id: 2, k: 1, n: 'Mengü Bey' }, { id: 3, k: 1, n: 'Konur Bey' },
+  { id: 4, k: 2, n: 'Emir Sungur' }, { id: 5, k: 2, n: 'Emir Aybek' }, { id: 6, k: 2, n: 'Emir Kutuz' },
+  { id: 7, k: 3, n: 'Dük Niketas' }, { id: 8, k: 3, n: 'Dük Laskaris' }, { id: 9, k: 3, n: 'Dük Palas' }
 ];
-const KARA_BEY = 4;
+const KARA_BEY = 9; // 1.24: hikayenin kötüsü artık Arion'un dükü Dük Palas
 // 1.0: oyuncuların atadığı vasal lordların tanımı kayıttan gelir
 const lordDef = L => LORD_DEFS.find(d => d.id === L.id) || { id: L.id, k: L.k, n: L.n };
 const VASSAL_NAMES = ['Bora Bey', 'Çağrı Bey', 'Kaya Bey', 'Selin Hatun', 'Toygar Bey', 'Aybike Hatun', 'Ertuğ Bey', 'Umay Hatun', 'Atlas Bey', 'Gökçe Hatun', 'Tolga Bey', 'Alara Hatun'];
 const LORD_MAX = 36;
-const LORD_MIX = { 1: [0.45, 0.3], 2: [0.55, 0.3], 3: [0.3, 0.25] }; // [piyade, okçu] oranı; kalanı atlı
+const LORD_MIX = { 1: [0.3, 0.35], 2: [0.4, 0.25], 3: [0.55, 0.25] }; // [piyade, okçu] oranı; kalanı atlı (Kayra atlı okçu, Safarid ağır atlı, Arion piyade)
 const BRANCH_MAX = { inf: 5, rng: 3, cav: 5 };
-const SPEAR_SHARE = { 1: 0.35, 2: 0.5, 3: 0.3 }; // 1.1: 3. seviye ve üstü piyadenin mızrakçı payı
+const SPEAR_SHARE = { 1: 0.3, 2: 0.35, 3: 0.55 }; // 1.1: 3. seviye ve üstü piyadenin mızrakçı payı
 function lordTroop(k) {
   const m = LORD_MIX[k] || LORD_MIX[1], r = Math.random();
   const br = r < m[0] ? 'inf' : (r < m[0] + m[1] ? 'rng' : 'cav');
@@ -3162,14 +3237,17 @@ function resetWorldCampaign() {
       spawnBanditGroup(13, -450, -300, 3),
       spawnBanditGroup(14, 390, 495, 2),
       spawnBanditGroup(15, -540, 90, 4),
-      spawnBanditGroup(16, 0, -495, 4)
+      spawnBanditGroup(16, 0, -495, 4),
+      spawnBanditGroup(17, 60, 240, 5),    // kelle avcıları
+      spawnBanditGroup(18, 420, -150, 6),
+      spawnBanditGroup(19, -300, 60, 7)
     ],
     activeEncounter: null,
     allyReinforced: false,
     quest: { step: 0, done: 0, cnt: 0 },
     won: 0,
     lords: LORD_DEFS.map(d => spawnLord(d, 14 + Math.floor(Math.random() * 5))),
-    war: [[0, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 1], [0, 0, 1, 0]], // Akşehir-Demir ve Demir-Sargon savaşta
+    war: [[0, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 1], [0, 0, 1, 0]], // Kayra-Safarid ve Safarid-Arion savaşta
     kw: [0, 0, 0, 0], // krallıkların oyunculara düşmanlığı
     warT: 0, garT: 0
   };
@@ -3180,6 +3258,7 @@ function updateCastleColors() {
   for (const s of SETTLEMENTS) {
     if (s.type === 'village' || !s.mesh) continue;
     const targetMat = mat.roofK[s.owner] || mat.roofRed;
+    if (s.flag) s.flag.material = flagMat(s.owner);
     s.mesh.traverse(obj => {
       if (obj.isMesh && roofs.has(obj.material)) obj.material = targetMat;
     });
@@ -3379,7 +3458,7 @@ function stepWorld(dt) {
         const fresh = spawnBanditGroup(b.id, b.ox, b.oz, b.tplIdx);
         Object.assign(b, fresh);
         b.fear = 90; // yenildikleri oyunculardan bir süre uzak dururlar
-        ev(['k', `💀 ${b.name} bölgede yeniden görüldü!`]);
+        ev(['k', b.hunt ? `🎯 ${b.name} yeniden yola çıktı.` : `💀 ${b.name} bölgede yeniden görüldü!`]);
       }
       continue;
     }
@@ -3396,6 +3475,13 @@ function stepWorld(dt) {
     b.power = calcRosterPower(b.roster, 70);
     const d0 = cap0 ? 1e9 : Math.hypot(p0.x - b.x, p0.z - b.z);
     const d1 = cap1 ? 1e9 : Math.hypot(p1.x - b.x, p1.z - b.z);
+    if (tpl.hunt) {
+      stepHunter(b, dt);
+      // Oyuncuya ancak oyuncu üstüne giderse (kilitlenirse) çatışma açılır
+      const f0 = p0.fol && p0.fol.k === 'b' && p0.fol.id === b.id, f1 = mode !== 'solo' && p1.fol && p1.fol.k === 'b' && p1.fol.id === b.id;
+      if (!(b.calm > 0) && ((f0 && d0 < 3.4) || (f1 && d1 < 3.4))) { offerEncounter('field', b, playersTogether, f0 ? d0 : 1e9, f1 ? d1 : 1e9); return; }
+      continue;
+    }
     const nearestP = d0 <= d1 ? p0 : p1;
     const minDist = Math.min(d0, d1);
     const sense = b.aiState === 'AMBUSH' ? 18 : 34;
@@ -3406,7 +3492,7 @@ function stepWorld(dt) {
       if (b.power >= eff * brave) b.aiState = 'CHASE';
       else if (b.power < eff * 0.85 || b.fear > 0) {
         // Birleş: yakındaki bir çeteyle birlikte yetecek güce ulaşıyorsa güç birliği yapar
-        const mate = !b.fear && worldState.bandits.find(o => o !== b && !o.dead && Math.hypot(o.x - b.x, o.z - b.z) < 30 && b.power + o.power >= eff * 0.95);
+        const mate = !b.fear && worldState.bandits.find(o => o !== b && !o.dead && !o.hunt && Math.hypot(o.x - b.x, o.z - b.z) < 30 && b.power + o.power >= eff * 0.95);
         if (mate) {
           for (const k of ALL_TROOP_KEYS) b.roster[k] = (b.roster[k] || 0) + (mate.roster[k] || 0);
           mate.dead = 1; mate.respawn = 45;
@@ -3484,6 +3570,43 @@ function stepWorld(dt) {
       offerEncounter('field', b, playersTogether, d0, c1);
       return;
     }
+  }
+}
+
+// 1.24: kelle avcısı: kampının çevresinde dolaşır, gücünün yettiği çeteleri kovalar, yakalayınca haritada çarpışır
+function stepHunter(b, dt) {
+  const B = worldState.bandits, prey = o => !o.dead && !o.hunt && !o.hid && o.tplIdx !== 3; // hikaye çetesine dokunmazlar
+  let T = b.tgt >= 0 ? B.find(o => o.id === b.tgt && prey(o)) : null;
+  if (T && Math.hypot(T.x - b.ox, T.z - b.oz) > 200) T = null;
+  b.think = (b.think || 0) - dt;
+  b.rest = Math.max(0, (b.rest || 0) - dt); // çatışmadan sonra kampında dinlenir
+  if (!T && b.think <= 0 && !b.rest) {
+    b.think = 4;
+    let bd = 160;
+    for (const o of B) {
+      if (!prey(o) || o.power > b.power * 1.15) continue;
+      const d = Math.hypot(o.x - b.x, o.z - b.z);
+      if (d < bd && Math.hypot(o.x - b.ox, o.z - b.oz) < 180) { bd = d; T = o; }
+    }
+  }
+  b.tgt = T ? T.id : -1;
+  let gx, gz, sp;
+  if (T) { gx = T.x; gz = T.z; sp = 6.6; b.aiState = 'HUNT'; }
+  else if (Math.hypot(b.x - b.ox, b.z - b.oz) > 24) { gx = b.ox; gz = b.oz; sp = 4.6; b.aiState = 'HOME'; }
+  else { b.ang += dt * 0.3; gx = b.ox + Math.cos(b.ang) * 16; gz = b.oz + Math.sin(b.ang) * 16; sp = 3.4; b.aiState = 'PATROL'; }
+  const dx = gx - b.x, dz = gz - b.z;
+  if (Math.hypot(dx, dz) > 0.1) {
+    const [wx, wz] = navTarget(b, gx, gz, dt);
+    navStep(b, wx, wz, sp * dt);
+    b.x = clamp(b.x, -WORLD_HALF, WORLD_HALF); b.z = clamp(b.z, -WORLD_HALF, WORLD_HALF);
+    if (b.aiState !== 'PATROL') b.ang = Math.atan2(dx, dz);
+  }
+  b.hid = 0;
+  if (T && Math.hypot(T.x - b.x, T.z - b.z) < 3.5) {
+    const r = autoResolve(b.power, T.power), seen = nearAnyPlayer(b.x, b.z);
+    if (r.aWins) { shrinkRoster(b.roster, r.winLoss); T.dead = 1; T.respawn = 60; if (seen) wnews(`🎯 ${b.name}, ${T.name} çetesini dağıttı.`); }
+    else { shrinkRoster(T.roster, r.winLoss); b.dead = 1; b.respawn = 180; if (seen) wnews(`💀 ${T.name}, ${b.name} kelle avcılarını dağıttı.`); }
+    b.tgt = -1; b.rest = 90; b.power = calcRosterPower(b.roster, 70); T.power = calcRosterPower(T.roster, 70);
   }
 }
 
@@ -4012,7 +4135,7 @@ function stepVassal(dt) {
 }
 // ---------- 1.5 DİVAN: KRALLAR, LORDLARLA KONUŞMA, KÖY / KALE / LORD / KRAL GÖREVLERİ ----------
 // Her krallığın bir kralı var; başkentinde oturur (başkent düşerse krallığın başka bir şehrine/kalesine geçer)
-const KINGS = [null, { n: 'Kral Ertuğrul', cap: 0 }, { n: 'Kral Demirhan', cap: 1 }, { n: 'Kraliçe Sargun', cap: 2 }];
+const KINGS = [null, { n: 'Turak Han', cap: 0 }, { n: 'Sultan Kalav', cap: 1 }, { n: 'Kral Andron', cap: 2 }];
 const KING_ID = k => 100 + k; // kralın ilişki kaydındaki (lr) kimliği
 const FIEF_RENOWN = 70; // 1.8: klan kademesi 3
 function kingSeat(k) {
@@ -4035,7 +4158,7 @@ function taskRel(slot, t, d) {
 }
 function taskOptions(slot, k, at, gk) {
   const dist = o => Math.hypot(o.x - at.x, o.z - at.z), opts = [];
-  const bs = worldState.bandits.filter(x => !x.dead).sort((a, c) => dist(a) - dist(c));
+  const bs = worldState.bandits.filter(x => !x.dead && !x.hunt).sort((a, c) => dist(a) - dist(c));
   const b = gk === 'K' ? bs.slice(0, 4).sort((a, c) => c.tplIdx - a.tplIdx)[0] : bs[0];
   if (b) opts.push({ ty: 'bandit', tgt: b.id, nm: b.name, gold: gk === 'v' ? 110 : gk === 'K' ? 240 : 150 });
   if (gk !== 'v' && k) {
@@ -4350,9 +4473,9 @@ function finalizeBattleRewards(win, retreat) {
         loot = 75 + Math.round(b.power * 0.45);
         xpGain = 45 + Math.round(b.power * 0.35);
         b.dead = 1;
-        b.respawn = 22;
+        b.respawn = b.hunt ? 180 : 22;
         for (const s of slots) if (PL(s).task && PL(s).task.ty === 'bandit' && PL(s).task.tgt === b.id) completeTask(s);
-        if (worldState.quest.step === 1) worldState.quest.step = 2;
+        if (worldState.quest.step === 1 && !b.hunt) worldState.quest.step = 2;
         if (worldState.quest.step === 2 && b.tplIdx === 3) worldState.quest.step = 3;
       }
       moralDelta = 8;
@@ -5670,7 +5793,7 @@ function worldSnap() {
     st: SETTLEMENTS.map(x => [x.id, x.owner, x.stock, Math.ceil(x.regenCd), x.pool, x.type === 'village' ? 0 : garPow(x), Math.ceil(x.raid || 0), x.bs || 0, x.fief || 0]),
     p: W.parties.map(p => [p.slot, r2(p.x), r2(p.z), r2(p.tx), r2(p.tz), r2(p.yaw), p.roster, p.cap, p.txp || {}, p.inS || 0, p.stv || 0]),
     fl: [W.flow || 0, W.wait || 0].concat(W.parties.map(p => { const s = p.stv && SETTLEMENTS.find(x => x.id === p.stv - 1); return s ? Math.round(s.hun || 0) : 0; })),
-    b: W.bandits.filter(b => full || nearAnyPlayer(b.x, b.z)).map(b => [b.id, b.name, r2(b.x), r2(b.z), b.power, b.aiState, b.dead, partyCount(b), b.hid ? 1 : 0]),
+    b: W.bandits.filter(b => full || nearAnyPlayer(b.x, b.z)).map(b => [b.id, b.name, r2(b.x), r2(b.z), b.power, b.aiState, b.dead, partyCount(b), b.hid ? 1 : 0, b.hunt ? 1 : 0]),
     L: W.lords.filter(l => full || nearAnyPlayer(l.x, l.z)).map(l => [l.id, l.k, l.n, r2(l.x), r2(l.z), l.power, l.st, l.dead, partyCount(l), r2(l.yaw || 0), l.tgt, l.inS || 0])
   };
 }
@@ -5754,7 +5877,7 @@ function applySnapshot(s) {
     for (const ba of (s.w.b || [])) {
       let b = worldState.bandits.find(x => x.id === ba[0]);
       if (!b) { b = { id: ba[0], x: ba[2], z: ba[3], roster: createEmptyRoster() }; worldState.bandits.push(b); }
-      Object.assign(b, { name: ba[1], tx: ba[2], tz: ba[3], power: ba[4], aiState: ba[5], dead: ba[6], count: ba[7], hid: ba[8] || 0 });
+      Object.assign(b, { name: ba[1], tx: ba[2], tz: ba[3], power: ba[4], aiState: ba[5], dead: ba[6], count: ba[7], hid: ba[8] || 0, hunt: ba[9] || 0 });
     }
   }
 
@@ -5901,10 +6024,10 @@ function pushNews(text) {
 const QUESTS = [
   { t: 'Gönüllü topla', d: 'Birliğini 10 askere çıkar. Köy ve kalelerden asker al.' },
   { t: 'İlk kan', d: 'Yolları kesen bir eşkıya çetesini yen.' },
-  { t: 'İntikam', d: 'Köyünü yakan Kara Sancak Kaçakları\'nı bul ve yen. Haritanın kuzeyinde, Bozkır Kalesi ile Kartal Yuvası arasında saklanıyorlar.' },
-  { t: 'Kılıç kirası', d: 'Mektubun mührü Demir Hanedanı\'nın lordu Kara Bey\'e ait. Bir krallığın şehir ya da kalesine git ve paralı asker sözleşmesi imzala (10 ün gerekir). Demir Hanedanı\'nın düşmanları seni kiralar.' },
+  { t: 'İntikam', d: 'Köyünü yakan Kara Sancak Kaçakları\'nı bul ve yen. Haritanın kuzeyinde, Kastron ile Sideron kaleleri arasında saklanıyorlar.' },
+  { t: 'Kılıç kirası', d: 'Mektubun mührü Arion Krallığı\'nın dükü Dük Palas\'a ait. Bir krallığın şehir ya da kalesine git ve paralı asker sözleşmesi imzala (10 ün gerekir). Arion\'un düşmanları seni kiralar.' },
   { t: 'İlk sefer', d: 'Sözleşmeliyken işvereninin düşmanlarına karşı 3 savaş kazan: lord orduları ya da kuşatmalar. ({cnt}/3)' },
-  { t: 'Kara Bey', d: 'Demir Hanedanı\'nın lordu Kara Bey\'in ordusunu sahada yen. Haritada 🛡️ Kara Bey etiketini ara. (Demir Hanedanı sana düşman olmalı.)' },
+  { t: 'Dük Palas', d: 'Arion Krallığı\'nın dükü Dük Palas\'ın ordusunu sahada yen. Haritada 🛡️ Dük Palas etiketini ara. (Arion sana düşman olmalı.)' },
   { t: 'Yemin', d: 'Ünün 40 olunca bir krallığın başkentine git, kralın huzuruna çık ve yemin et (kralın sana bakışı eksi olmamalı). Karşılığında bir köy tımarı alırsın. Kralların oturduğu yerler haritada 👑 ile işaretli.' },
   { t: 'Tımar', d: 'Kendi kaleni kazan: hükümdarının düşmanlarından bir kale ya da şehir kuşat ya da bir lordun kuşatmasına katıl. Alınan yer senin tımarın olur.' },
   { t: 'Sefer çağrısı', d: 'Hükümdarının lordları bir kuşatmaya başlayınca seni çağırır (📯). Çağrıya uy ve kuşatmaya katıl.' },
@@ -5916,11 +6039,11 @@ const QUESTS = [
 const STORIES = {
   intro: ['Kül', 'Kara Sancak Kaçakları bir gece Yeşilova\'nın çiftliklerini ateşe verdi. Ambarlar yandı, sürüler dağıldı; geride kül ve birkaç öfkeli genç kaldı.\n\nElinde babadan kalma bir kılıç, yanında can dostun. Kimse sizi korumayacak; önce kendi adamlarınızı toplamalısınız.'],
   q1: ['Yola çıkış', 'Etrafında artık bir avuç değil, bir birlik var. Köylüler sana "yüzbaşı" demeye başladı bile.\n\nŞimdi yolları kesen çetelerden birini dağıt; adın duyulsun, adamların kan görsün.'],
-  q2: ['İz', 'Yendiğin eşkıyalardan biri konuştu: Kara Sancak Kaçakları kuzeyde, Bozkır Kalesi ile Kartal Yuvası arasında kamp kurmuş.\n\nOnlar seni beklemiyor. Bu sefer kül olan onlar olacak.'],
-  q3: ['Kül soğudu', 'Kara Sancak\'ın çadırları yanıyor. Çete liderinin üstünden bir lordun mühürlü mektubu çıktı: Yeşilova\'yı yaktıran oymuş.\n\nİntikamın ilk yarısı alındı. Bir lorda karşı durmak için ise bir krallığın kılıcı olmak gerekecek.\n\nMühür, Demir Hanedanı\'nın lordu Kara Bey\'e ait.\n\n(Ödül: her oyuncuya 150 dinar, 60 XP, 10 ün.)'],
+  q2: ['İz', 'Yendiğin eşkıyalardan biri konuştu: Kara Sancak Kaçakları kuzeyde, Kastron ile Sideron kaleleri arasında kamp kurmuş.\n\nOnlar seni beklemiyor. Bu sefer kül olan onlar olacak.'],
+  q3: ['Kül soğudu', 'Kara Sancak\'ın çadırları yanıyor. Çete liderinin üstünden bir lordun mühürlü mektubu çıktı: Yeşilova\'yı yaktıran oymuş.\n\nİntikamın ilk yarısı alındı. Bir lorda karşı durmak için ise bir krallığın kılıcı olmak gerekecek.\n\nMühür, Arion Krallığı\'nın dükü Dük Palas\'a ait.\n\n(Ödül: her oyuncuya 150 dinar, 60 XP, 10 ün.)'],
   q4: ['Kılıç kirası', 'Sözleşme imzalandı. Artık bir krallığın kılıcısın: ücretini al, düşmanlarına sefer aç.\n\nBir paralı askerin adı, savaş meydanında duyulur. İşvereninin düşmanlarına karşı üç zafer kazan.'],
-  q5: ['İz sürmek', 'Esir aldığınız bir subay konuştu: Kara Sancak\'ı besleyen Kara Bey, ordusuyla Demir Hanedanı topraklarında dolaşıyor.\n\nOnu sahada yakalayın. Ordusu güçlü; tek başına değil, hazırlıklı gidin.'],
-  q6: ['Kılıcın sesi', 'Kara Bey\'in sancağı çamura düştü; kendisi canını zor kurtarıp kaçtı. Adınız artık kralların sofrasında anılıyor.\n\nBir paralı asker için bu kadarı yeter. Ama toprak, unvan ve yemin başka bir hikaye: bir hükümdara diz çök, karşılığında toprak al.\n\n(Ödül: her oyuncuya 200 dinar, 80 XP, 15 ün ve bir Çelik Kılıç.)'],
+  q5: ['İz sürmek', 'Esir aldığınız bir subay konuştu: Kara Sancak\'ı besleyen Dük Palas, ordusuyla Arion topraklarında dolaşıyor.\n\nOnu sahada yakalayın. Ordusu güçlü; tek başına değil, hazırlıklı gidin.'],
+  q6: ['Kılıcın sesi', 'Dük Palas\'ın sancağı çamura düştü; kendisi canını zor kurtarıp kaçtı. Adınız artık kralların sofrasında anılıyor.\n\nBir paralı asker için bu kadarı yeter. Ama toprak, unvan ve yemin başka bir hikaye: bir hükümdara diz çök, karşılığında toprak al.\n\n(Ödül: her oyuncuya 200 dinar, 80 XP, 15 ün ve bir Çelik Kılıç.)'],
   q7: ['Yemin', 'Taht salonunda dizini kırdın, kılıcını hükümdarın ayaklarına koydun. Artık bir vasalsın: hükümdarın düşmanları senin düşmanın, onun savaşları senin derdin.\n\nKarşılığında bir köy verdi; vergisi senin. Ama bir köy, bir lordu lord yapmaz. Kendi kaleni kazan.'],
   q8: ['Taş duvarlar', 'Surlara artık senin sancağın çekildi. Vergisi senin, garnizonu senin; düşerse utancı da senin.\n\nDüşman lordları bu kaleyi geri almak isteyecek. Garnizonu güçlü tut ve hükümdarın çağırdığında yanında ol.\n\n(Ödül: her oyuncuya 150 dinar, 10 ün.)'],
   q9: ['Lord', 'Çağrıya uydun; hükümdarının sancağı ile seninki aynı surlara yürüdü. Lordlar artık adını saygıyla anıyor.\n\nKöylüden yüzbaşıya, yüzbaşıdan lorda. Sırada taç var: ya bir hükümdara isyan et ya da boş toprakta kendi sancağını dik.\n\n(Ödül: her oyuncuya 250 dinar, 100 XP ve bir Savaş Atı.)'],
@@ -6661,13 +6784,14 @@ function renderMinimap() {
   for (const b of worldState.bandits) {
     if (b.dead || b.hid) continue;
     const [mx, my] = toM(b.x, b.z);
-    ctx.fillStyle = b.aiState === 'CHASE' ? '#ff4d4d' : (b.aiState === 'FLEE' ? '#f6e05e' : '#ed8936');
-    ctx.beginPath(); ctx.arc(mx, my, 2, 0, TAU); ctx.fill();
+    ctx.fillStyle = b.hunt ? '#f4f4f0' : '#17171a';
+    ctx.strokeStyle = b.hunt ? '#111' : (b.aiState === 'CHASE' ? '#ff4d4d' : (b.aiState === 'FLEE' ? '#f6e05e' : '#cfcfcf')); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(mx, my, 2.3, 0, TAU); ctx.fill(); ctx.stroke();
   }
   // Oyuncular
   for (const p of worldState.parties) {
     const [mx, my] = toM(p.x, p.z);
-    ctx.fillStyle = p.slot === 0 ? '#63b3ed' : '#4fd1c5';
+    ctx.fillStyle = p.slot === 0 ? '#63b3ed' : '#b794f4';
     ctx.beginPath(); ctx.arc(mx, my, 3.4, 0, TAU); ctx.fill();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke();
   }
@@ -6704,7 +6828,7 @@ function renderWorldMap(elapsed) {
       const hostile = s.owner !== 0 && hostileToPlayer(s.owner, ms);
       sub = `<span style="color:${col}">${KINGDOMS[s.owner].n}</span>` + (s.fief ? ` · 🌾 ${names[s.fief - 1]}` : '') + (s.bs ? ' <span style="color:#fc8181">⚔️ Kuşatmada</span>' : (hostile ? ' <span style="color:#fc8181">[Düşman]</span>' : ''));
     }
-    const hOff = s.type === 'city' ? 8.2 : (s.type === 'castle' ? 6.2 : 3.6);
+    const hOff = s.type === 'city' ? 12.9 : (s.type === 'castle' ? 10.3 : 3.6); // 1.24: etiket sancağın üstünde
     const ins = worldState.parties.filter(p => p.inS === s.id + 1).map(p => names[p.slot]).concat(worldState.lords.filter(l => !l.dead && l.inS === s.id + 1).map(l => l.n));
     if (ins.length) sub += `<br>🏠 ${ins.join(', ')}`;
     const kk = s.type !== 'village' ? kingAt(s) : 0;
@@ -6716,7 +6840,7 @@ function renderWorldMap(elapsed) {
     if (p.inS) continue; // 1.4: yerleşkede konaklayan birlik haritada görünmez
     const k = 'wp' + p.slot;
     seen.add(k);
-    const pawn = getView(k, () => makeMapPawn(p.slot === 0 ? mat.team[0] : mat.ally2));
+    const pawn = getView(k, () => makeMapPawn(p.slot === 0 ? mat.team[0] : mat.ally2, flagMat(0)));
     const y = HWs(p.x, p.z);
     pawn.position.set(p.x, y + Math.abs(Math.sin(elapsed * 8 + p.slot)) * 0.12, p.z);
     pawn.rotation.y = p.yaw;
@@ -6726,7 +6850,7 @@ function renderWorldMap(elapsed) {
     pawn.visible = !captive;
     const merc = PL(p.slot).merc ? ` <span style="font-size:9.5px;color:${ownerCol(PL(p.slot).merc)}">📜</span>` : '';
     const title = (p.slot === 0 ? names[0] : names[1]) + ` <span style="font-size:9.5px;opacity:.8">Sv${PL(p.slot).lvl}</span>` + merc;
-    const col = p.slot === 0 ? '#6d9ae6' : '#4fd1c5';
+    const col = p.slot === 0 ? '#6d9ae6' : '#b794f4';
     projectWorldLabel(k, p.x, y + 4.2, p.z, captive ? `<span style="color:${col}">${title}</span><br><span style="font-size:9.5px;color:#fc8181">⛓️ Esir · ${Math.ceil(PL(p.slot).captive)} sn</span>` : `<span style="color:${col}">${title}</span> (${total})<br><span style="font-size:9.5px;color:#ffd36b">⚡Güç: ${pow}</span>`, col);
   }
 
@@ -6735,7 +6859,7 @@ function renderWorldMap(elapsed) {
     if (L.dead || L.inS) continue;
     const k = 'wl' + L.id;
     seen.add(k);
-    const pawn = getView(k, () => { const g = makeMapPawn(mat.roofK[L.k] || mat.roofRed); g.scale.setScalar(1.25); return g; });
+    const pawn = getView(k, () => { const g = makeMapPawn(mat.roofK[L.k] || mat.roofRed, flagMat(L.k)); g.scale.setScalar(1.25); return g; });
     const y = HWs(L.x, L.z);
     pawn.position.set(L.x, y + Math.abs(Math.sin(elapsed * 5 + L.id)) * 0.1, L.z);
     pawn.rotation.y = L.yaw || 0;
@@ -6753,20 +6877,20 @@ function renderWorldMap(elapsed) {
     if (b.dead || b.hid) continue;
     const k = 'wb' + b.id;
     seen.add(k);
-    const pawn = getView(k, () => makeMapPawn(mat.team[1]));
+    const pawn = getView(k, () => makeMapPawn(b.hunt ? mat.hunter : mat.bandit, flagMat(b.hunt ? 'h' : 'b')));
     const y = HWs(b.x, b.z);
     pawn.position.set(b.x, y + Math.abs(Math.sin(elapsed * 6 + b.id)) * 0.1, b.z);
     pawn.rotation.y = b.ang || 0;
     if (!near(b.x, b.z)) continue;
     const total = b.count !== undefined ? b.count : partyCount(b);
-    const stateTag = b.aiState === 'CHASE'
+    const stateTag = b.aiState === 'HUNT' ? '<span style="color:#f6e05e">🎯 Çete avında</span>' : b.aiState === 'CHASE'
       ? '<span style="color:#fc8181">⚔️ KOVALIYOR!</span>'
       : (b.aiState === 'FLEE' ? '<span style="color:#f6e05e">🏃 KAÇIYOR!</span>' : (b.aiState === 'RAID' ? '<span style="color:#f6ad55">🔥 Köy basacak</span>' : ''));
     seen.add(k + 'L');
     projectWorldLabel(
       k + 'L', b.x, y + 4.3, b.z,
-      `<span style="color:#e06a6a">💀 ${b.name}</span> (${total}) · ⚡${b.power}${stateTag ? '<br>' + stateTag : ''}`,
-      b.aiState === 'CHASE' ? '#fc8181' : (b.aiState === 'FLEE' ? '#f6e05e' : '#e06a6a')
+      `<span style="color:${b.hunt ? '#ffffff' : '#c9c9c9'}">${b.hunt ? '🎯' : '💀'} ${b.name}</span> (${total}) · ⚡${b.power}${b.hunt ? '<br><span style="font-size:9.5px">Kelle avcıları · tarafsız</span>' : ''}${stateTag ? '<br>' + stateTag : ''}`,
+      b.hunt ? '#f1efe8' : b.aiState === 'CHASE' ? '#fc8181' : (b.aiState === 'FLEE' ? '#f6e05e' : '#9a9a9a')
     );
   }
 
@@ -8596,7 +8720,7 @@ function buildSave() {
   const W = worldState;
   if (mode === 'host' && guestUid) campUids[1] = guestUid;
   return JSON.parse(JSON.stringify({
-    v: VERSION, wv: 2, id: campId, title: campTitle(), names: [...names], uids: [...campUids], updated: Date.now(),
+    v: VERSION, wv: 2, kv: 2, id: campId, title: campTitle(), names: [...names], uids: [...campUids], updated: Date.now(),
     w: {
       pl: W.pl, quest: W.quest, won: W.won, day: W.day || 0,
       parties: W.parties.map(p => ({ slot: p.slot, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), roster: p.roster, txp: p.txp || {} })),
@@ -8624,6 +8748,7 @@ function applySave(sv) {
   // 0.7 kaydı: harita 2 kat büyüdü; konumlar ölçeklenir, krallıklar ve çeteler yeni haritadan gelir
   const old = !W.lords;
   const ws = sv.wv >= 2 ? 1 : WS; // 1.21: harita büyüdü
+  const kv2 = (sv.kv || 1) >= 2; // 1.24: yeni krallıklar — eski kayıtta oyuncunun yerleri ve tımarları korunur, gerisi yeni sahibine döner
   const sc = (old ? 2 : 1) * ws;
   worldState.pl = pl;
   for (const p of pl) p.call = null; // sefer çağrıları kayıtla taşınmaz (lordlar evinde başlar)
@@ -8631,11 +8756,13 @@ function applySave(sv) {
   worldState.quest = { step: 0, done: 0, cnt: 0, ...(W.quest || {}) };
   worldState.won = W.won || 0;
   if (!old) {
+    const fresh0 = worldState.bandits;
     worldState.bandits = W.bandits.map(b => {
       const fresh = spawnBanditGroup(b.id, b.ox * ws, b.oz * ws, b.tplIdx);
       const [bx, bz] = dryPt(b.x * ws, b.z * ws);
       return Object.assign(fresh, { x: bx, z: bz, roster: b.roster || fresh.roster, dead: b.dead || 0, respawn: b.respawn || 0 });
     });
+    for (const f of fresh0) if (!worldState.bandits.some(b => b.id === f.id)) worldState.bandits.push(f); // eski kayıtta olmayan kelle avcıları
     worldState.war = W.war || worldState.war;
     worldState.kw = W.kw || worldState.kw;
     worldState.warT = W.warT || 0;
@@ -8644,9 +8771,10 @@ function applySave(sv) {
     const s = SETTLEMENTS.find(x => x.id === a[0]);
     if (!s) continue;
     // 0.7'de yalnızca "bizim / düşman" vardı: bizim olanlar Sancak'ta kalır, düşmanlar krallıklara döner
-    s.owner = old ? (a[1] === 0 ? 0 : s.k) : a[1];
-    s.stock = a[2]; s.regenCd = a[3]; s.pool = a[4] || [];
-    s.gar = old ? { ...gdefOf(s) } : (a[5] || { ...gdefOf(s) });
+    const keep = !old && (kv2 || a[1] === 0 || a[7]);
+    s.owner = old ? (a[1] === 0 ? 0 : s.k) : keep ? a[1] : s.k;
+    s.stock = Math.min(a[2], s.maxStock); s.regenCd = a[3]; s.pool = a[4] || [];
+    s.gar = old || !keep ? { ...gdefOf(s) } : (a[5] || { ...gdefOf(s) });
     s.raid = old ? 0 : (a[6] || 0);
     s.fief = old ? 0 : (a[7] || 0);
   }
@@ -8662,6 +8790,7 @@ function applySave(sv) {
       if (L) Object.assign(L, { x: l.x * ws, z: l.z * ws, roster: l.roster || L.roster, dead: l.dead || 0, respawn: l.respawn || 0, home: l.home ?? L.home, st: 'idle' });
     }
     for (const L of worldState.lords) [L.x, L.z] = dryPt(L.x, L.z);
+    if (!kv2) for (const L of worldState.lords) { const h = SETTLEMENTS.find(x => x.id === L.home); if (L.k > 0 && (!h || h.owner !== L.k)) { const n = nearestSeat(L.k, L.x, L.z); if (n) L.home = n.id; } }
     for (const sl of [0, 1]) { const a = worldState.pl[sl] && worldState.pl[sl].army; if (a) for (const id of a.l) { const L = lordById(id); if (L) { L.army = sl + 1; L.st = 'army'; } } }
   } else {
     worldState.lords = LORD_DEFS.map(d => spawnLord(d, 14 + Math.floor(Math.random() * 5)));
@@ -8943,7 +9072,7 @@ function renderKingdoms() {
   };
   const myLords = W.lords.filter(l => l.k === 0).map(l => `<div style="font-size:12px">🛡️ <b>${l.n}</b>: ${l.dead ? 'ordusu dağıldı, toparlanıyor' : `${l.count !== undefined ? l.count : partyCount(l)} asker · ⚡${l.power} · ${ST[l.st] || ''}`}</div>`).join('');
   const canDip = W.realm && !ps.sworn;
-  let h = row(`🚩 ${KINGDOMS[0].n} (siz)`, ownerCol(0),
+  let h = row(`${flagImg(0)}${KINGDOMS[0].n} (siz)`, ownerCol(0),
     `<div style="font-size:12px">${sum(0)} · gelir ${inc}🪙 / 6 sn</div><div style="font-size:12px;margin-top:3px">${seatList(0)}</div>`
     + `<div style="font-size:12px;margin-top:3px">${names[0]}: ${mercTxt(0)}${mode !== 'solo' ? ` · ${names[1]}: ${mercTxt(1)}` : ''}</div>`
     + (W.realm ? `<div style="margin-top:4px">${myLords || '<div style="font-size:12px;opacity:.7">Henüz vasal lordun yok. Kale ve şehirlerinden atayabilirsin.</div>'}</div>`
@@ -8967,7 +9096,7 @@ function renderKingdoms() {
     const dip = !canDip || fallen ? '' : (W.kw[k]
       ? `<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn xs" data-dip="peace:${k}">🕊️ Barış teklif et</button><button class="btn xs" data-dip="tribute:${k}">💰 Haraçla barış (${TRIBUTE}🪙)</button></div>`
       : `<div style="display:flex;gap:6px;margin-top:6px"><button class="btn xs danger" data-dip="war:${k}">⚔️ Savaş ilan et</button></div>`);
-    h += row(KINGDOMS[k].n + (fallen ? ' (yıkıldı)' : ''), ownerCol(k),
+    h += row(flagImg(k) + KINGDOMS[k].n + (fallen ? ' (yıkıldı)' : ''), ownerCol(k),
       `<div style="font-size:12px">${rel} · ${sum(k)}${W.kw[k] ? ` · <span style="color:#fc8181">${KINGDOMS[0].n} ile savaşta</span>` : ''}${truce}</div>` + dip
       + `<div style="font-size:12px;margin-top:3px">👑 ${KINGS[k].n} · ${kingSeat(k) ? kingSeat(k).name : 'tahtı yok'} · sana bakışı ${kingOpinion(ms, k)}</div>`
       + `<div style="font-size:12px;margin-top:3px">⚔️ Savaşta: ${wars.join(', ') || 'kimseyle'} · 🕊️ Barış: ${peace.join(', ') || '—'}</div>`
