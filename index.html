@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.26.0">
-<title>Sancak v1.26.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.27.0">
+<title>Sancak v1.27.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -844,7 +844,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.26.0';
+const VERSION = '1.27.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -1406,7 +1406,7 @@ function buildRivers() {
 
 // ---------- 1.21: YOL BULMA — ırmağı köprüden ya da geçitten aşacak yolu bulur ----------
 const NV_C = 6, NV_MIN = -720, NV_N = 240;
-let NV = null, NVg = null, NVfrom = null, NVst = null, NVcl = null, NVgen = 0, navBudget = 3;
+let NVblk = null, NV = null, NVg = null, NVfrom = null, NVst = null, NVcl = null, NVgen = 0, navBudget = 3;
 function buildNav() {
   NV = new Uint8Array(NV_N * NV_N);
   NVg = new Float32Array(NV_N * NV_N); NVcl = new Uint32Array(NV_N * NV_N);
@@ -1415,6 +1415,16 @@ function buildNav() {
     const x = NV_MIN + (cx + 0.5) * NV_C, z = NV_MIN + (cz + 0.5) * NV_C;
     const q = rivQ(x, z);
     if ((q && q.d < q.w / 2 + 3 && !crossAt(x, z)) || Math.max(Math.abs(x), Math.abs(z)) > WORLD_HALF) NV[cz * NV_N + cx] = 1;
+  }
+  // 1.27: iki açık hücrenin arasından ince bir su dili geçiyorsa o geçiş kapalıdır
+  NVblk = new Uint16Array(NV_N * NV_N);
+  for (let cz = 1; cz < NV_N - 1; cz++) for (let cx = 1; cx < NV_N - 1; cx++) {
+    const k = cz * NV_N + cx, x = NV_MIN + (cx + 0.5) * NV_C, z = NV_MIN + (cz + 0.5) * NV_C, q = rivQ(x, z);
+    if (NV[k] || !q || q.d > q.w / 2 + 14) continue;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      if ((!dx && !dz) || NV[k + dz * NV_N + dx]) continue;
+      for (let t = 0.125; t < 1; t += 0.125) if (wet(x + dx * NV_C * t, z + dz * NV_C * t)) { NVblk[k] |= 1 << ((dz + 1) * 3 + dx + 1); break; }
+    }
   }
 }
 const nvCell = (x, z) => clamp(Math.floor((z - NV_MIN) / NV_C), 0, NV_N - 1) * NV_N + clamp(Math.floor((x - NV_MIN) / NV_C), 0, NV_N - 1);
@@ -1429,13 +1439,28 @@ function nvOpenNear(k) {
   }
   return k;
 }
+// 1.27: kıyıdaki birlik için başlangıç hücresi, düz yürüyerek ulaşılabilen en yakın açık hücredir
+function nvStart(x, z) {
+  const k = nvCell(x, z);
+  if (!NV[k] && lineDry(x, z, NV_MIN + (k % NV_N + 0.5) * NV_C, NV_MIN + (((k / NV_N) | 0) + 0.5) * NV_C)) return k;
+  let best = -1, bd = 1e9;
+  for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {
+    const cx = k % NV_N + dx, cz = ((k / NV_N) | 0) + dz, n = cz * NV_N + cx;
+    if (cx < 0 || cz < 0 || cx >= NV_N || cz >= NV_N || NV[n]) continue;
+    const px = NV_MIN + (cx + 0.5) * NV_C, pz = NV_MIN + (cz + 0.5) * NV_C, d = Math.hypot(px - x, pz - z);
+    if (d < bd && lineDry(x, z, px, pz)) { bd = d; best = n; }
+  }
+  return best >= 0 ? best : nvOpenNear(k);
+}
 function lineDry(ax, az, bx, bz) {
   const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 2.5);
+  // 1.27: ilk birkaç adım sık taranır, yoksa kıyıdaki ince su dili atlanıp birlik ona takılıyordu
+  for (let s = 0.4; s < Math.min(d, 6); s += 0.4) if (wet(ax + (bx - ax) * s / d, az + (bz - az) * s / d)) return false;
   for (let i = 1; i <= n; i++) { const t = i / n; if (wet(ax + (bx - ax) * t, az + (bz - az) * t)) return false; }
   return true;
 }
 function findPath(sx, sz, gx, gz) {
-  const s = nvOpenNear(nvCell(sx, sz)), g = nvOpenNear(nvCell(gx, gz));
+  const s = nvStart(sx, sz), g = nvOpenNear(nvCell(gx, gz));
   const gcx = g % NV_N, gcz = (g / NV_N) | 0;
   const gen = ++NVgen, hk = [], hf2 = [];
   const hf = k => { const dx = Math.abs(k % NV_N - gcx), dz = Math.abs(((k / NV_N) | 0) - gcz); return Math.max(dx, dz) + 0.414 * Math.min(dx, dz); };
@@ -1454,7 +1479,7 @@ function findPath(sx, sz, gx, gz) {
       const x = cx + dx, z = cz + dz;
       if (x < 0 || z < 0 || x >= NV_N || z >= NV_N) continue;
       const n = z * NV_N + x;
-      if (NV[n]) continue;
+      if (NV[n] || NVblk[k] >> ((dz + 1) * 3 + dx + 1) & 1) continue;
       if (dx && dz && (NV[cz * NV_N + x] || NV[z * NV_N + cx])) continue;
       const ng = NVg[k] + (dx && dz ? 1.414 : 1);
       if (NVst[n] === gen && ng >= NVg[n]) continue;
@@ -1471,7 +1496,7 @@ function findPath(sx, sz, gx, gz) {
   P.push({ x: ex, z: ez });
   // İpi gerer gibi: görebildiği en uzak noktaya doğrudan gider
   const out = [];
-  let cx = sx, cz = sz, i = 0;
+  let cx = sx, cz = sz, i = -1;
   while (i < P.length - 1) {
     let j = P.length - 1;
     while (j > i + 1 && !lineDry(cx, cz, P[j].x, P[j].z)) j--;
@@ -1491,7 +1516,12 @@ function navTarget(e, gx, gz, dt) {
     }
   }
   if (!n.pts) return [gx, gz];
-  while (n.i < n.pts.length - 1 && Math.hypot(n.pts[n.i].x - e.x, n.pts[n.i].z - e.z) < 2.2) n.i++;
+  // Ara noktayı, sıradakine düz yol açıksa (ya da tam üstüne varınca) geçer
+  while (n.i < n.pts.length - 1) {
+    const d = Math.hypot(n.pts[n.i].x - e.x, n.pts[n.i].z - e.z), q = n.pts[n.i + 1];
+    if (d >= 2.2 || (d >= 0.3 && !lineDry(e.x, e.z, q.x, q.z))) break;
+    n.i++;
+  }
   const p = n.pts[n.i];
   return [p.x, p.z];
 }
@@ -3105,7 +3135,7 @@ function stepLords(dt) {
     // Hareket
     let gx = L.x, gz = L.z;
     if (L.st === 'chase') {
-      const tp = L.tgtL ? W.lords.find(o => o.id === L.tgt && !o.dead) : W.parties[L.tgt];
+      const tp = L.tgtL ? W.lords.find(o => o.id === L.tgt && !o.dead && !o.inS) : W.parties[L.tgt];
       if (tp) { gx = tp.x; gz = tp.z; } else L.st = 'idle';
     } else if (L.st === 'march' || L.st === 'home' || L.st === 'flee') {
       const s = SETTLEMENTS.find(x => x.id === L.tgt);
@@ -3177,7 +3207,7 @@ function lordDecide(L, home) {
   if (L.st === 'siege' || L.st === 'raid' || L.st === 'march' || L.st === 'flee') return;
   // 2) Yakındaki zayıf düşman lordunu avla
   for (const o of W.lords) {
-    if (o.dead || o.army || !atWar(L.k, o.k)) continue;
+    if (o.dead || o.army || o.inS || !atWar(L.k, o.k)) continue;
     if (Math.hypot(o.x - L.x, o.z - L.z) < 40 && L.power > o.power * 1.25) { L.st = 'chase'; L.tgt = o.id; L.tgtL = 1; return; }
   }
   if (L.st === 'chase') L.st = 'idle';

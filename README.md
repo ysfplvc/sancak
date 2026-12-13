@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.26.0**
+**Version: 1.27.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,10 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.27.0
+- Fixed: an AI lord chasing another lord no longer waits forever at the gate when the target takes shelter in a castle or city; the chase is dropped.
+- Fixed: lords no longer get stuck on a thin tongue of water at the river bank; path finding now goes around it.
 
 ### 1.26.0
 - New four-page opening story (the realm, the home, the ashes, the oath) shown over the game world with its own camera per page, a burning village on the third page, and a Skip button. Names, dynasty and Bey/Hatun are filled in.
