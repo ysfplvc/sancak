@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.29.0**
+**Version: 1.30.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,17 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.30.0
+- Bigger castles and cities in siege battles (castle 72 m wide, city 88 m), with side and back walls, corner towers and gate towers.
+- Walkable wall walk: ladders and the siege tower now lead onto the top of the wall, not straight into the courtyard. Stone staircases lead down from the wall walk into the courtyard (and up again). Battlements on the outer edge shield those on the wall from arrows shot from outside.
+- Ladder climbing has its own animation (hands and feet step by step).
+- Siege tower: no more teleporting. Soldiers enter from the open back, climb the ladder inside and cross a drawbridge that lowers onto the wall walk.
+- The ram, siege tower and catapult are solid; nobody walks through them.
+- Catapult is now available against castles too.
+- Defenders: archers are spread evenly along the whole wall (one no longer floats above the gate; the gate has a real walkway over it), and part of the garrison infantry guards the wall walk and meets climbers at the top. Soldiers on different levels (ground, wall) find the stairs to reach each other.
+- Attacking archers follow the infantry into the castle once the way is open and the wall archers are gone or the enemy is inside.
+- Fixed: soldiers could slip through the wall; movement across the wall is now blocked unless through the gate, breach, ladder or tower.
 
 ### 1.29.0
 - Free map: drag with one finger to scroll the world map away from your party (two fingers zoom and rotate; on a computer the right mouse button rotates and tilts). The 🎯 button lights up while you look elsewhere and brings the camera back to your party.
