@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.22.0">
-<title>Sancak v1.22.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.23.0">
+<title>Sancak v1.23.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -62,6 +62,10 @@ button{font:inherit;cursor:pointer}
 .row{display:flex;gap:8px;margin-bottom:8px}
 .row input{margin:0;text-transform:uppercase;letter-spacing:.2em}
 .row .btn{width:auto;margin:0;padding:0 16px;white-space:nowrap}
+#menu{background:linear-gradient(rgba(8,6,4,.1),rgba(8,6,4,.78))}
+.set-h{font-family:Cinzel,serif;font-weight:800;color:var(--gold);font-size:13px;text-align:left;margin:10px 0 6px;border-bottom:1px solid var(--line);padding-bottom:3px}
+.set-l{display:block;text-align:left;font-size:13px;margin:2px 0 4px}
+input[type=range]{padding:0;margin:0 0 10px;accent-color:var(--gold);background:none;border:0}
 .sep{display:flex;align-items:center;gap:10px;opacity:.55;font-size:11.5px;margin:6px 0 10px}
 .sep:before,.sep:after{content:"";flex:1;height:1px;background:var(--line)}
 .status{min-height:18px;font-size:12.5px;opacity:.95;margin-top:4px;color:var(--gold)}
@@ -590,14 +594,37 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
     <p class="sub" id="gmSub"></p>
     <div style="display:flex;flex-direction:column;gap:8px">
       <button class="btn primary" id="btnGmResume">Devam et</button>
-      <button class="btn" id="btnMusic">🎵 Müzik: Açık</button>
-      <button class="btn" id="btnTipsReset">🎓 İpuçlarını yeniden göster</button>
+      <button class="btn" id="btnGmSettings">⚙️ Ayarlar</button>
       <button class="btn" id="btnTest">🧪 Test modu: Kapalı</button>
-      <button class="btn" id="btnCamMode">🎥 Savaş kamerası: Yakın</button>
-      <button class="btn" id="btnTempo">⚔️ Savaş temposu: Normal</button>
-      <button class="btn" id="btnCtl">🎮 Mobil kontrol: İki parmak</button>
       <button class="btn" id="btnGmExit">💾 Kaydet ve ana menüye dön</button>
     </div>
+  </div>
+</div>
+
+<!-- 1.23: AYARLAR (açılış ekranından ve oyun menüsünden açılır) -->
+<div class="screen hidden" id="setScreen" style="z-index:48">
+  <div class="card">
+    <h2>⚙️ AYARLAR</h2>
+    <div class="set-h">⚔️ Savaş</div>
+    <button class="btn" id="btnTempo">⚔️ Savaş temposu: Normal</button>
+    <button class="btn" id="btnCamMode">🎥 Savaş kamerası: Yakın</button>
+    <div class="set-h">🎮 Kullanım</div>
+    <button class="btn" id="btnCtl">🎮 Mobil kontrol: İki parmak</button>
+    <label class="set-l" for="lookSens">👁️ Bakış hassasiyeti: <b id="lookVal">%100</b></label>
+    <input type="range" id="lookSens" min="40" max="200" step="10" value="100">
+    <div class="set-h">🎵 Oyun</div>
+    <button class="btn" id="btnMusic">🎵 Müzik: Açık</button>
+    <button class="btn" id="btnTipsReset">🎓 İpuçlarını yeniden göster</button>
+    <button class="btn primary" id="btnSetClose">Kapat</button>
+  </div>
+</div>
+
+<!-- 1.23: CO-OP DURAKLATMA (biri düşünce oyun durur) -->
+<div class="screen hidden" id="netPause" style="z-index:70">
+  <div class="card">
+    <h2>⏸️ OYUN DURDU</h2>
+    <p class="sub" id="netPauseTxt" style="white-space:pre-line;line-height:1.45"></p>
+    <button class="btn" id="btnNetExit">🚪 Oyundan çık</button>
   </div>
 </div>
 
@@ -717,19 +744,32 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <div class="screen" id="menu">
   <div class="card">
     <h1>SANCAK</h1>
-    <p class="sub">Geniş sancak diyarında 1. seviye gönüllüler topla, 5 kademeli birlik ağacında askerlerini geliştir, kaleleri kuşat!</p>
+    <p class="sub">Küllerden bir hanedan kur: gönüllü topla, askerlerini yetiştir, krallıklara kılıç salla, kaleleri kuşat.</p>
     <input id="name" maxlength="14" placeholder="Komutan Adın">
     <button class="btn primary hidden" id="btnSoloCont">📜 Tek Kişilik Seferi Sürdür</button>
-    <button class="btn primary" id="btnSolo">Tek Başına Yeni Sefer</button>
+    <button class="btn primary" id="btnSolo">⚔️ Tek Kişilik Yeni Sefer</button>
+    <button class="btn" id="btnCoop">🤝 Co-op: Arkadaşınla Oyna</button>
+    <button class="btn" id="btnSettings">⚙️ Ayarlar</button>
     <button class="btn hidden" id="btnInstall">📲 Ana ekrana ekle</button>
-    <div class="sep">arkadaşınla 2P online co-op</div>
+    <div class="ver vtext"></div>
+  </div>
+</div>
+
+<!-- 1.23: CO-OP EKRANI -->
+<div class="screen hidden" id="coopScreen">
+  <div class="card">
+    <h2>🤝 CO-OP</h2>
+    <p class="sub">Co-op seferi yalnız ikiniz birlikteyken oynanır. Kayıt buluta, odayı kuranın hesabına yazılır. Biriniz düşerse oyun durur ve sefer kaydedilir.</p>
     <button class="btn" id="btnGoogle"><b style="color:#4285f4">G</b>&nbsp; Google ile Giriş Yap</button>
     <div id="userChip" class="hidden" style="display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;margin-bottom:10px"><span id="userName"></span><button class="btn xs" id="btnSignOut">Çıkış</button></div>
-    <button class="btn" id="btnHost">Oda Kur (Ev Sahibi)</button>
+    <div class="sep">oda kur: seferi seç</div>
+    <button class="btn primary" id="btnHost">➕ Yeni co-op seferi için oda kur</button>
+    <div id="campList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px"></div>
+    <div class="sep">arkadaşının odasına katıl</div>
     <div class="row"><input id="code" maxlength="5" placeholder="KOD"><button class="btn" id="btnJoin">Katıl</button></div>
     <div id="coopHint" style="font-size:12px;opacity:.8;min-height:16px"></div>
     <div class="status" id="status"></div>
-    <div class="ver vtext"></div>
+    <button class="btn" id="btnCoopBack">← Geri</button>
   </div>
 </div>
 
@@ -744,9 +784,9 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
       <button class="btn sm" id="btnCopyCode">📋 Kodu Kopyala</button>
     </div>
     <div class="status" id="lobStatus">Arkadaşın bekleniyor…</div>
-    <br>
-    <div id="campList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:6px"></div>
-    <button class="btn primary" id="btnStart">Yeni Sefer Başlat</button>
+    <p class="sub" id="lobSave" style="margin:8px 0"></p>
+    <button class="btn primary" id="btnStart" disabled>▶️ Seferi Başlat</button>
+    <button class="btn" id="btnLobBack">🚪 Vazgeç</button>
     <div class="ver vtext"></div>
   </div>
 </div>
@@ -754,7 +794,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.22.0';
+const VERSION = '1.23.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -3637,6 +3677,7 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
     spawnBoss(kind, encName, eRoster); // 1.3: lord ya da çete reisi de sahada
   }
 
+  if (gameState === 'world') saveCampaign(); // 1.23: savaştan hemen önce kayıt (savaşın ortası kaydedilmez)
   gameState = 'battle';
   result = '';
   deployT = isSiege ? 0 : DEPLOY_SEC;
@@ -7493,6 +7534,7 @@ let myId = 0, camYaw = 0, camPitch = 0.32, blockHeld = false;
 // 1.9: mobil kontrol şeması (dual: iki parmak, follow: tek parmak) ve savaş kamerası (yakın/uzak)
 let ctlMode = localStorage.getItem('sancak-ctl') === 'follow' ? 'follow' : 'dual';
 let camFar = localStorage.getItem('sancak-cam') === '1', meMounted = false, giT = 0;
+let lookK = clamp(+localStorage.getItem('sancak-look') || 1, 0.4, 2); // 1.23: bakış hassasiyeti
 let myOrd = blankOrders(), myGroup = 'all', myHoldFire = false, ordSeq = 1;
 const keys = new Set(); let joy = { x: 0, y: 0 }; let rdx = 0, rdy = 0;
 const input = { mx: 0, mz: 0, aim: 0, block: false };
@@ -7957,8 +7999,8 @@ $('btnCamFocus').onclick = () => { worldYaw = 0; worldTilt = 1.05; worldZoom = 1
 
 addEventListener('mousemove', e => {
   if (document.pointerLockElement !== cvs) return;
-  camYaw -= e.movementX * 0.0025;
-  camPitch = clamp(camPitch + e.movementY * 0.002, -0.55, 1.1);
+  camYaw -= e.movementX * 0.0025 * lookK;
+  camPitch = clamp(camPitch + e.movementY * 0.002 * lookK, -0.55, 1.1);
   rdx += e.movementX; rdy += e.movementY;
 });
 addEventListener('mousedown', e => {
@@ -8007,7 +8049,17 @@ function setTempo(t) {
   tempo = t; try { localStorage.setItem('sancak-tempo', t); } catch (e) { }
   $('btnTempo').textContent = 'Savaş temposu: ' + TEMPO[t][0];
 }
-setCtlMode(ctlMode); setCamFar(camFar); setTempo(tempo);
+function setLook(k) {
+  lookK = clamp(k, 0.4, 2); try { localStorage.setItem('sancak-look', String(lookK)); } catch (e) { }
+  $('lookSens').value = Math.round(lookK * 100); $('lookVal').textContent = '%' + Math.round(lookK * 100);
+}
+$('lookSens').oninput = () => setLook(+$('lookSens').value / 100);
+setCtlMode(ctlMode); setCamFar(camFar); setTempo(tempo); setLook(lookK);
+// 1.23: ayarlar ekranı — açılış ekranından ve oyun menüsünden açılır
+const openSettings = () => $('setScreen').classList.remove('hidden');
+$('btnSettings').onclick = openSettings;
+$('btnGmSettings').onclick = openSettings;
+$('btnSetClose').onclick = () => $('setScreen').classList.add('hidden');
 $('btnTempo').onclick = () => {
   const n = { n: 'u', u: 'h', h: 'n' }[tempo]; setTempo(n);
   showToast(TEMPO[n][0] + ': ' + TEMPO[n][2] + (mode === 'client' ? ' (ortak oyunda ev sahibinin ayarı geçerli)' : ''));
@@ -8025,8 +8077,8 @@ const lz = $('lookZone'); let lookPid = null, lx0 = 0, ly0 = 0;
 lz.addEventListener('pointerdown', e => { lookPid = e.pointerId; lz.setPointerCapture(e.pointerId); lx0 = e.clientX; ly0 = e.clientY; });
 lz.addEventListener('pointermove', e => {
   if (e.pointerId !== lookPid) return;
-  camYaw -= (e.clientX - lx0) * 0.006;
-  camPitch = clamp(camPitch + (e.clientY - ly0) * 0.004, -0.55, 1.1);
+  camYaw -= (e.clientX - lx0) * 0.006 * lookK;
+  camPitch = clamp(camPitch + (e.clientY - ly0) * 0.004 * lookK, -0.55, 1.1);
   lx0 = e.clientX; ly0 = e.clientY;
 });
 const lookEnd = e => { if (e.pointerId === lookPid) lookPid = null; };
@@ -8048,8 +8100,8 @@ bAtk.addEventListener('pointerdown', e => {
 });
 bAtk.addEventListener('pointermove', e => {
   if (e.pointerId !== atkPid || !atkHeld) return;
-  camYaw -= (e.clientX - apx) * 0.006;
-  camPitch = clamp(camPitch + (e.clientY - apy) * 0.004, -0.55, 1.1);
+  camYaw -= (e.clientX - apx) * 0.006 * lookK;
+  camPitch = clamp(camPitch + (e.clientY - apy) * 0.004 * lookK, -0.55, 1.1);
   apx = e.clientX; apy = e.clientY;
 });
 const atkUp = e => {
@@ -8136,6 +8188,7 @@ function renderAuth() {
   $('userChip').classList.toggle('hidden', !ok);
   if (ok) $('userName').textContent = '👤 ' + (fbUser.displayName || fbUser.email || 'Oyuncu');
   for (const id of ['btnHost', 'btnJoin', 'code']) $(id).disabled = !ok;
+  if (ok) listCloudCampaigns(); else $('campList').innerHTML = '';
   $('coopHint').textContent = ok ? '' : (hasFirebaseConfig() || window.SANCAK_FB_MOCK ? 'Arkadaşınla oynamak için Google ile giriş yap.' : 'Çevrimiçi oyun için Firebase ayarı henüz yapılmadı (README).');
 }
 async function initAuth() {
@@ -8187,12 +8240,18 @@ function handleIncomingNetMessage(d) {
   if (d.t === 'po') { netRtt = Math.round(performance.now() - d.ts); updateNetPill(); return; }
   if (d.t === 'ver') { if (d.v !== VERSION) showToast(`⚠️ Sürüm farkı: sen v${VERSION}, arkadaşın v${d.v}. İkiniz de sayfayı yenileyin.`); return; }
   if (mode === 'host') {
+    if (d.t === 'bye') { coopLeft = true; return; }
     if (d.t === 'hello') {
+      coopLeft = false;
       names[1] = (d.name || 'Müttefik').slice(0, 14);
       send({ t: 'ver', v: VERSION });
       if (d.v && d.v !== VERSION) showToast(`⚠️ Sürüm farkı: sen v${VERSION}, arkadaşın v${d.v}. İkiniz de sayfayı yenileyin.`);
       const rejoin = gameState !== 'menu' && gameState !== 'lobby';
-      $('lobStatus').textContent = `${names[1]} katıldı! Hazır olunca seferi başlat.`;
+      if (!rejoin) {
+        $('lobStatus').textContent = `${names[1]} katıldı! Sefer başlıyor…`;
+        $('btnStart').disabled = false;
+        setTimeout(() => { if (gameState === 'menu' && guestOnline) startCoop(); }, 1500);
+      }
       showToast(rejoin ? `🔄 ${names[1]} yeniden bağlandı` : `🤝 ${names[1]} odaya katıldı!`);
       if (rejoin) {
         if (inBattle()) sendStartBattle();
@@ -8251,8 +8310,6 @@ function handleIncomingNetMessage(d) {
     } else if (d.t === 'bye') {
       showToast('🏁 Ev sahibi seferi kaydetti ve ayrıldı. Ana menüye dönülüyor…');
       setTimeout(() => { location.href = location.pathname; }, 2500);
-    } else if (d.t === 'camp') {
-      if (fb && fbUser && d.id) fb.set('users/' + fbUser.uid + '/campaigns/' + d.id, { title: d.title || '', updated: Date.now() }).catch(() => { });
     } else if (d.t === 'startWorld') {
       names = d.names || names;
       gameState = 'world';
@@ -8289,6 +8346,7 @@ async function hostRoom() {
   }
   clearNetSubs();
   netUnsubs.push(fb.onConnected(c => {
+    netUp = c;
     if (!c) { updateNetPill('🟠 İnternet bağlantın koptu…'); return; }
     fb.onDisconnect(roomPath('hostOnline')).set(false);
     fb.set(roomPath('hostOnline'), true);
@@ -8298,6 +8356,10 @@ async function hostRoom() {
     const was = guestOnline;
     guestOnline = !!(g && g.online);
     if (g && g.uid) guestUid = g.uid;
+    if (gameState === 'menu') {
+      $('btnStart').disabled = !guestOnline;
+      if (!guestOnline) $('lobStatus').textContent = 'Arkadaşın bekleniyor… Sefer ikiniz de odadayken başlar.';
+    }
     if (g && g.name) names[1] = String(g.name).slice(0, 14);
     if (was && !guestOnline) {
       Object.assign(inputs[1], { mx: 0, mz: 0, block: false });
@@ -8308,14 +8370,14 @@ async function hostRoom() {
   }));
   netUnsubs.push(fb.onValue(roomPath('i'), s => handleIncomingNetMessage(parseMsg(s))));
   netUnsubs.push(fb.onChildAdded(roomPath('cq'), (k, s) => { fb.remove(roomPath('cq/' + k)); handleIncomingNetMessage(parseMsg(s)); }));
-  $('menu').classList.add('hidden');
+  $('menu').classList.add('hidden'); $('coopScreen').classList.add('hidden');
   $('lobby').classList.remove('hidden');
   $('lobTitle').textContent = 'Oda Kuruldu';
   $('lobCode').textContent = roomCode;
-  $('lobStatus').textContent = 'Oda hazır! Kodu veya davet linkini arkadaşına gönder.';
-  $('btnStart').classList.remove('hidden');
+  $('lobStatus').textContent = 'Oda hazır! Kodu veya davet linkini arkadaşına gönder. Arkadaşın girince sefer başlar.';
+  $('lobSave').textContent = coopSave ? '📜 Kayıtlı sefer: ' + coopSave.title : '🆕 Yeni co-op seferi';
+  $('btnStart').classList.remove('hidden'); $('btnStart').disabled = !guestOnline;
   setStatus('');
-  listCloudCampaigns();
 }
 
 // ---- Odaya katıl (misafir) ----
@@ -8333,6 +8395,7 @@ async function joinRoom() {
   roomCode = code; mode = 'client'; names[0] = meta.hostName || names[0];
   clearNetSubs();
   netUnsubs.push(fb.onConnected(c => {
+    netUp = c;
     if (!c) { updateNetPill('🟠 İnternet bağlantın koptu…'); return; }
     fb.onDisconnect(roomPath('guest/online')).set(false);
     fb.set(roomPath('guest'), { uid: fbUser.uid, name: myName(), online: true });
@@ -8349,14 +8412,14 @@ async function joinRoom() {
   netUnsubs.push(fb.onChildAdded(roomPath('hq'), (k, s) => { fb.remove(roomPath('hq/' + k)); handleIncomingNetMessage(parseMsg(s)); }));
   joined = true;
   send({ t: 'hello', name: myName(), v: VERSION });
-  $('menu').classList.add('hidden');
+  $('menu').classList.add('hidden'); $('coopScreen').classList.add('hidden');
   $('lobby').classList.remove('hidden');
   $('lobTitle').textContent = 'Odaya bağlandın';
   $('lobSub').textContent = 'Oda kodu:';
   $('lobCode').textContent = code;
-  $('lobStatus').textContent = 'Ev sahibi seferi başlatınca harita açılacak.';
+  $('lobStatus').textContent = 'Sefer birazdan başlayacak…';
+  $('lobSave').textContent = '';
   $('btnStart').classList.add('hidden');
-  $('campList').innerHTML = '';
   setStatus('');
 }
 
@@ -8454,7 +8517,7 @@ try {
   const saved = localStorage.getItem('sancak-name');
   if (saved) $('name').value = saved;
   const urlRoom = new URLSearchParams(location.search).get('oda');
-  if (urlRoom) $('code').value = urlRoom.toUpperCase().slice(0, 5);
+  if (urlRoom) { $('code').value = urlRoom.toUpperCase().slice(0, 5); $('menu').classList.add('hidden'); $('coopScreen').classList.remove('hidden'); }
 } catch (e) { }
 initAuth();
 
@@ -8482,7 +8545,7 @@ function enterWorldUI() {
   updateTerrainGeometry();
   clearViews();
   if (document.pointerLockElement) document.exitPointerLock();
-  for (const id of ['menu', 'lobby', 'banner', 'hud', 'touch', 'crosshair', 'siegeBar']) $(id).classList.add('hidden');
+  for (const id of ['menu', 'coopScreen', 'lobby', 'banner', 'hud', 'touch', 'crosshair', 'siegeBar']) $(id).classList.add('hidden');
   $('topHud').classList.add('hidden');
   $('statBar').classList.remove('hidden');
   $('worldUI').classList.remove('hidden');
@@ -8491,7 +8554,7 @@ function enterWorldUI() {
 }
 
 function enterBattleUI() {
-  for (const id of ['menu', 'lobby', 'banner', 'worldUI', 'partyModal', 'encModal', 'kingModal', 'talkModal', 'siegeModal', 'gameMenu', 'statBar']) $(id).classList.add('hidden');
+  for (const id of ['menu', 'coopScreen', 'lobby', 'banner', 'worldUI', 'partyModal', 'encModal', 'kingModal', 'talkModal', 'siegeModal', 'gameMenu', 'setScreen', 'statBar']) $(id).classList.add('hidden');
   talkUI = null; talkWant = 0;
   $('topHud').classList.remove('hidden');
   $('hud').classList.remove('hidden');
@@ -8626,20 +8689,60 @@ async function listCloudCampaigns() {
     const items = Object.entries(idx).sort((a, b) => (b[1].updated || 0) - (a[1].updated || 0)).slice(0, 4);
     for (const [id, c] of items) {
       const b = document.createElement('button');
-      b.className = 'btn sm';
-      b.textContent = '📜 Devam: ' + (c.title || id) + ' · ' + new Date(c.updated || 0).toLocaleDateString('tr-TR');
-      b.onclick = async () => {
-        b.disabled = true;
-        try {
-          const sv = await fb.get('saves/' + id);
-          if (!sv) { showToast('Kayıt bulunamadı.'); b.disabled = false; return; }
-          startCampaign(sv);
-        } catch (e) { showToast('Kayıt açılamadı: ' + (e.code || e.message)); b.disabled = false; }
-      };
+      b.className = 'btn';
+      b.style.margin = '0';
+      b.textContent = '📜 ' + (c.title || id) + ' · ' + new Date(c.updated || 0).toLocaleDateString('tr-TR') + ' için oda kur';
+      b.onclick = () => { audio(); keepAwake(); coopSave = { id, title: c.title || id }; hostRoom(); };
       box.appendChild(b);
     }
   } catch (e) { box.textContent = 'Kayıtlar okunamadı (Firebase kurallarını güncelle).'; }
 }
+// 1.23: co-op seferi yalnız ikiyken başlar ve oynanır
+let coopSave = null, coopStarting = false, netUp = true, coopLost = 0, coopSaved = false, coopLeft = false;
+async function startCoop() {
+  if (mode !== 'host' || coopStarting || gameState !== 'menu') return;
+  if (!guestOnline) { showToast('Arkadaşın odaya girmeden sefer başlamaz.'); return; }
+  coopStarting = true; $('btnStart').disabled = true;
+  let sv = null;
+  if (coopSave) {
+    try { sv = await fb.get('saves/' + coopSave.id); } catch (e) { }
+    if (!sv) { showToast('Kayıt açılamadı.'); coopStarting = false; $('btnStart').disabled = false; return; }
+  }
+  startCampaign(sv);
+}
+async function exitToMenu() {
+  if (mode !== 'client') { try { await saveCampaign(); } catch (e) { } }
+  if (mode === 'host' || mode === 'client') { send({ t: 'bye' }); await new Promise(r => setTimeout(r, 500)); }
+  location.href = location.pathname;
+}
+// Biri düşünce oyun ikisi için de durur; 15 sn sonra kaydedilir ve çıkılabilir. Dönen olursa oyun sürer.
+function coopPaused() {
+  const box = $('netPause');
+  if ((mode !== 'host' && mode !== 'client') || gameState === 'menu' || gameState === 'lobby') { if (coopLost) { coopLost = 0; box.classList.add('hidden'); } return false; }
+  const other = mode === 'host' ? guestOnline : hostOnline;
+  if (netUp && other && !coopLeft) {
+    if (coopLost) { coopLost = 0; coopSaved = false; box.classList.add('hidden'); showToast('✅ Bağlantı geri geldi, oyun sürüyor.'); }
+    return false;
+  }
+  const now = performance.now();
+  if (!coopLost) coopLost = now - (coopLeft ? 15000 : 0);
+  const left = Math.max(0, Math.ceil(15 - (now - coopLost) / 1000));
+  const friend = mode === 'host' ? names[1] : names[0];
+  if (!left && !coopSaved) { coopSaved = true; if (mode === 'host' && netUp && gameState === 'world') saveCampaign(); }
+  const bat = inBattle() ? '\n\nSavaşın ortası kaydedilmez; sefer bu savaştan önceki kayıttan açılır.' : '';
+  let t;
+  if (!netUp) t = left ? `📡 İnternet bağlantın koptu. Oyun ikiniz için de durdu.\n\nBağlantı bekleniyor… ${left} sn` : '📡 Bağlantı gelmedi. Sefer son otomatik kayıttan açılabilir; oyundan çıkabilirsin.' + bat;
+  else if (mode === 'host') t = coopLeft ? `🚪 ${friend} oyundan ayrıldı. Sefer kaydedildi; oyundan çıkabilirsin.` + bat
+    : left ? `📡 ${friend} oyundan düştü. Oyun durdu.\n\nGeri dönmesi bekleniyor… ${left} sn` : `💾 Sefer kaydedildi. ${friend} dönmedi; oyundan çıkabilirsin.\n\nGeri dönerse oyun kaldığı yerden sürer.` + bat;
+  else t = left ? `📡 Ev sahibi (${friend}) oyundan düştü. Oyun durdu.\n\nGeri dönmesi bekleniyor… ${left} sn` : `💾 Ev sahibi dönmedi. Sefer son otomatik kayıttan açılabilir; oyundan çıkabilirsin.\n\nGeri dönerse oyun kaldığı yerden sürer.` + bat;
+  if ($('netPauseTxt').textContent !== t) $('netPauseTxt').textContent = t;
+  box.classList.remove('hidden');
+  return true;
+}
+$('btnNetExit').onclick = () => { $('btnNetExit').disabled = true; exitToMenu(); };
+$('btnCoop').onclick = () => { $('menu').classList.add('hidden'); $('coopScreen').classList.remove('hidden'); if (fbUser) listCloudCampaigns(); };
+$('btnCoopBack').onclick = () => { $('coopScreen').classList.add('hidden'); $('menu').classList.remove('hidden'); setStatus(''); };
+$('btnLobBack').onclick = () => exitToMenu();
 function localSave() { try { return JSON.parse(localStorage.getItem('sancak-save-solo') || 'null'); } catch (e) { return null; } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveCampaign(); });
 
@@ -8674,9 +8777,9 @@ $('btnSolo').onclick = () => {
 };
 $('btnSoloCont').onclick = () => { const sv = localSave(); if (sv) { mode = 'solo'; startCampaign(sv); } };
 { const sv = localSave(); $('btnSoloCont').classList.toggle('hidden', !sv); if (sv) $('btnSoloCont').textContent = '📜 Tek Kişilik Seferi Sürdür'; }
-$('btnHost').onclick = () => { audio(); keepAwake(); hostRoom(); };
+$('btnHost').onclick = () => { audio(); keepAwake(); coopSave = null; hostRoom(); };
 $('btnJoin').onclick = () => { audio(); keepAwake(); joinRoom(); };
-$('btnStart').onclick = () => startCampaign();
+$('btnStart').onclick = () => startCoop();
 $('btnReturnMap').onclick = () => {
   gameState = 'world';
   enterWorldUI();
@@ -8708,7 +8811,7 @@ function tick(dt) {
     if (gameState === 'world') {
       for (let i = 0; i < timeScale && gameState === 'world'; i++) stepWorld(dt);
       saveAcc += dt;
-      if (saveAcc > 30) { saveAcc = 0; saveCampaign(); }
+      if (saveAcc > 15) { saveAcc = 0; saveCampaign(); } // 1.23: 15 sn'de bir otomatik kayıt
       for (const e of evQueue) { fx(e); if (mode === 'host') netEv.push(e); }
       evQueue = [];
     } else if (inBattle()) {
@@ -8738,6 +8841,7 @@ function runTick() {
   let dt = (now - simLast) / 1000;
   simLast = now;
   if (mode === 'solo' && portraitMQ.matches) return; // 1.7.1: tek başına oyunda telefon dikeyken oyun durur
+  if (coopPaused()) return; // 1.23: co-op'ta biri düşünce oyun durur
   if (hitStop > 0) { hitStop -= dt; dt *= 0.2; } // 1.1: sert vuruşta kısa yavaşlama (yalnız tek kişilik)
   while (dt > 0.001) {
     const s = Math.min(0.05, dt);
@@ -8808,7 +8912,7 @@ function renderEncounter() {
 $('btnGameMenu').onclick = () => {
   const battle = inBattle() && gameState === 'battle';
   $('gmSub').textContent = (mode === 'solo' ? 'Sefer bu cihaza kaydedilir.'
-    : (mode === 'host' ? 'Sefer buluta kaydedilir. Arkadaşın da ana menüye döner.' : 'Seferi ev sahibi kaydeder. Sen ayrılınca ev sahibi tek başına devam eder.'))
+    : (mode === 'host' ? 'Sefer buluta kaydedilir. Arkadaşın da ana menüye döner.' : 'Seferi ev sahibi kaydeder. Sen ayrılınca oyun durur ve sefer kaydedilir.'))
     + (battle ? ' Savaşın ortasındasın: çıkarsan bu savaş kaydedilmez, son kayıttan devam edilir.' : '');
   $('btnGmExit').textContent = mode === 'client' ? '🚪 Ana menüye dön' : '💾 Kaydet ve ana menüye dön';
   $('btnGmExit').disabled = false;
@@ -8822,12 +8926,7 @@ $('btnTest').onclick = () => {
   if (mode === 'client') setTimeout(testLabel, 400); else testLabel();
 };
 $('btnGmResume').onclick = () => $('gameMenu').classList.add('hidden');
-$('btnGmExit').onclick = async () => {
-  $('btnGmExit').disabled = true;
-  if (mode !== 'client') { try { await saveCampaign(); } catch (e) { } }
-  if (mode === 'host') { send({ t: 'bye' }); await new Promise(r => setTimeout(r, 500)); }
-  location.href = location.pathname;
-};
+$('btnGmExit').onclick = () => { $('btnGmExit').disabled = true; exitToMenu(); };
 
 function renderKingdoms() {
   const W = worldState, ms = mySlot(), ps = PL(ms);
@@ -8916,7 +9015,7 @@ $('btnTipOk').onclick = () => {
 };
 $('btnTipsReset').onclick = () => {
   tipsSeen = {}; try { localStorage.removeItem('sancak-tips'); } catch (e) { }
-  $('gameMenu').classList.add('hidden'); showToast('🎓 İpuçları yeniden gösterilecek.');
+  showToast('🎓 İpuçları yeniden gösterilecek.');
 };
 function tutorialTick() {
   // Ekrana uymayan ipuçları sıradan çıkar (görülmüş sayılmaz, sonra yeniden gelir)

@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.22.0**
+**Version: 1.23.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,13 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.23.0
+- New title screen over the rotating landscape: single-player continue / new, Co-op, Settings.
+- Settings screen (battle tempo, battle camera, mobile controls, new look sensitivity slider, music, tips), opened from the title screen and from the in-game menu.
+- Separate co-op screen: Google sign-in, host a new co-op campaign or pick a saved one, or join with a code. Co-op saves belong to the host only.
+- Co-op is played only with both players: the campaign starts automatically when the friend joins. If either player drops, the game pauses for both; after 15 s the host saves and both may exit. If the player returns, the game resumes. A player leaving via the menu saves the campaign immediately.
+- Autosave every 15 s and right before each battle (the middle of a battle is never saved).
 ### 1.22.0 — Battle pace setting and smarter sword swings
 - **Battle pace setting** (menu → Settings): Fast (the old pace, soldiers fall in a few blows), **Normal** (new default, soldiers take about 1.6 times as many blows) and Long (about 2.2 times). It applies to everyone, horses included. In co-op the host's setting is used.
 - **Armour stops arrows better:** bows lose up to 35% more damage against armoured soldiers (crossbows still pierce armour).
