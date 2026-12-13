@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.31.0">
-<title>Sancak v1.31.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.32.0">
+<title>Sancak v1.32.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -72,6 +72,23 @@ body.intro #worldUI,body.intro #statBar,body.intro #worldLabels,body.intro #tipB
 .ch-sw{flex:1;height:34px;border-radius:9px;border:2px solid transparent;cursor:pointer}
 .ch-sw.on{border-color:#fff;box-shadow:0 0 0 2px var(--gold)}
 .ch-lbl{display:block;text-align:left;font-size:12px;opacity:.8;margin:2px 0 3px}
+/* 1.32: karakter ekranı iki sütun; seçenek düğmeleri küçük */
+.ch-wrap{display:flex;gap:14px;align-items:flex-start;text-align:left}
+.ch-left{flex:0 0 190px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.ch-right{flex:1;min-width:0}
+#chPortrait{width:180px;height:210px;border-radius:12px;border:1px solid var(--line);background:radial-gradient(ellipse at 50% 35%,#4a3c2a,#17130e)}
+.ch-row.sm .btn{padding:6px 4px;font-size:12.5px}
+.ch-opt.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset;color:var(--gold)}
+.ch-hc{flex:1;height:30px;border-radius:9px;border:2px solid transparent;cursor:pointer}
+.ch-hc.on{border-color:#fff;box-shadow:0 0 0 2px var(--gold)}
+.ch-pick{display:flex;align-items:center;gap:8px;justify-content:center}
+.ch-pick img{height:20px;width:32px;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+#chPopGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:8px 0 10px}
+#chPopGrid button{padding:6px 2px;border-radius:10px;border:2px solid var(--line);background:#1c1813;color:var(--ink,#eee);font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
+#chPopGrid button.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+#chPopGrid img{width:100%;max-width:72px;aspect-ratio:8/5;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
+@media (max-width:560px){.ch-wrap{flex-direction:column;align-items:center}.ch-left{flex:none}.ch-right{width:100%}}
+@media (max-height:500px){#charScreen .card{padding:10px 12px}#charScreen h2{font-size:16px;margin-bottom:4px}#chPortrait{width:150px;height:175px}.ch-left{flex-basis:160px}#charScreen .ch-row{margin-bottom:5px}#charScreen input{padding:7px 10px}}
 .set-h{font-family:Cinzel,serif;font-weight:800;color:var(--gold);font-size:13px;text-align:left;margin:10px 0 6px;border-bottom:1px solid var(--line);padding-bottom:3px}
 .set-l{display:block;text-align:left;font-size:13px;margin:2px 0 4px}
 input[type=range]{padding:0;margin:0 0 10px;accent-color:var(--gold);background:none;border:0}
@@ -811,29 +828,44 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 
 <!-- 1.25: KARAKTER OLUŞTURMA -->
 <div class="screen hidden" id="charScreen" style="z-index:40">
-  <div class="card">
+  <div class="card wide">
     <h2 id="chTitle">KARAKTERİN</h2>
-    <div style="display:flex;gap:12px;align-items:center;justify-content:center;margin-bottom:10px">
-      <canvas id="chPortrait" width="120" height="140" style="width:96px;height:112px;border-radius:12px;border:1px solid var(--line);background:#1c1813"></canvas>
-      <div style="text-align:left">
-        <div id="chFull" style="font-family:Cinzel,serif;font-weight:800;font-size:16px;color:var(--gold)"></div>
-        <div id="chHouse" style="font-size:12.5px;margin-top:4px"></div>
+    <div class="ch-wrap">
+      <div class="ch-left">
+        <canvas id="chPortrait" width="360" height="420"></canvas>
+        <div id="chFull" style="font-family:Cinzel,serif;font-weight:800;font-size:15px;color:var(--gold);text-align:center"></div>
+        <div id="chHouse" style="font-size:12.5px;text-align:center"></div>
+        <button class="btn" id="chRand" style="margin:0">🎲 Rastgele</button>
+      </div>
+      <div class="ch-right">
+        <div class="ch-row sm"><button class="btn" id="chM">♂ Erkek</button><button class="btn" id="chF">♀ Kadın</button></div>
+        <span class="ch-lbl">Yüz</span>
+        <div class="ch-row sm" id="chFaces"></div>
+        <span class="ch-lbl">Saç rengi</span>
+        <div class="ch-row" id="chHairC"></div>
+        <span class="ch-lbl" id="chStyleLbl">Sakal</span>
+        <div class="ch-row sm"><button class="btn ch-opt" id="chSt0"></button><button class="btn ch-opt" id="chSt1"></button></div>
+        <span class="ch-lbl">Adın ve soyadın</span>
+        <div class="ch-row"><input id="chFn" maxlength="12" placeholder="Ad" style="margin:0"><input id="chLn" maxlength="12" placeholder="Soyad" style="margin:0"></div>
+        <div id="chDynBox">
+          <span class="ch-lbl">Hanedanının adı (boş bırakırsan soyadın olur)</span>
+          <input id="chDyn" maxlength="14" placeholder="Hanedan adı" style="margin:0 0 8px">
+          <span class="ch-lbl">Sancak</span>
+          <div class="ch-row sm"><button class="btn ch-pick" id="chColBtn"></button><button class="btn ch-pick" id="chPatBtn"></button></div>
+        </div>
+        <div class="status" id="chMsg" style="min-height:16px;color:#fc8181"></div>
+        <button class="btn primary" id="chGo">⚔️ Sefere başla</button>
+        <button class="btn" id="chBack">← Geri</button>
       </div>
     </div>
-    <span class="ch-lbl">Cinsiyet</span>
-    <div class="ch-row"><button class="btn" id="chM">♂ Erkek</button><button class="btn" id="chF">♀ Kadın</button></div>
-    <span class="ch-lbl">Adın ve soyadın</span>
-    <div class="ch-row"><input id="chFn" maxlength="12" placeholder="Ad" style="margin:0"><input id="chLn" maxlength="12" placeholder="Soyad" style="margin:0"></div>
-    <div id="chDynBox">
-      <span class="ch-lbl">Hanedanının adı (boş bırakırsan soyadın olur)</span>
-      <input id="chDyn" maxlength="14" placeholder="Hanedan adı">
-      <span class="ch-lbl">Sancak rengi</span>
-      <div class="ch-row" id="chCols"></div>
-    </div>
-    <button class="btn" id="chRand">🎲 Rastgele</button>
-    <div class="status" id="chMsg" style="min-height:16px;color:#fc8181"></div>
-    <button class="btn primary" id="chGo">⚔️ Sefere başla</button>
-    <button class="btn" id="chBack">← Geri</button>
+  </div>
+</div>
+<!-- 1.32: sancak rengi / deseni seçim penceresi -->
+<div class="screen hidden" id="chPop" style="z-index:45">
+  <div class="card">
+    <h2 id="chPopT">Sancak</h2>
+    <div id="chPopGrid"></div>
+    <button class="btn" id="chPopX">✔ Tamam</button>
   </div>
 </div>
 
@@ -876,7 +908,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.31.0';
+const VERSION = '1.32.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -2249,6 +2281,8 @@ function makeVillageMesh() {
 
 // 1.24: krallık sancakları: 0 Sancak (altın yıldız), 1 Kayra (Göktürk kurdu), 2 Safarid (Memlük hilali),
 // 3 Arion (çift başlı kartal), b haydut (kemikler), h kelle avcısı (hedef)
+let flagPat = null; // 1.32: önizlemede geçici desen
+const curPat = () => { try { return worldState.dyn.p | 0; } catch (e) { return 0; } };
 const FLAG_BG = { 0: '#2f5fa8', 1: '#1fa99a', 2: '#e9a02c', 3: '#7e1626', b: '#17171a', h: '#f1efe8' };
 function drawFlag(k, c) {
   const g = c.getContext('2d'), W = c.width, H = c.height;
@@ -2277,8 +2311,7 @@ function drawFlag(k, c) {
     g.fillStyle = gold; g.beginPath(); g.ellipse(0, 4, 7, 12, 0, 0, TAU); g.fill();
     poly([-6, 14, 6, 14, 10, 30, 0, 25, -10, 30], gold);
   } else if (k1 === '0') {
-    poly([-14, -14, 14, -14, 14, 14, -14, 14], '#f2c94c');
-    g.rotate(Math.PI / 4); poly([-14, -14, 14, -14, 14, 14, -14, 14], '#f2c94c');
+    drawPattern(g, (flagPat ?? curPat()) | 0, flagFg(FLAG_BG[0]), FLAG_BG[0]);
   } else if (k1 === 'b') {
     g.strokeStyle = '#8d8d8d'; g.lineWidth = 6; g.lineCap = 'round';
     g.beginPath(); g.moveTo(-22, -18); g.lineTo(22, 22); g.moveTo(22, -18); g.lineTo(-22, 22); g.stroke();
@@ -2315,10 +2348,32 @@ function addSettleFlag(s, model) {
 }
 
 // 1.25: hanedan rengi — oyuncu askerleri, çatılar ve sancak bu renge boyanır; yol arkadaşı farklı renkte kalır
-const DYN_COL = { mavi: ['#6d9ae6', 0x2f5fa8, 0x1d3a6b, 'Mavi'], mor: ['#b794f4', 0x6b46c1, 0x43307a, 'Mor'], yesil: ['#68d391', 0x2f8f46, 0x1d5a2c, 'Yeşil'], lacivert: ['#8ea2ff', 0x24358a, 0x141f52, 'Lacivert'] };
-let allyCol = '#b794f4', plG = ['m', 'm'];
+const DYN_COL = { mavi: ['#6d9ae6', 0x2f5fa8, 0x1d3a6b, 'Mavi'], mor: ['#b794f4', 0x6b46c1, 0x43307a, 'Mor'], yesil: ['#68d391', 0x2f8f46, 0x1d5a2c, 'Yeşil'], lacivert: ['#8ea2ff', 0x24358a, 0x141f52, 'Lacivert'],
+  kahve: ['#d0a070', 0x7a4a24, 0x4a2c14, 'Kahverengi'], siyah: ['#b8b8c0', 0x2a2a2e, 0x151517, 'Siyah'], gumus: ['#d6dde4', 0x8d98a3, 0x58616b, 'Gümüş'], pembe: ['#f49ac1', 0xc2477f, 0x7a2550, 'Pembe'],
+  zeytin: ['#c2cf6e', 0x6b7a2a, 0x414b17, 'Zeytin'], beyaz: ['#f4f1ea', 0xe2ded2, 0x9c968a, 'Beyaz'] };
+// 1.32: sancak desenleri
+const FLAG_P = ['Yıldız', 'Hilal', 'Üç hilal', 'Haç', 'Çapraz şerit', 'Üç nokta', 'Kule', 'Kılıç', 'Güneş', 'Ok başı'];
+function drawPattern(g, p, fg, bg) {
+  const poly = pts => { g.fillStyle = fg; g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath(); g.fill(); };
+  const dot = (x, y, r, c = fg) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+  if (p === 1) { dot(-3, 0, 22); dot(5, -3, 18.5, bg); }
+  else if (p === 2) for (const [x, y] of [[-26, -14], [26, -14], [0, 16]]) { dot(x - 2, y, 11); dot(x + 2.5, y - 1.5, 9.2, bg); }
+  else if (p === 3) { poly([-64, -7, 64, -7, 64, 7, -64, 7]); poly([-18, -40, -4, -40, -4, 40, -18, 40]); }
+  else if (p === 4) { poly([-64, -40, -40, -40, 64, 24, 64, 40, 40, 40, -64, -24]); }
+  else if (p === 5) { dot(-22, -12, 9); dot(22, -12, 9); dot(0, 16, 9); }
+  else if (p === 6) { poly([-16, 30, -16, -12, 16, -12, 16, 30]); for (const x of [-16, -3, 10]) poly([x, -12, x, -22, x + 6, -22, x + 6, -12]); g.fillStyle = bg; g.fillRect(-5, 12, 10, 18); }
+  else if (p === 7) { poly([-3, -34, 3, -34, 3, 16, 0, 22, -3, 16]); poly([-16, 14, 16, 14, 16, 19, -16, 19]); poly([-3, 19, 3, 19, 3, 31, -3, 31]); dot(0, 34, 4); }
+  else if (p === 8) { dot(0, 0, 13); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, c = Math.cos(a), s = Math.sin(a); poly([c * 16 - s * 4, s * 16 + c * 4, c * 29, s * 29, c * 16 + s * 4, s * 16 - c * 4]); } }
+  else if (p === 9) { poly([-30, -6, 0, -30, 30, -6, 30, 6, 0, -18, -30, 6]); poly([-30, 16, 0, -8, 30, 16, 30, 28, 0, 4, -30, 28]); }
+  else { poly([-14, -14, 14, -14, 14, 14, -14, 14]); g.rotate(Math.PI / 4); poly([-14, -14, 14, -14, 14, 14, -14, 14]); }
+}
+// Açık zemin üstünde koyu, koyu zemin üstünde altın desen
+const flagFg = hex => { const n = parseInt(hex.slice(1), 16), l = ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255; return l > 0.62 ? '#2a2620' : '#f2c94c'; };
+// 1.32: komutanın görünüşü: f yüz (0-4), h saç rengi (0-2), b erkekte sakal / kadında uzun saç
+const cleanAp = a => ({ f: Math.max(0, Math.min(4, (a && a.f) | 0)), h: Math.max(0, Math.min(2, (a && a.h) | 0)), b: a && a.b === 0 ? 0 : 1 });
+let allyCol = '#b794f4', plG = ['m', 'm'], plA = [cleanAp(), cleanAp()], portraitBare = 0;
 function applyDyn() {
-  if (!worldState.dyn) worldState.dyn = { n: 'Sancak', c: 'mavi' };
+  if (!worldState.dyn) worldState.dyn = { n: 'Sancak', c: 'mavi', p: 0 };
   const C = DYN_COL[worldState.dyn.c] || DYN_COL.mavi, A = worldState.dyn.c === 'mor' ? DYN_COL.mavi : DYN_COL.mor;
   KINGDOMS[0].c = C[0]; allyCol = A[0];
   mat.team[0].color.setHex(C[1]); mat.teamDark[0].color.setHex(C[2]); mat.roofBlue.color.setHex(C[1]);
@@ -2331,11 +2386,12 @@ const plTitle = sl => (PL(sl).ch && PL(sl).ch.g === 'f') ? 'Hatun' : 'Bey';
 const fullName = c => ((c.fn || '') + (c.ln ? ' ' + c.ln : '')).trim();
 // Ad kutularına yalnız harf, boşluk ve tire girer (başka oyuncunun ekranında kod çalışmasın)
 const cleanName = (v, n = 24) => String(v || '').replace(/[^\p{L}\p{M} \-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n);
-const chInfo = () => ({ dy: worldState.dyn, gn: [PL(0).ch.g || 'm', PL(1).ch.g || 'm'] });
+const chInfo = () => ({ dy: worldState.dyn, gn: [PL(0).ch.g || 'm', PL(1).ch.g || 'm'], ap: [cleanAp(PL(0).ch.ap), cleanAp(PL(1).ch.ap)] });
 function netCh(d) {
   names = (d.names || names).map((x, i) => cleanName(x) || (i ? 'Müttefik' : 'Ev Sahibi'));
-  if (d.dy) worldState.dyn = { n: cleanName(d.dy.n, 14) || 'Sancak', c: DYN_COL[d.dy.c] ? d.dy.c : 'mavi' };
+  if (d.dy) worldState.dyn = { n: cleanName(d.dy.n, 14) || 'Sancak', c: DYN_COL[d.dy.c] ? d.dy.c : 'mavi', p: Math.max(0, Math.min(9, d.dy.p | 0)) };
   if (d.gn) plG = [d.gn[0] === 'f' ? 'f' : 'm', d.gn[1] === 'f' ? 'f' : 'm'];
+  if (d.ap) plA = [cleanAp(d.ap[0]), cleanAp(d.ap[1])];
   applyDyn();
 }
 
@@ -2368,6 +2424,17 @@ function animateFlags(t) {
 }
 
 // ---------- SEVİYEYE GÖRE GÖRSEL OLARAK GELİŞEN 3D ASKER & AT MODELLERİ ----------
+// 1.32: komutan yüzleri (ten, kafa ölçüsü, burun, göz aralığı, kaş, çene) ve saç renkleri
+const SKIN5 = [M(0xf0c8a4), M(0xd9a77c), M(0xc08a5c), M(0x9a6a44), M(0xe4b48a)];
+const HAIR3 = [M(0x16110d), M(0x5a3620), M(0xc49a52)];
+const HAIR_N = ['Siyah', 'Kahverengi', 'Sarı'], HAIR_C = ['#16110d', '#5a3620', '#c49a52'];
+const FACES = [
+  { sk: 0, hs: [0.95, 1.1, 1], nose: [0.045, 0.075, 0.06], ex: 0.056, by: 0, brow: 0.12, jaw: 0.95 },
+  { sk: 1, hs: [1.02, 1.04, 1.02], nose: [0.055, 0.085, 0.075], ex: 0.06, by: 0.006, brow: -0.05, jaw: 1.15 },
+  { sk: 2, hs: [0.92, 1.14, 0.98], nose: [0.04, 0.08, 0.065], ex: 0.052, by: -0.004, brow: 0.22, jaw: 0.85 },
+  { sk: 3, hs: [1.0, 1.06, 1.0], nose: [0.058, 0.07, 0.07], ex: 0.059, by: 0.004, brow: 0.0, jaw: 1.05 },
+  { sk: 4, hs: [0.97, 1.12, 1.0], nose: [0.042, 0.095, 0.08], ex: 0.054, by: -0.002, brow: 0.16, jaw: 0.9 }
+];
 function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0, wk = 'w1') {
   // 1.9: yuvarlak hatlı gövde, yüz (göz, burun, sakal), seviyeye göre zırh: keten → gambeson → zincir → plaka;
   // miğferler: keçe başlık / burunluklu / konik + zincir başlık / kapalı miğfer. Parçalar malzemeye göre birleşir.
@@ -2378,11 +2445,12 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   const hasSh = isPlayer ? wk !== 'w2' && wk !== 'sp' : (branch === 'inf' && !isSpear);
   const two = isPlayer && wk === 'w2';
   const fem = isPlayer && plG[ownerSlot] === 'f'; // 1.25: kadın komutan: sakal ve bıyık yok, örgülü saç
-  const fv = seed % 4, beard = fem ? 0 : Math.floor(seed / 4) % 3;
-  const VK = (isPlayer ? (fem ? 'Pf' : 'P') : troopKey) + '_' + fv + beard;
+  const ap = isPlayer ? plA[ownerSlot] || cleanAp() : null, FC = ap ? FACES[ap.f] : null;
+  const fv = seed % 4, beard = fem ? 0 : ap ? (ap.b ? 2 : 0) : Math.floor(seed / 4) % 3;
+  const VK = isPlayer ? 'P' + (fem ? 'f' : 'm') + ap.f + ap.h + ap.b + (portraitBare ? 'x' : '') : troopKey + '_' + fv + beard;
   const tm = team === 0 ? (ownerSlot === 1 ? mat.ally2 : mat.team[0]) : mat.team[1];
   const td = team === 0 ? (ownerSlot === 1 ? mat.ally2Dark : mat.teamDark[0]) : mat.teamDark[1];
-  const R = k => k === 'tm' ? tm : k === 'td' ? td : k === 'hair' ? mat.hair[fv] : mat[k];
+  const R = k => k === 'tm' ? tm : k === 'td' ? td : k === 'hair' ? (ap ? HAIR3[ap.h] : mat.hair[fv]) : k === 'skin' && FC ? SKIN5[FC.sk] : mat[k];
   const heavy = tier >= 4, mailT = tier >= 3;
   const hm = isPlayer || tier >= 5 ? 'gold' : tier >= 2 ? 'metal' : 'leather';
   const trim = tier >= 4 ? 'gold' : 'metal';
@@ -2437,18 +2505,38 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
     }
     // Baş ve yüz (boyun kemiğine bağlı)
     P.add = sAdd(6, 0, 0, 0);
-    P.add('skin', SPH(0.165), 0, 1.79, 0.01, 0, 0, 0, 0.95, 1.1, 1);
-    P.add('skin', BOX(0.045, 0.075, 0.06), 0, 1.775, 0.17);
-    P.add('eye', BOX(0.036, 0.026, 0.02), 0.056, 1.82, 0.152); P.add('eye', BOX(0.036, 0.026, 0.02), -0.056, 1.82, 0.152);
-    P.add('hair', BOX(0.05, 0.016, 0.02), 0.056, 1.848, 0.155, 0, 0, -0.12); P.add('hair', BOX(0.05, 0.016, 0.02), -0.056, 1.848, 0.155, 0, 0, 0.12); // kaşlar
+    if (FC) { // 1.32: komutanın seçilen yüzü: kafa biçimi, burun, göz aralığı, kaş, çene
+      const [hx, hy, hz] = FC.hs, fs = fem ? 0.86 : 1, [nw, nh, nd] = FC.nose.map(v => v * fs), ex = FC.ex, eb = FC.brow, bh = fem ? 0.011 : 0.017;
+      P.add('skin', SPH(0.165), 0, 1.79, 0.01, 0, 0, 0, hx * (fem ? 0.97 : FC.jaw > 1 ? 1.03 : 1), hy, hz);
+      P.add('skin', BOX(nw, nh, nd), 0, 1.775, 0.17);
+      P.add('skin', SPH(0.03), 0.158 * hx, 1.79, 0.0); P.add('skin', SPH(0.03), -0.158 * hx, 1.79, 0.0); // kulaklar
+      P.add('feather', BOX(0.042, 0.03, 0.012), ex, 1.82, 0.148); P.add('feather', BOX(0.042, 0.03, 0.012), -ex, 1.82, 0.148); // göz akı
+      P.add('eye', BOX(0.022, 0.024, 0.02), ex, 1.82, 0.153); P.add('eye', BOX(0.022, 0.024, 0.02), -ex, 1.82, 0.153);
+      P.add('hair', BOX(0.055, bh, 0.02), ex, 1.85 + FC.by, 0.155, 0, 0, -eb); P.add('hair', BOX(0.055, bh, 0.02), -ex, 1.85 + FC.by, 0.155, 0, 0, eb); // kaşlar
+    } else {
+      P.add('skin', SPH(0.165), 0, 1.79, 0.01, 0, 0, 0, 0.95, 1.1, 1);
+      P.add('skin', BOX(0.045, 0.075, 0.06), 0, 1.775, 0.17);
+      P.add('eye', BOX(0.036, 0.026, 0.02), 0.056, 1.82, 0.152); P.add('eye', BOX(0.036, 0.026, 0.02), -0.056, 1.82, 0.152);
+      P.add('hair', BOX(0.05, 0.016, 0.02), 0.056, 1.848, 0.155, 0, 0, -0.12); P.add('hair', BOX(0.05, 0.016, 0.02), -0.056, 1.848, 0.155, 0, 0, 0.12); // kaşlar
+    }
     if (beard) P.add('hair', SPH(0.12), 0, 1.7, 0.075, 0, 0, 0, 1.05, beard === 2 ? 1.0 : 0.62, 0.75);
-    if (!fem) P.add('hair', BOX(0.11, 0.026, 0.03), 0, 1.742, 0.158);                         // bıyık
-    else {
+    if (!fem && (!ap || ap.b)) P.add('hair', BOX(0.11, 0.026, 0.03), 0, 1.742, 0.158);       // bıyık
+    if (ap) { // 1.32: saç başın üstüne oturan bir başlık gibi; yüzü örtmez
+      P.add('hair', HEMI(0.178), 0, 1.8, -0.012, -0.32, 0, 0, 0.98, 1.12, 1.04);
+      P.add('hair', SPH(0.15), 0, 1.75, -0.07, 0, 0, 0, 1.0, 0.95, 0.75);
+    }
+    if (fem) {
       P.add('lip', BOX(0.07, 0.018, 0.02), 0, 1.735, 0.16);                                     // dudak
-      P.add('hair', CYL(0.055, 0.035, 0.5, 6), 0, 1.5, -0.19, 0.22, 0, 0);                      // arkada örgü
-      P.add('hair', SPH(0.05), 0, 1.24, -0.25);
-      for (const sx of [1, -1]) { P.add('hair', CYL(0.05, 0.035, 0.36, 6), 0.2 * sx, 1.5, 0.1, 0, 0, 0.08 * sx); P.add('hair', SPH(0.045), 0.21 * sx, 1.31, 0.1); } // yanlarda örgü
-      P.add('hair', SPH(0.17), 0, 1.79, -0.05, 0, 0, 0, 1.04, 1.02, 1);                          // saç
+      if (!ap || ap.b) {
+        P.add('hair', CYL(0.055, 0.035, 0.5, 6), 0, 1.5, -0.19, 0.22, 0, 0);                    // arkada örgü
+        P.add('hair', SPH(0.05), 0, 1.24, -0.25);
+        for (const sx of [1, -1]) { P.add('hair', CYL(0.05, 0.035, 0.36, 6), 0.2 * sx, 1.5, 0.1, 0, 0, 0.08 * sx); P.add('hair', SPH(0.045), 0.21 * sx, 1.31, 0.1); } // yanlarda örgü
+        if (ap) P.add('hair', BOX(0.3, 0.5, 0.08), 0, 1.58, -0.14, 0.1, 0, 0);                  // sırta dökülen saç
+      } else {
+        for (const sx of [1, -1]) P.add('hair', BOX(0.05, 0.17, 0.2), 0.158 * sx, 1.74, -0.03, 0, 0, 0.06 * sx); // kısa saç: çene hizasında kesik
+        P.add('hair', BOX(0.3, 0.2, 0.08), 0, 1.72, -0.13);
+      }
+      if (!ap) P.add('hair', SPH(0.17), 0, 1.79, -0.05, 0, 0, 0, 1.04, 1.02, 1);                // saç
     }
     // Başlık / miğfer
     const nasal = m => P.add(m, BOX(0.035, 0.13, 0.025), 0, 1.79, 0.19);
@@ -2477,7 +2565,7 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
       P.add('eye', BOX(0.27, 0.026, 0.02), 0, 1.845, 0.196);
       P.add(trim, BOX(0.03, 0.22, 0.02), 0, 1.8, 0.2);
       if (tier >= 5) P.add('tm', BOX(0.04, 0.16, 0.32), 0, 2.1, -0.02);                         // tüy
-    } else {
+    } else if (!portraitBare) {
       // Komutan: yaldızlı konik miğfer, burunluk, tüy ve pelerin
       P.add('gold', HEMI(0.19), 0, 1.84, 0);
       P.add('gold', CONE(0.15, 0.24, 10), 0, 2.02, 0);
@@ -8914,7 +9002,7 @@ function handleIncomingNetMessage(d) {
     if (d.t === 'hello') {
       coopLeft = false;
       names[1] = cleanName(d.name) || 'Müttefik';
-      if (d.ch) guestCh = { g: d.ch.g === 'f' ? 'f' : 'm', fn: cleanName(d.ch.fn, 12) || 'Müttefik', ln: cleanName(d.ch.ln, 12) };
+      if (d.ch) guestCh = { g: d.ch.g === 'f' ? 'f' : 'm', fn: cleanName(d.ch.fn, 12) || 'Müttefik', ln: cleanName(d.ch.ln, 12), ap: cleanAp(d.ch.ap) };
       send({ t: 'ver', v: VERSION });
       if (d.v && d.v !== VERSION) showToast(`⚠️ Sürüm farkı: sen v${VERSION}, arkadaşın v${d.v}. İkiniz de sayfayı yenileyin.`);
       const rejoin = gameState !== 'menu' && gameState !== 'lobby';
@@ -9192,7 +9280,7 @@ function charProfile() {
   try { p = JSON.parse(localStorage.getItem('sancak-char') || '{}') || {}; } catch (e) { }
   let fn = cleanName(p.fn, 12);
   if (!fn) { try { fn = cleanName(localStorage.getItem('sancak-name'), 12); } catch (e) { } }
-  return { g: p.g === 'f' ? 'f' : 'm', fn, ln: cleanName(p.ln, 12), dyn: cleanName(p.dyn, 14), c: DYN_COL[p.c] ? p.c : 'mavi' };
+  return { g: p.g === 'f' ? 'f' : 'm', fn, ln: cleanName(p.ln, 12), dyn: cleanName(p.dyn, 14), c: DYN_COL[p.c] ? p.c : 'mavi', p: Math.max(0, Math.min(9, p.p | 0)), ap: cleanAp(p.ap) };
 }
 const myName = () => fullName(charProfile()) || 'Komutan';
 const RND_M = ['Alp', 'Aydın', 'Bora', 'Cengiz', 'Doğan', 'Erkin', 'Kaan', 'Orhan', 'Tolga', 'Yiğit', 'Atilla', 'Kerem', 'Tarkan', 'Oktay'];
@@ -9200,35 +9288,56 @@ const RND_F = ['Almıla', 'Aybike', 'Banu', 'Çiçek', 'Gülbahar', 'İlkay', 'M
 const RND_L = ['Akdoğan', 'Alpaslan', 'Bozkurt', 'Demirtaş', 'Karahan', 'Kayalı', 'Oğuzer', 'Saruhan', 'Tarhan', 'Yazıcı', 'Göktürk', 'Tunalı'];
 let chMode = 'solo', chData = null;
 const pick = a => a[Math.floor(Math.random() * a.length)];
-function drawPortrait(cv, g, colHex) {
-  const x = cv.getContext('2d'), W = cv.width, H = cv.height;
-  x.clearRect(0, 0, W, H);
-  const fill = (c, f) => { x.fillStyle = c; x.beginPath(); f(); x.fill(); };
-  if (g === 'f') { fill('#4a3020', () => { x.ellipse(W / 2 - 25, 78, 9, 34, 0.08, 0, Math.PI * 2); }); fill('#4a3020', () => { x.ellipse(W / 2 + 25, 78, 9, 34, -0.08, 0, Math.PI * 2); }); }
-  fill(colHex, () => { x.moveTo(14, H); x.lineTo(28, 104); x.lineTo(W - 28, 104); x.lineTo(W - 14, H); });
-  fill('#d8b25a', () => { x.rect(W / 2 - 4, 104, 8, H - 104); });
-  fill('#d9a77c', () => { x.rect(W / 2 - 9, 84, 18, 22); });
-  fill('#d9a77c', () => { x.ellipse(W / 2, 70, 24, 29, 0, 0, Math.PI * 2); });
-  fill('#18120d', () => { x.arc(W / 2 - 9, 66, 2.6, 0, Math.PI * 2); x.arc(W / 2 + 9, 66, 2.6, 0, Math.PI * 2); });
-  if (g === 'f') fill('#a86b55', () => { x.ellipse(W / 2, 86, 6, 2.2, 0, 0, Math.PI * 2); });
-  else { fill('#3b2a1c', () => { x.ellipse(W / 2, 90, 21, 14, 0, 0, Math.PI); }); fill('#3b2a1c', () => { x.rect(W / 2 - 11, 80, 22, 4); }); }
-  fill('#d8b25a', () => { x.moveTo(W / 2 - 27, 58); x.quadraticCurveTo(W / 2, 4, W / 2 + 27, 58); });
-  fill('#b89238', () => { x.rect(W / 2 - 28, 54, 56, 6); x.rect(W / 2 - 2, 56, 4, 20); });
+// 1.32: portre oyundaki 3B komutan modelinden çizilir (ayrı küçük bir çizici ile)
+let pRend = null, pScene = null, pCam = null, pModel = null;
+function drawPortrait(cv, g, ap, colKey) {
+  try {
+    if (!pRend) {
+      pRend = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+      pRend.setSize(cv.width, cv.height, false); pRend.outputColorSpace = THREE.SRGBColorSpace;
+      pScene = new THREE.Scene();
+      pScene.add(new THREE.HemisphereLight(0xfff4e0, 0x3a2e22, 1.6));
+      const key = new THREE.DirectionalLight(0xffe6c4, 2.2); key.position.set(1.2, 2.6, 2.4); pScene.add(key);
+      const rim = new THREE.DirectionalLight(0x9fb8ff, 0.9); rim.position.set(-2, 2, -1.5); pScene.add(rim);
+      const fill = new THREE.DirectionalLight(0xfff0dc, 1.5); fill.position.set(0.3, 0.6, 3); pScene.add(fill); // yüzün altını aydınlatır
+      pCam = new THREE.PerspectiveCamera(24, cv.width / cv.height, 0.1, 20);
+      pCam.position.set(0.42, 1.76, 1.72); pCam.lookAt(0, 1.66, 0);
+    }
+    const C = DYN_COL[colKey] || DYN_COL.mavi, o1 = mat.team[0].color.getHex(), o2 = mat.teamDark[0].color.getHex(), og = plG[0], oa = plA[0];
+    mat.team[0].color.setHex(C[1]); mat.teamDark[0].color.setHex(C[2]);
+    plG[0] = g; plA[0] = cleanAp(ap); portraitBare = 1;
+    if (pModel) pScene.remove(pModel);
+    pModel = makeSoldier(0, true, 0, 'inf1', 1, 'w1');
+    const v = pModel.userData;
+    v.armR.rotation.set(0.1, 0, 0.12); v.armL.rotation.set(0.1, 0, -0.12); v.swordGroup.visible = false; if (v.sh) v.sh.visible = false; if (v.bowGroup) v.bowGroup.visible = false;
+    v.head.rotation.set(0.04, -0.12, 0);
+    pModel.rotation.y = 0.2; pModel.updateMatrixWorld(true);
+    pScene.add(pModel);
+    pRend.render(pScene, pCam);
+    portraitBare = 0; plG[0] = og; plA[0] = oa; mat.team[0].color.setHex(o1); mat.teamDark[0].color.setHex(o2);
+    const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.drawImage(pRend.domElement, 0, 0, cv.width, cv.height);
+  } catch (e) { portraitBare = 0; }
 }
 function chRender() {
-  const d = chData, C = DYN_COL[d.c] || DYN_COL.mavi;
+  const d = chData, C = DYN_COL[d.c] || DYN_COL.mavi, A = d.ap;
   $('chM').classList.toggle('primary', d.g === 'm'); $('chF').classList.toggle('primary', d.g === 'f');
-  for (const b of $('chCols').children) b.classList.toggle('on', b.dataset.c === d.c);
+  for (const b of $('chFaces').children) b.classList.toggle('on', +b.dataset.f === A.f);
+  for (const b of $('chHairC').children) b.classList.toggle('on', +b.dataset.h === A.h);
+  $('chStyleLbl').textContent = d.g === 'f' ? 'Saç' : 'Sakal';
+  $('chSt0').textContent = d.g === 'f' ? '✂️ Kısa saç' : '🙂 Sakalsız'; $('chSt1').textContent = d.g === 'f' ? '🎀 Uzun saç' : '🧔 Sakallı';
+  $('chSt0').classList.toggle('on', !A.b); $('chSt1').classList.toggle('on', !!A.b);
+  $('chColBtn').innerHTML = `<span style="width:20px;height:20px;border-radius:5px;background:#${C[1].toString(16).padStart(6, '0')};box-shadow:0 0 0 1px #000"></span>Renk: ${C[3]}`;
+  $('chPatBtn').innerHTML = `${flagImgCol(d.c, d.p)}Desen: ${FLAG_P[d.p]}`;
   const fn = cleanName($('chFn').value, 12), ln = cleanName($('chLn').value, 12), dyn = cleanName($('chDyn').value, 14) || ln || 'Sancak';
   $('chFull').textContent = (fullName({ fn, ln }) || 'Adsız') + ' ' + (d.g === 'f' ? 'Hatun' : 'Bey');
-  $('chHouse').innerHTML = chMode === 'join' ? 'Arkadaşının hanedanına katılacaksın.' : `${flagImgCol(d.c)}<span style="color:${C[0]}">${dyn} Hanesi</span>`;
-  drawPortrait($('chPortrait'), d.g, '#' + C[1].toString(16).padStart(6, '0'));
+  $('chHouse').innerHTML = chMode === 'join' ? 'Arkadaşının hanedanına katılacaksın.' : `${flagImgCol(d.c, d.p)}<span style="color:${C[0]}">${dyn} Hanesi</span>`;
+  drawPortrait($('chPortrait'), d.g, A, d.c);
 }
-function flagImgCol(c) {
+function flagImgCol(c, p = 0) {
   const old = FLAG_BG[0], C = DYN_COL[c] || DYN_COL.mavi;
-  FLAG_BG[0] = '#' + C[1].toString(16).padStart(6, '0');
+  FLAG_BG[0] = '#' + C[1].toString(16).padStart(6, '0'); flagPat = p;
   const cv = document.createElement('canvas'); cv.width = 64; cv.height = 40; drawFlag(0, cv);
-  FLAG_BG[0] = old;
+  FLAG_BG[0] = old; flagPat = null;
   return `<img src="${cv.toDataURL()}" alt="" style="height:15px;width:24px;vertical-align:-2px;border-radius:2px;margin-right:6px">`;
 }
 // Karakter ekranını aç: 'solo' yeni sefer, 'host' yeni co-op seferi, 'join' arkadaşın odasına katılma
@@ -9246,20 +9355,35 @@ function openChar(m, back) {
   chRender();
 }
 {
-  const box = $('chCols');
-  for (const [k, C] of Object.entries(DYN_COL)) {
-    const b = document.createElement('button'); b.className = 'ch-sw'; b.dataset.c = k; b.title = C[3];
-    b.style.background = '#' + C[1].toString(16).padStart(6, '0');
-    b.onclick = () => { chData.c = k; chRender(); };
-    box.appendChild(b);
-  }
+  for (let i = 0; i < 5; i++) { const b = document.createElement('button'); b.className = 'btn ch-opt'; b.dataset.f = i; b.textContent = 'Yüz ' + (i + 1); b.onclick = () => { chData.ap.f = i; chRender(); }; $('chFaces').appendChild(b); }
+  for (let i = 0; i < 3; i++) { const b = document.createElement('button'); b.className = 'ch-hc'; b.dataset.h = i; b.title = HAIR_N[i]; b.style.background = HAIR_C[i]; b.onclick = () => { chData.ap.h = i; chRender(); }; $('chHairC').appendChild(b); }
+  $('chSt0').onclick = () => { chData.ap.b = 0; chRender(); };
+  $('chSt1').onclick = () => { chData.ap.b = 1; chRender(); };
+  const pop = kind => {
+    $('chPopT').textContent = kind === 'c' ? '🎨 Sancak rengi' : '🏳️ Sancak deseni';
+    const grid = $('chPopGrid'); grid.innerHTML = '';
+    const items = kind === 'c' ? Object.keys(DYN_COL) : FLAG_P.map((_, i) => i);
+    for (const it of items) {
+      const b = document.createElement('button');
+      const on = kind === 'c' ? chData.c === it : chData.p === it;
+      b.className = on ? 'on' : '';
+      b.innerHTML = flagImgCol(kind === 'c' ? it : chData.c, kind === 'c' ? chData.p : it).replace(/style="[^"]*"/, '') + (kind === 'c' ? DYN_COL[it][3] : FLAG_P[it]);
+      b.onclick = () => { if (kind === 'c') chData.c = it; else chData.p = it; chRender(); pop(kind); };
+      grid.appendChild(b);
+    }
+    $('chPop').classList.remove('hidden');
+  };
+  $('chColBtn').onclick = () => pop('c');
+  $('chPatBtn').onclick = () => pop('p');
+  $('chPopX').onclick = () => $('chPop').classList.add('hidden');
 }
 $('chM').onclick = () => { chData.g = 'm'; chRender(); };
 $('chF').onclick = () => { chData.g = 'f'; chRender(); };
 for (const id of ['chFn', 'chLn', 'chDyn']) $(id).oninput = chRender;
 $('chRand').onclick = () => {
   $('chFn').value = pick(chData.g === 'f' ? RND_F : RND_M); $('chLn').value = pick(RND_L); $('chDyn').value = '';
-  if (chMode !== 'join') chData.c = pick(Object.keys(DYN_COL));
+  chData.ap = { f: Math.floor(Math.random() * 5), h: Math.floor(Math.random() * 3), b: Math.random() < 0.6 ? 1 : 0 };
+  if (chMode !== 'join') { chData.c = pick(Object.keys(DYN_COL)); chData.p = Math.floor(Math.random() * 10); }
   chRender();
 };
 $('chBack').onclick = () => { $('charScreen').classList.add('hidden'); $(chData.back || 'menu').classList.remove('hidden'); };
@@ -9267,7 +9391,7 @@ $('chGo').onclick = () => {
   const fn = cleanName($('chFn').value, 12), ln = cleanName($('chLn').value, 12), dyn = cleanName($('chDyn').value, 14);
   if (fn.length < 2) { $('chMsg').textContent = 'Adın en az 2 harf olmalı.'; return; }
   const prev = charProfile();
-  const p = { g: chData.g, fn, ln, dyn: chMode === 'join' ? prev.dyn : dyn, c: chMode === 'join' ? prev.c : chData.c };
+  const p = { g: chData.g, fn, ln, dyn: chMode === 'join' ? prev.dyn : dyn, c: chMode === 'join' ? prev.c : chData.c, p: chMode === 'join' ? prev.p : chData.p, ap: cleanAp(chData.ap) };
   try { localStorage.setItem('sancak-char', JSON.stringify(p)); localStorage.setItem('sancak-name', fn); } catch (e) { }
   $('charScreen').classList.add('hidden');
   audio(); keepAwake();
@@ -9339,16 +9463,19 @@ function startCampaign(save) {
     showToast('📜 Sefer kaldığı yerden sürüyor.');
   } else {
     resetWorldCampaign();
-    PL(0).ch = { g: pr.g, fn: pr.fn || 'Komutan', ln: pr.ln };
+    PL(0).ch = { g: pr.g, fn: pr.fn || 'Komutan', ln: pr.ln, ap: cleanAp(pr.ap) };
     if (mode === 'host' && guestCh) PL(1).ch = { ...guestCh };
-    worldState.dyn = { n: pr.dyn || pr.ln || 'Sancak', c: pr.c };
+    worldState.dyn = { n: pr.dyn || pr.ln || 'Sancak', c: pr.c, p: pr.p };
     campId = newCampId();
     campUids = [fbUser ? fbUser.uid : '', ''];
     ev(['story', 'intro']);
     showToast('🗺️ Sefer başladı! Köylerden asker topla, haritada ilerle.');
   }
   for (const sl of [0, 1]) if (PL(sl).ch.fn) names[sl] = fullName(PL(sl).ch);
+  if (!PL(0).ch.ap) PL(0).ch.ap = cleanAp(pr.ap);
+  if (mode === 'host' && guestCh && !PL(1).ch.ap) PL(1).ch.ap = cleanAp(guestCh.ap);
   plG = [PL(0).ch.g || 'm', PL(1).ch.g || 'm'];
+  plA = [cleanAp(PL(0).ch.ap), cleanAp(PL(1).ch.ap)];
   applyDyn();
   gameState = 'world';
   enterWorldUI();
