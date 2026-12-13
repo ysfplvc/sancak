@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.18.0**
+**Version: 1.19.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,15 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+### 1.19.0 — Fluid hit feel
+- **The game never slows down for a hit any more.** The old random screen shake and the whole-game slow motion on heavy hits are gone.
+- **Your own arm catches:** when your blade lands, only your swing pauses for a split second (0.05 s, 0.07 s on heavy hits), as if it bit into the target. Everyone else keeps moving.
+- **The camera is nudged in the direction of the blow:** a cut from the right pushes the view left, an overhead blow dips it; it settles back at once. Being hit jolts the view up and flashes the screen edges red.
+- **Hit marker:** a red cross on the crosshair when you hit, a bigger one when you kill, a grey one when your blow is blocked, with the damage number next to it.
+- **Blocked blows bounce:** a sword that strikes a shield is thrown back up and to the side instead of snapping back to guard.
+- **Speed bonus** (commander on foot): running into your blow hits up to 22% harder, backing away up to 12% softer; striking from too close (under 0.85 m) with a sword hits 25% softer.
+- **Moving while swinging** is faster (3.3 instead of 2.5), so attacks no longer stall you.
+
 ### 1.18.0 — Attack button also aims (touch screens)
 - On phones the **SALDIR** button now also works as the look area: while you hold it, sliding your finger turns the camera and the aim, just like the right side of the screen.
 - So one thumb can hold the attack, aim and release: hold to raise the weapon or draw the bow, slide to aim, lift to strike or shoot.
