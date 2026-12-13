@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.21.0**
+**Version: 1.22.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,14 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+### 1.22.0 — Battle pace setting and smarter sword swings
+- **Battle pace setting** (menu → Settings): Fast (the old pace, soldiers fall in a few blows), **Normal** (new default, soldiers take about 1.6 times as many blows) and Long (about 2.2 times). It applies to everyone, horses included. In co-op the host's setting is used.
+- **Armour stops arrows better:** bows lose up to 35% more damage against armoured soldiers (crossbows still pierce armour).
+- **The swing follows your view:** look up and the sword comes down from higher, look down and you swing low with your body bent forward (for fallen or kneeling enemies, or infantry seen from the saddle).
+- **The type of swing follows the enemy** when you tap or click without a swipe: an enemy on your left gets a right-to-left cut, one on your right a left-to-right cut, one in front and a little away a thrust, a fallen or kneeling enemy an overhead blow, and close enemies get a mix of cuts and overhead blows. Enemy soldiers mostly choose their swings the same way.
+- **New mounted cuts:** on horseback the rider chops from above on the left side when the enemy is on the horse's left or you look left, and on the right side otherwise; riders coming head-on get a horizontal cut. Enemy riders use them too.
+- Swiping or moving the mouse before attacking still picks the swing yourself.
+
 ### 1.21.0 — A wider world and real rivers
 - **The world map is 1.5 times larger** (1350 x 1350). Every town, castle, village and bandit camp keeps its place relative to the others, so travel takes longer; armies on the map march a little faster (about 15%) to make up for it. Edge mountains, forests and terrain cover the new area.
 - **Three real rivers replace the old scattered streams:** the Ulu Irmak crosses the whole south, the Gümüşdere comes down from the western mountains and joins it, and the Akçay winds from the north to the east edge. They start narrow in the mountains, widen downstream, meander, and cut valleys with grassy banks into the land.
