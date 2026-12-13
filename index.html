@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.24.0">
-<title>Sancak v1.24.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.25.0">
+<title>Sancak v1.25.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -63,6 +63,11 @@ button{font:inherit;cursor:pointer}
 .row input{margin:0;text-transform:uppercase;letter-spacing:.2em}
 .row .btn{width:auto;margin:0;padding:0 16px;white-space:nowrap}
 #menu{background:linear-gradient(rgba(8,6,4,.1),rgba(8,6,4,.78))}
+.ch-row{display:flex;gap:8px;margin-bottom:8px}
+.ch-row .btn{margin:0}
+.ch-sw{flex:1;height:34px;border-radius:9px;border:2px solid transparent;cursor:pointer}
+.ch-sw.on{border-color:#fff;box-shadow:0 0 0 2px var(--gold)}
+.ch-lbl{display:block;text-align:left;font-size:12px;opacity:.8;margin:2px 0 3px}
 .set-h{font-family:Cinzel,serif;font-weight:800;color:var(--gold);font-size:13px;text-align:left;margin:10px 0 6px;border-bottom:1px solid var(--line);padding-bottom:3px}
 .set-l{display:block;text-align:left;font-size:13px;margin:2px 0 4px}
 input[type=range]{padding:0;margin:0 0 10px;accent-color:var(--gold);background:none;border:0}
@@ -745,13 +750,40 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
   <div class="card">
     <h1>SANCAK</h1>
     <p class="sub">Küllerden bir hanedan kur: gönüllü topla, askerlerini yetiştir, krallıklara kılıç salla, kaleleri kuşat.</p>
-    <input id="name" maxlength="14" placeholder="Komutan Adın">
     <button class="btn primary hidden" id="btnSoloCont">📜 Tek Kişilik Seferi Sürdür</button>
     <button class="btn primary" id="btnSolo">⚔️ Tek Kişilik Yeni Sefer</button>
     <button class="btn" id="btnCoop">🤝 Co-op: Arkadaşınla Oyna</button>
     <button class="btn" id="btnSettings">⚙️ Ayarlar</button>
     <button class="btn hidden" id="btnInstall">📲 Ana ekrana ekle</button>
     <div class="ver vtext"></div>
+  </div>
+</div>
+
+<!-- 1.25: KARAKTER OLUŞTURMA -->
+<div class="screen hidden" id="charScreen" style="z-index:40">
+  <div class="card">
+    <h2 id="chTitle">KARAKTERİN</h2>
+    <div style="display:flex;gap:12px;align-items:center;justify-content:center;margin-bottom:10px">
+      <canvas id="chPortrait" width="120" height="140" style="width:96px;height:112px;border-radius:12px;border:1px solid var(--line);background:#1c1813"></canvas>
+      <div style="text-align:left">
+        <div id="chFull" style="font-family:Cinzel,serif;font-weight:800;font-size:16px;color:var(--gold)"></div>
+        <div id="chHouse" style="font-size:12.5px;margin-top:4px"></div>
+      </div>
+    </div>
+    <span class="ch-lbl">Cinsiyet</span>
+    <div class="ch-row"><button class="btn" id="chM">♂ Erkek</button><button class="btn" id="chF">♀ Kadın</button></div>
+    <span class="ch-lbl">Adın ve soyadın</span>
+    <div class="ch-row"><input id="chFn" maxlength="12" placeholder="Ad" style="margin:0"><input id="chLn" maxlength="12" placeholder="Soyad" style="margin:0"></div>
+    <div id="chDynBox">
+      <span class="ch-lbl">Hanedanının adı (boş bırakırsan soyadın olur)</span>
+      <input id="chDyn" maxlength="14" placeholder="Hanedan adı">
+      <span class="ch-lbl">Sancak rengi</span>
+      <div class="ch-row" id="chCols"></div>
+    </div>
+    <button class="btn" id="chRand">🎲 Rastgele</button>
+    <div class="status" id="chMsg" style="min-height:16px;color:#fc8181"></div>
+    <button class="btn primary" id="chGo">⚔️ Sefere başla</button>
+    <button class="btn" id="chBack">← Geri</button>
   </div>
 </div>
 
@@ -794,7 +826,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.24.0';
+const VERSION = '1.25.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -1774,7 +1806,7 @@ function buildEnvironment() {
     battleDecorGroup.add(mesh(CONE(0.14, 0.3, 6), mat.gold, x, y + 6.15, z));
     const cg = new THREE.PlaneGeometry(2.2, 1.4, 10, 2);
     cg.translate(1.1, 0, 0);
-    const cloth = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ color: team ? 0xa83232 : 0x2f5fa8, side: THREE.DoubleSide, roughness: 0.9 }));
+    const cloth = new THREE.Mesh(cg, team ? new THREE.MeshStandardMaterial({ color: 0xa83232, side: THREE.DoubleSide, roughness: 0.9 }) : flagMat(0)); // 1.25: bizim tarafta hanedan sancağı
     cloth.position.set(x + 0.08, y + 5.2, z); cloth.castShadow = true; battleDecorGroup.add(cloth);
     cloth.userData.base = Float32Array.from(cg.attributes.position.array);
     flags.push(cloth);
@@ -2125,7 +2157,8 @@ function flagMat(k) {
   if (flagMats[k]) return flagMats[k];
   const c = document.createElement('canvas'); c.width = 128; c.height = 80; drawFlag(k, c);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  return (flagMats[k] = new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.85 }));
+  const m = new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.85 }); m.userData.cv = c;
+  return (flagMats[k] = m);
 }
 function flagURL(k) {
   if (flagUrls[k]) return flagUrls[k];
@@ -2142,6 +2175,31 @@ function addSettleFlag(s, model) {
   const cloth = new THREE.Mesh(cg, flagMat(s.owner)); cloth.position.set(0.08, top + L - 0.85, 0); cloth.castShadow = true;
   cloth.userData.base = Float32Array.from(cg.attributes.position.array);
   model.add(cloth); flags.push(cloth); s.flag = cloth;
+}
+
+// 1.25: hanedan rengi — oyuncu askerleri, çatılar ve sancak bu renge boyanır; yol arkadaşı farklı renkte kalır
+const DYN_COL = { mavi: ['#6d9ae6', 0x2f5fa8, 0x1d3a6b, 'Mavi'], mor: ['#b794f4', 0x6b46c1, 0x43307a, 'Mor'], yesil: ['#68d391', 0x2f8f46, 0x1d5a2c, 'Yeşil'], lacivert: ['#8ea2ff', 0x24358a, 0x141f52, 'Lacivert'] };
+let allyCol = '#b794f4', plG = ['m', 'm'];
+function applyDyn() {
+  if (!worldState.dyn) worldState.dyn = { n: 'Sancak', c: 'mavi' };
+  const C = DYN_COL[worldState.dyn.c] || DYN_COL.mavi, A = worldState.dyn.c === 'mor' ? DYN_COL.mavi : DYN_COL.mor;
+  KINGDOMS[0].c = C[0]; allyCol = A[0];
+  mat.team[0].color.setHex(C[1]); mat.teamDark[0].color.setHex(C[2]); mat.roofBlue.color.setHex(C[1]);
+  mat.ally2.color.setHex(A[1]); mat.ally2Dark.color.setHex(A[2]);
+  FLAG_BG[0] = '#' + C[1].toString(16).padStart(6, '0');
+  const fm = flagMat(0); drawFlag(0, fm.userData.cv); fm.map.needsUpdate = true; delete flagUrls[0];
+  syncRealmName();
+}
+const plTitle = sl => (PL(sl).ch && PL(sl).ch.g === 'f') ? 'Hatun' : 'Bey';
+const fullName = c => ((c.fn || '') + (c.ln ? ' ' + c.ln : '')).trim();
+// Ad kutularına yalnız harf, boşluk ve tire girer (başka oyuncunun ekranında kod çalışmasın)
+const cleanName = (v, n = 24) => String(v || '').replace(/[^\p{L}\p{M} \-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n);
+const chInfo = () => ({ dy: worldState.dyn, gn: [PL(0).ch.g || 'm', PL(1).ch.g || 'm'] });
+function netCh(d) {
+  names = (d.names || names).map((x, i) => cleanName(x) || (i ? 'Müttefik' : 'Ev Sahibi'));
+  if (d.dy) worldState.dyn = { n: cleanName(d.dy.n, 14) || 'Sancak', c: DYN_COL[d.dy.c] ? d.dy.c : 'mavi' };
+  if (d.gn) plG = [d.gn[0] === 'f' ? 'f' : 'm', d.gn[1] === 'f' ? 'f' : 'm'];
+  applyDyn();
 }
 
 function makeMapPawn(bannerMat, fMat) {
@@ -2182,8 +2240,9 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   const isSpear = isPlayer ? wk === 'sp' : tInfo.wpn === 'spear';
   const hasSh = isPlayer ? wk !== 'w2' && wk !== 'sp' : (branch === 'inf' && !isSpear);
   const two = isPlayer && wk === 'w2';
-  const fv = seed % 4, beard = Math.floor(seed / 4) % 3;
-  const VK = (isPlayer ? 'P' : troopKey) + '_' + fv + beard;
+  const fem = isPlayer && plG[ownerSlot] === 'f'; // 1.25: kadın komutan: sakal ve bıyık yok, örgülü saç
+  const fv = seed % 4, beard = fem ? 0 : Math.floor(seed / 4) % 3;
+  const VK = (isPlayer ? (fem ? 'Pf' : 'P') : troopKey) + '_' + fv + beard;
   const tm = team === 0 ? (ownerSlot === 1 ? mat.ally2 : mat.team[0]) : mat.team[1];
   const td = team === 0 ? (ownerSlot === 1 ? mat.ally2Dark : mat.teamDark[0]) : mat.teamDark[1];
   const R = k => k === 'tm' ? tm : k === 'td' ? td : k === 'hair' ? mat.hair[fv] : mat[k];
@@ -2246,7 +2305,14 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
     P.add('eye', BOX(0.036, 0.026, 0.02), 0.056, 1.82, 0.152); P.add('eye', BOX(0.036, 0.026, 0.02), -0.056, 1.82, 0.152);
     P.add('hair', BOX(0.05, 0.016, 0.02), 0.056, 1.848, 0.155, 0, 0, -0.12); P.add('hair', BOX(0.05, 0.016, 0.02), -0.056, 1.848, 0.155, 0, 0, 0.12); // kaşlar
     if (beard) P.add('hair', SPH(0.12), 0, 1.7, 0.075, 0, 0, 0, 1.05, beard === 2 ? 1.0 : 0.62, 0.75);
-    P.add('hair', BOX(0.11, 0.026, 0.03), 0, 1.742, 0.158);                                    // bıyık
+    if (!fem) P.add('hair', BOX(0.11, 0.026, 0.03), 0, 1.742, 0.158);                         // bıyık
+    else {
+      P.add('lip', BOX(0.07, 0.018, 0.02), 0, 1.735, 0.16);                                     // dudak
+      P.add('hair', CYL(0.055, 0.035, 0.5, 6), 0, 1.5, -0.19, 0.22, 0, 0);                      // arkada örgü
+      P.add('hair', SPH(0.05), 0, 1.24, -0.25);
+      for (const sx of [1, -1]) { P.add('hair', CYL(0.05, 0.035, 0.36, 6), 0.2 * sx, 1.5, 0.1, 0, 0, 0.08 * sx); P.add('hair', SPH(0.045), 0.21 * sx, 1.31, 0.1); } // yanlarda örgü
+      P.add('hair', SPH(0.17), 0, 1.79, -0.05, 0, 0, 0, 1.04, 1.02, 1);                          // saç
+    }
     // Başlık / miğfer
     const nasal = m => P.add(m, BOX(0.035, 0.13, 0.025), 0, 1.79, 0.19);
     if (!isPlayer && branch === 'rng' && tier <= 2) {
@@ -2647,6 +2713,7 @@ function gainWs(u, dmg) {
 }
 const CAPTIVE_SHORT = 45, CAPTIVE_LONG = 150; // sn: bağımsız / krallığa bağlı
 const newPlayerState = () => ({
+  ch: { g: 'm', fn: '', ln: '' }, // 1.25: karakter (cinsiyet, ad, soyad)
   gold: 260, food: 45, morale: 75,
   xp: 0, lvl: 1, pts: 0, tr: { guc: 0, bin: 0, ok: 0, lid: 0, tic: 0, tak: 0 },
   test: 0, ws: { t1: 0, t2: 0, mz: 0, kg: 0, ok: 0 }, wsel: 'w1', // 1.10: test modu, silah yetenekleri, seçili silah
@@ -2665,7 +2732,7 @@ const TIER_N = ['Serseri bölük', 'Bölük', 'Hane', 'Soylu hane', 'Büyük han
 const TIER_UNLOCK = ['', 'Paralı askerlik', 'Yemin ve köy tımarı', 'Kale tımarı ve krallık ilanı', '', ''];
 const clanRen = () => mode === 'solo' ? PL(0).renown : Math.max(PL(0).renown, PL(1).renown);
 const clanTier = () => { const r = clanRen(); let t = 0; while (t < 5 && r >= TIER_REN[t + 1]) t++; return t; };
-const clanName = () => (worldState.realm ? 'Sancak Hanedanı' : 'Sancak Hanesi');
+const clanName = () => dynName() + (worldState.realm ? ' Hanedanı' : ' Hanesi');
 // Asker başına günlük maaş (seviyeye göre). Bir sefer günü 6 sn.
 const WAGE = [0, 0.25, 0.4, 0.6, 0.9, 1.3];
 function wageOf(p) { let w = 0; for (const k of ALL_TROOP_KEYS) w += (p.roster[k] || 0) * WAGE[TROOP_TYPES[k].tier]; return w; }
@@ -3175,7 +3242,7 @@ function stepDiplomacy(dt) {
   if (W.realm) {
     for (let k = 1; k <= 3; k++) {
       if (W.kw[k] || W.truce[k] > 0 || !kingdomSeats(k).length || [0, 1].some(s => PL(s).sworn === k || PL(s).merc === k)) continue;
-      if (kFavor(0, k) < 10 && Math.random() < 0.25) { W.kw[k] = 1; wnews(`📯 ${KINGDOMS[k].n}, ${KINGDOMS[0].n}'na savaş ilan etti!`, 1); break; }
+      if (kFavor(0, k) < 10 && Math.random() < 0.25) { W.kw[k] = 1; wnews(`📯 ${KINGDOMS[k].n} savaş ilan etti! Hedef: ${KINGDOMS[0].n}`, 1); break; }
     }
   }
   const pairs = [[1, 2], [1, 3], [2, 3]];
@@ -3197,7 +3264,7 @@ function stepDiplomacy(dt) {
 }
 
 function resetWorldCampaign() {
-  KINGDOMS[0].n = 'Sancak';
+  KINGDOMS[0].n = 'Sancak Hanesi';
   for (const s of SETTLEMENTS) {
     s.owner = s.k;
     s.stock = s.maxStock;
@@ -4315,7 +4382,9 @@ function talkKing(slot, k, a, say) {
 
 // ---------- 1.0: KRAL — krallık kurma, vasal lord atama, barış ve savaş ----------
 const FOUND_RENOWN = 70, FOUND_COST = 500, APPOINT_COST = 600, TRIBUTE = 400;
-function syncRealmName() { KINGDOMS[0].n = worldState.realm ? 'Sancak Krallığı' : 'Sancak'; }
+// 1.25: oyuncuların hanedanı: adı ve sancak rengi (ev sahibinin seçtiği)
+const dynName = () => (worldState.dyn && worldState.dyn.n) || 'Sancak';
+function syncRealmName() { KINGDOMS[0].n = dynName() + (worldState.realm ? ' Krallığı' : ' Hanesi'); }
 const realmLords = () => worldState.lords.filter(l => l.k === 0);
 function foundRealm(slot, how, k) {
   worldState.realm = 1; syncRealmName();
@@ -4336,7 +4405,7 @@ function rebel(slot) {
   worldState.kw[k] = 1;
   addKRel(slot, k, -40);
   if (!worldState.realm) foundRealm(slot, 'rebel', k);
-  else wnews(`🚩 ${names[slot]}, ${KINGDOMS[k].n} hükümdarına isyan etti ve topraklarıyla ${KINGDOMS[0].n}'na katıldı!`, 1);
+  else wnews(`🚩 ${names[slot]}, ${KINGDOMS[k].n} hükümdarına isyan etti; toprakları artık ${KINGDOMS[0].n} sancağı altında!`, 1);
   checkVictory();
 }
 function appointLord(slot, s) {
@@ -6033,7 +6102,7 @@ const QUESTS = [
   { t: 'Sefer çağrısı', d: 'Hükümdarının lordları bir kuşatmaya başlayınca seni çağırır (📯). Çağrıya uy ve kuşatmaya katıl.' },
   { t: 'Taç', d: 'Kendi sancağını aç. Bağımsızken bir kalen ya da şehrin varsa orada krallık ilan et (60 ün, 500🪙) ya da tımar kalende hükümdarına isyan et.' },
   { t: 'Vasallar', d: 'Krallığının bir kale ya da şehrine vasal lord ata (600🪙). Lordların krallığının düşmanlarıyla kendi başına savaşır.' },
-  { t: 'Tek sancak', d: 'Bütün kale ve şehirleri Sancak Krallığı altında birleştir ({own}/{tot}). 👑 Krallıklar ekranından savaş ve barış ilan edebilirsin.' },
+  { t: 'Tek sancak', d: 'Bütün kale ve şehirleri kendi krallığının sancağı altında birleştir ({own}/{tot}). 👑 Krallıklar ekranından savaş ve barış ilan edebilirsin.' },
   { t: 'Zafer', d: 'Diyar tek sancak altında. Sefer tamamlandı; dilediğin kadar oynamaya devam edebilirsin.' }
 ];
 const STORIES = {
@@ -6210,7 +6279,7 @@ function renderClan() {
   const ms = mySlot(), t = clanTier(), r = clanRen();
   const next = t < 5 ? TIER_REN[t + 1] : 0, prev = TIER_REN[t];
   const pct = t < 5 ? Math.round((r - prev) / (next - prev) * 100) : 100;
-  let h = `<div class="list-row"><div class="rh"><b class="g" style="font-size:15px">${clanName()}</b><span>Kademe ${t} · ${TIER_N[t]}</span></div>
+  let h = `<div class="list-row"><div class="rh"><b class="g" style="font-size:15px">${flagImg(0)}${clanName()}</b><span style="font-size:12px">👤 ${names[0]} ${plTitle(0)}${mode !== 'solo' ? ` · ${names[1]} ${plTitle(1)}` : ''}</span></div><div class="rh"><span>Kademe ${t} · ${TIER_N[t]}</span></div>
     <div class="pbar"><i style="width:${pct}%"></i></div>
     <div style="font-size:11.5px;opacity:.85">Klan ünü ${r}${t < 5 ? ` / ${next} (sonraki kademe: ${TIER_N[t + 1]})` : ' · en yüksek kademe'}. Klanın ünü en ünlü üyesinin ünüdür.</div></div>`;
   h += '<div class="sec-h">Kademeler</div>';
@@ -6791,7 +6860,7 @@ function renderMinimap() {
   // Oyuncular
   for (const p of worldState.parties) {
     const [mx, my] = toM(p.x, p.z);
-    ctx.fillStyle = p.slot === 0 ? '#63b3ed' : '#b794f4';
+    ctx.fillStyle = p.slot === 0 ? KINGDOMS[0].c : allyCol;
     ctx.beginPath(); ctx.arc(mx, my, 3.4, 0, TAU); ctx.fill();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke();
   }
@@ -6850,7 +6919,7 @@ function renderWorldMap(elapsed) {
     pawn.visible = !captive;
     const merc = PL(p.slot).merc ? ` <span style="font-size:9.5px;color:${ownerCol(PL(p.slot).merc)}">📜</span>` : '';
     const title = (p.slot === 0 ? names[0] : names[1]) + ` <span style="font-size:9.5px;opacity:.8">Sv${PL(p.slot).lvl}</span>` + merc;
-    const col = p.slot === 0 ? '#6d9ae6' : '#b794f4';
+    const col = p.slot === 0 ? KINGDOMS[0].c : allyCol;
     projectWorldLabel(k, p.x, y + 4.2, p.z, captive ? `<span style="color:${col}">${title}</span><br><span style="font-size:9.5px;color:#fc8181">⛓️ Esir · ${Math.ceil(PL(p.slot).captive)} sn</span>` : `<span style="color:${col}">${title}</span> (${total})<br><span style="font-size:9.5px;color:#ffd36b">⚡Güç: ${pow}</span>`, col);
   }
 
@@ -7240,7 +7309,7 @@ function updateSettlementPanel(s) {
   if (seat && s.owner === 0 && !worldState.realm && !ps.sworn) {
     const ok = clanRen() >= FOUND_RENOWN;
     addAct(ok ? `👑 Krallık ilan et (${FOUND_COST}🪙)` : `👑 Krallık için ${FOUND_RENOWN} ün gerekir (klan ünü ${clanRen()})`, FOUND_COST, !ok, () => {
-      if (confirm(`Sancak Krallığı'nı ilan edeceksin. Krallıklar sana savaş açabilir; sen de savaş ve barış ilan edebilirsin. Emin misin?`)) sendSettleAction(s.id, 'found');
+      if (confirm(`${dynName()} Krallığı ilan edilecek. Krallıklar sana savaş açabilir; sen de savaş ve barış ilan edebilirsin. Emin misin?`)) sendSettleAction(s.id, 'found');
     }, 'btn primary sm');
   }
   if (seat && s.fief === ms + 1 && ps.sworn) {
@@ -8322,7 +8391,6 @@ async function initAuth() {
     await loadFirebase();
     fb.onAuth(u => {
       fbUser = u || null;
-      if (fbUser && !$('name').value.trim()) $('name').value = (fbUser.displayName || '').split(' ')[0].slice(0, 14);
       renderAuth();
     });
   } catch (e) { $('coopHint').textContent = 'Firebase yüklenemedi (internet?).'; }
@@ -8367,7 +8435,8 @@ function handleIncomingNetMessage(d) {
     if (d.t === 'bye') { coopLeft = true; return; }
     if (d.t === 'hello') {
       coopLeft = false;
-      names[1] = (d.name || 'Müttefik').slice(0, 14);
+      names[1] = cleanName(d.name) || 'Müttefik';
+      if (d.ch) guestCh = { g: d.ch.g === 'f' ? 'f' : 'm', fn: cleanName(d.ch.fn, 12) || 'Müttefik', ln: cleanName(d.ch.ln, 12) };
       send({ t: 'ver', v: VERSION });
       if (d.v && d.v !== VERSION) showToast(`⚠️ Sürüm farkı: sen v${VERSION}, arkadaşın v${d.v}. İkiniz de sayfayı yenileyin.`);
       const rejoin = gameState !== 'menu' && gameState !== 'lobby';
@@ -8379,7 +8448,7 @@ function handleIncomingNetMessage(d) {
       showToast(rejoin ? `🔄 ${names[1]} yeniden bağlandı` : `🤝 ${names[1]} odaya katıldı!`);
       if (rejoin) {
         if (inBattle()) sendStartBattle();
-        else send({ t: 'startWorld', names });
+        else send({ t: 'startWorld', names, ...chInfo() });
         sendCampInfo();
       }
     } else if (d.t === 'move') {
@@ -8435,13 +8504,13 @@ function handleIncomingNetMessage(d) {
       showToast('🏁 Ev sahibi seferi kaydetti ve ayrıldı. Ana menüye dönülüyor…');
       setTimeout(() => { location.href = location.pathname; }, 2500);
     } else if (d.t === 'startWorld') {
-      names = d.names || names;
+      netCh(d);
       gameState = 'world';
       enterWorldUI();
     } else if (d.t === 'startBattle') {
       clearViews();
       myId = d.you;
-      names = d.names || names;
+      netCh(d);
       gameState = 'battle';
       resetPrediction();
       enterBattleUI();
@@ -8453,6 +8522,7 @@ function clearNetSubs() { for (const u of netUnsubs) try { u(); } catch (e) { } 
 
 // ---- Oda kur (ev sahibi) ----
 async function hostRoom() {
+  $('coopScreen').classList.remove('hidden');
   if (!fbUser) { setStatus('Önce Google ile giriş yap.'); return; }
   setStatus('Oda kuruluyor…');
   try {
@@ -8484,7 +8554,7 @@ async function hostRoom() {
       $('btnStart').disabled = !guestOnline;
       if (!guestOnline) $('lobStatus').textContent = 'Arkadaşın bekleniyor… Sefer ikiniz de odadayken başlar.';
     }
-    if (g && g.name) names[1] = String(g.name).slice(0, 14);
+    if (g && g.name && gameState === 'menu') names[1] = cleanName(g.name) || 'Müttefik';
     if (was && !guestOnline) {
       Object.assign(inputs[1], { mx: 0, mz: 0, block: false });
       $('lobStatus').textContent = 'Arkadaşın bağlantısı koptu. Geri dönmesi bekleniyor…';
@@ -8494,7 +8564,7 @@ async function hostRoom() {
   }));
   netUnsubs.push(fb.onValue(roomPath('i'), s => handleIncomingNetMessage(parseMsg(s))));
   netUnsubs.push(fb.onChildAdded(roomPath('cq'), (k, s) => { fb.remove(roomPath('cq/' + k)); handleIncomingNetMessage(parseMsg(s)); }));
-  $('menu').classList.add('hidden'); $('coopScreen').classList.add('hidden');
+  for (const id of ['menu', 'coopScreen', 'charScreen']) $(id).classList.add('hidden');
   $('lobby').classList.remove('hidden');
   $('lobTitle').textContent = 'Oda Kuruldu';
   $('lobCode').textContent = roomCode;
@@ -8506,6 +8576,7 @@ async function hostRoom() {
 
 // ---- Odaya katıl (misafir) ----
 async function joinRoom() {
+  $('coopScreen').classList.remove('hidden');
   if (!fbUser) { setStatus('Önce Google ile giriş yap.'); return; }
   const code = $('code').value.trim().toUpperCase();
   if (code.length !== 5) { setStatus('5 harfli oda kodunu yaz.'); return; }
@@ -8516,14 +8587,14 @@ async function joinRoom() {
   if (!meta) { setStatus('Oda bulunamadı. Kodu kontrol et.'); return; }
   if (guest && guest.online && guest.uid !== fbUser.uid) { setStatus('Bu oda dolu.'); return; }
   if (meta.v && meta.v !== VERSION) showToast(`⚠️ Sürüm farkı: sen v${VERSION}, ev sahibi v${meta.v}. İkiniz de sayfayı yenileyin.`);
-  roomCode = code; mode = 'client'; names[0] = meta.hostName || names[0];
+  roomCode = code; mode = 'client'; names[0] = cleanName(meta.hostName) || 'Ev Sahibi';
   clearNetSubs();
   netUnsubs.push(fb.onConnected(c => {
     netUp = c;
     if (!c) { updateNetPill('🟠 İnternet bağlantın koptu…'); return; }
     fb.onDisconnect(roomPath('guest/online')).set(false);
     fb.set(roomPath('guest'), { uid: fbUser.uid, name: myName(), online: true });
-    if (joined) send({ t: 'hello', name: myName(), v: VERSION });
+    if (joined) send({ t: 'hello', name: myName(), v: VERSION, ch: charProfile() });
     updateNetPill();
   }));
   netUnsubs.push(fb.onValue(roomPath('hostOnline'), v => {
@@ -8535,8 +8606,8 @@ async function joinRoom() {
   netUnsubs.push(fb.onValue(roomPath('s'), s => { if (joined) handleIncomingNetMessage(parseMsg(s)); }));
   netUnsubs.push(fb.onChildAdded(roomPath('hq'), (k, s) => { fb.remove(roomPath('hq/' + k)); handleIncomingNetMessage(parseMsg(s)); }));
   joined = true;
-  send({ t: 'hello', name: myName(), v: VERSION });
-  $('menu').classList.add('hidden'); $('coopScreen').classList.add('hidden');
+  send({ t: 'hello', name: myName(), v: VERSION, ch: charProfile() });
+  for (const id of ['menu', 'coopScreen', 'charScreen']) $(id).classList.add('hidden');
   $('lobby').classList.remove('hidden');
   $('lobTitle').textContent = 'Odaya bağlandın';
   $('lobSub').textContent = 'Oda kodu:';
@@ -8633,13 +8704,100 @@ $('btnCopyLink').onclick = () => {
 
 function sendStartBattle() {
   const p1 = units.find(u => u.player === 1);
-  if (p1) send({ t: 'startBattle', you: p1.id, names });
+  if (p1) send({ t: 'startBattle', you: p1.id, names, ...chInfo() });
 }
 
-const myName = () => ($('name').value.trim() || 'Komutan').slice(0, 14);
+// 1.25: karakter profili bu cihazda saklanır; yeni seferde karakter ekranı bununla dolar
+let guestCh = null;
+function charProfile() {
+  let p = {};
+  try { p = JSON.parse(localStorage.getItem('sancak-char') || '{}') || {}; } catch (e) { }
+  let fn = cleanName(p.fn, 12);
+  if (!fn) { try { fn = cleanName(localStorage.getItem('sancak-name'), 12); } catch (e) { } }
+  return { g: p.g === 'f' ? 'f' : 'm', fn, ln: cleanName(p.ln, 12), dyn: cleanName(p.dyn, 14), c: DYN_COL[p.c] ? p.c : 'mavi' };
+}
+const myName = () => fullName(charProfile()) || 'Komutan';
+const RND_M = ['Alp', 'Aydın', 'Bora', 'Cengiz', 'Doğan', 'Erkin', 'Kaan', 'Orhan', 'Tolga', 'Yiğit', 'Atilla', 'Kerem', 'Tarkan', 'Oktay'];
+const RND_F = ['Almıla', 'Aybike', 'Banu', 'Çiçek', 'Gülbahar', 'İlkay', 'Melike', 'Nilüfer', 'Selcan', 'Tomris', 'Umay', 'Yaren', 'Ayçe', 'Burcu'];
+const RND_L = ['Akdoğan', 'Alpaslan', 'Bozkurt', 'Demirtaş', 'Karahan', 'Kayalı', 'Oğuzer', 'Saruhan', 'Tarhan', 'Yazıcı', 'Göktürk', 'Tunalı'];
+let chMode = 'solo', chData = null;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function drawPortrait(cv, g, colHex) {
+  const x = cv.getContext('2d'), W = cv.width, H = cv.height;
+  x.clearRect(0, 0, W, H);
+  const fill = (c, f) => { x.fillStyle = c; x.beginPath(); f(); x.fill(); };
+  if (g === 'f') { fill('#4a3020', () => { x.ellipse(W / 2 - 25, 78, 9, 34, 0.08, 0, Math.PI * 2); }); fill('#4a3020', () => { x.ellipse(W / 2 + 25, 78, 9, 34, -0.08, 0, Math.PI * 2); }); }
+  fill(colHex, () => { x.moveTo(14, H); x.lineTo(28, 104); x.lineTo(W - 28, 104); x.lineTo(W - 14, H); });
+  fill('#d8b25a', () => { x.rect(W / 2 - 4, 104, 8, H - 104); });
+  fill('#d9a77c', () => { x.rect(W / 2 - 9, 84, 18, 22); });
+  fill('#d9a77c', () => { x.ellipse(W / 2, 70, 24, 29, 0, 0, Math.PI * 2); });
+  fill('#18120d', () => { x.arc(W / 2 - 9, 66, 2.6, 0, Math.PI * 2); x.arc(W / 2 + 9, 66, 2.6, 0, Math.PI * 2); });
+  if (g === 'f') fill('#a86b55', () => { x.ellipse(W / 2, 86, 6, 2.2, 0, 0, Math.PI * 2); });
+  else { fill('#3b2a1c', () => { x.ellipse(W / 2, 90, 21, 14, 0, 0, Math.PI); }); fill('#3b2a1c', () => { x.rect(W / 2 - 11, 80, 22, 4); }); }
+  fill('#d8b25a', () => { x.moveTo(W / 2 - 27, 58); x.quadraticCurveTo(W / 2, 4, W / 2 + 27, 58); });
+  fill('#b89238', () => { x.rect(W / 2 - 28, 54, 56, 6); x.rect(W / 2 - 2, 56, 4, 20); });
+}
+function chRender() {
+  const d = chData, C = DYN_COL[d.c] || DYN_COL.mavi;
+  $('chM').classList.toggle('primary', d.g === 'm'); $('chF').classList.toggle('primary', d.g === 'f');
+  for (const b of $('chCols').children) b.classList.toggle('on', b.dataset.c === d.c);
+  const fn = cleanName($('chFn').value, 12), ln = cleanName($('chLn').value, 12), dyn = cleanName($('chDyn').value, 14) || ln || 'Sancak';
+  $('chFull').textContent = (fullName({ fn, ln }) || 'Adsız') + ' ' + (d.g === 'f' ? 'Hatun' : 'Bey');
+  $('chHouse').innerHTML = chMode === 'join' ? 'Arkadaşının hanedanına katılacaksın.' : `${flagImgCol(d.c)}<span style="color:${C[0]}">${dyn} Hanesi</span>`;
+  drawPortrait($('chPortrait'), d.g, '#' + C[1].toString(16).padStart(6, '0'));
+}
+function flagImgCol(c) {
+  const old = FLAG_BG[0], C = DYN_COL[c] || DYN_COL.mavi;
+  FLAG_BG[0] = '#' + C[1].toString(16).padStart(6, '0');
+  const cv = document.createElement('canvas'); cv.width = 64; cv.height = 40; drawFlag(0, cv);
+  FLAG_BG[0] = old;
+  return `<img src="${cv.toDataURL()}" alt="" style="height:15px;width:24px;vertical-align:-2px;border-radius:2px;margin-right:6px">`;
+}
+// Karakter ekranını aç: 'solo' yeni sefer, 'host' yeni co-op seferi, 'join' arkadaşın odasına katılma
+function openChar(m, back) {
+  chMode = m; chData = charProfile();
+  if (!chData.fn && fbUser) chData.fn = cleanName((fbUser.displayName || '').split(' ')[0], 12);
+  $('chFn').value = chData.fn; $('chLn').value = chData.ln; $('chDyn').value = chData.dyn;
+  $('chDynBox').classList.toggle('hidden', m === 'join');
+  $('chTitle').textContent = m === 'join' ? 'KARAKTERİN (CO-OP)' : 'KARAKTERİN';
+  $('chGo').textContent = m === 'join' ? '🤝 Odaya katıl' : m === 'host' ? '🤝 Oda kur' : '⚔️ Sefere başla';
+  $('chMsg').textContent = '';
+  chData.back = back;
+  for (const id of ['menu', 'coopScreen']) $(id).classList.add('hidden');
+  $('charScreen').classList.remove('hidden');
+  chRender();
+}
+{
+  const box = $('chCols');
+  for (const [k, C] of Object.entries(DYN_COL)) {
+    const b = document.createElement('button'); b.className = 'ch-sw'; b.dataset.c = k; b.title = C[3];
+    b.style.background = '#' + C[1].toString(16).padStart(6, '0');
+    b.onclick = () => { chData.c = k; chRender(); };
+    box.appendChild(b);
+  }
+}
+$('chM').onclick = () => { chData.g = 'm'; chRender(); };
+$('chF').onclick = () => { chData.g = 'f'; chRender(); };
+for (const id of ['chFn', 'chLn', 'chDyn']) $(id).oninput = chRender;
+$('chRand').onclick = () => {
+  $('chFn').value = pick(chData.g === 'f' ? RND_F : RND_M); $('chLn').value = pick(RND_L); $('chDyn').value = '';
+  if (chMode !== 'join') chData.c = pick(Object.keys(DYN_COL));
+  chRender();
+};
+$('chBack').onclick = () => { $('charScreen').classList.add('hidden'); $(chData.back || 'menu').classList.remove('hidden'); };
+$('chGo').onclick = () => {
+  const fn = cleanName($('chFn').value, 12), ln = cleanName($('chLn').value, 12), dyn = cleanName($('chDyn').value, 14);
+  if (fn.length < 2) { $('chMsg').textContent = 'Adın en az 2 harf olmalı.'; return; }
+  const prev = charProfile();
+  const p = { g: chData.g, fn, ln, dyn: chMode === 'join' ? prev.dyn : dyn, c: chMode === 'join' ? prev.c : chData.c };
+  try { localStorage.setItem('sancak-char', JSON.stringify(p)); localStorage.setItem('sancak-name', fn); } catch (e) { }
+  $('charScreen').classList.add('hidden');
+  audio(); keepAwake();
+  if (chMode === 'solo') { mode = 'solo'; startCampaign(); }
+  else if (chMode === 'host') { coopSave = null; hostRoom(); }
+  else joinRoom();
+};
 try {
-  const saved = localStorage.getItem('sancak-name');
-  if (saved) $('name').value = saved;
   const urlRoom = new URLSearchParams(location.search).get('oda');
   if (urlRoom) { $('code').value = urlRoom.toUpperCase().slice(0, 5); $('menu').classList.add('hidden'); $('coopScreen').classList.remove('hidden'); }
 } catch (e) { }
@@ -8694,20 +8852,29 @@ function enterBattleUI() {
 function startCampaign(save) {
   audio();
   names[0] = myName();
-  try { localStorage.setItem('sancak-name', names[0]); } catch (e) { }
+  const pr = charProfile();
   if (save) {
     applySave(save);
+    // Eski kayıtta karakter yoksa: ev sahibininki profilinden, misafirinki odaya girerken gönderdiğinden
+    if (!PL(0).ch.fn) PL(0).ch = { g: pr.g, fn: pr.fn || cleanName(save.names && save.names[0]) || 'Komutan', ln: pr.ln };
+    if (mode === 'host' && !PL(1).ch.fn && guestCh) PL(1).ch = { ...guestCh };
     showToast('📜 Sefer kaldığı yerden sürüyor.');
   } else {
     resetWorldCampaign();
+    PL(0).ch = { g: pr.g, fn: pr.fn || 'Komutan', ln: pr.ln };
+    if (mode === 'host' && guestCh) PL(1).ch = { ...guestCh };
+    worldState.dyn = { n: pr.dyn || pr.ln || 'Sancak', c: pr.c };
     campId = newCampId();
     campUids = [fbUser ? fbUser.uid : '', ''];
     ev(['story', 'intro']);
     showToast('🗺️ Sefer başladı! Köylerden asker topla, haritada ilerle.');
   }
+  for (const sl of [0, 1]) if (PL(sl).ch.fn) names[sl] = fullName(PL(sl).ch);
+  plG = [PL(0).ch.g || 'm', PL(1).ch.g || 'm'];
+  applyDyn();
   gameState = 'world';
   enterWorldUI();
-  send({ t: 'startWorld', names });
+  send({ t: 'startWorld', names, ...chInfo() });
   sendCampInfo();
   saveCampaign();
 }
@@ -8722,7 +8889,7 @@ function buildSave() {
   return JSON.parse(JSON.stringify({
     v: VERSION, wv: 2, kv: 2, id: campId, title: campTitle(), names: [...names], uids: [...campUids], updated: Date.now(),
     w: {
-      pl: W.pl, quest: W.quest, won: W.won, day: W.day || 0,
+      pl: W.pl, quest: W.quest, won: W.won, day: W.day || 0, dyn: W.dyn || { n: 'Sancak', c: 'mavi' },
       parties: W.parties.map(p => ({ slot: p.slot, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), roster: p.roster, txp: p.txp || {} })),
       bandits: W.bandits.map(b => ({ id: b.id, tplIdx: b.tplIdx, x: r2(b.x), z: r2(b.z), ox: b.ox, oz: b.oz, roster: b.roster, dead: b.dead, respawn: r2(b.respawn || 0) })),
       lords: W.lords.map(l => ({ id: l.id, x: r2(l.x), z: r2(l.z), roster: l.roster, dead: l.dead, respawn: r2(l.respawn || 0), home: l.home })),
@@ -8780,6 +8947,7 @@ function applySave(sv) {
   }
   linkVillages();
   updateCastleColors();
+  worldState.dyn = W.dyn ? { n: cleanName(W.dyn.n, 14) || 'Sancak', c: DYN_COL[W.dyn.c] ? W.dyn.c : 'mavi' } : { n: 'Sancak', c: 'mavi' };
   worldState.realm = W.realm || 0; worldState.truce = W.truce || [0, 0, 0, 0]; syncRealmName();
   worldState.day = W.day || 0;
   // 1.0: atanmış vasal lordları yeniden kur
@@ -8902,17 +9070,21 @@ function showResult() {
 $('btnSolo').onclick = () => {
   const sv = localSave();
   if (sv && !confirm('Kayıtlı tek kişilik seferin silinecek. Yeni sefer başlasın mı?')) return;
-  mode = 'solo'; startCampaign();
+  openChar('solo', 'menu');
 };
 $('btnSoloCont').onclick = () => { const sv = localSave(); if (sv) { mode = 'solo'; startCampaign(sv); } };
 { const sv = localSave(); $('btnSoloCont').classList.toggle('hidden', !sv); if (sv) $('btnSoloCont').textContent = '📜 Tek Kişilik Seferi Sürdür'; }
-$('btnHost').onclick = () => { audio(); keepAwake(); coopSave = null; hostRoom(); };
-$('btnJoin').onclick = () => { audio(); keepAwake(); joinRoom(); };
+$('btnHost').onclick = () => { if (!fbUser) { setStatus('Önce Google ile giriş yap.'); return; } openChar('host', 'coopScreen'); };
+$('btnJoin').onclick = () => {
+  if (!fbUser) { setStatus('Önce Google ile giriş yap.'); return; }
+  if ($('code').value.trim().length !== 5) { setStatus('5 harfli oda kodunu yaz.'); return; }
+  openChar('join', 'coopScreen');
+};
 $('btnStart').onclick = () => startCoop();
 $('btnReturnMap').onclick = () => {
   gameState = 'world';
   enterWorldUI();
-  send({ t: 'startWorld', names });
+  send({ t: 'startWorld', names, ...chInfo() });
   saveCampaign();
 };
 $('btnMenu').onclick = () => location.reload();

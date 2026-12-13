@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.24.0**
+**Version: 1.25.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,13 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.25.0
+- Character creation before a new campaign: gender, first name, surname, dynasty name (defaults to the surname), banner colour (blue, purple, green, navy), a Random button and a live portrait. The name box was removed from the title screen.
+- Gender changes looks and title only (Bey / Hatun): female commanders have no beard or moustache and wear braids. Stats are the same.
+- The dynasty name replaces "Sancak": the clan is "<Dynasty> Hanesi", the founded kingdom "<Dynasty> Krallığı". The banner colour paints your troops, roofs, banners and map labels; the companion takes another colour.
+- Co-op: the host creates the character and dynasty for a new campaign; the guest creates a character before joining, saved in the co-op save. Names are cleaned to letters, spaces and hyphens.
+- Old saves keep their names and the "Sancak" dynasty in blue.
 
 ### 1.24.0
 - New kingdoms: Kayra Beyliği (turquoise, Göktürk-style golden wolf banner; Turak Han; Batur, Mengü, Konur Bey), Safarid Sultanlığı (yellow-orange, Mamluk-style crescent banner; Sultan Kalav; Emir Sungur, Aybek, Kutuz), Arion Krallığı (dark red, Byzantine-style double-headed eagle; Kral Andron; Dük Niketas, Laskaris, Palas).
