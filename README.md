@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.35.0**
+**Version: 1.36.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,15 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.36.0
+- Walk mode: the commander carries no weapon or shield and cannot attack; only the WITHDRAW button stays on screen (strength bar, siege bar, command buttons, help strip and HP panel hidden)
+- Walk mode: on entry a notice "press WITHDRAW to leave" shows for 5 seconds
+- Walk mode: townsfolk (men, women, straw hats, headscarves) walk between spots or stand chatting; garrison guards stand in front of and inside the gate (and at the city's inner gate)
+- Siege trenches look real: dug pit with plank-lined edges and stakes, soft heaped spoil mounds, brush bundles, dropped shovels
+- Routed attackers in the courtyard run out through the broken gate or breach instead of getting stuck on buildings
+- Attacking archers take cover behind the mantlets while dueling wall archers (charge order, clear weather)
+- Archer entry goals are correct when the scene is mirrored (defending)
 
 ### 1.35.0
 - Siege collisions: carts, barrels, crates, hay and the fence are solid; the ram stays solid after the gate breaks and rolls back so it does not block the gate

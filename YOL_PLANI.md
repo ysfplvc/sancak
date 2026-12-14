@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 14 Aralık 2026 · Şu anki sürüm: 1.35.0*
+*Son güncelleme: 14 Aralık 2026 · Şu anki sürüm: 1.36.0 (aşağıdaki "Şimdi yapılacaklar" bölümü bu sürümde tamamlandı)*
 
 ## Temel kararlar
 
@@ -12,7 +12,9 @@
 
 ---
 
-## Şimdi yapılacaklar — 1.36 (Gezinti ve kuşatma)
+## ✅ Tamamlandı — 1.36 (Gezinti ve kuşatma)
+
+Not: Kapı sorununun asıl sebebi bekleme değildi. Askerler içeri giriyordu, ama morali çöken askerler avluda binalara takılıp kalıyordu. Artık kırık kapıdan ya da gedikten dışarı kaçıyorlar.
 
 ### Gezinti modu
 - Karakterin elinde silah ve kalkan olmayacak.

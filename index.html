@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.35.0">
-<title>Sancak v1.35.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.36.0">
+<title>Sancak v1.36.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -289,6 +289,9 @@ body.mm-off #minimap{display:none}
   width:min(320px,80vw);background:var(--panel);border:1px solid var(--gold);border-radius:10px;padding:5px 10px;
   font-size:11px;text-align:center
 }
+/* 1.36: gezintide yalnız ÇEKİL düğmesi kalır */
+#hud.walkMode #topbar,#hud.walkMode #siegeBar,#hud.walkMode #help,#hud.walkMode #me,#hud.walkMode .grp-btn,#hud.walkMode .cmd-btn:not(.wd){display:none!important}
+#hud.walkMode .cmd-btn.wd{flex:none!important;width:auto!important;min-width:120px;max-width:180px;margin:0 auto}
 #gateHpOuter{height:8px;background:rgba(0,0,0,.6);border-radius:4px;overflow:hidden;margin-top:4px;border:1px solid var(--line)}
 #gateHpFill{height:100%;width:100%;background:linear-gradient(90deg,#c53030,#ecc94b);transition:width .15s}
 
@@ -925,7 +928,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.35.0';
+const VERSION = '1.36.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -947,13 +950,13 @@ function rng(seed) {
   };
 }
 
-let toastTimer = null;
-function showToast(msg) {
+let toastTimer = null, walkUI = false;
+function showToast(msg, ms = 3200) {
   const el = $('toast');
   el.textContent = msg;
   el.style.opacity = '1';
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 3200);
+  toastTimer = setTimeout(() => { el.style.opacity = '0'; }, ms);
 }
 
 function copyTextFallback(text) {
@@ -1163,6 +1166,7 @@ const mat = {
   hair: [M(0x2a1d14), M(0x4a3020), M(0x15110e), M(0x7a5a33)], hoof: M(0x2b2420)
 };
 // Sahibine göre çatı rengi: 0 Sancak (oyuncular), 1 Kayra (turkuaz), 2 Safarid (sarı-turuncu), 3 Arion (koyu kırmızı)
+const CIV_TM = [M(0x8a6d4a), M(0x6b7a4a), M(0x8a4a3a), M(0x5a6a7a), M(0xa08a60), M(0x7a5a7a)], CIV_TD = [M(0x4a3a2a), M(0x3a4a3a), M(0x5a3a30), M(0x3a3f4a)];
 mat.roofK = [mat.roofBlue, M(0x1fa99a), M(0xe0901a), M(0x8a1c2c)];
 mat.bandit = M(0x1c1c1f); mat.hunter = M(0xeeeee8); // 1.24: haydutlar siyaha yakın, kelle avcıları beyaz
 const gcache = {};
@@ -2461,17 +2465,26 @@ const SG_ENV = {
 };
 SG.envW = SG_ENV.W;
 SG.envN = SG_ENV.T.map(([x, z, , s]) => [x, z, 0.45 * s, 0.45 * s]).concat(SG_ENV.R.map(([x, z, s]) => [x, z, s * 0.9, s * 0.9]));
-mat.leafP = M(0x3f6b3a); mat.leafR = M(0x5b8a3c); mat.rock = M(0x8b877a); mat.earth = M(0x6e5a3e); mat.canvas = M(0xd8ccb0); mat.mudD = TM(dirtTex(81, [70, 56, 38]), { po: 1 });
+mat.leafP = M(0x3f6b3a); mat.leafR = M(0x5b8a3c); mat.rock = M(0x8b877a); mat.earth = M(0x6e5a3e);
+mat.earthT = new THREE.MeshStandardMaterial({ map: dirtTex(93, [138, 112, 78]), roughness: 1 }); mat.pit = TM(dirtTex(97, [40, 31, 22]), { po: 1 }); mat.canvas = M(0xd8ccb0); mat.mudD = TM(dirtTex(81, [70, 56, 38]), { po: 1 });
 let siegeWorks = null;
 function buildSiegeEnv() {
   const B = GB(), N = GB();
   // Siper hendekleri: karanlık hendek, önünde toprak set, setin üstünde çalı demetleri (alçak: üstünden geçilir)
+  // 1.36: gerçekçi siper: kazılmış çukur (içi koyu, kenarları tahta destekli), önünde düzensiz atılmış toprak yığını, üstünde hasır perde
+  const tr = rng(77), lumps = [];
   for (const [x0, x1] of [[-36, -22.5], [-11.5, -3.5], [3.5, 11.5], [22.5, 36]]) {
     const L = x1 - x0, cx = (x0 + x1) / 2;
-    B.add('mudD', GPLANE(L, 1.5, 4), cx, 0.035, -13.2);
-    B.add('earth', PRISM(), cx, 0.22, -11.9, 0, Math.PI / 2, 0, 2.0 / 1.732, 0.65 / 1.5, L + 0.6);
-    B.add('thatch', CYL(0.2, 0.2, L - 0.8, 7), cx, 0.62, -11.7, 0, 0, Math.PI / 2);
-    for (let x = x0 + 0.6; x < x1; x += 2.6) B.add('beam', BOX(0.1, 0.9, 0.1), x, 0.45, -12.45, 0.25);
+    B.add('mudD', GPLANE(L, 1.7, 3), cx, 0.03, -13.25);                                  // çukurun ağzı
+    B.add('pit', GPLANE(L - 0.3, 1.1, 3), cx, 0.045, -13.25);                            // dibi (gölgeli)
+    for (const ez of [-14.05, -12.45]) B.add('plank', BOX(L - 0.2, 0.35, 0.07), cx, 0.12, ez, ez < -13 ? 0.35 : -0.35); // kenar tahtaları
+    for (let x = x0 + 0.5; x < x1; x += 1.9) for (const ez of [-14.1, -12.4]) B.add('beam', BOX(0.09, 0.5, 0.09), x, 0.18, ez); // kazıklar
+    for (let x = x0 + 0.4; x < x1 - 0.3; x += 0.75 + tr() * 0.4) {                         // toprak yığını: yumuşak, birbirine karışan alçak tümsekler
+      const s = 0.6 + tr() * 0.3;
+      lumps.push([x, -11.7 + (tr() - 0.5) * 0.4, tr() * 3, s * (1.5 + tr() * 0.6), s * 0.42, s * (1.0 + tr() * 0.3)]);
+    }
+    for (let x = x0 + 0.8; x < x1 - 1; x += 2.4 + tr() * 0.8) B.add('thatchH', CYL(0.17, 0.17, 1.6, 7), x + 0.8, 0.42, -11.1, 0, (tr() - 0.5) * 0.3, Math.PI / 2); // yığına bastırılmış çalı demetleri
+    for (let k = 0; k < 2; k++) B.add('wood', CYL(0.06, 0.06, 1.5, 5), x0 + 1 + tr() * (L - 2), 0.12, -13.6 + tr() * 0.6, 0, tr() * 3, Math.PI / 2); // atılmış kürek sapları
   }
   // Kalkan duvarları (tekerlekli tahta siper): okçular arkasına saklanır
   for (const [x, z] of [[24, -1], [-24, -1], [31, -6], [-31, -6]]) {
@@ -2492,7 +2505,12 @@ function buildSiegeEnv() {
   for (let i = 0; i < 3; i++) B.add('wood', CYL(0.09, 0.09, 1.2, 6), 0, 0.2, -46, 0.3, i * 1.05, Math.PI / 2 - 0.3);
   for (let i = 0; i < 6; i++) B.add('wood', CYL(0.22, 0.22, 3.2, 8), -26 + (i % 3 - 1) * 0.45 + (i > 2 ? 0.22 : 0), 0.22 + (i > 2 ? 0.38 : 0), -32, 0, 0, Math.PI / 2);
   siegeWorks = B.build('sgWorks');
-  for (const m of siegeWorks.children) if (m.material === mat.mudD) m.castShadow = false;
+  { // toprak yığınları: yumuşak gölgeli yarım küreler, tek çizimde
+    const im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 7, 0, TAU, 0, Math.PI / 2), mat.earthT, lumps.length), o = new THREE.Object3D();
+    lumps.forEach(([x, z, ry, sx, sy, sz], i) => { o.position.set(x, 0, z); o.rotation.set(0, ry, 0); o.scale.set(sx, sy, sz); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+    im.castShadow = im.receiveShadow = true; siegeWorks.add(im);
+  }
+  for (const m of siegeWorks.children) if (m.material === mat.mudD || m.material === mat.pit) m.castShadow = false;
   // Ağaçlar ve kayalar
   const r = rng(404);
   for (const [x, z, t, s] of SG_ENV.T) {
@@ -2909,14 +2927,15 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   const tier = isPlayer ? 5 : tInfo.tier;
   const branch = isPlayer ? 'inf' : tInfo.branch;
   const isSpear = isPlayer ? wk === 'sp' : tInfo.wpn === 'spear';
-  const hasSh = isPlayer ? wk !== 'w2' && wk !== 'sp' : (branch === 'inf' && !isSpear);
+  const civ = !isPlayer && troopKey.startsWith('civ'); // 1.36: vatandaş (silahsız, zırhsız, renkli giysi)
+  const hasSh = civ ? false : isPlayer ? wk !== 'w2' && wk !== 'sp' : (branch === 'inf' && !isSpear);
   const two = isPlayer && wk === 'w2';
-  const fem = isPlayer && plG[ownerSlot] === 'f'; // 1.25: kadın komutan: sakal ve bıyık yok, örgülü saç
+  const fem = isPlayer ? plG[ownerSlot] === 'f' : troopKey === 'civf'; // 1.25: kadın komutan: sakal ve bıyık yok, örgülü saç
   const ap = isPlayer ? plA[ownerSlot] || cleanAp() : null, FC = ap ? FACES[ap.f] : null;
-  const fv = seed % 4, beard = fem ? 0 : ap ? (ap.b ? 2 : 0) : Math.floor(seed / 4) % 3;
-  const VK = isPlayer ? 'P' + (fem ? 'f' : 'm') + ap.f + ap.h + ap.b + (portraitBare ? 'x' : '') : troopKey + '_' + fv + beard;
-  const tm = team === 0 ? (ownerSlot === 1 ? mat.ally2 : mat.team[0]) : mat.team[1];
-  const td = team === 0 ? (ownerSlot === 1 ? mat.ally2Dark : mat.teamDark[0]) : mat.teamDark[1];
+  const fv = seed % 4, beard = fem ? 0 : ap ? (ap.b ? 2 : 0) : Math.floor(seed / 4) % 3, hat = civ && !fem && seed % 3 === 0;
+  const VK = isPlayer ? 'P' + (fem ? 'f' : 'm') + ap.f + ap.h + ap.b + (portraitBare ? 'x' : '') : troopKey + '_' + fv + beard + (hat ? 'h' : '');
+  const tm = civ ? CIV_TM[seed % CIV_TM.length] : team === 0 ? (ownerSlot === 1 ? mat.ally2 : mat.team[0]) : mat.team[1];
+  const td = civ ? CIV_TD[(seed >> 2) % CIV_TD.length] : team === 0 ? (ownerSlot === 1 ? mat.ally2Dark : mat.teamDark[0]) : mat.teamDark[1];
   const R = k => k === 'tm' ? tm : k === 'td' ? td : k === 'hair' ? (ap ? HAIR3[ap.h] : mat.hair[fv]) : k === 'skin' && FC ? SKIN5[FC.sk] : mat[k];
   const heavy = tier >= 4, mailT = tier >= 3;
   const hm = isPlayer || tier >= 5 ? 'gold' : tier >= 2 ? 'metal' : 'leather';
@@ -3007,7 +3026,11 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
     }
     // Başlık / miğfer
     const nasal = m => P.add(m, BOX(0.035, 0.13, 0.025), 0, 1.79, 0.19);
-    if (!isPlayer && branch === 'rng' && tier <= 2) {
+    if (civ) { // vatandaş: açık baş, kimi hasır şapkalı; kadınlarda başörtüsü
+      if (fem) { P.add('td', SPH(0.185), 0, 1.81, -0.03, 0, 0, 0, 1.02, 1.0, 1.02); P.add('td', BOX(0.3, 0.32, 0.06), 0, 1.6, -0.15, 0.15, 0, 0); }
+      else P.add('hair', SPH(0.165), 0, 1.81, -0.035, 0, 0, 0, 1.02, 0.98, 0.98);
+      if (hat) { P.add('thatch', CYL(0.32, 0.32, 0.025, 14), 0, 1.92, 0); P.add('thatch', CYL(0.12, 0.16, 0.14, 10), 0, 1.99, 0); }
+    } else if (!isPlayer && branch === 'rng' && tier <= 2) {
       P.add('td', SPH(0.2), 0, 1.84, -0.06, 0, 0, 0, 1, 1.03, 1);                              // kukuleta
       P.add('td', CONE(0.07, 0.2, 6), 0, 1.9, -0.25, -1.1, 0, 0);
       P.add('td', CYL(0.21, 0.33, 0.16, 12), 0, 1.57, 0, 0, 0, 0, 1, 1, 0.85);                  // omuz pelerini
@@ -3133,7 +3156,7 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   }
 
   const bTip = isSpear ? -2.9 : -0.8 - (two ? 1.32 : 0.86 + tier * 0.03) - 0.1, bMid = isSpear ? -2.2 : -0.95;
-  root.userData = { body, upper, head, legL, legR, shinL, shinR, armR, armL, foreR, foreL, wristR, wristL, swordGroup, sh, bowGroup, hasSh, spear: isSpear, two, skel, bTip, bMid, walk: 0, spd: 0, lx: null, lz: 0 };
+  root.userData = { body, upper, head, legL, legR, shinL, shinR, armR, armL, foreR, foreL, wristR, wristL, swordGroup, sh, bowGroup, hasSh, civ, spear: isSpear, two, skel, bTip, bMid, walk: 0, spd: 0, lx: null, lz: 0 };
   return root;
 }
 
@@ -4698,13 +4721,32 @@ function beginWalk(s) {
   const gu = units.slice(before);
   for (const u of gu) { u.gar = 1; u.walkG = 1; }
   placeWallArchers(0);
-  const pts = s.type === 'city' ? [[-20, 26], [20, 26], [-30, 40], [30, 40], [0, 34], [-12, 42], [12, 42]] : [[-18, 26], [18, 26], [-10, 34], [10, 34], [0, 30], [-26, 30], [26, 30]];
-  let k = 0;
-  for (const u of gu) {
-    if (u.onWall) continue;
-    if (k % 2 === 0) { const a = pts[k % pts.length], b = pts[(k + 3) % pts.length]; u.wp = [a, b]; u.wi = 0; u.x = a[0]; u.z = a[1]; }
-    else { const side = (k >> 1) % 2 ? 1 : -1; u.x = side * (3.6 + (k >> 2) * 1.2); u.z = W.WZ + W.WT + 1.6; u.yaw = 0; }
-    u.plz = u.z; k++;
+  const city = s.type === 'city';
+  const pts = city ? [[-20, 26], [20, 26], [-30, 40], [30, 40], [0, 34], [-12, 42], [12, 42]] : [[-18, 26], [18, 26], [-10, 34], [10, 34], [0, 30], [-26, 30], [26, 30]];
+  // 1.36: kapı nöbetçileri — dış kapının önünde, içinde ve şehirde iç kapıda; kalanlar devriye
+  const posts = [[-2.3, W.WZ - W.WT - 4.4, Math.PI], [2.3, W.WZ - W.WT - 4.4, Math.PI], [-3.4, W.WZ + W.WT + 1.4, 0], [3.4, W.WZ + W.WT + 1.4, 0]];
+  if (city) posts.push([-3.4, W.IZ - 1.5, Math.PI], [3.4, W.IZ - 1.5, Math.PI]);
+  const foot = gu.filter(u => !u.onWall);
+  while (foot.length < posts.length + 2) { const u = newUnit(0, 0, W.WZ + 6, { owner: 0, troopKey: 'inf2', role: 'inf', formIdx: 70 + foot.length }); u.gar = 1; u.walkG = 1; foot.push(u); }
+  foot.forEach((u, k) => {
+    if (k < posts.length) { const [x, z, y] = posts[k]; u.x = x; u.z = z; u.yaw = u.aim = y; u.post2 = 1; }
+    else { const a = pts[k % pts.length], b = pts[(k + 3) % pts.length]; u.wp = [a, b]; u.wi = 0; u.x = a[0]; u.z = a[1]; }
+    u.plz = u.z;
+  });
+  // 1.36: vatandaşlar — kimi gezer, kimi kapı önünde ya da kuyu başında durup sohbet eder
+  const roam = city ? [[-8, 26], [8, 26], [0, 36], [-12, 30], [20, 27], [6, 40], [-20, 26], [28, 27], [-10, 52], [8, 50], [-13, 60], [14, 61]]
+    : [[-6, 26], [6, 25], [0, 34], [-14, 28], [16, 30], [8, 40], [-8, 40], [-4, 30]];
+  const idle = city ? [[-24, 30.2, 0], [24, 30.2, 0], [12, 31, -1.6], [16, 31, 1.6], [-16, 38, 0], [-1, 44, 0.3], [1, 44, -2.8]]
+    : [[22, 33.3, 0], [14, 45, 0], [-10, 32, -1.6], [-14, 32, 1.6], [-2, 27, 0.4], [-0.5, 28.2, 3.4]];
+  const nR = city ? 10 : 6, cr = rng(s.id * 31 + 7);
+  for (let i = 0; i < nR + idle.length; i++) {
+    const u = newUnit(0, 0, W.WZ + 8, { owner: 0, troopKey: cr() < 0.4 ? 'civf' : 'civ', role: 'inf', formIdx: 100 + i });
+    u.walkG = 1; u.civ = 1; u.shield = 0;
+    if (i < nR) { // birkaç durak arasında dolaşır
+      const st = Math.floor(cr() * roam.length), n = 3 + Math.floor(cr() * 2);
+      u.wp = Array.from({ length: n }, (_, j) => roam[(st + j * (1 + (i % 3))) % roam.length]); u.wi = 1; u.x = u.wp[0][0] + cr() - 0.5; u.z = u.wp[0][1];
+    } else { const [x, z, y] = idle[i - nR]; u.x = x; u.z = z; u.yaw = u.aim = y; }
+    u.plz = u.z;
   }
   gameState = 'battle'; result = ''; deployT = 0;
   initBattleMorale('siege');
@@ -4712,15 +4754,18 @@ function beginWalk(s) {
   myId = units.find(u => u.player === 0).id;
   enterBattleUI();
   sendStartBattle();
-  showToast(`🚶 ${s.name}: gezintidesin. Surlara taş merdivenlerden çıkabilirsin. Çıkmak için 🏃 ÇEKİL.`);
 }
 // Nöbetçi davranışı: devriye noktaları arasında yürür ya da yerinde durur
 function walkGuard(u, dt) {
   u.tgt = null; u.atk = 0; u.block = 0;
   if (u.onWall || !u.wp) { u.vx *= 0.8; u.vz *= 0.8; return; }
-  const [gx, gz] = u.wp[u.wi];
-  if (Math.hypot(gx - u.x, gz - u.z) < 0.8) { u.wait = (u.wait || 0) + dt; u.vx *= 0.7; u.vz *= 0.7; if (u.wait > 3 + (u.id % 4)) { u.wait = 0; u.wi = 1 - u.wi; } return; }
-  siegeMove(u, gx, gz, dt, 1.6);
+  let [gx, gz] = u.wp[u.wi];
+  if (siegeState.inner && (u.z < SG.IZ) !== (gz < SG.IZ)) { // iç surdan kapıdan geçer: önce kapının bu yanına, sonra öbür yanına
+    const near = u.z < SG.IZ ? -1 : 1;
+    siegeMove(u, 0, Math.abs(u.x) > 1.2 ? SG.IZ + near * 2.5 : SG.IZ - near * 2.5, dt, u.civ ? 1.25 : 1.6); return;
+  }
+  if (Math.hypot(gx - u.x, gz - u.z) < 0.8) { u.wait = (u.wait || 0) + dt; u.vx *= 0.7; u.vz *= 0.7; if (u.wait > (u.civ ? 2 + (u.id % 7) : 3 + (u.id % 4))) { u.wait = 0; u.wi = (u.wi + 1) % u.wp.length; } return; }
+  siegeMove(u, gx, gz, dt, u.civ ? 1.25 : 1.6);
 }
 function endWalk() {
   const enc = worldState.activeEncounter;
@@ -5898,6 +5943,7 @@ let bowTipShown = 0;
 function playerUpdate(u, inp, dt) {
   u.aim = u.rangedMode && inp.ay !== undefined ? inp.ay : inp.aim; u.ap = inp.ap || 0;
   if (inp.mountReq) { inp.mountReq = false; toggleMount(u); }
+  if (siegeState.walk) { inp.wpnReq = false; inp.atkReq = 0; u.qAtk = 0; u.rangedMode = 0; u.drawing = 0; } // 1.36: gezintide silah yok
   if (inp.wpnReq) {
     inp.wpnReq = false;
     if (!u.rangedMode && u.ammo <= 0) { if (u.player === 0 && mode !== 'client') showToast('🏹 Okun kalmadı'); }
@@ -5935,7 +5981,7 @@ function playerUpdate(u, inp, dt) {
   // 1.1: dayanıklılık — dinlenirken hızlı, blokta yavaş dolar
   u.sta = Math.min(100, (u.sta ?? 100) + (u.atk ? 0 : (inp.block ? 6 : STA_REGEN)) * dt);
   if (PL(u.player).test) u.sta = 100;
-  u.block = inp.block && !u.rangedMode && !u.atk && u.stagger <= 0 && u.sta > 0 ? 1 : 0;
+  u.block = inp.block && !u.rangedMode && !u.atk && u.stagger <= 0 && u.sta > 0 && !siegeState.walk ? 1 : 0;
   if (u.mounted) { const h = hb(u.horse); if (h) rideHorse(u, h, inp.mx, inp.mz, 9.8 * (1 + 0.03 * PL(u.player).tr.bin) * (1 + eqv(u.player, 'h', 'sp')), dt); return; }
   const moraleSpd = moraleSpdOf(moraleOf(u.owner));
   const sp = (u.stagger > 0 ? 1.1 : u.block ? 2.0 : u.atk ? 3.3 : 4.2) * moraleSpd; // 1.19: vururken yavaşlayıp takılmaz
@@ -6265,6 +6311,15 @@ function routUpdate(u, dt) {
     if (d < nearE) { nearE = d; ex = e.x; ez = e.z; }
   }
   if (u.z * sgn >= edge || (nearE > 30 && u.routT > 6)) return fleeField(u);
+  // 1.36: avluda bozulan saldıran binalara takılmasın: önce kırık kapıya / gediğe koşar
+  const S = siegeState;
+  if (S.active && u.team === S.at && !u.onWall && !u.stair && !u.mounted && (S.gateBroken || S.brOpen)) {
+    const lz = u.z * S.sw, ex = S.gateBroken ? 0 : S.brX;
+    if (lz > SG.WZ - SG.WT - 0.5) {
+      if (S.inner && lz > SG.IZ - 0.5) { siegeMove(u, 0, Math.abs(u.x) > 1.5 ? SG.IZ + 2 : SG.IZ - 3, dt, 4.3); return; }
+      siegeMove(u, ex, Math.abs(u.x - ex) > 1.4 && lz > SG.WZ + SG.WT ? SG.WZ + SG.WT + 2.5 : SG.WZ - SG.WT - 4, dt, 4.3); return;
+    }
+  }
   let mx = 0, mz = sgn;
   if (nearE < 8) { const d = nearE || 1; mx += (u.x - ex) / d * 0.8; mz += (u.z - ez) / d * 0.8; }
   const L = Math.hypot(mx, mz) || 1; mx /= L; mz /= L;
@@ -6385,7 +6440,7 @@ function aiUpdate(u, dt) {
       }
 
       let moveTarget = null;
-      const sgIn = siegeArcherGoal(u, t);
+      const sgIn = siegeArcherGoal(u, t, activeCmd);
       if (sgIn) {
         moveTarget = sgIn;
       } else if (slot) {
@@ -6723,16 +6778,20 @@ function siegeEntryGoal(u) {
   if (S.meth === 'cat') return { x: S.brX + (i % 5 - 2) * 1.4, z: -6 }; // gedik açılana dek geride bekler
   return null;
 }
-function siegeArcherGoal(u, t) {
+function siegeArcherGoal(u, t, cmd = 'charge') {
   const S = siegeState;
   if (!S.active || u.team !== S.at || u.onWall || u.stair || !t) return null;
   const lz = u.z * S.sw;
   if (lz > SG.WZ) return null;
   const wallArch = units.some(o => !o.dead && o.team !== S.at && o.onWall && o.role === 'rng');
   const tIn = t.z * S.sw > SG.WZ + SG.WT && !t.onWall && !t.stair;
-  if (!tIn && wallArch) return null;
+  // 1.36: surdaki okçularla düellodaki okçular kalkan duvarlarının arkasına geçer (her duvara üç okçu)
+  const cover = () => { if (S.walk || bfVis() < 36 || !(u.team === 1 || cmd === 'charge')) return null; const i = (u.formIdx || 0) % 12, m = SG.envW[i % 4]; return { x: m[0] + (Math.floor(i / 4) - 1) * 1.1, z: (m[1] - 1.4) * S.sw }; };
+  if (!tIn && wallArch) return cover();
   const open = S.gateBroken || S.brOpen || S.meth === 'lad' || (S.meth === 'tow' && S.towOn);
-  return open ? siegeEntryGoal(u) : null;
+  if (!open) return cover();
+  const g = siegeEntryGoal(u);
+  return g && { x: g.x, z: g.z * S.sw }; // yerel z → dünya z (savunmada sahne aynalı)
 }
 function siegeAttackAI(u, t, dt) {
   const S = siegeState, lz = u.z * S.sw, tlz = t ? t.z * S.sw : 99;
@@ -7697,9 +7756,10 @@ function poseSoldier(v, u, dt, yaw) {
   v.tm = (v.tm || 0) + dt;
   const B = v.body, U = v.upper, Hd = v.head;
   const rngOn = !!u.rangedMode;
-  v.bowGroup.visible = rngOn;
-  v.swordGroup.visible = !rngOn;
-  v.sh.visible = !rngOn && v.hasSh && !v.shDrop;
+  const bare = v.civ || (u.player >= 0 && siegeState.walk); // 1.36: vatandaş ve gezintideki komutan silahsız
+  v.bowGroup.visible = rngOn && !bare;
+  v.swordGroup.visible = !rngOn && !bare;
+  v.sh.visible = !rngOn && v.hasSh && !v.shDrop && !bare;
   if (u.rout && !u.dead && v.hasSh && !v.shDrop && !rngOn) dropShield(v); // 1.20: kaçan asker kalkanını atar
 
   if (u.dead) { poseDeath(v, u, dt); return; }
@@ -10833,6 +10893,11 @@ function updateTopHud() {
   // 1.7: meydan, hava ve yedekler (yalnız savaşta, sol üstte)
   const bfOn = inBattle(), bfEl = $('hudBf');
   $('topHud').classList.toggle('hidden', !bfOn);
+  const walkOn = bfOn && isSiegeMode && !!siegeState.walk; // 1.36: gezinti arayüzü
+  if (walkOn !== walkUI) {
+    walkUI = walkOn; $('hud').classList.toggle('walkMode', walkOn);
+    if (walkOn) showToast('🚶 Çıkmak için 🏃 ÇEKİL butonuna basınız', 5000);
+  }
   if (bfOn) {
     const t = `${isSiegeMode ? (siegeState.walk ? '🚶 Gezinti' : '🏰 Kuşatma') : BF_N[BF.k]} · ${WX_N[BF.w]}` + (waveInfo[0] || waveInfo[1] ? ` · Yedek 🟦${waveInfo[0]} 🟥${waveInfo[1]}` : '');
     if (bfEl.textContent !== t) bfEl.textContent = t;
