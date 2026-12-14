@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.36.4**
+**Version: 1.36.5**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,16 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.36.5
+- - No more soldier floating above the city's inner gate: inner wall archers stand only on real wall walk, and the inner gate towers and gap are not walkable.
+- - Brighter, clearer lighting: soft fill light from the far side of the sun, lighter sky/ground bounce, gentler fog; shaded courtyards, alleys and tower rooms no longer go murky.
+- - The stone stairs from the wall walk lean against the inner face of the wall (parallel to it) instead of sticking out into the courtyard; each has a full-height landing level with the wall walk. The catapult breach moved a little outward so the stair beside the gate stays clear.
+- - Courtyard props are checked against walls, towers, stairs and buildings; nothing sits inside a wall any more.
+- - House roofs have a natural ~30° pitch with wide eaves; the well has a low wooden gable roof.
+- - The keep's corner turrets have stone battlements instead of tall red cones.
+- - Merlons no longer run through tower rooms, and the wooden ladder inside a tower has a body you cannot walk into.
+- - The inner-wall stair's top landing rises from the ground and joins the last step and the wall walk.
 
 ### 1.36.4
 - - Wall walk: you can no longer walk into merlons, wall bodies or closed tower walls; door openings match the doors.

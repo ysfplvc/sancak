@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 14 Aralık 2026 · Şu anki sürüm: 1.36.4 · Sıradaki: Aşama 2 — Diplomasi (1.37)*
+*Son güncelleme: 14 Aralık 2026 · Şu anki sürüm: 1.36.5 · Sıradaki: Aşama 2 — Diplomasi (1.37)*
 
 ## Temel kararlar
 
@@ -11,6 +11,17 @@
   - Başka bir krallıksa yenilgi olur.
 
 ---
+
+## 🧪 Ara düzeltme — 1.36.5 (hazır, yayınlanmadı)
+
+- Şehrin iç kapısının üstünde havada duran asker yok; iç sur yolunda kapı kuleleri ve boşluğu yürünmez.
+- Işık daha aydınlık ve net: gölgesiz karşı dolgu ışığı, açık gök/yer yansıması, daha yumuşak sis.
+- Sur yolundan inen taş merdivenler surun iç yüzüne yaslı (sura paralel), tepede sur yoluyla aynı yükseklikte sahanlık var. Mancınık gediği kapı merdiveninin arkasına düşmesin diye biraz dışa alındı.
+- Avlu eşyaları duvar, burç, merdiven ve yapılara girmiyor (yerleşimde çakışma kontrolü).
+- Ev çatıları ~30° eğimli ve geniş saçaklı; kuyunun alçak tahta çatısı var.
+- İç kalenin köşe kuleleri taş mazgallı (kırmızı sivri koni yok).
+- Mazgal taşları burç odalarının içinden geçmiyor; odadaki tahta merdivenin içine girilmiyor.
+- İç sur merdiveninin tepe sahanlığı yerden yükseliyor, son basamağa ve sur yoluna bitişik.
 
 ## ✅ Ara düzeltme — 1.36.4 (yayınlandı)
 
