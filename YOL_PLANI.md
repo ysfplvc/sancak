@@ -12,6 +12,28 @@
 
 ---
 
+## 🔧 Ara düzeltme — 1.36.1 (sıradaki iş)
+
+Telefonda deneme sonrası bulunan hatalar:
+
+**Ok atma**
+- Nişan göğe kayınca ok birden çok yukarı fırlıyor. Ok, nişan açısını yumuşak biçimde izleyecek.
+- Surdaki okçuyu vurmak çok zor. Nişan ve okun gittiği yer aynı olacak.
+
+**Kuşatma ve gezinti sahnesi**
+- Ağaçlar havada duruyor ya da yere gömülüyor (gömülenler kaya gibi görünüyor ve içine girilebiliyor). Ağaçlar yere oturacak, avlunun içinde olmayacak.
+- Uzaktaki ağaçlar azaltılacak.
+- Karakterin önünü kapatan yapı saydamlaşacak; kamera yapının içine girmeyecek.
+- Üstteki kuşatma bildirimi küçülecek.
+
+**Gezinti**
+- Vatandaşlar merdivenlere ve binalara takılmadan, belirli yollardan yürüyecek.
+- Vatandaşların kolları aşağıda olacak.
+- Askerler nöbet duruşunda olacak (silah dik ve uzatılmış durmayacak).
+- Telefonda gezintide kalan BLOK, SALDIR, İT, AT, YAY düğmeleri gizlenecek.
+
+---
+
 ## ✅ Tamamlandı — 1.36 (Gezinti ve kuşatma)
 
 Not: Kapı sorununun asıl sebebi bekleme değildi. Askerler içeri giriyordu, ama morali çöken askerler avluda binalara takılıp kalıyordu. Artık kırık kapıdan ya da gedikten dışarı kaçıyorlar.
