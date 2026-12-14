@@ -12,6 +12,15 @@
 
 ---
 
+## 🔧 Ara düzeltme — 1.36.2 (yapıldı, yayın onayı bekliyor)
+
+- Ok fiziği gerçekçi: tam gerilmiş yay ~55 m/sn, gerçek yerçekimi. 35 m'de ok ~2 m düşer; uzak hedefe biraz yukarıdan nişan alınır. Kamera daha yukarı bakabilir.
+- Burçlar içi boş: sur yolu köşe kulelerinin içinden geçer; yan ve arka surlarda da yürünür.
+- Her burcun içinde tahta merdiven var; tavandaki kapaktan tepeye çıkılır (öndeki okçu burçları dahil).
+- Burçtaki nöbetçi okçular dışarıya bakar.
+- Donjon kapısının basamaklarına çıkılır; kapı geçidindeki taş eteğin içinden geçme sorunu bitti.
+- Kapıya giden yol 30 m boyunca çimene karışarak kaybolur. Halk duraklarda tek noktaya yığılmaz.
+
 ## ✅ Ara düzeltme — 1.36.1 (yayınlandı)
 
 Notlar: Ok artık nişan yönünde çıkar, otomatik düzeltme yok; uzun gerince kol titrer. Yapı saydamlaşmak yerine kamera yapının önünde durur (yapılar tek parça çizildiği için tek tek saydamlaşamıyor). Bildirim tek satır olur, 4 saniyede söner.
@@ -61,7 +70,11 @@ Not: Kapı sorununun asıl sebebi bekleme değildi. Askerler içeri giriyordu, a
 ## Aşama 2 — Diplomasi (1.37)
 
 - **Saldırmazlık paktı:** belli bir süre boyunca iki taraf birbirine savaş açamaz.
-- **İttifak:** müttefik krallık seninle birlikte savaşır ve ordusunu yardıma gönderir.
+  - Süre pakt yapılırken seçilir: **30, 60 ya da 90 gün.**
+  - Pakt bozulabilir, ama bozan tarafın **güveni düşer**; öbür krallıklar onunla daha zor pakt ve ittifak yapar.
+- **İttifak:** müttefik krallık seninle birlikte savaşır.
+  - Müttefikin ordusu **yakınlardaysa** yardıma gelir.
+  - Müttefik **istemezse gelmez** (ilişki, güven ve kralın kişiliğine göre karar verir).
 - **Krallıklar kendi aralarında savaşır:** sen karışmasan da sınırlar değişir.
 - Kralların kişiliği (savaşçı, tüccar, temkinli) kararlarını etkiler.
 

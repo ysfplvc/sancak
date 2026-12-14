@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.36.1**
+**Version: 1.36.2**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,13 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.36.2
+- - Realistic arrow physics: full-draw arrows fly at about 55 m/s under real gravity (about 2 m drop at 35 m); the camera can look further up. Fast arrows are stepped so they cannot pass through soldiers.
+- - Hollow towers: the wall walk passes through the corner towers and continues along the side and back walls; every tower, including the front archer towers, has a wooden ladder inside up to a roof hatch.
+- - Tower sentries face outward.
+- - The keep entrance steps can be climbed; the wall plinth no longer blocks the gate passage.
+- - The road to the gate fades into the grass; citizens spread out at their stops.
 
 ### 1.36.1
 - - Arrows now leave along the crosshair direction (no automatic ballistic correction); draw time sets arrow speed. Holding a full draw too long makes the aim tremble and adds release spread.

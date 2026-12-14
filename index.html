@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.36.1">
-<title>Sancak v1.36.1 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.36.2">
+<title>Sancak v1.36.2 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -934,7 +934,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.36.1';
+const VERSION = '1.36.2';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -1389,6 +1389,37 @@ function gbTower(B, x, z, w, d, h, roof) {
   gbMerlonsZ(B, 'stoneT', z - hd + mw, z + hd - mw, h + 0.42, x + hw - 0.22, 0.44, mw * 2, mw, 1.1);
   for (const yy of [h * 0.45, h * 0.75]) B.add('dark', BOX(0.3, 0.9, 0.06), x, yy, z - d / 2 - 0.02); // mazgal pencereleri
   if (roof) { const r = CONE(Math.max(w, d) * 0.62, Math.max(w, d) * 0.9, 4); B.add('roof', r, x, h + 1.0 + Math.max(w, d) * 0.45, z, 0, Math.PI / 4, 0); }
+}
+// 1.36.2: içi boş burç — sur yolu hizasında oda (fy), kapılar ('x-','x+','z-','z+'), içte tepeye çıkan tahta merdiven ve tavanda kapak
+function gbHollowTower(B, x, z, w, d, h, fy, doors, lad) {
+  const t = 0.7, iw = w / 2 - t, id = d / 2 - t, wh = h - fy, dw = 1.8, dh = 2.5;
+  B.add('stoneTD', SBOX(w + 0.6, 1.2, d + 0.6), x, 0.4, z);
+  B.add('stoneT', SBOX(w, fy, d), x, fy / 2, z);
+  for (const s of [-1, 1]) { // yan duvarlar (x yüzleri)
+    const fx = x + s * (w / 2 - t / 2);
+    if (!doors.includes(s < 0 ? 'x-' : 'x+')) B.add('stoneT', SBOX(t, wh, d), fx, fy + wh / 2, z);
+    else { const L = (d - dw) / 2; for (const q of [-1, 1]) B.add('stoneT', SBOX(t, wh, L), fx, fy + wh / 2, z + q * (dw / 2 + L / 2)); B.add('stoneT', SBOX(t, wh - dh, dw), fx, fy + dh + (wh - dh) / 2, z); }
+  }
+  for (const s of [-1, 1]) { // ön ve arka duvarlar (z yüzleri)
+    const fz = z + s * (d / 2 - t / 2), W2 = w - 2 * t;
+    if (!doors.includes(s < 0 ? 'z-' : 'z+')) B.add('stoneT', SBOX(W2, wh, t), x, fy + wh / 2, fz);
+    else { const L = (W2 - dw) / 2; for (const q of [-1, 1]) B.add('stoneT', SBOX(L, wh, t), x + q * (dw / 2 + L / 2), fy + wh / 2, fz); B.add('stoneT', SBOX(dw, wh - dh, t), x, fy + dh + (wh - dh) / 2, fz); }
+  }
+  // Tavan (tepedeki yürüme yeri) ve merdiven kapağı
+  const [lx, lz, ax] = lad, hx0 = clamp(lx - 0.65, -iw, iw), hx1 = clamp(lx + 0.65, -iw, iw), hz0 = clamp(lz - 0.65, -id, id), hz1 = clamp(lz + 0.65, -id, id), ry = h - 0.25;
+  const slab = (x0, x1, z0, z1) => { if (x1 - x0 > 0.05 && z1 - z0 > 0.05) B.add('stoneTD', SBOX(x1 - x0, 0.5, z1 - z0), x + (x0 + x1) / 2, ry, z + (z0 + z1) / 2); };
+  slab(-iw, hx0, -id, id); slab(hx1, iw, -id, id); slab(hx0, hx1, -id, hz0); slab(hx0, hx1, hz1, id);
+  B.add('plank', BOX(w - 2 * t, 0.06, d - 2 * t), x, fy + 0.03, z); // oda tabanı tahta
+  const L = wh + 0.7; // tahta merdiven
+  for (const q of [-0.32, 0.32]) B.add('beam', BOX(0.09, L, 0.09), x + lx + (ax === 'z' ? q : 0), fy + L / 2, z + lz + (ax === 'x' ? q : 0));
+  for (let yy = fy + 0.3; yy < h + 0.35; yy += 0.36) B.add('beam', BOX(ax === 'z' ? 0.64 : 0.06, 0.06, ax === 'x' ? 0.64 : 0.06), x + lx, yy, z + lz);
+  B.add('stoneTD', SBOX(w + 0.5, 0.45, d + 0.5), x, h + 0.2, z);
+  const hw = (w + 0.5) / 2, hd = (d + 0.5) / 2, mw = Math.min(1.1, w / 4);
+  gbMerlons(B, 'stoneT', x - hw, x + hw, h + 0.42, z - hd + 0.22, 0.44, mw * 2, mw, 1.1);
+  gbMerlons(B, 'stoneT', x - hw, x + hw, h + 0.42, z + hd - 0.22, 0.44, mw * 2, mw, 1.1);
+  gbMerlonsZ(B, 'stoneT', z - hd + mw, z + hd - mw, h + 0.42, x - hw + 0.22, 0.44, mw * 2, mw, 1.1);
+  gbMerlonsZ(B, 'stoneT', z - hd + mw, z + hd - mw, h + 0.42, x + hw - 0.22, 0.44, mw * 2, mw, 1.1);
+  if (!doors.includes('z-')) for (const yy of [fy * 0.5, fy + wh * 0.55]) B.add('dark', BOX(0.3, 0.9, 0.06), x, yy, z - d / 2 - 0.02);
 }
 // Üçgen prizma (beşik çatı): sırt z boyunca, tepe yukarıda; taban genişliği 1.732, boy 1.5
 const PRISM = () => geo('prism', () => { const g = new THREE.CylinderGeometry(1, 1, 1, 3, 1); g.rotateX(-Math.PI / 2); return g; });
@@ -1928,6 +1959,21 @@ function sgDims(city) {
   SG.kx = city ? 33 : 27;
   // 1.33: surun önüne taşan kare kuleler ve kapı kuleleri (dışarıdaki askerler içinden geçemez): [x, z, yarıX, yarıZ]
   SG.tw = [[-SG.kx, SG.WZ - SG.WT - 1.8, 2.9, 1.9], [SG.kx, SG.WZ - SG.WT - 1.8, 2.9, 1.9], [-4.7, SG.WZ - SG.WT - 1.9, 1.75, 2.0], [4.7, SG.WZ - SG.WT - 1.9, 1.75, 2.0], [-SG.CW, SG.WZ, 3.5, 3.5], [SG.CW, SG.WZ, 3.5, 3.5]];
+  // 1.36.2: içi boş burçlar — sur yolu içlerinden geçer, içteki merdivenle tepeye çıkılır
+  const C = SG.CW, WH = SG.WH, tt = [];
+  for (const sx of [-1, 1]) {
+    const inX = sx < 0 ? 'x+' : 'x-';
+    tt.push({ x: sx * C, z: SG.WZ, w: 7, d: 7, h: WH + 4.2, doors: [inX, 'z+'], lad: [sx * 2.55, -1.5, 'x'] });
+    tt.push({ x: sx * C, z: SG.BZ, w: 7, d: 7, h: WH + 3.2, doors: [inX, 'z-'], lad: [sx * 2.55, 1.5, 'x'] });
+    tt.push({ x: sx * SG.kx, z: SG.WZ - SG.WT - 1.8, w: 5.8, d: 3.8, h: WH + 2.4, doors: ['z+'], lad: [sx * 1.4, -0.95, 'z'], kule: 1 });
+  }
+  if (city) tt.push({ x: 0, z: SG.BZ, w: 8, d: 6, h: WH + 3.6, doors: ['x-', 'x+'], lad: [2.5, 1.95, 'z'] });
+  for (const T of tt) { T.ix = T.w / 2 - 1.05; T.iz = T.d / 2 - 1.05; }
+  SG.tt = tt;
+  // Sur yolu ağı (yerel koordinat dikdörtgenleri): ön, yan, arka sur, burç odaları, burç kapıları
+  const c = SG.WT - 0.45, R = [[-C, C, SG.WZ - c, SG.WZ + c], [-C - c, -C + c, SG.WZ, SG.BZ], [C - c, C + c, SG.WZ, SG.BZ], [-C, C, SG.BZ - c, SG.BZ + c]];
+  for (const T of tt) { R.push([T.x - T.ix, T.x + T.ix, T.z - T.iz, T.z + T.iz]); if (T.kule) R.push([T.x - 0.75, T.x + 0.75, T.z, SG.WZ]); }
+  SG.wnet = R;
 }
 const catStones = [];
 let worldTargetRing = null;
@@ -2382,9 +2428,9 @@ function buildWallSet(CW, BZ, city) {
   const piece = (x0, x1) => B.add('stoneT', SBOX(x1 - x0, WH, T2), (x0 + x1) / 2, WH / 2, W.WZ);
   piece(-CW, -3); piece(3, 9); piece(15, CW); // 9..15 gedik parçası ayrı (breachSeg)
   B.add('stoneT', SBOX(6, WH - 4.6, T2), 0, (4.6 + WH) / 2, W.WZ);                 // kapı üstü geçit
-  B.add('stoneTD', SBOX(2 * CW, 0.9, T2 + 0.9), 0, 0.45, W.WZ);                     // sur eteği (şev)
+  for (const sx of [-1, 1]) B.add('stoneTD', SBOX(CW - 3, 0.9, T2 + 0.9), sx * (CW + 3) / 2, 0.45, W.WZ); // sur eteği (şev); 1.36.2: kapı geçidinde yok
   // Dış mazgallar (gedik yerinde yok), içte alçak korkuluk yok: taş merdivenler açık kalır
-  for (let x = 0.6 - Math.floor((CW - 1) / 2.4) * 2.4; x < CW - 1; x += 2.4) if (!(x > 9 && x < 15)) B.add('stoneT', SBOX(1.2, 1.1, 0.5), x, WH + 0.55, W.WZ - W.WT + 0.25);
+  for (let x = 0.6 - Math.floor((CW - 1) / 2.4) * 2.4; x < CW - 1; x += 2.4) if (!(x > 9 && x < 15) && Math.abs(Math.abs(x) - kx) > 1.5) B.add('stoneT', SBOX(1.2, 1.1, 0.5), x, WH + 0.55, W.WZ - W.WT + 0.25);
   B.add('stoneTD', SBOX(2 * CW, 0.3, 0.3), 0, WH - 0.15, W.WZ - W.WT - 0.1);       // korniş
   // Kapı kulesi: iki kare kule, aralarında kemerli kapı
   // 1.35: kuleler surun önünde durur; sur yolu içlerinden geçmez
@@ -2394,18 +2440,15 @@ function buildWallSet(CW, BZ, city) {
   gbMerlons(B, 'stoneT', -3, 3, WH + 1.9, W.WZ - W.WT - 2.2, 0.44, 2.0, 1.0, 1.0);
   // Köşe kuleleri ve burçlar
   for (const sx of [-1, 1]) {
-    gbTower(B, sx * CW, W.WZ, 7, 7, WH + 4.2, false);
-    gbTower(B, sx * CW, BZ, 7, 7, WH + 3.2, false);
-    gbTower(B, sx * kx, W.WZ - W.WT - 1.8, 5.8, 3.8, WH + 2.4, false);               // surun önüne taşan burç (okçu yeri)
   }
+  for (const T of W.tt) gbHollowTower(B, T.x, T.z, T.w, T.d, T.h, WH, T.doors, T.lad); // 1.36.2: köşe kuleleri ve burçlar içi boş
   // Yan ve arka surlar (mazgallı)
   for (const sx of [-CW, CW]) {
-    B.add('stoneT', SBOX(T2, WH - 0.4, BZ - W.WZ), sx, (WH - 0.4) / 2, (W.WZ + BZ) / 2);
-    gbMerlonsZ(B, 'stoneT', W.WZ + 3.5, BZ - 3.5, WH - 0.4, sx + Math.sign(sx) * (W.WT - 0.25), 0.5, 2.4, 1.2, 1.1);
+    B.add('stoneT', SBOX(T2, WH, BZ - W.WZ), sx, WH / 2, (W.WZ + BZ) / 2);
+    gbMerlonsZ(B, 'stoneT', W.WZ + 3.5, BZ - 3.5, WH, sx + Math.sign(sx) * (W.WT - 0.25), 0.5, 2.4, 1.2, 1.1);
   }
-  B.add('stoneT', SBOX(CW * 2, WH - 0.4, T2), 0, (WH - 0.4) / 2, BZ);
-  gbMerlons(B, 'stoneT', -CW + 3.5, CW - 3.5, WH - 0.4, BZ + W.WT - 0.25, 0.5, 2.4, 1.2, 1.1);
-  if (city) gbTower(B, 0, BZ, 8, 6, WH + 3.6, false);
+  B.add('stoneT', SBOX(CW * 2, WH, T2), 0, WH / 2, BZ);
+  gbMerlons(B, 'stoneT', -CW + 3.5, CW - 3.5, WH, BZ + W.WT - 0.25, 0.5, 2.4, 1.2, 1.1);
   // Sur yolundan avluya inen taş merdivenler
   const stx = city ? [-37, -8, 8, 37] : [-30, -8, 8, 30], top = W.WZ + W.WT, n = 16, L = W.SB - top;
   for (const sx of stx) {
@@ -2449,6 +2492,18 @@ function buildWallSet(CW, BZ, city) {
   B.add('mud', GPLANE(2 * CW + 6, 8, 8), 0, 0.025, W.WZ - W.WT - 4);
   const g = B.build(city ? 'wallT' : 'wallC', k => k === 'roof' ? mat.roofRed : mat[k]);
   for (const m of g.children) if (m.material === mat.cobble || m.material === mat.yard || m.material === mat.mud) m.castShadow = false;
+  { // 1.36.2: kapıya giden yolun ucu birden bitmez, 30 m boyunca çimene karışarak kaybolur
+    const L = 30, fg = new THREE.PlaneGeometry(7, L, 1, 10); fg.rotateX(-Math.PI / 2);
+    const uv = fg.attributes.uv, pos = fg.attributes.position, col = new Float32Array(pos.count * 4);
+    for (let i = 0; i < pos.count; i++) {
+      uv.setXY(i, uv.getX(i) * 7 / 8, uv.getY(i) * L / 8);
+      const k = (pos.getZ(i) + L / 2) / L; // 0: uzak uç, 1: yola bağlanan uç
+      col.set([1, 1, 1, k * k * (3 - 2 * k)], i * 4);
+    }
+    fg.setAttribute('color', new THREE.BufferAttribute(col, 4));
+    const fm = mat.mud.clone(); fm.vertexColors = true; fm.transparent = true; fm.depthWrite = false;
+    const fe = new THREE.Mesh(fg, fm); fe.position.set(0, 0.03, -60 - L / 2 + 0.01); fe.receiveShadow = true; g.add(fe);
+  }
   if (city) {
     // İç sur ve ikinci kapı
     const IZ = 46, I = GB();
@@ -2531,7 +2586,7 @@ function buildSiegeEnv() {
 }
 function buildSiegeStructures() {
   const W = SG;
-  wallSetC = buildWallSet(36, 54, false); wallSetT = buildWallSet(44, 74, true);
+  sgDims(false); wallSetC = buildWallSet(36, 54, false); sgDims(true); wallSetT = buildWallSet(44, 74, true); sgDims(false); // 1.36.2: burç listesi ölçüye bağlı
   siegeDecorGroup.add(wallSetC, wallSetT);
   buildSiegeEnv();
   innerGroup = wallSetT; // eski adla: şehir surları
@@ -4495,7 +4550,7 @@ const TEMPO = { h: ['⚡ Hızlı', 1.0, 'askerler birkaç darbede düşer'], n: 
 let tempo = 'n';
 try { const t = localStorage.getItem('sancak-tempo'); if (TEMPO[t]) tempo = t; } catch (e) { }
 const tempoMul = () => TEMPO[tempo][1];
-const GRAVITY = 14.0;
+const GRAVITY = 9.8; // 1.36.2: gerçek yerçekimi (oklar hızlı ve düz gider, uzakta düşer)
 let units = [], horses = [], arrows = [], nextId = 1, atkCounter = 1, evQueue = [];
 let names = ['Ev Sahibi', 'Müttefik'];
 let gameState = 'menu';
@@ -4522,7 +4577,7 @@ function placeWallArchers(team) {
   if (team === 1 && S.at === 0) for (let k = 0; k < (S.inner ? 6 : 4); k++) { const m = newUnit(1, 0, 30, { owner: 2, troopKey: 'rng1', role: 'rng', formIdx: 90 + k }); m.mil = 1; }
   const arch = units.filter(u => u.team === team && u.role === 'rng' && u.player < 0 && !u.dead && !u.boss);
   let i = 0;
-  const W = SG, put = (u, x, wz, y) => { u.x = x; u.wz = wz; u.z = wz * S.sw; u.plz = wz; u.yOffset = y; u.onWall = 1; };
+  const W = SG, put = (u, x, wz, y) => { u.x = x; u.wz = wz; u.z = wz * S.sw; u.plz = wz; u.yOffset = y; u.onWall = 1; u.yaw = u.aim = S.sw > 0 ? Math.PI : 0; }; // 1.36.2: nöbette yüzü dışarıya
   if (S.kule) for (const x of [-W.kx, W.kx]) if (i < arch.length) { put(arch[i], x, W.WZ - W.WT - 1.8, W.WH + 2.45); arch[i++].kuleT = 1; }
   const innerN = S.inner ? Math.min(4, Math.floor((arch.length - i) / 3)) : 0;
   for (let k = 0; k < innerN; k++) put(arch[i++], (k - (innerN - 1) / 2) * 9, W.IZ, 4.4);
@@ -4771,12 +4826,12 @@ function walkGuard(u, dt) {
   u.tgt = null; u.atk = 0; u.block = 0;
   if (u.onWall || (!u.wp && !u.gph)) { u.vx *= 0.8; u.vz *= 0.8; return; }
   if (u.gph) { // 1.36.1: açık yollardan oluşan ağda düğümden düğüme yürür (merdivene, eve takılmaz)
-    const G = u.gph, [gx, gz] = G.n[u.gt];
+    const G = u.gph, gx = G.n[u.gt][0] + (u.gox || 0), gz = G.n[u.gt][1] + (u.goz || 0); // 1.36.2: durakta herkes aynı noktaya yığılmaz
     if (Math.hypot(gx - u.x, gz - u.z) < 0.9) {
       u.wait = (u.wait || 0) + dt; u.vx *= 0.7; u.vz *= 0.7;
       if (u.wait > (u.civ ? 1 + (u.id * 7 % 5) : 2 + (u.id % 3))) {
         u.wait = 0; const nb = G.adj[u.gt], opts = nb.length > 1 ? nb.filter(k => k !== u.gp) : nb;
-        u.gp = u.gt; u.gt = opts[Math.floor(Math.random() * opts.length)];
+        u.gp = u.gt; u.gt = opts[Math.floor(Math.random() * opts.length)]; u.gox = (Math.random() - 0.5) * 1.8; u.goz = (Math.random() - 0.5) * 1.8;
       }
       return;
     }
@@ -5640,7 +5695,7 @@ function shieldBash(u) {
 }
 function fireProjectile(shooter, yaw, pitchAngle, isCrossbow, power = 1) {
   if (!shooter.onWall) shooter.ammo = Math.max(0, (shooter.ammo || 0) - 1);
-  const speed = (isCrossbow ? 39 : 30) * (0.55 + 0.45 * power); // 1.17: az gerilen yay kısa atar
+  const speed = (isCrossbow ? 65 : 55) * (0.4 + 0.6 * power); // 1.36.2: gerçekçi ok hızı; az gerilen yay kısa atar
   const startY = H(shooter.x, shooter.z) + (shooter.yOffset || 0) + (shooter.mounted ? 2.4 : 1.55);
   const startX = shooter.x + Math.sin(yaw) * 0.55;
   const startZ = shooter.z + Math.cos(yaw) * 0.55;
@@ -5674,19 +5729,22 @@ function stepProjectiles(dt) {
     a.life -= dt;
     if (a.life <= 0) { arrows.splice(i, 1); continue; }
     if (a.stuck) continue;
-
-    a.vy -= GRAVITY * dt;
-    a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt;
+    // 1.36.2: hızlı ok askerin içinden atlamasın diye adım adım ilerler (her adım ~0.4 m)
+    const nS = Math.max(1, Math.ceil(Math.hypot(a.vx, a.vy, a.vz) * dt / 0.4)), h = dt / nS;
+    let gone = false;
+    for (let ss = 0; ss < nS && !gone; ss++) {
+    a.vy -= GRAVITY * h;
+    a.x += a.vx * h; a.y += a.vy * h; a.z += a.vz * h;
 
     const groundY = H(a.x, a.z);
     if (a.y <= groundY + 0.05) {
       a.y = groundY + 0.05; a.stuck = 1; a.life = 2.5;
-      continue;
+      break;
     }
     if (siegeState.active && siegeArrowBlock(a)) {
       a.stuck = 1; a.life = 2.5;
       ev(['c', r2(a.x), r2(a.z), r2(a.y)]);
-      continue;
+      break;
     }
 
     for (const u of units) {
@@ -5697,7 +5755,7 @@ function stepProjectiles(dt) {
       const d = Math.hypot(a.x - u.x, a.z - u.z);
       if (d < (u.mounted ? 0.85 : 0.55)) {
         if (bfForest(u.x, u.z) && Math.random() < 0.4) { // 1.7: ormanda dallar okların bir kısmını tutar
-          ev(['c', r2(u.x), r2(u.z), r2(a.y)]); arrows.splice(i, 1); break;
+          ev(['c', r2(u.x), r2(u.z), r2(a.y)]); arrows.splice(i, 1); gone = true; break;
         }
         const toShooter = Math.atan2(-a.vx, -a.vz);
         const front = Math.abs(angDiff(toShooter, u.mounted ? u.yaw : u.aim));
@@ -5706,7 +5764,7 @@ function stepProjectiles(dt) {
         if ((u.block && front < (u.inWall ? 1.5 : 1.2)) || (u.shield && !u.rangedMode && !u.mounted && !u.atk && front < (u.inWall ? 1.4 : 1.0) && Math.random() < (u.inWall ? 0.95 : 0.7))) {
           ev(['c', r2(u.x), r2(u.z), r2(a.y)]);
           ev(['as', u.id, r2(a.y - uy), r2(Math.atan2(a.vx, a.vz)), 1]); // 1.13: ok kalkana saplanır
-          arrows.splice(i, 1);
+          arrows.splice(i, 1); gone = true;
           break;
         }
         const attacker = units.find(x => x.id === a.ownerId);
@@ -5715,13 +5773,14 @@ function stepProjectiles(dt) {
         if (attacker && attacker.player >= 0) dmg *= (1 + 0.07 * PL(attacker.player).tr.ok) * (1 + eqv(attacker.player, 'b', 'v')) * (1 + (wsOf(attacker.player).ok || 0) * 0.002);
         if (front > 2.3) dmg *= 1.25;
         // Atlıya atılan okların bir kısmı ata saplanır
-        if (u.mounted && Math.random() < 0.4) { ev(['ash', u.horse, r2(Math.atan2(a.vx, a.vz))]); damageHorse(hb(u.horse), attacker, dmg); arrows.splice(i, 1); break; } // 1.16: ok ata saplanır
+        if (u.mounted && Math.random() < 0.4) { ev(['ash', u.horse, r2(Math.atan2(a.vx, a.vz))]); damageHorse(hb(u.horse), attacker, dmg); arrows.splice(i, 1); gone = true; break; } // 1.16: ok ata saplanır
         if (a.y > uy + 1.55) dmg *= 1.35;
         damage(u, attacker, dmg, 0.22);
         ev(['as', u.id, r2(a.y - uy), r2(Math.atan2(a.vx, a.vz)), 0]); // 1.13: ok gövdeye saplanır
-        arrows.splice(i, 1);
+        arrows.splice(i, 1); gone = true;
         break;
       }
+    }
     }
   }
 }
@@ -6455,7 +6514,7 @@ function aiUpdate(u, dt) {
           u.yaw = turnTo(u.yaw, want, 6 * dt); u.aim = u.yaw;
           u.shootCd -= dt; u.drw = clamp(1 - u.shootCd / 0.9, 0, 1);
           if (u.shootCd <= 0) {
-            const pitch = computeBallisticPitch(t.x - u.x, (t.yOffset || 0) - u.yOffset, t.z - u.z, isXbow ? 39 : 30);
+            const pitch = computeBallisticPitch(t.x - u.x, (t.yOffset || 0) - u.yOffset, t.z - u.z, isXbow ? 65 : 55);
             fireProjectile(u, u.aim + (Math.random() - 0.5) * spread, pitch, isXbow);
             u.shootCd = reloadBase;
           }
@@ -6499,7 +6558,7 @@ function aiUpdate(u, dt) {
           u.yaw = turnTo(u.yaw, want, 7 * dt); u.aim = u.yaw;
           u.shootCd -= dt; u.drw = clamp(1 - u.shootCd / 0.9, 0, 1);
           if (u.shootCd <= 0) {
-            const pitch = computeBallisticPitch(t.x - u.x, H(t.x, t.z) + (t.yOffset || 0) - H(u.x, u.z) - (u.yOffset || 0), t.z - u.z, isXbow ? 39 : 30);
+            const pitch = computeBallisticPitch(t.x - u.x, H(t.x, t.z) + (t.yOffset || 0) - H(u.x, u.z) - (u.yOffset || 0), t.z - u.z, isXbow ? 65 : 55);
             fireProjectile(u, u.aim + (Math.random() - 0.5) * spread, pitch, isXbow);
             u.shootCd = reloadBase;
           }
@@ -6836,7 +6895,44 @@ function siegeAttackAI(u, t, dt) {
   }
   return false;
 }
-function enforceSiegeCollision(u) {
+// 1.36.2: komutanın sur yolu ağında yürümesi: ön/yan/arka surlar, burç odaları, içteki merdivenle burç tepesi
+function wallNet(u, lz, plz, dt, set) {
+  const W = SG, T0 = W.tt || [];
+  const pwx = u.pwx ?? u.x, done = () => { u.pwx = u.x; set(lz); return true; };
+  if (u.tl) { // merdivende tırmanış / iniş
+    const T = T0[u.tl.i], tx = T.x + T.lad[0], tz = T.z + T.lad[1];
+    u.x = tx; lz = tz; u.yOffset += u.tl.d * 1.9 * dt;
+    const off = () => { const dx = T.x - tx, dz = T.z - tz, k = 0.95 / (Math.hypot(dx, dz) || 1); u.x = tx + dx * k; lz = tz + dz * k; };
+    if (u.tl.d > 0 && u.yOffset >= T.h + 0.05) { u.yOffset = T.h + 0.05; u.roof = u.tl.i + 1; u.tl = null; off(); }
+    else if (u.tl.d < 0 && u.yOffset <= W.WH) { u.yOffset = W.WH; u.roof = 0; u.tl = null; off(); }
+    return done();
+  }
+  const ins = (x, z, r) => x > r[0] && x < r[1] && z > r[2] && z < r[3];
+  const fit = rs => { // dikdörtgenlerden birinin içinde kal; çıkarsa kayarak dur
+    const ok = (x, z) => rs.some(r => ins(x, z, r));
+    if (ok(u.x, lz)) return;
+    if (ok(u.x, plz)) lz = plz; else if (ok(pwx, lz)) u.x = pwx; else { u.x = pwx; lz = plz; }
+  };
+  const ladNear = (T, x, z) => Math.hypot(x - T.x - T.lad[0], z - T.z - T.lad[1]);
+  if (u.roof) { // burcun tepesi
+    const T = T0[u.roof - 1];
+    if (!T) { u.roof = 0; return false; }
+    fit([[T.x - T.w / 2 + 0.6, T.x + T.w / 2 - 0.6, T.z - T.d / 2 + 0.6, T.z + T.d / 2 - 0.6]]);
+    u.yOffset = T.h + 0.05;
+    if (ladNear(T, u.x, lz) < 0.5 && ladNear(T, pwx, plz) >= 0.5) u.tl = { i: u.roof - 1, d: -1 };
+    return done();
+  }
+  if (lz > W.WZ + W.WT - 0.45 && Math.abs(u.x) < W.CW - 3 && u.post === undefined) { // sur yolundan taş merdivene
+    const i = stairAt(u.x);
+    if (i >= 0) { u.onWall = 0; u.stair = i + 1; u.yOffset = W.WH; u.pwx = undefined; set(W.WZ + W.WT + 0.05); return true; }
+  }
+  fit(W.wnet);
+  if (siegeState.brOpen && Math.abs(u.x - siegeState.brX) < 3.3 && Math.abs(lz - W.WZ) < W.WT) u.x = siegeState.brX + (u.x < siegeState.brX ? -3.3 : 3.3);
+  u.yOffset = W.WH;
+  for (let i = 0; i < T0.length; i++) { const T = T0[i]; if (Math.abs(u.x - T.x) < T.ix && Math.abs(lz - T.z) < T.iz && ladNear(T, u.x, lz) < 0.6 && ladNear(T, pwx, plz) >= 0.6) { u.tl = { i, d: 1 }; break; } }
+  return done();
+}
+function enforceSiegeCollision(u, dt = 0.05) {
   const S = siegeState, W = SG;
   if (!S.active || u.climb) return;
   let lz = u.z * S.sw;
@@ -6852,6 +6948,7 @@ function enforceSiegeCollision(u) {
     const wz = u.wz || W.WZ;
     if (u.kuleT) return;
     if (wz !== W.WZ) { u.x = clamp(u.x, -W.CW + 3, W.CW - 3); set(clamp(lz, wz - 0.8, wz + 0.8)); return; }
+    if (u.player >= 0 && W.wnet && wallNet(u, lz, plz, dt, set)) return;
     const lim = W.CW - 3.9; u.x = clamp(u.x, -lim, lim);
     if (S.brOpen && Math.abs(u.x - S.brX) < 3.3) u.x = S.brX + (u.x < S.brX ? -3.3 : 3.3);
     if (lz > W.WZ + W.WT - 0.45 && u.post === undefined) { // sur yolundan taş merdivene
@@ -6861,6 +6958,7 @@ function enforceSiegeCollision(u) {
     u.yOffset = W.WH; set(clamp(lz, W.WZ - W.WT + 0.45, W.WZ + W.WT - 0.45)); return;
   }
   const lim = W.CW - W.WT - 0.5;
+  u.pwx = undefined; u.roof = 0; u.tl = null;
   u.x = clamp(u.x, -lim, lim);
   const fz = W.WZ - W.WT - 0.35, bz = W.WZ + W.WT + 0.35;
   if (lz > fz && lz < bz || (plz <= fz && lz >= bz) || (plz >= bz && lz <= fz)) {
@@ -6909,12 +7007,21 @@ function enforceSiegeCollision(u) {
   if (lz > W.WZ) for (const o of W.props || []) box(o[0], o[1], o[2], o[3]); // 1.35: araba, fıçı, sandık, saman, çit
   if (lz > W.WZ) for (const o of W.obs || []) {
     const ex = o[4] === 'keep' ? 1.5 : o[4] === 'h' || o[4] === 'bar' ? 0.65 : 0.45; // donjonun köşe kuleleri, evlerin taşan üst katı
-    const cx = o[0], cz = o[1], hx = o[2] + ex, hz = o[3] + ex, dx = u.x - cx, dz = lz - cz;
+    const door = o[4] === 'keep' && Math.abs(u.x - o[0]) < 1.25 && lz < o[1]; // 1.36.2: donjon kapısının basamaklarına çıkılır
+    const cx = o[0], cz = o[1], hx = o[2] + ex, hz = o[3] + (door ? 0.15 : ex), dx = u.x - cx, dz = lz - cz;
     if (Math.abs(dx) >= hx || Math.abs(dz) >= hz) continue;
     if (hx - Math.abs(dx) < hz - Math.abs(dz)) { u.x = cx + (dx < 0 ? -hx : hx); lz += (dz < 0 ? -0.07 : 0.07); }
     else { lz = cz + (dz < 0 ? -hz : hz); u.x += (dx < 0 ? -0.07 : 0.07); }
   }
-  set(clamp(lz, -60, W.BZ - W.WT - 0.6));
+  lz = clamp(lz, -60, W.BZ - W.WT - 0.6);
+  // 1.36.2: donjon kapısındaki taş basamaklar: üstlerine çıkılır, içlerine girilmez
+  let sy = 0;
+  if (lz > W.WZ) for (const o of W.obs || []) if (o[4] === 'keep' && Math.abs(u.x - o[0]) < 1.3) {
+    const z0 = o[1] - o[3] - 2.95;
+    if (lz > z0 && lz < o[1]) sy = 0.4 * (Math.min(3, Math.floor((lz - z0) / 0.7)) + 1);
+  }
+  if (!u.stair) u.yOffset = sy;
+  set(lz);
 }
 
 function stepBattle(dt) {
@@ -6951,7 +7058,7 @@ function stepBattle(dt) {
   for (let i = 0; i < n; i++) {
     const a = units[i]; if (a.dead) continue; const ra = a.mounted ? 0.9 : 0.38;
     for (let j = i + 1; j < n; j++) {
-      const b = units[j]; if (b.dead || a.onWall !== b.onWall) continue;
+      const b = units[j]; if (b.dead || a.onWall !== b.onWall || Math.abs((a.yOffset || 0) - (b.yOffset || 0)) > 1.5) continue;
       const rb = b.mounted ? 0.9 : 0.38;
       const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz, min = ra + rb;
       if (d2 >= min * min || d2 < 1e-6) continue;
@@ -6963,7 +7070,7 @@ function stepBattle(dt) {
 
   for (const u of units) {
     u.x = clamp(u.x, -BATTLE_BOUND, BATTLE_BOUND); u.z = clamp(u.z, -BATTLE_BOUND, BATTLE_BOUND);
-    enforceSiegeCollision(u);
+    enforceSiegeCollision(u, dt);
     if (u.mounted) { const h = hb(u.horse); if (h) { h.x = u.x; h.z = u.z; } }
   }
   for (const h of horses) if (!h.rider && h.speed > 0) {
@@ -7016,7 +7123,7 @@ function snapshot() {
     w: (gameState === 'battle' && (snapCounter++ % 20) !== 0) ? null : worldSnap(),
     u: gameState === 'world' ? [] : units.map(u => [
       u.id, u.team, r2(u.x), r2(u.z), r2(u.yaw), r2(u.aim), Math.round(u.hp), u.max,
-      (u.mounted ? 1 : 0) | (u.dead ? 2 : 0) | (u.block ? 4 : 0) | (u.rangedMode ? 8 : 0) | (u.rout ? 16 : 0) | (u.fled ? 32 : 0) | (u.boss ? 64 : 0) | (u.inWall ? 128 : 0) | (u.kdT > 0 ? 256 : 0) | (u.brace ? 512 : 0) | (u.climb ? 1024 : 0),
+      (u.mounted ? 1 : 0) | (u.dead ? 2 : 0) | (u.block ? 4 : 0) | (u.rangedMode ? 8 : 0) | (u.rout ? 16 : 0) | (u.fled ? 32 : 0) | (u.boss ? 64 : 0) | (u.inWall ? 128 : 0) | (u.kdT > 0 ? 256 : 0) | (u.brace ? 512 : 0) | (u.climb || u.tl ? 1024 : 0),
       u.atk, r2(u.atkT), r2(Math.max(0, u.stagger)), u.player, u.horse, u.owner, u.troopKey, r2(u.yOffset || 0),
       u.player >= 0 ? Math.round(u.sta) : 0, u.player >= 0 ? u.ammo : 0, r2(u.ap || 0), r2(u.drw || 0)
     ]),
@@ -7788,7 +7895,7 @@ function poseSoldier(v, u, dt, yaw) {
 
   if (u.dead) { poseDeath(v, u, dt); return; }
   if (v.dv !== undefined) { v.dv = undefined; B.rotation.set(0, 0, 0); v.swordGroup.rotation.set(0, 0, 0); }
-  if ((u.climb || u.clb) && !u.mounted) { climbPose(v, u); return; } // 1.30
+  if ((u.climb || u.clb || u.tl) && !u.mounted) { climbPose(v, u); return; } // 1.30
   const mounted = !!u.mounted;
   if (v.wasM && !mounted) v.fallH = 0.97; // 1.13: attan iner ya da at ölünce düşer
   v.wasM = mounted;
@@ -7850,7 +7957,7 @@ function poseSoldier(v, u, dt, yaw) {
     const ap = u.id === myId && u.player >= 0 ? aimPitch : (u.player >= 0 ? (u.ap || 0) : 0.1);
     const want = u.player >= 0 || (u.drw || 0) > 0.02 || u.atk ? 1 : 0;
     v.rdy = (v.rdy ?? want) + (want - (v.rdy ?? want)) * Math.min(1, dt * 7);
-    bP = clamp(ap, -0.4, 0.7) * v.rdy;
+    bP = clamp(ap, -0.4, 0.95) * v.rdy;
     bYb = lerp(-0.1, xb ? -0.4 : -1.45, v.rdy);
     bY = bYb; bX = 0.03 - 0.45 * bP;
   }
@@ -9058,6 +9165,13 @@ function siegeCamIn(x, y, z) {
   const S = siegeState, W = SG, lz = z * S.sw;
   const inB = (cx, cz, hx, hz, h) => y < h && Math.abs(x - cx) < hx && Math.abs(lz - cz) < hz;
   const wallH = W.WH + 1.3;
+  for (const T of W.tt || []) if (Math.abs(x - T.x) < T.w / 2 + 0.25 && Math.abs(lz - T.z) < T.d / 2 + 0.25 && y < T.h + 1.4) { // 1.36.2: içi boş burç
+    if (y > W.WH && y < T.h - 0.35 && Math.abs(x - T.x) < T.w / 2 - 0.75 && Math.abs(lz - T.z) < T.d / 2 - 0.75) return false;
+    if (y > T.h + 0.1 && Math.abs(x - T.x) < T.w / 2 - 0.3 && Math.abs(lz - T.z) < T.d / 2 - 0.3) return false;
+    const dr = (Math.abs(lz - T.z) < 0.9 && T.doors.some(d => d[0] === 'x')) || (Math.abs(x - T.x) < 0.9 && T.doors.some(d => d[0] === 'z'));
+    if (dr && y > W.WH && y < W.WH + 2.4) return false; // kapı aralığı
+    return true;
+  }
   if (Math.abs(lz - W.WZ) < W.WT + 0.25 && Math.abs(x) < W.CW + 0.3 && y < wallH) {
     const open = (Math.abs(x) < 2.6 && S.gateBroken && y < 4.2) || (S.brOpen && Math.abs(x - S.brX) < 2.4);
     if (!open) return true;
@@ -9571,7 +9685,7 @@ $('btnCamFocus').onclick = () => { worldYaw = 0; worldTilt = 1.05; worldZoom = 1
 addEventListener('mousemove', e => {
   if (document.pointerLockElement !== cvs) return;
   camYaw -= e.movementX * 0.0025 * lookK;
-  camPitch = clamp(camPitch + e.movementY * 0.002 * lookK, -0.55, 1.1);
+  camPitch = clamp(camPitch + e.movementY * 0.002 * lookK, -0.95, 1.1);
   rdx += e.movementX; rdy += e.movementY;
 });
 addEventListener('mousedown', e => {
@@ -9649,7 +9763,7 @@ lz.addEventListener('pointerdown', e => { lookPid = e.pointerId; lz.setPointerCa
 lz.addEventListener('pointermove', e => {
   if (e.pointerId !== lookPid) return;
   camYaw -= (e.clientX - lx0) * 0.006 * lookK;
-  camPitch = clamp(camPitch + (e.clientY - ly0) * 0.004 * lookK, -0.55, 1.1);
+  camPitch = clamp(camPitch + (e.clientY - ly0) * 0.004 * lookK, -0.95, 1.1);
   lx0 = e.clientX; ly0 = e.clientY;
 });
 const lookEnd = e => { if (e.pointerId === lookPid) lookPid = null; };
@@ -9672,7 +9786,7 @@ bAtk.addEventListener('pointerdown', e => {
 bAtk.addEventListener('pointermove', e => {
   if (e.pointerId !== atkPid || !atkHeld) return;
   camYaw -= (e.clientX - apx) * 0.006 * lookK;
-  camPitch = clamp(camPitch + (e.clientY - apy) * 0.004 * lookK, -0.55, 1.1);
+  camPitch = clamp(camPitch + (e.clientY - apy) * 0.004 * lookK, -0.95, 1.1);
   apx = e.clientX; apy = e.clientY;
 });
 const atkUp = e => {
