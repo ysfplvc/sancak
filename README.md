@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.34.0**
+**Version: 1.35.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,17 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.35.0
+- Siege collisions: carts, barrels, crates, hay and the fence are solid; the ram stays solid after the gate breaks and rolls back so it does not block the gate
+- Gate towers no longer overlap the wall walk (walking along the wall no longer passes through them)
+- Map cities: houses no longer clip into walls, towers or the keep
+- Villages show which castle/city and kingdom they belong to (map label and settlement menu)
+- Battle strength bar moved to the very top of the screen
+- Courtyard ground: cobblestone in cities, packed earth with stone paths in castles; muddy approach road outside
+- Houses: textured plaster in three tones, clay tile roofs, window frames, shutters, door frames, threshold stones, porch roofs, gable boards, chimney caps
+- Siege surroundings: siege trenches with earth banks, wheeled mantlets, gabions in front of the catapult, attacker camp with tents and a campfire, trees and rocks (solid); siege works are hidden in walk mode
+- Added YOL_PLANI.md (roadmap, in Turkish)
 
 ### 1.34.0
 - Diplomacy screen (Kingdoms → Diplomacy): power balance, gifts, declare war with a war goal (land with a chosen target, tribute, or breaking their armies)
