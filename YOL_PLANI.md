@@ -12,7 +12,7 @@
 
 ---
 
-## 🧪 Ara düzeltme — 1.36.6 (hazır, yayınlanmadı)
+## ✅ Ara düzeltme — 1.36.6 (yayınlandı)
 
 - Dünya haritasında olaylar kutusu, açık yerleşke panelinin üstüne çıkıyor; panel kapanınca yerine dönüyor.
 - Yeni mancınık: vinç, karşı ağırlık, sapan; savrulma, bırakma, geri sarma ve yeniden yükleme. Taş sapandan çıkıyor.
@@ -25,7 +25,7 @@
 - Krallıklar ekranında kendi hanende "Savaşta: …" yazıyor; hükümdarının ya da işvereninin savaşları da gösteriliyor.
 - Savunanlar merdiven sahanlığında takılmıyor; kule kuşatmaları sorunsuz bitiyor.
 
-## 🧪 Ara düzeltme — 1.36.5 (hazır, yayınlanmadı)
+## ✅ Ara düzeltme — 1.36.5 (yayınlandı)
 
 - Şehrin iç kapısının üstünde havada duran asker yok; iç sur yolunda kapı kuleleri ve boşluğu yürünmez.
 - Işık daha aydınlık ve net: gölgesiz karşı dolgu ışığı, açık gök/yer yansıması, daha yumuşak sis.
