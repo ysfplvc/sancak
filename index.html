@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.36.0">
-<title>Sancak v1.36.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.36.1">
+<title>Sancak v1.36.1 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -286,11 +286,17 @@ body.mm-off #minimap{display:none}
 }
 #siegeBar{
   position:absolute;top:calc(44px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
-  width:min(320px,80vw);background:var(--panel);border:1px solid var(--gold);border-radius:10px;padding:5px 10px;
-  font-size:11px;text-align:center
+  width:min(340px,84vw);background:var(--panel);border:1px solid var(--gold);border-radius:8px;padding:2px 8px 3px;
+  font-size:10px;text-align:center;transition:background .6s,border-color .6s,padding .6s
 }
+#siegeText{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:14px;max-height:14px;transition:opacity .6s,max-height .6s}
+#siegeBar #gateHpOuter{height:4px;margin-top:2px}
+#siegeBar.quiet{background:transparent;border-color:transparent;padding:0 8px;pointer-events:none}
+#siegeBar.quiet #siegeText{opacity:0;max-height:0}
+#siegeBar.quiet #gateHpOuter{height:3px;opacity:.75;margin:0 auto;width:60%}
 /* 1.36: gezintide yalnız ÇEKİL düğmesi kalır */
 #hud.walkMode #topbar,#hud.walkMode #siegeBar,#hud.walkMode #help,#hud.walkMode #me,#hud.walkMode .grp-btn,#hud.walkMode .cmd-btn:not(.wd){display:none!important}
+#touch.walkMode #bAtk,#touch.walkMode #bBlk,#touch.walkMode #bMnt,#touch.walkMode #bWpn,#touch.walkMode #bBash{display:none!important}
 #hud.walkMode .cmd-btn.wd{flex:none!important;width:auto!important;min-width:120px;max-width:180px;margin:0 auto}
 #gateHpOuter{height:8px;background:rgba(0,0,0,.6);border-radius:4px;overflow:hidden;margin-top:4px;border:1px solid var(--line)}
 #gateHpFill{height:100%;width:100%;background:linear-gradient(90deg,#c53030,#ecc94b);transition:width .15s}
@@ -928,7 +934,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.36.0';
+const VERSION = '1.36.1';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -1886,7 +1892,7 @@ const grassGroup = new THREE.Group();  // 1.2.1: meydandaki çimen ve çiçekler
 scene.add(cloudGroup); battleEnvGroup.add(grassGroup);
 
 let terrainMesh = null;
-let terrainOrigY = null;
+let terrainOrigY = null, fieldScatter = [];
 const flags = [];
 let siegeGateMesh = null;
 let siegeRamMesh = null;
@@ -2147,6 +2153,7 @@ function buildEnvironment() {
   const trunk = new THREE.InstancedMesh(CYL(0.17, 0.27, 2.3, 6), mat.wood, 560);
   const rocks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), M(0x8b877a), 120);
   for (const m of [pine, round, trunk, rocks]) { m.castShadow = true; m.receiveShadow = true; battleEnvGroup.add(m); }
+  fieldScatter = [pine, round, trunk, rocks]; // 1.36.1: kuşatmada gizlenir (arazi düzleşince havada kalıyordu)
   const o = new THREE.Object3D(); const tc = new THREE.Color();
   let ip = 0, ir = 0, it = 0, ik = 0;
 
@@ -4722,7 +4729,15 @@ function beginWalk(s) {
   for (const u of gu) { u.gar = 1; u.walkG = 1; }
   placeWallArchers(0);
   const city = s.type === 'city';
-  const pts = city ? [[-20, 26], [20, 26], [-30, 40], [30, 40], [0, 34], [-12, 42], [12, 42]] : [[-18, 26], [18, 26], [-10, 34], [10, 34], [0, 30], [-26, 30], [26, 30]];
+  // 1.36.1: avlunun açık yolları (düğümler ve aralarındaki engelsiz kenarlar)
+  const GN = city
+    ? { n: [[0, 23], [0, 32], [-10, 32], [-14, 35], [-22, 26.5], [10, 33], [11, 27], [25, 26], [4, 40], [0, 42.5], [0, 50], [-10, 52], [10, 54], [-13, 62], [14, 62]],
+        e: [[0, 1], [1, 2], [2, 3], [2, 4], [1, 5], [5, 6], [6, 7], [1, 8], [8, 9], [9, 10], [10, 11], [10, 12], [11, 13], [12, 14]] }
+    : { n: [[0, 23], [0, 32], [-6, 35], [-12, 36.5], [-14, 44], [9, 34], [14, 41], [24, 30], [-14, 29], [-24, 31]],
+        e: [[0, 1], [1, 2], [2, 3], [3, 4], [1, 5], [5, 6], [5, 7], [1, 8], [8, 9]] };
+  GN.adj = GN.n.map(() => []);
+  for (const [a, b] of GN.e) { GN.adj[a].push(b); GN.adj[b].push(a); }
+  const onGraph = (u, k, r) => { u.gph = GN; u.gt = k; u.gp = -1; u.x = GN.n[k][0] + (r() - 0.5) * 0.8; u.z = GN.n[k][1] + (r() - 0.5) * 0.8; };
   // 1.36: kapı nöbetçileri — dış kapının önünde, içinde ve şehirde iç kapıda; kalanlar devriye
   const posts = [[-2.3, W.WZ - W.WT - 4.4, Math.PI], [2.3, W.WZ - W.WT - 4.4, Math.PI], [-3.4, W.WZ + W.WT + 1.4, 0], [3.4, W.WZ + W.WT + 1.4, 0]];
   if (city) posts.push([-3.4, W.IZ - 1.5, Math.PI], [3.4, W.IZ - 1.5, Math.PI]);
@@ -4730,22 +4745,18 @@ function beginWalk(s) {
   while (foot.length < posts.length + 2) { const u = newUnit(0, 0, W.WZ + 6, { owner: 0, troopKey: 'inf2', role: 'inf', formIdx: 70 + foot.length }); u.gar = 1; u.walkG = 1; foot.push(u); }
   foot.forEach((u, k) => {
     if (k < posts.length) { const [x, z, y] = posts[k]; u.x = x; u.z = z; u.yaw = u.aim = y; u.post2 = 1; }
-    else { const a = pts[k % pts.length], b = pts[(k + 3) % pts.length]; u.wp = [a, b]; u.wi = 0; u.x = a[0]; u.z = a[1]; }
+    else onGraph(u, (k * 5 + 1) % GN.n.length, Math.random);
     u.plz = u.z;
   });
   // 1.36: vatandaşlar — kimi gezer, kimi kapı önünde ya da kuyu başında durup sohbet eder
-  const roam = city ? [[-8, 26], [8, 26], [0, 36], [-12, 30], [20, 27], [6, 40], [-20, 26], [28, 27], [-10, 52], [8, 50], [-13, 60], [14, 61]]
-    : [[-6, 26], [6, 25], [0, 34], [-14, 28], [16, 30], [8, 40], [-8, 40], [-4, 30]];
   const idle = city ? [[-24, 30.2, 0], [24, 30.2, 0], [12, 31, -1.6], [16, 31, 1.6], [-16, 38, 0], [-1, 44, 0.3], [1, 44, -2.8]]
     : [[22, 33.3, 0], [14, 45, 0], [-10, 32, -1.6], [-14, 32, 1.6], [-2, 27, 0.4], [-0.5, 28.2, 3.4]];
   const nR = city ? 10 : 6, cr = rng(s.id * 31 + 7);
   for (let i = 0; i < nR + idle.length; i++) {
     const u = newUnit(0, 0, W.WZ + 8, { owner: 0, troopKey: cr() < 0.4 ? 'civf' : 'civ', role: 'inf', formIdx: 100 + i });
     u.walkG = 1; u.civ = 1; u.shield = 0;
-    if (i < nR) { // birkaç durak arasında dolaşır
-      const st = Math.floor(cr() * roam.length), n = 3 + Math.floor(cr() * 2);
-      u.wp = Array.from({ length: n }, (_, j) => roam[(st + j * (1 + (i % 3))) % roam.length]); u.wi = 1; u.x = u.wp[0][0] + cr() - 0.5; u.z = u.wp[0][1];
-    } else { const [x, z, y] = idle[i - nR]; u.x = x; u.z = z; u.yaw = u.aim = y; }
+    if (i < nR) onGraph(u, Math.floor(cr() * GN.n.length), cr); // yol ağında dolaşır
+    else { const [x, z, y] = idle[i - nR]; u.x = x; u.z = z; u.yaw = u.aim = y; }
     u.plz = u.z;
   }
   gameState = 'battle'; result = ''; deployT = 0;
@@ -4758,7 +4769,20 @@ function beginWalk(s) {
 // Nöbetçi davranışı: devriye noktaları arasında yürür ya da yerinde durur
 function walkGuard(u, dt) {
   u.tgt = null; u.atk = 0; u.block = 0;
-  if (u.onWall || !u.wp) { u.vx *= 0.8; u.vz *= 0.8; return; }
+  if (u.onWall || (!u.wp && !u.gph)) { u.vx *= 0.8; u.vz *= 0.8; return; }
+  if (u.gph) { // 1.36.1: açık yollardan oluşan ağda düğümden düğüme yürür (merdivene, eve takılmaz)
+    const G = u.gph, [gx, gz] = G.n[u.gt];
+    if (Math.hypot(gx - u.x, gz - u.z) < 0.9) {
+      u.wait = (u.wait || 0) + dt; u.vx *= 0.7; u.vz *= 0.7;
+      if (u.wait > (u.civ ? 1 + (u.id * 7 % 5) : 2 + (u.id % 3))) {
+        u.wait = 0; const nb = G.adj[u.gt], opts = nb.length > 1 ? nb.filter(k => k !== u.gp) : nb;
+        u.gp = u.gt; u.gt = opts[Math.floor(Math.random() * opts.length)];
+      }
+      return;
+    }
+    siegeMove(u, gx, gz, dt, u.civ ? 1.25 : 1.6);
+    return;
+  }
   let [gx, gz] = u.wp[u.wi];
   if (siegeState.inner && (u.z < SG.IZ) !== (gz < SG.IZ)) { // iç surdan kapıdan geçer: önce kapının bu yanına, sonra öbür yanına
     const near = u.z < SG.IZ ? -1 : 1;
@@ -5971,7 +5995,7 @@ function playerUpdate(u, inp, dt) {
       const T = 0.8 / (1 + (wsOf(u.player).ok || 0) * 0.006);
       if (u.drw < 1) u.drw = Math.min(1, u.drw + dt / T); else u.drwFull += dt;
     } else {
-      const p = u.drw, wob = u.drwFull > 2.5 ? Math.min(1, (u.drwFull - 2.5) / 2) * 0.07 : 0;
+      const p = u.drw, wob = u.drwFull > 1.5 ? Math.min(1, (u.drwFull - 1.5) / 3) * 0.05 : 0; // 1.36.1: titremeye ek, yorgun kolun bırakış sapması
       fireProjectile(u, (inp.ay ?? u.aim) + (Math.random() - 0.5) * wob, (inp.ap ?? 0.08) + (Math.random() - 0.5) * wob, false, p);
       u.atk = 4; u.atkT = ATK_STRIKE; u.hitDone = 1; u.swung = 1;
       u.drawing = 0; u.drw = 0; u.drwFull = 0;
@@ -7840,6 +7864,14 @@ function poseSoldier(v, u, dt, yaw) {
   const stg = clamp(u.stagger || 0, 0, 0.6);
   bX -= stg * 0.55 + hb * 0.38;
 
+  // 1.36.1: gezintide rahat duruş — vatandaş ve komutanın kolları yanda sallanır; nöbetçi silahını indirip bekler
+  if (!K && !u.rout && !rngOn && !u.block && !wallUp && u.atk !== 6 && !mounted && (v.civ || (siegeState.walk && (u.walkG || u.player >= 0)))) {
+    const sw1 = Math.sin(v.walk) * 0.38 * gait;
+    if (bare) { sx = 0.04 + sw1; sy = 0; sz = 0; el = -0.18 - 0.2 * gait; wr = 0; lx = 0.04 - sw1; ly = 0.06; le = -0.18 - 0.2 * gait; }
+    else if (v.spear) { sx = -0.12 + sw1 * 0.4; sy = 0.12; sz = 0; el = -1.2; wr = 0.12; lx = 0.05 - sw1; ly = 0.1; le = -0.2; } // mızrak dik, dipçik yerde
+    else { sx = 0.06 + sw1 * 0.6; sy = 0; sz = 0; el = -0.32; wr = 0.75; lx = -0.05 - sw1 * 0.5; ly = 0.12; le = -0.35; } // kılıç aşağıda, kalkan yanda
+    bY = 0; bX = 0.02; st = 0;
+  }
   // 1.20: tam sıfırlama — yay/diz çökme duruşundan çıkınca ön kol ve bilek yamuk kalmasın
   v.armR.rotation.set(sx, sy, sz); v.foreR.rotation.set(el, 0, 0); v.wristR.rotation.set(wr, 0, 0);
   v.armL.rotation.set(lx, ly, 0); v.foreL.rotation.set(le, 0, 0); v.wristL.rotation.set(0, 0, 0);
@@ -8226,6 +8258,7 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
   setWorldView(false);
   battleDecorGroup.visible = !siegeState.active;
   siegeDecorGroup.visible = siegeState.active;
+  for (const m of fieldScatter) m.visible = !siegeState.active;
   worldDecorGroup.visible = false;
   $('worldLabels').innerHTML = '';
   labelEls.clear();
@@ -9019,7 +9052,32 @@ const keys = new Set(); let joy = { x: 0, y: 0 }; let rdx = 0, rdy = 0;
 const input = { mx: 0, mz: 0, aim: 0, block: false };
 
 // 1.4: nişangâhın gösterdiği nokta. Ok, atıcıdan bu noktaya düşecek açıyla atılır (yön + yay açısı)
-let aimYaw = 0, aimPitch = 0.1, myDrw = 0;
+let aimYaw = 0, aimPitch = 0.1, myDrw = 0, fullT = 0, trY = 0, trP = 0, trT = 0, camDistS = 9, sgKey = '', sgShowT = 0;
+// 1.36.1: kuşatma sahnesinde kameranın önündeki katı yapılara (sur, kule, ev, donjon, merdiven) kadar olan mesafe
+function siegeCamIn(x, y, z) {
+  const S = siegeState, W = SG, lz = z * S.sw;
+  const inB = (cx, cz, hx, hz, h) => y < h && Math.abs(x - cx) < hx && Math.abs(lz - cz) < hz;
+  const wallH = W.WH + 1.3;
+  if (Math.abs(lz - W.WZ) < W.WT + 0.25 && Math.abs(x) < W.CW + 0.3 && y < wallH) {
+    const open = (Math.abs(x) < 2.6 && S.gateBroken && y < 4.2) || (S.brOpen && Math.abs(x - S.brX) < 2.4);
+    if (!open) return true;
+  }
+  if (lz > W.WZ && lz < W.BZ + W.WT + 0.3 && y < wallH && (Math.abs(Math.abs(x) - W.CW) < W.WT + 0.25 || Math.abs(lz - W.BZ) < W.WT + 0.25) && Math.abs(x) < W.CW + 0.3) return true;
+  if (S.inner && Math.abs(lz - W.IZ) < 1.0 && y < W.WH && !(Math.abs(x) < 2.4 && S.igOpen && y < 4.2)) return true;
+  for (const t of W.tw || []) if (inB(t[0], t[1], t[2], t[3], W.WH + 4)) return true;
+  for (const sx of W.stx || []) if (y < W.WH * clamp((W.SB - lz) / (W.SB - W.WZ - W.WT), 0, 1) && Math.abs(x - sx) < 1.2 && lz > W.WZ && lz < W.SB) return true;
+  for (const o of W.obs || []) if (inB(o[0], o[1], o[2] + 0.3, o[3] + 0.3, o[4] === 'keep' ? 18 : 8)) return true;
+  return false;
+}
+function siegeCamDist(tx, ty, tz, px, py, pz, dx, dy, dz, dist) {
+  if (siegeCamIn(px, py, pz)) { px = tx; py = ty; pz = tz; } // omuz noktası duvara gömülüyse oyuncunun başından ölç
+  const N = 16;
+  for (let i = 1; i <= N; i++) {
+    const d = dist * i / N;
+    if (siegeCamIn(px + dx * d, py + dy * d, pz + dz * d)) return Math.max(0.6, d - dist / N - 0.25);
+  }
+  return dist;
+}
 function updateAimPoint(me, cx, cy, cz, dx, dy, dz, dist, ulist) {
   let best = 150;
   for (let t = dist + 0.8; t < 150; t += 0.7) {
@@ -9038,7 +9096,8 @@ function updateAimPoint(me, cx, cy, cz, dx, dy, dz, dist, ulist) {
   const px = cx + dx * best, py = cy + dy * best, pz = cz + dz * best;
   const sx = me.x, sz = me.z, sy = H(sx, sz) + (me.yOffset || 0) + (me.mounted ? 2.4 : 1.55);
   aimYaw = Math.atan2(px - sx, pz - sz);
-  aimPitch = lerp(aimPitch, computeBallisticPitch(px - sx, py - sy, pz - sz, 30), 0.25); // 1.17: açı bir anda sıçramaz
+  // 1.36.1: ok nişangâhın gösterdiği yöne çıkar (otomatik balistik düzeltme yok: düşüşü oyuncu kestirir)
+  aimPitch = lerp(aimPitch, clamp(Math.atan2(py - sy, Math.max(0.5, Math.hypot(px - sx, pz - sz))), -0.6, 1.1), 0.4);
 }
 function gatherInput() {
   const now = performance.now(), gdt = giT ? Math.min(0.05, (now - giT) / 1000) : 0; giT = now;
@@ -9061,7 +9120,7 @@ function gatherInput() {
   }
   const fx = Math.sin(camYaw), fz = Math.cos(camYaw), rx = -Math.cos(camYaw), rz = Math.sin(camYaw);
   input.mx = fx * jy + rx * jx; input.mz = fz * jy + rz * jx; input.aim = camYaw; input.block = blockHeld || keys.has('KeyQ');
-  input.ay = aimYaw; input.ap = aimPitch; input.hold = atkHeld;
+  input.ay = aimYaw + trY; input.ap = aimPitch + trP; input.hold = atkHeld; // 1.36.1: yorulan kolun titremesi nişana biner
   if (deployT > 0) { input.mx = input.mz = 0; input.block = false; input.hold = false; } // 1.2: dizilişte herkes yerinde
 }
 
@@ -10197,7 +10256,7 @@ function enterBattleUI() {
   $('topHud').classList.remove('hidden');
   $('hud').classList.remove('hidden');
   $('crosshair').classList.remove('hidden');
-  $('siegeBar').classList.toggle('hidden', !siegeState.active);
+  $('siegeBar').classList.toggle('hidden', !siegeState.active); sgKey = ''; // 1.36.1: her kuşatmada duyuru yeniden görünür
   if (isTouch) $('touch').classList.remove('hidden');
   else $('help').classList.remove('hidden');
   camYaw = 0; camPitch = 0.16; resultShown = false; GSLOT = {}; fxReset();
@@ -10895,7 +10954,7 @@ function updateTopHud() {
   $('topHud').classList.toggle('hidden', !bfOn);
   const walkOn = bfOn && isSiegeMode && !!siegeState.walk; // 1.36: gezinti arayüzü
   if (walkOn !== walkUI) {
-    walkUI = walkOn; $('hud').classList.toggle('walkMode', walkOn);
+    walkUI = walkOn; $('hud').classList.toggle('walkMode', walkOn); $('touch').classList.toggle('walkMode', walkOn);
     if (walkOn) showToast('🚶 Çıkmak için 🏃 ÇEKİL butonuna basınız', 5000);
   }
   if (bfOn) {
@@ -10980,9 +11039,13 @@ function frame(now) {
     // 1.4: sol omuz üstünden çapraz kamera; ekranın ortası (nişangâh) bakış yönünü gösterir
     // 1.9: iki kamera — yakın çekim (omuz üstü) ve biraz uzak çekim (askeri ve çevresini birlikte gösterir)
     meMounted = !!(me && me.mounted && !me.dead);
-    const dist = (me && me.mounted ? 6.2 : 4.2) * (camFar ? 1.85 : 1);
+    let dist = (me && me.mounted ? 6.2 : 4.2) * (camFar ? 1.85 : 1);
     const cp = Math.cos(camPitch), dirX = Math.sin(camYaw) * cp, dirY = -Math.sin(camPitch), dirZ = Math.cos(camYaw) * cp;
     const SH = camFar ? 1.25 : 0.95, pvx = tx + Math.cos(camYaw) * SH, pvz = tz - Math.sin(camYaw) * SH, pvy = ty + (camFar ? 0.7 : 0.2);
+    if (siegeState.active) { // 1.36.1: kamera sur, kule ya da evin içine girmez; önüne yaklaşır
+      const d2 = siegeCamDist(tx, ty, tz, pvx, pvy, pvz, -dirX, -dirY, -dirZ, dist);
+      camDistS = d2 < camDistS ? d2 : Math.min(d2, camDistS + dt * 6); dist = Math.max(0.6, camDistS);
+    }
     const cx = pvx - dirX * dist, cz = pvz - dirZ * dist;
     const cy = Math.max(pvy - dirY * dist, H(cx, cz) + 0.5);
     camera.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 18));
@@ -10998,7 +11061,12 @@ function frame(now) {
       myDrw = dr;
       const fv = 60 - 10 * dr * dr;
       if (Math.abs(camera.fov - fv) > 0.05) { camera.fov = lerp(camera.fov, fv, Math.min(1, dt * (dr ? 5 : 12))); camera.updateProjectionMatrix(); }
-      const ch = $('crosshair'); ch.style.transform = dr ? `scale(${(1.5 - 0.75 * dr).toFixed(2)})` : ''; ch.classList.toggle('full', dr >= 1);
+      // 1.36.1: tam gerili yay uzun tutulursa kol yorulur: nişan titrer, titreme giderek büyür
+      fullT = dr >= 1 ? fullT + dt : 0; trT += dt;
+      const amp = clamp((fullT - 1.5) / 3, 0, 1) * 0.06;
+      trY = amp * (Math.sin(trT * 7.3) * 0.7 + Math.sin(trT * 13.1) * 0.3); trP = amp * (Math.sin(trT * 5.9 + 1) * 0.6 + Math.sin(trT * 11.7) * 0.4);
+      const kpx = innerHeight / (camera.fov * Math.PI / 180);
+      const ch = $('crosshair'); ch.style.transform = dr ? `translate(${(-trY * kpx).toFixed(1)}px,${(-trP * kpx).toFixed(1)}px) scale(${(1.5 - 0.75 * dr).toFixed(2)})` : ''; ch.classList.toggle('full', dr >= 1 && amp < 0.02);
     }
     fadeTrees(camera.position.x, camera.position.y, camera.position.z, tx, ty - 0.6, tz); // 1.11
     if (shakeT > 0) {
@@ -11035,6 +11103,10 @@ function frame(now) {
       else if (S.meth === 'tow') { pct = P(S.towZ + 8, 22.6); txt = S.towOn ? '🗼 Kule surlarda: arkasından gir, merdivenle çık, köprüden sura geç! Avluya taş merdivenden in.' : `🗼 Kuleyi surlara it — ${Math.max(0, Math.round(14.6 - S.towZ))} m kaldı`; }
       else if (S.meth === 'cat') { pct = P(S.brHp, S.brMax); txt = `🪨 Mancınık gedik açıyor — sur sağlığı %${pct}`; }
       else txt = `🐏 Koçbaşı Sur Kapısında — Kapı Sağlığı: %${pct}`;
+      // 1.36.1: ince tek satır; 4 sn sonra yazı kaybolur (ince çubuk kalır), durum değişince yeniden görünür
+      const key = txt.replace(/[\d%]+/g, '');
+      if (key !== sgKey) { sgShowT = performance.now() + (sgKey ? 4000 : 7000); sgKey = key; } // ilk açılışta "Kuşatma başladı" bildirimi üstünü örttüğü için biraz daha uzun
+      $('siegeBar').classList.toggle('quiet', performance.now() > sgShowT);
       $('siegeText').textContent = txt;
       $('gateHpFill').style.width = pct + '%';
     }

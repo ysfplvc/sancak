@@ -12,7 +12,9 @@
 
 ---
 
-## 🔧 Ara düzeltme — 1.36.1 (sıradaki iş)
+## 🔧 Ara düzeltme — 1.36.1 (yapıldı, yayın onayı bekliyor)
+
+Notlar: Ok artık nişan yönünde çıkar, otomatik düzeltme yok; uzun gerince kol titrer. Yapı saydamlaşmak yerine kamera yapının önünde durur (yapılar tek parça çizildiği için tek tek saydamlaşamıyor). Bildirim tek satır olur, 4 saniyede söner.
 
 Telefonda deneme sonrası bulunan hatalar:
 
