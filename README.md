@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.36.5**
+**Version: 1.36.6**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,18 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.36.6
+- World map: the events box moves above the open settlement panel and returns when it closes.
+- New trebuchet: winch, counterweight, sling; swing, release, rewind and reload animation; the stone leaves from the sling.
+- New battering ram: roofed shed with hides, chains, iron head; pull-back, hit and recoil animation, wheels roll, the gate shakes.
+- Siege field trenches, sandbags, barricades, stakes and the trebuchet block the player and soldiers; AI walks around them.
+- Breach: no floating stone strip or archers; a stepped rubble ramp is walked up and down; breach sides are solid.
+- Courtyard props keep clear of stairs and the breach; soldiers slide around carts and crates instead of getting stuck.
+- Climbing ladders and in walk mode, the sword goes to the belt (spear/two-hander on the back), shield and bow on the back; restored afterwards.
+- Courtyard cobbles and mud roads no longer flicker (no overlapping ground layers).
+- Kingdoms screen shows who your own house is at war with (including your liege's or employer's wars).
+- Defenders no longer stall at stair landings; tower sieges finish reliably.
 
 ### 1.36.5
 - - No more soldier floating above the city's inner gate: inner wall archers stand only on real wall walk, and the inner gate towers and gap are not walkable.

@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 14 Aralık 2026 · Şu anki sürüm: 1.36.5 · Sıradaki: Aşama 2 — Diplomasi (1.37)*
+*Son güncelleme: 14 Aralık 2026 · Şu anki sürüm: 1.36.6 · Sıradaki: Aşama 2 — Diplomasi (1.37)*
 
 ## Temel kararlar
 
@@ -11,6 +11,19 @@
   - Başka bir krallıksa yenilgi olur.
 
 ---
+
+## 🧪 Ara düzeltme — 1.36.6 (hazır, yayınlanmadı)
+
+- Dünya haritasında olaylar kutusu, açık yerleşke panelinin üstüne çıkıyor; panel kapanınca yerine dönüyor.
+- Yeni mancınık: vinç, karşı ağırlık, sapan; savrulma, bırakma, geri sarma ve yeniden yükleme. Taş sapandan çıkıyor.
+- Yeni koçbaşı: deri örtülü çatı, zincirler, demir baş; geri çekme, vuruş ve geri tepme. Tekerlekler dönüyor, kapı sarsılıyor.
+- Kuşatma alanında hendek, kum torbası, barikat, kazık ve mancınık artık içinden geçilmiyor. Yapay zekâ bunların etrafından dolaşıyor.
+- Gedik: havada duran taş şerit ve okçular yok. Basamaklı moloz rampadan inilip çıkılıyor, gediğin yanları sağlam.
+- Avlu eşyaları merdiven ve gedik önünden uzakta. Askerler araba ve sandıklara takılmıyor, yanlarından kayıyor.
+- Merdiven tırmanırken ve gezintide kılıç belde (mızrak ve iki elli silah sırtta), kalkan ve yay sırtta. İnince ellere geri geliyor.
+- Avlu taş yolu ve çamur yollar titremiyor; zemin katmanları üst üste binmiyor.
+- Krallıklar ekranında kendi hanende "Savaşta: …" yazıyor; hükümdarının ya da işvereninin savaşları da gösteriliyor.
+- Savunanlar merdiven sahanlığında takılmıyor; kule kuşatmaları sorunsuz bitiyor.
 
 ## 🧪 Ara düzeltme — 1.36.5 (hazır, yayınlanmadı)
 
