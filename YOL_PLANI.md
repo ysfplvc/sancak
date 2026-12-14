@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 14 Aralık 2026 · Şu anki sürüm: 1.36.0 (aşağıdaki "Şimdi yapılacaklar" bölümü bu sürümde tamamlandı)*
+*Son güncelleme: 14 Aralık 2026 · Şu anki sürüm: 1.36.1 · Sıradaki: Aşama 2 — Diplomasi (1.37)*
 
 ## Temel kararlar
 
@@ -12,7 +12,7 @@
 
 ---
 
-## 🔧 Ara düzeltme — 1.36.1 (yapıldı, yayın onayı bekliyor)
+## ✅ Ara düzeltme — 1.36.1 (yayınlandı)
 
 Notlar: Ok artık nişan yönünde çıkar, otomatik düzeltme yok; uzun gerince kol titrer. Yapı saydamlaşmak yerine kamera yapının önünde durur (yapılar tek parça çizildiği için tek tek saydamlaşamıyor). Bildirim tek satır olur, 4 saniyede söner.
 
