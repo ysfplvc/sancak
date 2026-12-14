@@ -2,74 +2,91 @@
 
 *Son güncelleme: 14 Aralık 2026 · Şu anki sürüm: 1.35.0*
 
-Bu belge, oyunun bundan sonra hangi sırayla gelişeceğini gösterir. Her aşama bir ya da iki sürüm sürer. Sıra senin cevaplarına göre değişebilir (en alttaki sorulara bak).
+## Temel kararlar
+
+- **Oyunun kalbi kuşatma ve saldırıdır.** Her aşamada kuşatmaya da bir iyileştirme girer.
+- **Önce telefon:** Oyun telefonda oynanmak için geliştirilir. Masaüstünde de tam oynanabilir kalır. Her görsel eklemeden sonra çizim yükü ölçülür.
+- **Oyunun sonu:** Bütün harita tek bir krallığın eline geçince oyun biter.
+  - O krallık senin krallığınsa zafer olur.
+  - Başka bir krallıksa yenilgi olur.
 
 ---
 
-## Şu ana kadar olanlar (kısa özet)
+## Şimdi yapılacaklar — 1.36 (Gezinti ve kuşatma)
 
-- **Dünya haritası:** 30 yerleşke, 3 krallık, lordlar, nehirler, yollar, mevsimler, kayıt yuvaları.
-- **Savaş:** üçüncü şahıs kılıç ve ok, emirler, dalga dalga yedekler, meydan türleri, hava durumu.
-- **Kuşatma:** koçbaşı, merdiven, kuşatma kulesi, mancınık, iç sur, surda okçular, gezinti.
-- **Diplomasi:** savaş hedefi, savaş puanı, puana göre barış şartları, elçiler, hediye.
-- **Karakter:** 3D portre, yüz, saç, sancak deseni, yetenekler.
-- **Co-op:** iki kişi aynı dünyada.
+### Gezinti modu
+- Karakterin elinde silah ve kalkan olmayacak.
+- Üstteki "Müttefik / Düşman" çubuğu gezintide gösterilmeyecek.
+- Yerleşkeye girince ekranda "Çıkmak için ÇEKİL butonuna basınız" yazısı çıkacak ve 5 saniye sonra kaybolacak.
+- Alttaki emir düğmeleri gizlenecek. Tuş bilgisi şeridi de gezintide görünmeyecek.
+- Yerleşkenin içinde **vatandaşlar** olacak: bir kısmı duracak, bir kısmı gezecek. Örneğin köylüler, tüccarlar, çocuklar.
+- Kale ve şehir kapılarının önünde nöbet tutan **garnizon askerleri** olacak.
+
+### Kuşatma
+- **Hendekler daha gerçekçi olacak.** Şimdiki üçgen tümsekler kaldırılacak; yerine şunlar gelecek:
+  - kazılmış hendek çukuru,
+  - çukurun kenarında atılmış toprak yığını (yuvarlak ve düzensiz),
+  - kenarlarında tahta destekler ve çalı demetleri.
+- **Bulunan sorun:** Kapı kırılınca askerler, oyuncu emir vermese de avluya dalacak. Şu an kapının önünde bekliyorlar.
+- Saldıranın okçuları kalkan duvarlarının arkasına geçip oradan ok atacak.
 
 ---
 
-## Aşama 1 — Kuşatmayı bitirmek (1.36)
+## Aşama 2 — Diplomasi (1.37)
 
-Kuşatmalar artık güzel görünüyor, ama yapay zekâda eksikler var.
+- **Saldırmazlık paktı:** belli bir süre boyunca iki taraf birbirine savaş açamaz.
+- **İttifak:** müttefik krallık seninle birlikte savaşır ve ordusunu yardıma gönderir.
+- **Krallıklar kendi aralarında savaşır:** sen karışmasan da sınırlar değişir.
+- Kralların kişiliği (savaşçı, tüccar, temkinli) kararlarını etkiler.
 
-- **Bulunan sorun:** Kapı kırıldıktan sonra oyuncu emir vermezse saldıran askerler içeri girmeden kapının önünde bekliyor (1.34'te de var). Kendiliklerinden avluya dalmaları sağlanacak.
-- Saldıranın okçuları kalkan duvarlarının (siperlerin) arkasına geçip oradan atsın.
-- Savunanın okçuları gediğe ve kapıya doğru yer değiştirsin.
-- Surdan aşağı yağ ve taş atışı görünür olsun (şimdi sadece yazı çıkıyor).
-- Haritada kuşatma sürerken kalenin önünde çadırlı bir ordugâh görünsün.
+## Aşama 3 — Daha büyük harita, 5 krallık (1.38)
 
-## Aşama 2 — Diplomasiyi derinleştirmek (1.37)
+- Harita büyüyecek ve krallık sayısı 3'ten **5'e** çıkacak.
+- Yerleşke sayısı da artacak.
+- **Telefon önceliği:** Yeni bölgeler yalnız kamera yaklaşınca çizilecek, böylece telefon yavaşlamayacak.
+- **Eski kayıtlar:** Bu değişiklik büyük. Eski kayıtların yeni haritaya nasıl taşınacağı o aşamada kararlaştırılacak.
 
-- **İttifak:** bir krallıkla birlikte üçüncüsüne karşı savaşmak.
-- **Saldırmazlık anlaşması:** belli bir süre savaş açılamaz.
-- **Krallıklar kendi aralarında savaşsın:** sen karışmasan da sınırlar değişsin.
-- **Düzenli haraç:** barışta bir kerelik değil, her ay ödenen haraç seçeneği.
-- Kralların kişiliği (savaşçı, tüccar, temkinli) kararlarını etkilesin.
+## Aşama 4 — Ekonomi (1.39–1.40)
 
-## Aşama 3 — Yerleşke yönetimi ve ekonomi (1.38–1.39)
+- **Ticaret:** tahıl, demir, kumaş gibi mallar olacak. Fiyat şehirden şehre değişecek; ucuz yerden alıp pahalı yerde satabileceksin.
+- **Kervanlar:** Haritada mal taşıyan kervanlar dolaşacak. Kendi kervanını kurabileceksin. Kervanlar soyulabilir ya da korunabilir.
+- **İşletmeler:** Yerleşkelerde işletme açılabilecek (değirmen, demirhane, dokuma atölyesi, han). Bunlar her ay **pasif gelir** getirecek.
 
-- Kendi kale ve şehirlerinde **bina kurmak:** pazar, kışla, değirmen, sur onarımı.
-- Köylerin refahı: yağma ve vergi köyü fakirleştirir, huzur zenginleştirir.
-- **Kervanlar:** haritada mal taşıyan kervanlar; korunabilir ya da soyulabilir.
-- Ticaret malları (tahıl, demir, kumaş): ucuz yerden alıp pahalı yerde satmak.
+## Aşama 5 — Yerleşkelerle ilişki ve asker toplama (1.41)
 
-## Aşama 4 — Yaşayan şehirler (1.40)
+- Her yerleşkenin sana karşı bir **ilişki puanı** olacak.
+- **Asker toplamak için** ilişki nötr ya da olumlu olmalı.
+  - İlişki ne kadar iyiyse o kadar çok gönüllü alınır.
+  - İlişki olumsuzsa asker verilmez.
+- **İlişkiyi düzelten şeyler:** köyü korumak, haydut temizlemek, bağış yapmak.
+- **İlişkiyi bozan şeyler:** yağma, ağır vergi, köyün yakınında kaybedilen savaş.
 
-- Gezintide şehirde **köylüler, tüccarlar, nöbetçiler** dolaşsın.
-- Pazar tezgâhları; gezinti sırasında yürüyerek alışveriş.
-- Han: yoldaş ve paralı asker kiralamak.
-- Gece meşaleler ve pencerelerde ışık.
+## Aşama 6 — NPC ve lord havuzu (1.42–1.43)
 
-## Aşama 5 — Karakter ve hanedan (1.41+)
+- Lordlar artık yoktan var olmayacak. Oyunda sabit bir **lord havuzu** ve bir **NPC havuzu** olacak.
+- **NPC'ler** şehirlerde bulunacak ve birliğine alınabilecek. Her NPC'nin bir mesleği olacak:
+  - **Asker:** savaşta yanında dövüşür, askerleri güçlendirir.
+  - **Tüccar:** ticarette daha iyi fiyat sağlar, kervan yönetir.
+  - **Doktor:** savaş sonrası daha az asker ölür, yaralılar çabuk iyileşir.
+  - **Mühendis:** kuşatma araçlarını daha hızlı kurar, surları onarır.
+  - **Soylu:** krallık kurulunca **lord olarak atanabilir.**
+- **Lordlarla ilişki:** İlişkin arttıkça başka krallığın lordlarını kendi krallığına çekebileceksin.
+- Lord ölürse ya da krallık değiştirirse havuzdaki yerine biri geçecek.
 
-- **Yoldaşlar:** adı ve yeteneği olan, savaşta yanında dövüşen kahramanlar.
-- Lordlarla dostluk, düşmanlık ve evlilik.
-- Hanedan ağacı: çocuklar, varis.
+## Aşama 7 — Yaşayan şehirler (1.44)
+
+- Gezintide pazar tezgâhları olacak; yürüyerek alışveriş yapılabilecek.
+- Handa NPC'lerle konuşulabilecek.
+- Gece meşaleler yanacak ve pencerelerde ışık olacak.
+
+---
 
 ## Sürekli işler (her sürümde biraz)
 
-- **Telefon performansı:** her yeni görsel eklemede çizim yükü ölçülür.
-- **Co-op testleri:** yeni özellikler iki kişiyle de denenir.
-- **Eski kayıtlarla uyum:** yeni sürüm eski kayıtları bozmaz.
-- **Ses (ertelendi):** yapay sentez sesler beğenilmedi; ileride gerçek ses kayıtlarıyla yeniden ele alınacak.
-
----
-
-## Sana sorular
-
-Bu sorulara verdiğin cevaplar, aşamaların sırasını belirleyecek:
-
-1. **Sıradaki büyük iş hangisi olsun?** Kuşatma yapay zekâsı mı, diplomasi mi, ekonomi mi, yaşayan şehirler mi?
-2. **Diplomaside en çok ne istiyorsun?** İttifak mı, krallıkların kendi aralarında savaşması mı, düzenli haraç mı?
-3. **Ekonomi ne kadar derin olsun?** Sadece bina kurmak yeter mi, yoksa ticaret malları ve kervanlar da olsun mu?
-4. **Oyunu daha çok nerede oynuyorsun?** Telefon mu, bilgisayar mı? (Görsel ayrıntının sınırını bu belirler.)
-5. **Bir hedef son var mı?** Örneğin "bütün diyarı ele geçirince oyun biter" mi, yoksa sonsuz bir sandbox mı?
+- **Kuşatma:** Her aşamada kuşatmaya da bir iyileştirme girecek. Örnekler:
+  - savunan okçuların gediğe ve kapıya geçmesi,
+  - görünen kızgın yağ ve taş atışı,
+  - haritada kuşatılan kalenin önünde ordugâh.
+- **Telefon performansı** ve dokunmatik kontroller her sürümde ölçülecek.
+- **Co-op:** Yeni özellikler iki kişiyle de denenecek.
+- **Ses:** Şimdilik ertelendi; ileride gerçek ses kayıtlarıyla yapılacak.
