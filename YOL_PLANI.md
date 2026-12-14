@@ -12,7 +12,7 @@
 
 ---
 
-## 🧪 Ara düzeltme — 1.36.4 (hazır, yayınlanmadı)
+## ✅ Ara düzeltme — 1.36.4 (yayınlandı)
 
 - Sur yolunda mazgallara, sur gövdesine ve burç duvarlarına girilmiyor.
 - Yeni **Eylem** düğmesi İT'in solunda (masaüstünde C): merdiveni kullan, in, kuleye tırman, koçbaşını it/bırak. Merdivenler artık kendiliğinden tırmanılmıyor.
