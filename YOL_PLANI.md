@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 14 Aralık 2026 · Şu anki sürüm: 1.36.3 · Sıradaki: Aşama 2 — Diplomasi (1.37)*
+*Son güncelleme: 14 Aralık 2026 · Şu anki sürüm: 1.36.4 · Sıradaki: Aşama 2 — Diplomasi (1.37)*
 
 ## Temel kararlar
 
@@ -11,6 +11,19 @@
   - Başka bir krallıksa yenilgi olur.
 
 ---
+
+## 🧪 Ara düzeltme — 1.36.4 (hazır, yayınlanmadı)
+
+- Sur yolunda mazgallara, sur gövdesine ve burç duvarlarına girilmiyor.
+- Yeni **Eylem** düğmesi İT'in solunda (masaüstünde C): merdiveni kullan, in, kuleye tırman, koçbaşını it/bırak. Merdivenler artık kendiliğinden tırmanılmıyor.
+- Burç tepesinde İT/AT/YAY ve Eylem, BLOK/SALDIR'ın üstüne çıkıyor; inince eski yerine dönüyor.
+- Burç tepesindeki merdiven boşluğu açık ve korkuluklu; içine yürünmüyor, "İn" ile iniliyor.
+- Küçük burçlar dahil her burç odasında kamera yakına gelip odanın içinde kalıyor.
+- Şehirde iç sur merdivenleri iç avlu tarafında; saldıranlar önce iç kapıyı geçmeli.
+- Kuşatma kulesi yeni: katlar, çapraz destekler, akslı tekerlekler, iç merdiven, korkuluklu köprü.
+- Tırmanma basamak basamak; çubukla durulup geri inilebiliyor. Kule tepesinden köprüden yürüyerek sura geçiliyor, geri dönülüp inilebiliyor.
+- Savunmada müttefikler boş durmuyor: kendi katındaki tehdide gidiyor, merdiven/kule/koçbaşı üstündeki sur kesimini tutuyor.
+- Kaçan saldıranlar kule tepesinde sıkışmıyor; köprüdekiler köprü ucunu tutanla dövüşüyor.
 
 ## ✅ Ara düzeltme — 1.36.3 (yayınlandı)
 

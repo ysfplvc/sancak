@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.36.3**
+**Version: 1.36.4**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,18 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.36.4
+- - Wall walk: you can no longer walk into merlons, wall bodies or closed tower walls; door openings match the doors.
+- - New context "Eylem" button left of İT (desktop: C): use a ladder, climb down, board the siege tower, push or let go of the ram. Ladders no longer climb by themselves.
+- - On a tower top, İT/AT/YAY and Eylem move above BLOK/SALDIR and return when you climb down.
+- - Tower-top stair hole is open and visible with a railing; you cannot walk into it, you climb down with "İn".
+- - The camera comes close inside every tower room (small towers too) and stays inside, so you see yourself and the ladder.
+- - City inner-wall stairs now stand on the inner-courtyard side, against the wall face; attackers must take the inner gate first.
+- - New siege tower: storeys, cross bracing, wheels on axles, inner ladder, plank bridge with side boards.
+- - Climbing goes rung by rung at a real pace, and you can stop or go back down with the stick. From the siege tower top you walk across the bridge onto the wall and can walk back and climb down again.
+- - Defending allies no longer stand idle: they keep their place but meet threats on their level, go up to the wall above ladders, the tower bridge and the ram, and find paths through stairs, towers and courtyards.
+- - Routed attackers on the siege tower climb down instead of getting stuck; soldiers on the bridge fight whoever holds the bridge end.
 
 ### 1.36.3
 - World map: houses, the city hall, suburbs, windmills, village fields and haystacks no longer overlap each other, the walls, towers or roads
