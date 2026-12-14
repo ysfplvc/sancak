@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.36.2">
-<title>Sancak v1.36.2 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.36.3">
+<title>Sancak v1.36.3 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -934,7 +934,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.36.2';
+const VERSION = '1.36.3';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -1410,6 +1410,8 @@ function gbHollowTower(B, x, z, w, d, h, fy, doors, lad) {
   const slab = (x0, x1, z0, z1) => { if (x1 - x0 > 0.05 && z1 - z0 > 0.05) B.add('stoneTD', SBOX(x1 - x0, 0.5, z1 - z0), x + (x0 + x1) / 2, ry, z + (z0 + z1) / 2); };
   slab(-iw, hx0, -id, id); slab(hx1, iw, -id, id); slab(hx0, hx1, -id, hz0); slab(hx0, hx1, hz1, id);
   B.add('plank', BOX(w - 2 * t, 0.06, d - 2 * t), x, fy + 0.03, z); // oda tabanı tahta
+  for (const [a0, a1, b0, b1] of [[hx0, hx1, hz0, hz0], [hx0, hx1, hz1, hz1], [hx0, hx0, hz0, hz1], [hx1, hx1, hz0, hz1]]) // kapak çerçevesi
+    B.add('beam', BOX(Math.max(0.12, a1 - a0 + 0.12), 0.12, Math.max(0.12, b1 - b0 + 0.12)), x + (a0 + a1) / 2, h + 0.04, z + (b0 + b1) / 2);
   const L = wh + 0.7; // tahta merdiven
   for (const q of [-0.32, 0.32]) B.add('beam', BOX(0.09, L, 0.09), x + lx + (ax === 'z' ? q : 0), fy + L / 2, z + lz + (ax === 'x' ? q : 0));
   for (let yy = fy + 0.3; yy < h + 0.35; yy += 0.36) B.add('beam', BOX(ax === 'z' ? 0.64 : 0.06, 0.06, ax === 'x' ? 0.64 : 0.06), x + lx, yy, z + lz);
@@ -1957,6 +1959,8 @@ function sgDims(city) {
   SG.stx = city ? [-37, -8, 8, 37] : [-30, -8, 8, 30];
   SG.obs = SG_OBS[city ? 't' : 'c'];
   SG.kx = city ? 33 : 27;
+  SG.istx = city ? [-22, 22] : []; SG.IH = 4.4; SG.IL = 6.0; // 1.36.2: iç sura avlu tarafından çıkan taş merdivenler (yükseklik, boy)
+  SG.wrt = null; // sur yolu yol ağı yeniden kurulur
   // 1.33: surun önüne taşan kare kuleler ve kapı kuleleri (dışarıdaki askerler içinden geçemez): [x, z, yarıX, yarıZ]
   SG.tw = [[-SG.kx, SG.WZ - SG.WT - 1.8, 2.9, 1.9], [SG.kx, SG.WZ - SG.WT - 1.8, 2.9, 1.9], [-4.7, SG.WZ - SG.WT - 1.9, 1.75, 2.0], [4.7, SG.WZ - SG.WT - 1.9, 1.75, 2.0], [-SG.CW, SG.WZ, 3.5, 3.5], [SG.CW, SG.WZ, 3.5, 3.5]];
   // 1.36.2: içi boş burçlar — sur yolu içlerinden geçer, içteki merdivenle tepeye çıkılır
@@ -2508,7 +2512,11 @@ function buildWallSet(CW, BZ, city) {
     // İç sur ve ikinci kapı
     const IZ = 46, I = GB();
     I.add('stoneT', SBOX(CW - 3, 4.4, 2.0), -(CW + 3) / 2, 2.2, IZ); I.add('stoneT', SBOX(CW - 3, 4.4, 2.0), (CW + 3) / 2, 2.2, IZ);
-    for (let x = -CW + 1; x <= CW - 1; x += 2.4) if (Math.abs(x) >= 3.4) I.add('stoneT', SBOX(1.2, 0.9, 0.45), x, 4.85, IZ - 0.9);
+    for (let x = -CW + 1; x <= CW - 1; x += 2.4) if (Math.abs(x) >= 3.4 && !W.istx.some(sx => Math.abs(x - sx) < 1.6)) I.add('stoneT', SBOX(1.2, 0.9, 0.45), x, 4.85, IZ - 0.9);
+    for (const sx of W.istx) { // 1.36.2: iç sura çıkan taş merdiven (dış avlu tarafında)
+      const n = 10, top = IZ - 1.0;
+      for (let k = 0; k < n; k++) { const h = W.IH * (1 - (k + 0.5) / n) + 0.2; I.add('stoneTD', SBOX(2.2, h, W.IL / n + 0.02), sx, h / 2, top - (k + 0.5) * W.IL / n); }
+    }
     for (const tx of [-4.2, 4.2]) gbTower(I, tx, IZ, 2.6, 3.2, 6.4, false);
     g.add(I.build('inner'));
     innerGate = new THREE.Group();
@@ -2691,7 +2699,9 @@ function mapCastleGB(s, city) {
     if (along) gbMerlonsZ(B, 'stoneT', z0 + 1.4, z1 - 1.4, WH, x0 + Math.sign(x0) * 0.3, 0.35, 1.5, 0.7, 0.7);
     else gbMerlons(B, 'stoneT', x0 + 1.4, x1 - 1.4, WH, z0 + Math.sign(z0) * 0.3, 0.35, 1.5, 0.7, 0.7);
   }
-  const tower = (x, z, w, h) => round ? gbRoundTower(B, x, z, w * 0.55, h, true) : gbTower(B, x, z, w, w, h, true);
+  // 1.36.2: her yapı kapladığı daireyi bırakır; evler bunlara ve birbirine değmeden yerleşir
+  const occ = [], free = (x, z, rr) => !occ.some(o => Math.hypot(o[0] - x, o[1] - z) < o[2] + rr);
+  const tower = (x, z, w, h) => { occ.push([x, z, w * 0.75 + 0.4]); return round ? gbRoundTower(B, x, z, w * 0.55, h, true) : gbTower(B, x, z, w, w, h, true); };
   for (const sx of [-Rx, Rx]) for (const sz of [-Rz, Rz]) tower(sx, sz, 2.8, twH);
   const mids = city ? [[0, -Rz], [-Rx, 0], [Rx, 0]] : (r() < 0.5 ? [[-Rx, 0], [Rx, 0]] : []);
   for (const [x, z] of mids) tower(x, z, 2.5, twH - 0.4);
@@ -2702,35 +2712,40 @@ function mapCastleGB(s, city) {
   // donjon: yeri ve biçimi değişir; sancak tepesinde
   const kh = city ? 9.5 : 7.6, kw = (city ? 5.0 : 4.0) + r() * 0.8;
   const kx = (r() - 0.5) * Rx * 0.6, kz = -Rz * (0.15 + r() * 0.3);
+  occ.push([kx, kz, kw * 0.75 + 1.0], [0, Rz + 0.2, 2.6]);
   if (r() < 0.35) { gbRoundTower(B, kx, kz, kw * 0.55, kh, false); }
   else {
     gbTower(B, kx, kz, kw, kw * (0.85 + r() * 0.3), kh, false);
     if (r() < 0.6) { B.add('stoneT', SCYL(0.85, kh + 2.2, 10), kx + kw / 2, (kh + 2.2) / 2, kz - kw / 2); B.add('roof', CONE(1.2, 2.0, 10), kx + kw / 2, kh + 3.2, kz - kw / 2); }
   }
-  // evler: donjondan ve kapı yolundan uzakta, birbirine girmeden
-  const hs = [], want = city ? 10 + Math.floor(r() * 5) : 4 + Math.floor(r() * 3);
-  for (let i = 0; i < 160 && hs.length < want; i++) {
-    const x = (r() * 2 - 1) * (Rx - 3.0), z = (r() * 2 - 1) * (Rz - 3.0); // 1.35: sura ve kulelere değmesin
-    if (Math.abs(x - kx) < kw / 2 + 2 && Math.abs(z - kz) < kw / 2 + 2) continue;
-    if (Math.abs(z) < 3 && Math.abs(x) > Rx - 4.2) continue; // yan burçlar
-    if (Math.abs(x) < 1.8 && z > 0) continue;
-    if (hs.some(q => Math.hypot(q[0] - x, q[1] - z) < 2.7)) continue;
-    hs.push([x, z]);
-  }
-  for (const [x, z] of hs) gbHouse(B, x, z, 1.9 + r() * 0.9, 1.7 + r() * 0.6, city && r() < 0.5 ? 2.5 : 1.8, Math.round(r() * 3) * Math.PI / 2 + (r() - 0.5) * 0.3);
-  if (city) {
-    // büyük salon (çan kuleli) ve surun dışında mahalle, değirmen
+  if (city) { // büyük salon (çan kuleli) evlerden önce yer alır
     const hx = -kx * 0.8, hz = Rz * 0.35;
-    if (!hs.some(q => Math.hypot(q[0] - hx, q[1] - hz) < 3.5) && !(Math.abs(hx - kx) < kw / 2 + 2.2 && Math.abs(hz - kz) < kw / 2 + 3.4)) { gbHouse(B, hx, hz, 3.2, 5.5, 3.0, 0); B.add('stoneT', SBOX(1.6, 6.2, 1.6), hx, 3.1, hz + 3.2); B.add('roof', CONE(1.4, 2.4, 4), hx, 7.4, hz + 3.2, 0, Math.PI / 4, 0); }
+    if (free(hx, hz, 3.1) && free(hx, hz + 3.2, 1.3)) { occ.push([hx, hz, 3.1], [hx, hz + 3.2, 1.3]); gbHouse(B, hx, hz, 3.2, 5.5, 3.0, 0); B.add('stoneT', SBOX(1.6, 6.2, 1.6), hx, 3.1, hz + 3.2); B.add('roof', CONE(1.4, 2.4, 4), hx, 7.4, hz + 3.2, 0, Math.PI / 4, 0); }
+  }
+  // evler: donjondan, kulelerden, surdan ve kapı yolundan uzakta, birbirine girmeden (evin çapraz yarı boyu + 0.35 m pay)
+  const want = city ? 10 + Math.floor(r() * 5) : 4 + Math.floor(r() * 3);
+  for (let i = 0, n = 0; i < 200 && n < want; i++) {
+    const w = 1.9 + r() * 0.9, d = 1.7 + r() * 0.6, h = city && r() < 0.5 ? 2.5 : 1.8, ry = Math.round(r() * 3) * Math.PI / 2 + (r() - 0.5) * 0.3, rr = Math.hypot(w, d) / 2 + 0.35;
+    const x = (r() * 2 - 1) * (Rx - T - rr), z = (r() * 2 - 1) * (Rz - T - rr); // sura değmesin
+    if (Math.abs(x) < 1.8 + rr && z > 0) continue; // kapı yolu
+    if (!free(x, z, rr)) continue;
+    occ.push([x, z, rr]); gbHouse(B, x, z, w, d, h, ry); n++;
+  }
+  if (city) { // surun dışında mahalle ve değirmen
     const sub = 5 + Math.floor(r() * 4);
-    for (let i = 0, n = 0; i < 60 && n < sub; i++) {
-      const a = (r() - 0.5) * 2.4, d = Math.max(Rx, Rz) + 4 + r() * 6, x = Math.sin(a) * d, z = Math.cos(a) * d;
-      if (Math.abs(x) < 2.2 || nearRiver(s.x + x, s.z + z, 2)) continue;
-      if (Math.abs(x) < Rx + 3 && Math.abs(z) < Rz + 3) continue; // 1.35: surun içine/üstüne düşmesin
-      const w = 2 + r() * 0.8, dd = 1.8 + r() * 0.5, ry = r() * TAU; gbAt(B, x, hY(x, z), z, Q => gbHouse(Q, 0, 0, w, dd, 1.7, ry)); n++;
+    for (let i = 0, n = 0; i < 90 && n < sub; i++) {
+      const a = (r() - 0.5) * 2.4, dist = Math.max(Rx, Rz) + 4 + r() * 6, x = Math.sin(a) * dist, z = Math.cos(a) * dist;
+      const w = 2 + r() * 0.8, dd = 1.8 + r() * 0.5, ry = r() * TAU, rr = Math.hypot(w, dd) / 2 + 0.4;
+      if (Math.abs(x) < 2.2 + rr || nearRiver(s.x + x, s.z + z, 2) || distRoad(s.x + x, s.z + z) < rr + 1.5) continue;
+      if (Math.abs(x) < Rx + 1.5 + rr && Math.abs(z) < Rz + 1.5 + rr) continue; // surun içine/üstüne düşmesin
+      if (!free(x, z, rr)) continue;
+      occ.push([x, z, rr]); gbAt(B, x, hY(x, z), z, Q => gbHouse(Q, 0, 0, w, dd, 1.7, ry)); n++;
     }
-    const ma = r() * TAU, md = Math.max(Rx, Rz) + 9;
-    if (!nearRiver(s.x + Math.cos(ma) * md, s.z + Math.sin(ma) * md, 3)) gbWindmill(B, Math.cos(ma) * md, Math.sin(ma) * md, hY);
+    for (let k = 0; k < 8; k++) {
+      const ma = r() * TAU, md = Math.max(Rx, Rz) + 9, mx = Math.cos(ma) * md, mz = Math.sin(ma) * md;
+      if (nearRiver(s.x + mx, s.z + mz, 3) || distRoad(s.x + mx, s.z + mz) < 4 || !free(mx, mz, 2.6)) continue;
+      occ.push([mx, mz, 2.6]); gbWindmill(B, mx, mz, hY); break;
+    }
   }
   B.flag = [kx, kh + 0.5, kz];
   return B;
@@ -2749,14 +2764,16 @@ function makeVillageMeshS(s) {
   const r = rng(s.id * 4099 + 5), B = GB();
   const base = HW(s.x, s.z), hY = (x, z) => HW(s.x + x, s.z + z) - base;
   const bad = (x, z, m) => nearRiver(s.x + x, s.z + z, m) || distRoad(s.x + x, s.z + z) < m;
-  const hs = [], want = 5 + Math.floor(r() * 4);
-  for (let i = 0; i < 120 && hs.length < want; i++) {
-    const a = r() * TAU, d = 1.5 + r() * 6.5, x = Math.cos(a) * d, z = Math.sin(a) * d;
-    if (hs.some(q => Math.hypot(q[0] - x, q[1] - z) < 2.9) || bad(x, z, 1.8)) continue;
-    hs.push([x, z]);
+  // 1.36.2: evler kendi boyutuna göre aralıklı (çapraz yarı boy + pay), kuyuya da değmez
+  const hs = [[0, 0, 1.3]], want = 5 + Math.floor(r() * 4);
+  for (let i = 0; i < 160 && hs.length - 1 < want; i++) {
+    const a = r() * TAU, dd = 2.0 + r() * 6.5, x = Math.cos(a) * dd, z = Math.sin(a) * dd;
+    const w = 2 + r() * 0.9, d = 1.7 + r() * 0.6, rr = Math.hypot(w, d) / 2 + 0.3;
+    if (hs.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + rr) || bad(x, z, rr + 0.6)) continue;
+    hs.push([x, z, rr, w, d]);
   }
-  for (const [x, z] of hs) {
-    const w = 2 + r() * 0.9, d = 1.7 + r() * 0.6, y = hY(x, z);
+  for (const [x, z, , w, d] of hs.slice(1)) {
+    const y = hY(x, z);
     const B2 = GB(); gbHouse(B2, 0, 0, w, d, 1.6 + r() * 0.3, r() * TAU);
     // yüksekliğe oturt: parçaları kaydırarak ekle
     for (const mk in B2._P) for (const it of B2._P[mk]) { const [g, px = 0, py = 0, pz = 0, ...rest] = it; B.add(mk, g, px + x, py + y, pz + z, ...rest); }
@@ -2764,23 +2781,24 @@ function makeVillageMeshS(s) {
   // kuyu ve saman yığınları
   B.add('stoneT', SCYL(0.7, 0.8, 10), 0, hY(0, 0) + 0.4, 0); B.add('roof', CONE(1.0, 0.7, 4), 0, hY(0, 0) + 1.9, 0, 0, Math.PI / 4, 0);
   for (const sx of [-0.55, 0.55]) B.add('beam', BOX(0.1, 1.5, 0.1), sx, hY(0, 0) + 0.9, 0);
-  for (let i = 0; i < 3; i++) { const a = r() * TAU, d = 7 + r() * 2, x = Math.cos(a) * d, z = Math.sin(a) * d; if (!bad(x, z, 1)) B.add('thatch', CONE(0.9, 1.5, 8), x, hY(x, z) + 0.7, z); }
+  for (let i = 0; i < 3; i++) { const a = r() * TAU, d = 7 + r() * 2, x = Math.cos(a) * d, z = Math.sin(a) * d; if (!bad(x, z, 1) && !hs.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + 1.0)) B.add('thatch', CONE(0.9, 1.5, 8), x, hY(x, z) + 0.7, z); }
   // tarlalar
   const FC = ['fieldA', 'fieldB', 'fieldC'];
   for (let i = 0, n = 0, want2 = 3 + Math.floor(r() * 3); i < 40 && n < want2; i++) {
     const a = r() * TAU, d = 11 + r() * 6, x = Math.cos(a) * d, z = Math.sin(a) * d, fw = 4 + r() * 3, fd = 5 + r() * 4, ry = a + (r() - 0.5) * 0.4;
-    if (bad(x, z, Math.max(fw, fd) / 2 + 1)) continue;
+    if (bad(x, z, Math.max(fw, fd) / 2 + 1) || hs.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + Math.hypot(fw, fd) / 2)) continue; // 1.36.2: tarla evin üstüne düşmez
     const y = hY(x, z), c = FC[Math.floor(r() * 3)];
     B.add(c, BOX(fw, 0.7, fd), x, y - 0.25, z, 0, ry, 0);
     if (c !== 'fieldC') for (let k = 0; k < 5; k++) { const o = (k - 2) * fw / 5.5, ox = Math.cos(ry) * o, oz = -Math.sin(ry) * o; B.add('fieldR', BOX(0.25, 0.75, fd - 0.4), x + ox, y - 0.2, z + oz, 0, ry, 0); }
     n++;
   }
   // çitli ağıl
-  { const a = r() * TAU, x = Math.cos(a) * 9, z = Math.sin(a) * 9; if (!bad(x, z, 3)) { const y = hY(x, z), P = [[-2, -1.6], [2, -1.6], [2, 1.6], [-2, 1.6]]; for (let i = 0; i < 4; i++) { const [a0, b0] = P[i], [a1, b1] = P[(i + 1) % 4]; const B3 = GB(); gbFence(B3, a0, b0, a1, b1); for (const mk in B3._P) for (const it of B3._P[mk]) { const [g, px = 0, py = 0, pz = 0, ...rest] = it; B.add(mk, g, px + x, py + y, pz + z, ...rest); } } } }
+  { const a = r() * TAU, x = Math.cos(a) * 9, z = Math.sin(a) * 9; if (!bad(x, z, 3) && !hs.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + 2.6)) { const y = hY(x, z), P = [[-2, -1.6], [2, -1.6], [2, 1.6], [-2, 1.6]]; for (let i = 0; i < 4; i++) { const [a0, b0] = P[i], [a1, b1] = P[(i + 1) % 4]; const B3 = GB(); gbFence(B3, a0, b0, a1, b1); for (const mk in B3._P) for (const it of B3._P[mk]) { const [g, px = 0, py = 0, pz = 0, ...rest] = it; B.add(mk, g, px + x, py + y, pz + z, ...rest); } } } }
   // bazen yel değirmeni ya da büyük ambar
   const ex = r();
-  if (ex < 0.35) { const a = r() * TAU, x = Math.cos(a) * 10, z = Math.sin(a) * 10; if (!bad(x, z, 2)) gbWindmill(B, x, z, hY); }
-  else if (ex < 0.7) { const a = r() * TAU, x = Math.cos(a) * 8.5, z = Math.sin(a) * 8.5; if (!bad(x, z, 2.5)) { const B2 = GB(); gbHouse(B2, 0, 0, 3.4, 4.6, 2.2, a); for (const mk in B2._P) for (const it of B2._P[mk]) { const [g, px = 0, py = 0, pz = 0, ...rest] = it; B.add(mk, g, px + x, py + hY(x, z), pz + z, ...rest); } } }
+  const clr = (x, z, rr) => !hs.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + rr);
+  if (ex < 0.35) { const a = r() * TAU, x = Math.cos(a) * 10, z = Math.sin(a) * 10; if (!bad(x, z, 2) && clr(x, z, 2.4)) gbWindmill(B, x, z, hY); }
+  else if (ex < 0.7) { const a = r() * TAU, x = Math.cos(a) * 8.5, z = Math.sin(a) * 8.5; if (!bad(x, z, 2.5) && clr(x, z, 3.0)) { const B2 = GB(); gbHouse(B2, 0, 0, 3.4, 4.6, 2.2, a); for (const mk in B2._P) for (const it of B2._P[mk]) { const [g, px = 0, py = 0, pz = 0, ...rest] = it; B.add(mk, g, px + x, py + hY(x, z), pz + z, ...rest); } } }
   const roofK = r() < 0.6 ? 'thatch' : 'roofVillage';
   return B.build('vil' + s.id, k => k === 'roof' ? mat[roofK] : mat[k]);
 }
@@ -6570,7 +6588,7 @@ function aiUpdate(u, dt) {
 
   // 1.6: kuşatmada saldıran piyade seçilen yönteme göre koçbaşını/kuleyi iter, merdivene koşar ya da gediği bekler
   if (siegeState.active && u.team === siegeState.at && !u.boss && (u.team === 1 || activeCmd === 'charge') && siegeAttackAI(u, t, dt)) return;
-  if (siegeState.active && !u.mounted && (u.team === 1 || activeCmd === 'charge' || u.onWall || u.stair) && siegeLevelAI(u, t, dt)) return;
+  if (siegeState.active && !u.mounted && (u.team === 1 || activeCmd === 'charge' || u.onWall || u.stair || u.istair) && siegeLevelAI(u, t, dt)) return;
 
   let orderGoal = null, faceYaw = null;
   if (slot) {
@@ -6758,7 +6776,7 @@ function stepSiegeRam(dt) {
     const D = 1 - S.at;
     const ground = units.some(u => !u.dead && u.team === D && !u.onWall && u.player < 0 && !u.rout);
     const inside = units.some(u => !u.dead && u.team === S.at && u.z * S.sw > SG.WZ + SG.WT && !u.onWall);
-    if (!ground && inside) for (const w of units) if (!w.dead && w.onWall && w.team === D && !(S.inner && !S.igOpen && w.wz === SG.IZ)) { const z = (w.wz || SG.WZ) === SG.WZ || w.kuleT ? SG.WZ + SG.WT + 0.8 : w.wz + 1.6; w.onWall = 0; w.kuleT = 0; w.post = undefined; w.yOffset = 0; w.z = z * S.sw; w.plz = z; }
+    if (!ground && inside) for (const w of units) if (!w.dead && w.onWall && w.team === D && !(S.inner && !S.igOpen && w.wz === SG.IZ)) { const z = (w.wz || SG.WZ) === SG.WZ || w.kuleT ? SG.WZ + SG.WT + 0.8 : w.wz + 1.6; w.onWall = 0; w.kuleT = 0; w.post = undefined; w.yOffset = 0; w.wz = undefined; w.roof = 0; w.tl = null; w.z = z * S.sw; w.plz = z; } // 1.36.2: sur bilgisi de silinir
   }
 }
 // Sur ve iç surda ok tutulur; kapı/gedik açıksa geçer; kule gövdesi de oku durdurur
@@ -6813,9 +6831,75 @@ function nearestStair(x, onWall) {
   }
   return bi;
 }
+// 1.36.2: sur yolu ağında yol bulma. Düğümler: burç kapıları (sur koridorları üstünde), oda ortası, merdiven dibi, merdiven ağzı (tepede), tepe ortası.
+// Bölge anahtarları: 'F' ön, 'S-'/'S+' yan, 'B' arka sur koridoru; 'c<i>' burç odası, 'r<i>' burç tepesi.
+function wallZone(x, lz, y) {
+  const W = SG, T0 = W.tt || [];
+  for (let i = 0; i < T0.length; i++) { const T = T0[i]; if (Math.abs(x - T.x) < T.w / 2 && Math.abs(lz - T.z) < T.d / 2) return (y > W.WH + 1.5 ? 'r' : 'c') + i; }
+  if (Math.abs(lz - W.WZ) < 1.4) return 'F';
+  if (Math.abs(lz - W.BZ) < 1.4) return 'B';
+  if (Math.abs(x + W.CW) < 1.4) return 'S-';
+  if (Math.abs(x - W.CW) < 1.4) return 'S+';
+  return null;
+}
+const corAlong = (k, x, z) => k === 'F' || k === 'B' ? x : z;
+function wallGraph() {
+  const W = SG, S = siegeState, key = W.CW + ':' + W.BZ + ':' + (S.brOpen ? S.brX : 'n');
+  if (W.wrt && W.wrt.key === key) return W.wrt;
+  const N = [], E = [], add = (x, z, zone) => { N.push({ x, z, zone }); E.push([]); return N.length - 1; }, link = (a, b, w) => { w ??= Math.hypot(N[a].x - N[b].x, N[a].z - N[b].z); E[a].push([b, w]); E[b].push([a, w]); };
+  (W.tt || []).forEach((T, i) => {
+    const lx = T.x + T.lad[0], lzz = T.z + T.lad[1];
+    const C = add(T.x, T.z, 'c' + i), L = add(lx, lzz, 'c' + i), R = add(lx, lzz, 'r' + i), RC = add(T.x, T.z, 'r' + i);
+    link(C, L); link(L, R, T.h - W.WH); link(R, RC);
+    for (const d of T.doors) {
+      const sg = d[1] === '+' ? 1 : -1, x = d[0] === 'x' ? T.x + sg * (T.w / 2 + 0.6) : T.x, z = d[0] === 'z' ? T.z + sg * (T.d / 2 + 0.6) : T.z;
+      const zn = wallZone(x, z, W.WH); if (!zn || zn[0] === 'c') continue;
+      link(add(x, z, zn), C);
+    }
+  });
+  for (const k of ['F', 'B', 'S-', 'S+']) { // koridor üstündeki düğümleri sırayla bağla (gedik açıksa ön sur bölünür)
+    const ids = N.map((n, i) => i).filter(i => N[i].zone === k).sort((a, b) => corAlong(k, N[a].x, N[a].z) - corAlong(k, N[b].x, N[b].z));
+    for (let j = 1; j < ids.length; j++) { const a = N[ids[j - 1]], b = N[ids[j]]; if (k === 'F' && S.brOpen && (a.x - S.brX) * (b.x - S.brX) < 0) continue; link(ids[j - 1], ids[j]); }
+  }
+  return (W.wrt = { key, N, E });
+}
+// Sur ağında (x,z) yerelden hedefe giden yolun ilk durağı. null: aynı bölgede (doğrudan yürü); undefined: yol yok.
+function wallRoute(x, lz, y, tx, tlz, ty) {
+  const zs = wallZone(x, lz, y), zt = wallZone(tx, tlz, ty);
+  if (!zs || !zt) return undefined;
+  if (zs === zt) return null;
+  const G = wallGraph(), S = siegeState, n = G.N.length, dist = new Array(n + 2).fill(1e9), prev = new Array(n + 2).fill(-1), done = new Array(n + 2).fill(false);
+  const cor = k => k[0] !== 'c' && k[0] !== 'r';
+  const reach = (zone, px, pz) => G.N.map((m, i) => [i, m]).filter(([, m]) => m.zone === zone && !(zone === 'F' && S.brOpen && (m.x - S.brX) * (px - S.brX) < 0)).map(([i, m]) => [i, cor(zone) ? Math.abs(corAlong(zone, m.x, m.z) - corAlong(zone, px, pz)) : Math.hypot(m.x - px, m.z - pz)]);
+  const st = reach(zs, x, lz), en = reach(zt, tx, tlz);
+  if (!st.length || !en.length) return undefined;
+  for (const [i, w] of st) { dist[i] = w; prev[i] = n; }
+  const goal = n + 1, endW = new Map(en);
+  for (;;) {
+    let b = -1, bd = 1e9; for (let i = 0; i < n; i++) if (!done[i] && dist[i] < bd) { bd = dist[i]; b = i; }
+    if (b < 0) break; done[b] = true;
+    if (endW.has(b) && bd + endW.get(b) < dist[goal]) { dist[goal] = bd + endW.get(b); prev[goal] = b; }
+    for (const [j, w] of G.E[b]) if (bd + w < dist[j]) { dist[j] = bd + w; prev[j] = b; }
+  }
+  if (prev[goal] < 0) return undefined;
+  const path = []; for (let c = prev[goal]; c !== n && c >= 0; c = prev[c]) path.unshift(c);
+  // Düz yürüyerek (sur ağı dikdörtgenlerinden çıkmadan) varılabilen en uzak durağa git; merdiven durağında dur (oraya basınca tırmanış başlar)
+  const W = SG, roof = zs[0] === 'r';
+  const inNet = (px, pz) => W.wnet.some(r => px > r[0] && px < r[1] && pz > r[2] && pz < r[3]);
+  const see = m => { if ((m.zone[0] === 'r') !== roof) return false; if (roof) return m.zone === zs; const L = Math.hypot(m.x - x, m.z - lz), n = Math.ceil(L / 0.3); for (let k = 1; k < n; k++) if (!inNet(x + (m.x - x) * k / n, lz + (m.z - lz) * k / n)) return false; return true; };
+  let best = null;
+  for (let k = 0; k < path.length; k++) {
+    const m = G.N[path[k]], nx = G.N[path[k + 1]], lad = nx && nx.x === m.x && nx.z === m.z && nx.zone !== m.zone;
+    if (!see(m)) break;
+    best = m; if (lad) break;
+  }
+  const m = best || G.N[path[0]];
+  return { x: m.x, z: m.z };
+}
 // 1.30: sur yolu ile avlu arasında yol bulma — hedef başka kattaysa en yakın taş merdivene gider
 function siegeLevelAI(u, t, dt) {
   const S = siegeState, W = SG, lz = u.z * S.sw;
+  if (u.istair) { siegeMove(u, W.istx[u.istair - 1], t && t.onWall && t.wz === W.IZ ? W.IZ : W.IZ - 9, dt, 3.4); return true; } // 1.36.2: iç sur merdiveninde
   if (u.wz && u.wz !== W.WZ || u.kuleT) return false;
   const same = t && Math.abs((t.yOffset || 0) - (u.yOffset || 0)) < 2.2;
   if (u.stair) {
@@ -6825,7 +6909,15 @@ function siegeLevelAI(u, t, dt) {
     return true;
   }
   if (u.onWall) {
-    if (t && same && Math.hypot(t.x - u.x, t.z - u.z) < (u.post !== undefined ? 7 : 40)) return false; // surda dövüş
+    if (u.tl) return true; // burç merdiveninde (konumu wallNet yürütür)
+    const uy = u.yOffset || 0;
+    // 1.36.2: hedef de sur ağındaysa (yan/arka sur, burç odası, burç tepesi) burç kapıları ve merdivenlerden geçerek ona gider
+    if (t && t.onWall && (Math.abs((t.wz || W.WZ) - W.WZ) < 1 || t.kuleT) && !t.tl && (u.post === undefined || Math.hypot(t.x - u.x, t.z - u.z) < 7)) {
+      const g = wallRoute(u.x, lz, uy, t.x, t.z * S.sw, t.yOffset || 0);
+      if (g) { siegeMove(u, g.x, g.z, dt, 3.6); return true; }
+      if (g === null) return false; // aynı bölgede: doğrudan dövüş
+    }
+    if (t && same && Math.hypot(t.x - u.x, t.z - u.z) < (u.post !== undefined ? 7 : 40) && wallZone(u.x, lz, uy) === wallZone(t.x, t.z * S.sw, t.yOffset || 0)) return false; // surda dövüş
     if (u.post !== undefined) {
       if (Math.abs(u.x - u.post) > 0.6) siegeMove(u, u.post, W.WZ, dt);
       else { u.vx *= 0.8; u.vz *= 0.8; u.yaw = turnTo(u.yaw, S.sw > 0 ? Math.PI : 0, 6 * dt); u.aim = u.yaw; }
@@ -6833,11 +6925,12 @@ function siegeLevelAI(u, t, dt) {
     }
     const i = nearestStair(u.x, true);
     if (i < 0) return false;
+    { const g = wallRoute(u.x, lz, uy, W.stx[i], W.WZ, W.WH); if (g) { siegeMove(u, g.x, g.z, dt, 3.6); return true; } } // burç ya da yan surdan önce ön sura
     siegeMove(u, W.stx[i], W.WZ + W.WT + 0.4, dt);
     return true;
   }
   if (!t || same || lz < W.WZ) return false;
-  if (!(t.onWall || t.stair) || (t.wz && t.wz !== W.WZ) || t.kuleT) return false;
+  if (!(t.onWall || t.stair) || (t.wz && Math.abs(t.wz - W.WZ) > 1 && !t.kuleT)) return false; // 1.36.2: burç tepesindeki okçuya da merdivenden çıkılır
   const i = nearestStair(t.x, false), sx = W.stx[i];
   if (Math.abs(u.x - sx) > 0.7 || lz > W.SB + 2.2) siegeMove(u, sx + ((u.formIdx || 0) % 3 - 1) * 0.3, W.SB + 1.0, dt);
   else siegeMove(u, sx, W.SB - 1.2, dt);
@@ -6878,12 +6971,21 @@ function siegeArcherGoal(u, t, cmd = 'charge') {
 }
 function siegeAttackAI(u, t, dt) {
   const S = siegeState, lz = u.z * S.sw, tlz = t ? t.z * S.sw : 99;
+  if (u.istair) { siegeMove(u, SG.istx[u.istair - 1], t && t.onWall && t.wz === SG.IZ ? SG.IZ : SG.IZ - 9, dt, 3.4); return true; } // 1.36.2: iç sur merdiveninde
   if (u.onWall || u.stair) return false;
   if (lz < SG.WZ - 0.8) {
     if (t && tlz < SG.WZ - 0.8 && !t.onWall && !t.climb && Math.hypot(t.x - u.x, t.z - u.z) < 6) return false; // dışarıdaki düşmanla dövüş
     const g = siegeEntryGoal(u);
     if (!g) return false;
     siegeMove(u, g.x, g.z, dt);
+    return true;
+  }
+  // 1.36.2: hedef iç surun üstündeyse iç sur merdiveninden çıkar
+  if (S.inner && t && t.onWall && t.wz === SG.IZ && lz < SG.IZ && SG.istx.length) {
+    let sx = SG.istx[0]; for (const x of SG.istx) if (Math.abs(x - t.x) < Math.abs(sx - t.x)) sx = x;
+    const bot = SG.IZ - 1.0 - SG.IL;
+    if (Math.abs(u.x - sx) > 0.7 || lz > bot + 0.3) siegeMove(u, sx + ((u.formIdx || 0) % 3 - 1) * 0.3, bot - 1.0, dt);
+    else siegeMove(u, sx, SG.IZ, dt);
     return true;
   }
   // İçeride: hedef iç surun ardındaysa iç kapıya yüklen
@@ -6919,10 +7021,10 @@ function wallNet(u, lz, plz, dt, set) {
     if (!T) { u.roof = 0; return false; }
     fit([[T.x - T.w / 2 + 0.6, T.x + T.w / 2 - 0.6, T.z - T.d / 2 + 0.6, T.z + T.d / 2 - 0.6]]);
     u.yOffset = T.h + 0.05;
-    if (ladNear(T, u.x, lz) < 0.5 && ladNear(T, pwx, plz) >= 0.5) u.tl = { i: u.roof - 1, d: -1 };
+    if (ladNear(T, u.x, lz) < 0.6 && ladNear(T, pwx, plz) >= 0.6) u.tl = { i: u.roof - 1, d: -1 };
     return done();
   }
-  if (lz > W.WZ + W.WT - 0.45 && Math.abs(u.x) < W.CW - 3 && u.post === undefined) { // sur yolundan taş merdivene
+  if (lz > W.WZ + W.WT - 0.45 && lz < W.WZ + W.WT + 1.0 && Math.abs(u.x) < W.CW - 3 && u.post === undefined) { // sur yolundan taş merdivene (1.36.2: yalnız ön surda; arka surda ışınlamaz)
     const i = stairAt(u.x);
     if (i >= 0) { u.onWall = 0; u.stair = i + 1; u.yOffset = W.WH; u.pwx = undefined; set(W.WZ + W.WT + 0.05); return true; }
   }
@@ -6944,11 +7046,24 @@ function enforceSiegeCollision(u, dt = 0.05) {
     if (lz > bot + 0.1) { u.stair = 0; u.yOffset = 0; set(lz); return; }
     u.yOffset = W.WH * clamp((bot - lz) / (bot - top), 0, 1); set(lz); return;
   }
+  if (u.istair) { // 1.36.2: iç sur merdiveni
+    const sx = W.istx[u.istair - 1], top = W.IZ - 1.0, bot = top - W.IL;
+    u.x = clamp(u.x, sx - 0.85, sx + 0.85);
+    if (lz > top - 0.1) { u.istair = 0; u.onWall = 1; u.wz = W.IZ; u.yOffset = W.IH; set(W.IZ - 0.5); return; }
+    if (lz < bot - 0.1) { u.istair = 0; u.yOffset = 0; set(lz); return; }
+    u.yOffset = W.IH * clamp((lz - bot) / (top - bot), 0, 1); set(lz); return;
+  }
   if (u.onWall) {
     const wz = u.wz || W.WZ;
     if (u.kuleT) return;
-    if (wz !== W.WZ) { u.x = clamp(u.x, -W.CW + 3, W.CW - 3); set(clamp(lz, wz - 0.8, wz + 0.8)); return; }
-    if (u.player >= 0 && W.wnet && wallNet(u, lz, plz, dt, set)) return;
+    if (wz !== W.WZ) {
+      if (S.inner && wz === W.IZ && lz < wz - 0.75 && u.post === undefined && (u.player >= 0 || u.role !== 'rng')) { // 1.36.2: iç sur merdiveninden iniş
+        const i = W.istx.findIndex(sx => Math.abs(u.x - sx) < 0.9);
+        if (i >= 0) { u.onWall = 0; u.wz = undefined; u.istair = i + 1; u.yOffset = W.IH; set(wz - 1.05); return; }
+      }
+      u.x = clamp(u.x, -W.CW + 3, W.CW - 3); set(clamp(lz, wz - 0.8, wz + 0.8)); return;
+    }
+    if (W.wnet && wallNet(u, lz, plz, dt, set)) return; // 1.36.2: askerler de burçlardan ve yan surlardan geçer
     const lim = W.CW - 3.9; u.x = clamp(u.x, -lim, lim);
     if (S.brOpen && Math.abs(u.x - S.brX) < 3.3) u.x = S.brX + (u.x < S.brX ? -3.3 : 3.3);
     if (lz > W.WZ + W.WT - 0.45 && u.post === undefined) { // sur yolundan taş merdivene
@@ -6986,6 +7101,13 @@ function enforceSiegeCollision(u, dt = 0.05) {
     if (!open) lz = plz < W.IZ ? W.IZ - 1.3 : W.IZ + 1.3;
   }
   if (S.inner) { for (const tx of [-4.2, 4.2]) box(tx, W.IZ, 1.75, 2.0); }
+  if (S.inner) for (let i = 0; i < W.istx.length; i++) { // 1.36.2: iç sur merdiveni
+    const sx = W.istx[i], top = W.IZ - 1.0, bot = top - W.IL;
+    if (Math.abs(u.x - sx) < 1.25 && lz > bot - 0.05 && lz < top + 0.1) {
+      if (!u.mounted && plz <= bot + 0.05 && Math.abs(u.x - sx) < 0.9) { u.istair = i + 1; u.yOffset = W.IH * clamp((lz - bot) / (top - bot), 0, 1); set(lz); return; }
+      u.x = sx + (u.x < sx ? -1.25 : 1.25);
+    }
+  }
   // Kuşatma araçları katıdır: içinden geçilmez (box yukarıda tanımlı)
   if (S.meth === 'ram') box(0, S.ramZ + 0.4, 1.35, 3.3); // 1.35: kapı kırılınca da koçbaşı yerinde durur ve katıdır
   if (lz < W.WZ - 3) { // 1.35: siperler, çadırlar, kayalar, ağaçlar (kenarından kayarak dolaşılır)
@@ -7020,7 +7142,7 @@ function enforceSiegeCollision(u, dt = 0.05) {
     const z0 = o[1] - o[3] - 2.95;
     if (lz > z0 && lz < o[1]) sy = 0.4 * (Math.min(3, Math.floor((lz - z0) / 0.7)) + 1);
   }
-  if (!u.stair) u.yOffset = sy;
+  if (!u.stair && !u.istair) u.yOffset = sy;
   set(lz);
 }
 

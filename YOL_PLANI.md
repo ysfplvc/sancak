@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 14 Aralık 2026 · Şu anki sürüm: 1.36.1 · Sıradaki: Aşama 2 — Diplomasi (1.37)*
+*Son güncelleme: 14 Aralık 2026 · Şu anki sürüm: 1.36.1 (1.36.2 ve 1.36.3 hazır, yayın onayı bekliyor) · Sıradaki: Aşama 2 — Diplomasi (1.37)*
 
 ## Temel kararlar
 
@@ -11,6 +11,15 @@
   - Başka bir krallıksa yenilgi olur.
 
 ---
+
+## 🔧 Ara düzeltme — 1.36.3 (yapıldı, yayın onayı bekliyor)
+
+- Harita: yerleşimlerdeki evler, belediye binası, varoşlar, değirmenler, köy tarlaları ve saman yığınları birbirine, sura, burçlara ve yola girmiyor (her yapının etrafında boşluk bırakılıp yer kontrol ediliyor).
+- Arka surda yürürken öndeki taş merdivene ışınlanma bitti.
+- Askerler sur yolunda burç odalarından, burç merdiveninden burç tepesine ve yan/arka surlara yol buluyor.
+- Burç tepesindeki merdiven kapağının tahta çerçevesi var, çıkış kolay görünüyor.
+- Şehirde iç sura dış avludan iki taş merdiven çıkıyor; oyuncu ve askerler çıkıp inebiliyor.
+- Surdan inen savunucuların sur bilgisi siliniyor; kuşatma takılı kalan okçu yüzünden bitmez olmuyor.
 
 ## 🔧 Ara düzeltme — 1.36.2 (yapıldı, yayın onayı bekliyor)
 
