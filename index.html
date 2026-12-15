@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.36.8">
-<title>Sancak v1.36.8 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.36.9">
+<title>Sancak v1.36.9 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -961,7 +961,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.36.8';
+const VERSION = '1.36.9';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -1018,8 +1018,10 @@ const TROOP_TYPES = {
 
   // Okçu Ağacı (3 Seviye)
   rng1: { branch: 'rng', tier: 1, name: '1. Sv. Acemi Okçu', hp: 58, dmg: 22, armor: 0, speed: 4.2, power: 12, next: 'rng2', upgGold: 35, upgXp: 30 },
-  rng2: { branch: 'rng', tier: 2, name: '2. Sv. Kıdemli Okçu', hp: 74, dmg: 29, armor: 2, speed: 4.3, power: 22, next: 'rng3', upgGold: 70, upgXp: 65 },
+  rng2: { branch: 'rng', tier: 2, name: '2. Sv. Kıdemli Okçu', hp: 74, dmg: 29, armor: 2, speed: 4.3, power: 22, next: 'rng3', alt: 'hxb', upgGold: 70, upgXp: 65 },
   rng3: { branch: 'rng', tier: 3, name: '3. Sv. Usta Arbaletçi', hp: 92, dmg: 40, armor: 5, speed: 4.0, power: 36, next: null, upgGold: 0, upgXp: 0 },
+  // 1.36.9: Ağır Arbaletçi dalı (Kıdemli Okçu'dan ayrılır): kurması uzun, oku hızlı; zırh ve kalkan deler
+  hxb: { branch: 'rng', tier: 3, name: '3. Sv. Ağır Arbaletçi', hp: 98, dmg: 52, armor: 6, speed: 3.8, power: 40, next: null, upgGold: 0, upgXp: 0, hxb: 1 },
 
   // Atlı Ağacı (5 Seviye)
   cav1: { branch: 'cav', tier: 1, name: '1. Sv. Acemi Atlı', hp: 78, dmg: 24, armor: 1, speed: 8.6, power: 18, next: 'cav2', upgGold: 50, upgXp: 35 },
@@ -1583,7 +1585,9 @@ const KINGDOMS = [
   { n: 'Arion Krallığı', c: '#d04a5c' }
 ];
 const ownerCol = o => (KINGDOMS[o] || KINGDOMS[0]).c;
-const mkS = (id, type, name, k, x, z, garrison) => ({
+// 1.36.9: garnizonlardaki arbaletçilerin ~%45'i ağır arbaletçi (savunan orduda da görünsün)
+const splitXb = g => { if (!g || !g.rng3) return g; const h = Math.round(g.rng3 * 0.45); return { ...g, rng3: g.rng3 - h, hxb: h }; };
+const mkS = (id, type, name, k, x, z, garrison0, garrison = splitXb(garrison0)) => ({
   id, type, name, k, owner: k, x: Math.round(x * WS), z: Math.round(z * WS),
   stock: type === 'city' ? 10 : (type === 'castle' ? 8 : 6), maxStock: type === 'city' ? 10 : (type === 'castle' ? 8 : 6),
   regenCd: 0, regenTime: type === 'city' ? 35 : (type === 'castle' ? 30 : 22), pool: [],
@@ -3562,7 +3566,8 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
     } else {
       const r = 0.38 + tier * 0.025;
       P.add('tm', CYL(r, r, 0.05, 16), 0, 0, 0, Math.PI / 2);
-      P.add(tier >= 3 ? 'metal' : 'wood', CYL(r + 0.03, r + 0.03, 0.035, 16), 0, 0, -0.012, Math.PI / 2);
+      P.add('wood', CYL(r + 0.02, r + 0.02, 0.03, 16), 0, 0, -0.02, Math.PI / 2); // 1.36.9: arkası ahşap
+      if (tier >= 3) P.add('metal', geo(`rim${r}`, () => new THREE.CylinderGeometry(r + 0.035, r + 0.035, 0.075, 16, 1, true)), 0, 0, -0.005, Math.PI / 2); // demir kenar şeridi
       if (tier >= 2) { P.add('td', BOX(r * 1.8, 0.08, 0.012), 0, 0, 0.031); P.add('td', BOX(0.08, r * 1.8, 0.012), 0, 0, 0.032); }
       P.add('metal', SPH(0.08), 0, 0, 0.04, 0, 0, 0, 1, 1, 0.6);
     }
@@ -3574,7 +3579,7 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   const bowGroup = new THREE.Group(); bowGroup.position.set(0, -0.32, 0); // 1.17: yay elin içinde; yönü her karede ayarlanır
   {
     const P = partList();
-    if (troopKey === 'rng3') { // 1.36.8: ağır arbalet — dipçikli kundak, çelik yay kolu, kurma üzengisi, takılı ok ve tetik
+    if (isXbK(troopKey)) { // 1.36.8: ağır arbalet — dipçikli kundak, çelik yay kolu, kurma üzengisi, takılı ok ve tetik
       P.add('wood', BOX(0.09, 0.1, 0.96), 0, 0, 0.08);                                         // kundak
       P.add('wood', BOX(0.07, 0.15, 0.28), 0, -0.04, -0.44, 0.18, 0, 0);                       // omuz dipçiği
       P.add('steelDark', BOX(0.98, 0.055, 0.065), 0, 0.025, 0.46);                             // çelik yay kolu
@@ -3588,8 +3593,8 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
       P.add('leather', CYL(0.034, 0.034, 0.14, 6), 0, 0, 0.03);
     }
     delete P.add;
-    addParts(bowGroup, 'bow' + (troopKey === 'rng3' ? 'x' : 'b'), P, R);
-    if (troopKey !== 'rng3') {
+    addParts(bowGroup, 'bow' + (isXbK(troopKey) ? 'x' : 'b'), P, R);
+    if (!isXbK(troopKey)) {
       // 1.17: kiriş iki parça — gerilince V olur; yayın üstünde takılı ok
       if (!SGEO.bstr) { SGEO.bstr = new THREE.BoxGeometry(0.01, 1, 0.01).translate(0, 0.5, 0); SGEO.narr = bakeGeo([[CYL(0.016, 0.016, 0.82, 5), 0, 0, 0.41, Math.PI / 2], [CONE(0.03, 0.09, 4), 0, 0, 0.86, Math.PI / 2], [BOX(0.1, 0.012, 0.13), 0, 0, 0.1]]); }
       const strU = new THREE.Mesh(SGEO.bstr, R('feather')), strL = new THREE.Mesh(SGEO.bstr, R('feather')), nArr = new THREE.Mesh(SGEO.narr, mat.arrow);
@@ -3675,7 +3680,7 @@ function nameSprite(text) {
 
 // ---------- Parçacıklar & Prosedürel Ses ----------
 const parts = [], pGeo = new THREE.BoxGeometry(0.08, 0.08, 0.08);
-const pMat = { h: new THREE.MeshBasicMaterial({ color: 0x8e1c1c }), c: new THREE.MeshBasicMaterial({ color: 0xffd36b }), d: new THREE.MeshBasicMaterial({ color: 0x8a7552 }) };
+const pMat = { f: new THREE.MeshBasicMaterial({ color: 0xff7a1e }), s: new THREE.MeshBasicMaterial({ color: 0x3b3632 }), h: new THREE.MeshBasicMaterial({ color: 0x8e1c1c }), c: new THREE.MeshBasicMaterial({ color: 0xffd36b }), d: new THREE.MeshBasicMaterial({ color: 0x8a7552 }) };
 function burst(type, x, y, z, n) {
   for (let i = 0; i < n; i++) {
     let p = parts.find(p => !p.alive);
@@ -3994,21 +3999,26 @@ const ITEMS = {
   w1: { s: 'w', n: 'Demir Kılıç', v: 0.08, p: 120 }, w2: { s: 'w', n: 'Çelik Kılıç', v: 0.16, p: 260 }, w3: { s: 'w', n: 'Usta İşi Kılıç', v: 0.26, p: 480 },
   a1: { s: 'a', n: 'Gambeson', ar: 2, hp: 10, p: 100 }, a2: { s: 'a', n: 'Zincir Zırh', ar: 5, hp: 20, p: 240 }, a3: { s: 'a', n: 'Pul Zırh', ar: 9, hp: 30, p: 450 },
   h1: { s: 'h', n: 'Bozkır Atı', sp: 0.05, ch: 0.05, p: 110 }, h2: { s: 'h', n: 'Savaş Atı', sp: 0.09, ch: 0.1, p: 260 }, h3: { s: 'h', n: 'Asil Küheylan', sp: 0.14, ch: 0.18, p: 480 },
-  b1: { s: 'b', n: 'Kompozit Yay', v: 0.1, p: 140 }, b2: { s: 'b', n: 'Uzun Yay', v: 0.2, p: 280 }, b3: { s: 'b', n: 'Hanedan Yayı', v: 0.3, p: 500 }
+  b1: { s: 'b', n: 'Kompozit Yay', v: 0.1, p: 140 }, b2: { s: 'b', n: 'Uzun Yay', v: 0.2, p: 280 }, b3: { s: 'b', n: 'Hanedan Yayı', v: 0.3, p: 500 },
+  b4: { s: 'b', n: 'Ağır Arbalet', v: 0.48, xb: 1, hxb: 1, p: 620 } // 1.36.9: germe yok, tek basışta atar; 1,9 sn kurulur; zırh ve kalkan deler
 };
+const XB_RELOAD = 1.9;
+const isXbK = k => k === 'rng3' || k === 'hxb';
+const plXb = u => u.player >= 0 && !!eqv(u.player, 'b', 'hxb'); // oyuncu ağır arbalet kuşanmış mı
 const INV_MAX = 8;
 const SLOT_NAMES = { w: '⚔️ Silah', a: '🛡️ Zırh', h: '🐎 At', b: '🏹 Yay' };
 const itemDesc = it => it.s === 'w' ? `Yakın dövüş hasarı +%${Math.round(it.v * 100)}`
   : it.s === 'a' ? `Zırh +${it.ar}, can +${it.hp}`
   : it.s === 'h' ? `At hızı +%${Math.round(it.sp * 100)}, çarpma +%${Math.round(it.ch * 100)}`
-  : `Ok hasarı +%${Math.round(it.v * 100)}`;
+  : `Ok hasarı +%${Math.round(it.v * 100)}` + (it.hxb ? ` · zırh ve kalkan deler · kurma ${XB_RELOAD} sn` : '');
 const eqv = (slot, s, f) => { const it = ITEMS[((PL(slot) || {}).eq || {})[s]]; return it ? (it[f] || 0) : 0; };
 function rollLoot(kind, pow) {
   const ch = kind === 'siege' ? 1 : (kind === 'lord' ? 0.75 : Math.min(0.7, 0.3 + pow / 800));
   if (Math.random() > ch) return '';
   const r = Math.random();
   const tier = pow < 220 ? 1 : (pow < 450 ? (r < 0.6 ? 1 : 2) : (r < 0.55 ? 2 : 3));
-  return 'wahb'[Math.floor(Math.random() * 4)] + tier;
+  const id = 'wahb'[Math.floor(Math.random() * 4)] + tier;
+  return id === 'b3' && Math.random() < 0.35 ? 'b4' : id; // 1.36.9: en iyi ganimetlerde ağır arbalet
 }
 function giveItem(slot, id) {
   const ps = PL(slot); ps.inv = ps.inv || [];
@@ -4118,6 +4128,7 @@ function lordTroop(k) {
   const br = r < m[0] ? 'inf' : (r < m[0] + m[1] ? 'rng' : 'cav');
   const tier = Math.min(BRANCH_MAX[br], 2 + Math.floor(Math.random() * 2.4));
   if (br === 'inf' && tier >= 3 && Math.random() < (SPEAR_SHARE[k] || 0.35)) return 'spr' + tier;
+  if (br === 'rng' && tier === 3 && Math.random() < 0.45) return 'hxb'; // 1.36.9: ağır arbaletçi
   return br + tier;
 }
 function makeLordRoster(k, n) { const r = createEmptyRoster(); for (let i = 0; i < n; i++) r[lordTroop(k)]++; return r; }
@@ -5040,7 +5051,8 @@ function newSiegeState(active, opt, s) {
   return {
     active, def, sw: def ? -1 : 1, at: def ? 1 : 0, meth, gateHp: 1500, gateMax: 1500, gateBroken: false, ramZ: -4, ramHitCd: 0,
     lb: [0, 0, 0, 0], towX: -14, towZ: -8, towOn: 0, brX: 21, brHp: 420, brMax: 420, brOpen: 0, catCd: 6,
-    inner: city ? 1 : 0, igHp: 900, igMax: 900, igOpen: 0, kule: s && s.type === 'castle' && s.id % 2 === 0 ? 1 : 0, dmT: 0
+    inner: city ? 1 : 0, igHp: 900, igMax: 900, igOpen: 0, kule: s && s.type === 'castle' && s.id % 2 === 0 ? 1 : 0, dmT: 0,
+    bal: [{ yaw: Math.PI, pitch: -0.1, cd: 2, user: 0, crew: 0 }, { yaw: Math.PI, pitch: -0.1, cd: 3.5, user: 0, crew: 0 }], oil: { cd: 4, pour: 0, burn: 0, tick: 0 } // 1.36.9
   };
 }
 // Okçuları burçlara dizer: kuleli kalede iki burç, şehirde iç sur, kalanı dış sur
@@ -6186,7 +6198,9 @@ function shieldBash(u) {
 }
 function fireProjectile(shooter, yaw, pitchAngle, isCrossbow, power = 1) {
   if (!shooter.onWall) shooter.ammo = Math.max(0, (shooter.ammo || 0) - 1);
-  const speed = (isCrossbow ? 65 : 55) * (0.4 + 0.6 * power); // 1.36.2: gerçekçi ok hızı; az gerilen yay kısa atar
+  const hx = shooter.troopKey === 'hxb' || plXb(shooter); // 1.36.9: ağır arbalet: daha hızlı ok, zırh ve kalkan deler
+  if (hx) isCrossbow = true;
+  const speed = (isCrossbow ? (hx ? 74 : 65) : 55) * (0.4 + 0.6 * power); // 1.36.2: gerçekçi ok hızı; az gerilen yay kısa atar
   const startY = H(shooter.x, shooter.z) + (shooter.yOffset || 0) + (shooter.mounted ? 2.4 : 1.55);
   const startX = shooter.x + Math.sin(yaw) * 0.55;
   const startZ = shooter.z + Math.cos(yaw) * 0.55;
@@ -6200,7 +6214,7 @@ function fireProjectile(shooter, yaw, pitchAngle, isCrossbow, power = 1) {
     vy: Math.sin(pitchAngle) * speed,
     vz: Math.cos(yaw) * speed * cosP,
     dmg: (shooter.baseDmg || (isCrossbow ? 40 : 24)) * (0.35 + 0.65 * power),
-    xb: isCrossbow ? 1 : 0,
+    xb: isCrossbow ? 1 : 0, hxb: hx ? 1 : 0,
     stuck: 0,
     life: 5.0
   });
@@ -6232,6 +6246,7 @@ function stepProjectiles(dt) {
       a.y = groundY + 0.05; a.stuck = 1; a.life = 2.5;
       break;
     }
+    if (a.bolt && siegeState.active && boltVehicleHit(a)) { a.stuck = 1; a.life = 2.5; break; } // 1.36.9: cırit koçbaşına/kuleye saplanır, kıymıklar iticileri yaralar
     if (siegeState.active && siegeArrowBlock(a)) {
       a.stuck = 1; a.life = 2.5;
       ev(['c', r2(a.x), r2(a.z), r2(a.y)]);
@@ -6252,7 +6267,10 @@ function stepProjectiles(dt) {
         const front = Math.abs(angDiff(toShooter, u.mounted ? u.yaw : u.aim));
         // 1.1: kalkanlı piyade önden gelen okların çoğunu blok yapmadan da tutar
         // 1.2: kalkan duvarındaki asker (yan yana kalkanlar) önden gelen okların neredeyse hepsini tutar
-        if ((u.block && front < (u.inWall ? 1.5 : 1.2)) || (u.shield && !u.rangedMode && !u.mounted && !u.atk && front < (u.inWall ? 1.4 : 1.0) && Math.random() < (u.inWall ? 0.95 : 0.7))) {
+        // 1.36.9: ağır arbalet oku kalkanı çoğu kez deler; balista cıriti kalkanı parçalar (hasarın %75'i geçer, asker savrulur)
+        let shB = (u.block && front < (u.inWall ? 1.5 : 1.2) && !(a.hxb && Math.random() < 0.4)) || (u.shield && !u.rangedMode && !u.mounted && !u.atk && front < (u.inWall ? 1.4 : 1.0) && Math.random() < (u.inWall ? 0.95 : 0.7) * (a.hxb ? 0.45 : 1));
+        if (shB && a.bolt) { shB = false; a.shP = 1; ev(['c', r2(u.x), r2(u.z), r2(a.y)]); }
+        if (shB) {
           ev(['c', r2(u.x), r2(u.z), r2(a.y)]);
           ev(['as', u.id, r2(a.y - uy), r2(Math.atan2(a.vx, a.vz)), 1]); // 1.13: ok kalkana saplanır
           arrows.splice(i, 1); gone = true;
@@ -6260,13 +6278,15 @@ function stepProjectiles(dt) {
         }
         const attacker = units.find(x => x.id === a.ownerId);
         // 1.1: arbalet zırhı deler, yay zırha takılır
-        let dmg = Math.max(8, a.dmg - (u.armor || 0) * (a.xb ? 0.25 : 0.9)) * (a.xb ? 1 : 1 - Math.min(0.35, (u.armor || 0) * 0.03)) * (attacker && attacker.team === 0 ? moraleDmg(moraleOf(attacker.owner)) : 1.0);
+        let dmg = Math.max(8, a.dmg - (u.armor || 0) * (a.bolt ? 0.1 : a.hxb ? 0.12 : a.xb ? 0.25 : 0.9)) * (a.xb ? 1 : 1 - Math.min(0.35, (u.armor || 0) * 0.03)) * (attacker && attacker.team === 0 ? moraleDmg(moraleOf(attacker.owner)) : 1.0);
         if (attacker && attacker.player >= 0) dmg *= (1 + 0.07 * PL(attacker.player).tr.ok) * (1 + eqv(attacker.player, 'b', 'v')) * (1 + (wsOf(attacker.player).ok || 0) * 0.002);
         if (front > 2.3) dmg *= 1.25;
         // Atlıya atılan okların bir kısmı ata saplanır
         if (u.mounted && Math.random() < 0.4) { ev(['ash', u.horse, r2(Math.atan2(a.vx, a.vz))]); damageHorse(hb(u.horse), attacker, dmg); arrows.splice(i, 1); gone = true; break; } // 1.16: ok ata saplanır
         if (a.y > uy + 1.55) dmg *= 1.35;
-        damage(u, attacker, dmg, 0.22);
+        if (a.shP) dmg *= 0.75;
+        damage(u, attacker, dmg, a.bolt ? 0.8 : 0.22);
+        if (a.bolt && !u.dead && u.player < 0 && !u.boss && !u.climb && !u.onWall) u.kdT = 1.0; // cırit askeri yere serer
         ev(['as', u.id, r2(a.y - uy), r2(Math.atan2(a.vx, a.vz)), 0]); // 1.13: ok gövdeye saplanır
         arrows.splice(i, 1); gone = true;
         break;
@@ -6320,11 +6340,18 @@ function startAtk(u, dir) {
       return;
     }
     // 1.17: komutan yayı basılı tutarak gerer, bırakınca atar (arbalet anında atar)
-    if (u.player >= 0 && u.troopKey !== 'rng3') { if (!u.drawing) { u.drawing = 1; u.drw = 0; u.drwFull = 0; } return; }
+    if (plXb(u)) { // 1.36.9: oyuncunun ağır arbaleti — germe yok; atınca kurulana dek bekler
+      if (u.xbR > 0) { if (u.player === 0 && mode !== 'client' && !u.xbTip) { u.xbTip = 1; showToast('⏳ Arbalet kuruluyor…'); } return; }
+      const pi = inputs[u.player];
+      fireProjectile(u, pi.ay ?? u.aim, pi.ap ?? 0.08, true);
+      u.xbR = XB_RELOAD; u.xbTip = 0; u.atk = 4; u.atkT = ATK_STRIKE; u.hitDone = 1; u.swung = 1;
+      return;
+    }
+    if (u.player >= 0 && !isXbK(u.troopKey)) { if (!u.drawing) { u.drawing = 1; u.drw = 0; u.drwFull = 0; } return; }
     // 1.4: oyuncu kendi nişangâhına atar (misafir de kendi açısını yollar)
     const pi = u.player >= 0 ? inputs[u.player] : null;
     const pitch = pi && pi.ap !== undefined ? pi.ap : 0.08;
-    fireProjectile(u, pi && pi.ay !== undefined ? pi.ay : u.aim, pitch, u.troopKey === 'rng3');
+    fireProjectile(u, pi && pi.ay !== undefined ? pi.ay : u.aim, pitch, isXbK(u.troopKey));
     u.atk = 4; u.atkT = ATK_STRIKE; u.hitDone = 1; u.swung = 1;
     return;
   }
@@ -6516,8 +6543,10 @@ function toggleMount(u) {
 let bowTipShown = 0;
 function playerUpdate(u, inp, dt) {
   u.aim = u.rangedMode && inp.ay !== undefined ? inp.ay : inp.aim; u.ap = inp.ap || 0;
-  if (inp.mountReq) { inp.mountReq = false; toggleMount(u); }
+  if (u.xbR > 0) u.xbR = Math.max(0, u.xbR - dt); // 1.36.9: ağır arbaletin kurulması
+  if (inp.mountReq) { inp.mountReq = false; if (!u.onBal) toggleMount(u); }
   if (inp.actReq) { inp.actReq = false; if (siegeState.active) siegeAct(u); } // 1.36.4: Eylem
+  if (u.onBal && balOperate(u, inp, dt)) return; // 1.36.9: balistadaki oyuncu
   if (siegeState.walk) { inp.wpnReq = false; inp.atkReq = 0; u.qAtk = 0; u.rangedMode = 0; u.drawing = 0; } // 1.36: gezintide silah yok
   if (inp.wpnReq) {
     inp.wpnReq = false;
@@ -6927,6 +6956,7 @@ function startWithdraw() {
 function aiUpdate(u, dt) {
   if (u.walkG) return walkGuard(u, dt);
   if (u.rout) return routUpdate(u, dt);
+  if (u.bal) { u.vx = u.vz = 0; u.atk = 0; u.block = 0; u.rangedMode = 0; return; } // 1.36.9: balista nişancısı yerinden ayrılmaz (balistayı stepSiegeWeapons kullanır)
   u.think -= dt;
   if (u.think <= 0 || !u.tgt || u.tgt.dead) {
     u.think = 0.5 + Math.random() * 0.4;
@@ -7001,8 +7031,8 @@ function aiUpdate(u, dt) {
       u.rangedMode = 0;
     } else {
       u.rangedMode = 1;
-      const isXbow = u.troopKey === 'rng3';
-      const reloadBase = u.troopKey === 'rng2' ? 2.8 : (isXbow ? 4.6 : 3.4); // 1.9: gerçekçi dolum
+      const isXbow = isXbK(u.troopKey);
+      const reloadBase = u.troopKey === 'rng2' ? 2.8 : u.troopKey === 'hxb' ? 5.6 : (isXbow ? 4.6 : 3.4); // 1.36.9: ağır arbalet en uzun kurulur // 1.9: gerçekçi dolum
       const spread = (u.tier >= 2 ? 0.045 : 0.09) * (BF.w === 'yagmur' ? 1.8 : 1), vis = bfVis(); // 1.7: yağmurda isabet düşer, sis ve gecede görüş kısalır
 
       if (u.onWall) {
@@ -7012,7 +7042,7 @@ function aiUpdate(u, dt) {
           u.yaw = turnTo(u.yaw, want, 6 * dt); u.aim = u.yaw;
           u.shootCd -= dt; u.drw = clamp(1 - u.shootCd / 0.9, 0, 1);
           if (u.shootCd <= 0) {
-            const pitch = computeBallisticPitch(t.x - u.x, (t.yOffset || 0) - u.yOffset, t.z - u.z, isXbow ? 65 : 55);
+            const pitch = computeBallisticPitch(t.x - u.x, (t.yOffset || 0) - u.yOffset, t.z - u.z, u.troopKey === 'hxb' ? 74 : isXbow ? 65 : 55);
             fireProjectile(u, u.aim + (Math.random() - 0.5) * spread, pitch, isXbow);
             u.shootCd = reloadBase;
           }
@@ -7217,15 +7247,7 @@ const pushersAt = (x, lz, r) => { const S = siegeState; let n = 0; for (const u 
 function stepSiegeRam(dt) {
   const S = siegeState;
   if (!S.active) return;
-  // 1.31: kapı altında kızgın yağ ve taş — kapıyı döven kalabalık ağır bedel öder
-  if (!S.gateBroken && units.some(w => !w.dead && w.onWall && w.team !== S.at && Math.abs(w.x) < 9 && (w.wz || SG.WZ) === SG.WZ)) {
-    S.oilT = (S.oilT ?? 6) - dt;
-    if (S.oilT <= 0) {
-      S.oilT = 4;
-      const hit = units.filter(u => !u.dead && u.team === S.at && Math.abs(u.x) < 3.6 && u.z * S.sw > SG.WZ - SG.WT - 4.5 && u.z * S.sw < SG.WZ);
-      if (hit.length) { ev(['k', '🔥 Kapının üstünden kızgın yağ döküldü!']); for (const u of hit) damage(u, null, 34, 0.6); }
-    }
-  }
+  // 1.36.9: kapı üstündeki görünmez yağ, görünen kızgın yağ kazanına dönüştü (stepSiegeWeapons)
   if (S.meth === 'ram' && S.gateBroken && S.ramZ > 1) S.ramZ = Math.max(1, S.ramZ - 2.2 * dt); // 1.35: kapı kırılınca koçbaşı geri çekilir, kapıyı tıkamaz
   if (S.meth === 'ram' && !S.gateBroken) {
     const pushers = pushersAt(0, S.ramZ, 3.6);
@@ -7285,6 +7307,247 @@ function siegeArrowBlock(a) {
   if (!a.w) for (const t of W.tw) if (Math.abs(a.x - t[0]) < t[2] && Math.abs(lz - t[1]) < t[3] && a.y < W.WH + 3.4) return true;
   return false;
 }
+// ---------- 1.36.9: SAVUNMA BALİSTASI VE KIZGIN YAĞ KAZANI (oyuncu + yapay zekâ) ----------
+// Balistalar ön köşe burçlarının tepesinde (burç merdiveninden Eylem ile çıkılır); kazan kapı üstündeki sur yolunda,
+// kapının önüne bakan mazgal boşluğunda. Konumlar yerel (sur) koordinatında: lz = z * sw; savunmada sahne aynalanır.
+const BAL_V = 82, BAL_CD = 6.5, OIL_CD = 12, OIL_BURN = 3;
+const OIL = { x: -0.6, lz: () => SG.WZ - 0.3, dz: () => SG.WZ - SG.WT - 2.4 }; // kazan yeri ve yağın düştüğü yer (kapı önü)
+// Ön köşe burçları: balista burcun içe bakan yarısında, nişancı balistanın arkasında durur
+function balSpots() {
+  const out = [];
+  for (const [ti, T] of (SG.tt || []).entries()) if (!T.kule && T.z === SG.WZ && Math.abs(T.x) === SG.CW) {
+    const x = T.x - Math.sign(T.x) * 1.4, lz = SG.WZ - 1.2;
+    out.push({ ti, T, x, lz, y: T.ry, sx: x, slz: lz + 1.15 });
+  }
+  return out.sort((a, b) => a.x - b.x);
+}
+const balWorldYaw = ly => Math.atan2(Math.sin(ly), Math.cos(ly) * siegeState.sw);
+const balLocalYaw = wy => Math.atan2(Math.sin(wy), Math.cos(wy) * siegeState.sw);
+const balClampYaw = ly => Math.PI + clamp(angDiff(ly, Math.PI), -1.25, 1.25); // dışarıya ±72°
+function fireBallista(i, shooter) {
+  const S = siegeState, B = S.bal[i], P = balSpots()[i]; if (!B || !P) return;
+  const pj = shooter.player >= 0 ? 0 : (Math.random() - 0.5) * 0.06; // yapay zekâ nişancısı kusursuz değil
+  const ly = B.yaw + (shooter.player >= 0 ? 0 : (Math.random() - 0.5) * 0.12), wy = balWorldYaw(ly), cp = Math.cos(B.pitch);
+  const x = P.x + Math.sin(wy) * 1.5, z = P.lz * S.sw + Math.cos(wy) * 1.5, y = H(P.x, P.lz * S.sw) + P.y + 1.3;
+  arrows.push({ id: nextId++, team: shooter.team, ownerId: shooter.id, w: 1, bolt: 1, xb: 1, x, y, z, vx: Math.sin(wy) * BAL_V * cp, vy: Math.sin(B.pitch + pj) * BAL_V, vz: Math.cos(wy) * BAL_V * cp, dmg: 95, stuck: 0, life: 4 });
+  B.cd = shooter.player >= 0 ? BAL_CD - 1 : BAL_CD + 3.5; // yapay zekâ nişancısı daha yavaş kurar (denge)
+  ev(['bal', r2(x), r2(z), r2(y)]);
+}
+function pourOil(by) {
+  const S = siegeState, O = S.oil;
+  if (!O || O.cd > 0 || S.gateBroken) return false;
+  O.cd = OIL_CD; O.pour = 1.2; O.burn = OIL_BURN; O.tick = 0.6; O.by = by ? by.id : 0;
+  const dz = OIL.dz();
+  ev(['oil', 0, r2(dz * S.sw)]);
+  ev(['k', by && by.player >= 0 ? `🔥 ${names[by.player]} kapının üstünden kızgın yağ döktü!` : '🔥 Kapının üstünden kızgın yağ döküldü!']);
+  for (const t of units) {
+    if (t.dead || t.team !== S.at || t.onWall || t.climb || (t.yOffset || 0) > 1) continue;
+    const lz = t.z * S.sw; if (Math.abs(t.x) > 3.8 || lz < dz - 3.2 || lz > SG.WZ - SG.WT + 0.3) continue;
+    const d = Math.hypot(t.x, lz - dz);
+    damage(t, by, lerp(70, 35, clamp(d / 4.5, 0, 1)), 0.75);
+    if (!t.dead && t.player < 0 && !t.boss && Math.random() < 0.35) t.kdT = 1.1; // yanan asker yere düşer
+  }
+  return true;
+}
+// Nişancısı olmayan balistaya sur yolundaki en yakın savunan okçu (yoksa piyade) geçer
+function crewBallista(i, team) {
+  const P = balSpots()[i], S = siegeState; if (!P) return null;
+  let best = null, bd = 1e9;
+  for (const u of units) {
+    if (u.dead || u.team !== team || u.player >= 0 || u.boss || u.bal || u.rout || u.mil || !u.onWall || u.kuleT || Math.abs((u.wz || SG.WZ) - SG.WZ) > 1) continue;
+    const d = Math.abs(u.x - P.x) + (u.role === 'rng' ? 0 : 30);
+    if (d < bd) { bd = d; best = u; }
+  }
+  if (!best) return null;
+  Object.assign(best, { x: P.sx, z: P.slz * S.sw, plz: P.slz, wz: SG.WZ, yOffset: P.y, onWall: 1, kuleT: 1, bal: i + 1, post: undefined, vx: 0, vz: 0, rangedMode: 0 });
+  best.yaw = best.aim = S.sw > 0 ? Math.PI : 0;
+  return best;
+}
+function stepSiegeWeapons(dt) {
+  const S = siegeState; if (!S.active || !S.bal) return;
+  const D = 1 - S.at, spots = balSpots();
+  for (let i = 0; i < S.bal.length; i++) {
+    const B = S.bal[i], P = spots[i]; if (!P) continue;
+    B.cd = Math.max(0, B.cd - dt);
+    // kullanan oyuncu ya da nişancı yerinde mi
+    if (B.user) { const u = units.find(o => o.id === B.user); if (!u || u.dead || u.onBal !== i + 1) { if (u) u.onBal = 0; B.user = 0; } }
+    let c = B.crew ? units.find(o => o.id === B.crew) : null;
+    if (c && (c.dead || c.bal !== i + 1 || c.rout || Math.hypot(c.x - P.sx, c.z * S.sw - P.slz) > 2.5 || Math.abs((c.yOffset || 0) - P.y) > 0.5)) { if (c.bal === i + 1) c.bal = 0; c = null; B.crew = 0; }
+    if (!c && !S.walk && (B.recrew = (B.recrew ?? 0) - dt) <= 0) { B.recrew = 8; c = crewBallista(i, D); B.crew = c ? c.id : 0; }
+    if (B.user || !c || S.walk) continue;
+    c.x = P.sx; c.z = P.slz * S.sw; c.vx = c.vz = 0; c.yaw = c.aim = balWorldYaw(B.yaw);
+    // hedef: önce koçbaşını/kuleyi iten, sonra en yakın saldıran (8–80 m, dışarıya ±72°)
+    if ((B.think = (B.think || 0) - dt) <= 0) {
+      B.think = 0.5; B.tgt = 0;
+      let best = null, bs = 1e9; const vis = Math.min(80, bfVis() + 12);
+      for (const t of units) {
+        if (t.dead || t.team !== S.at || t.onWall || t.fled) continue;
+        const dx = t.x - P.x, dlz = t.z * S.sw - P.lz, d = Math.hypot(dx, dlz);
+        if (d < 8 || d > vis || Math.abs(angDiff(Math.atan2(dx, dlz), Math.PI)) > 1.25) continue;
+        const sc = d - (t.ramOn || t.climb ? 25 : 0) - (t.mounted ? 6 : 0) - (t.player >= 0 ? 4 : 0);
+        if (sc < bs) { bs = sc; best = t; }
+      }
+      if (best) B.tgt = best.id;
+    }
+    const t = B.tgt ? units.find(o => o.id === B.tgt && !o.dead) : null; if (!t) continue;
+    const dx = t.x - P.x, dlz = t.z * S.sw - P.lz, want = Math.atan2(dx, dlz);
+    B.yaw = turnTo(B.yaw, want, 1.3 * dt);
+    const ty = H(t.x, t.z) + (t.yOffset || 0) + (t.mounted ? 1.8 : 1.15), my = H(P.x, P.lz * S.sw) + P.y + 1.3;
+    B.pitch = lerp(B.pitch, computeBallisticPitch(dx, ty - my, dlz, BAL_V), Math.min(1, dt * 3));
+    if (B.cd <= 0 && Math.abs(angDiff(B.yaw, want)) < 0.04) fireBallista(i, c);
+  }
+  // Kızgın yağ: soğuma, yanan zemin, savunanın kendiliğinden dökmesi
+  const O = S.oil; if (!O) return;
+  O.cd = Math.max(0, O.cd - dt); O.pour = Math.max(0, O.pour - dt);
+  if (O.burn > 0) {
+    O.burn -= dt; O.tick -= dt;
+    if (O.tick <= 0) {
+      O.tick = 0.5; const dz = OIL.dz(), by = units.find(o => o.id === O.by);
+      for (const t of units) if (!t.dead && t.team === S.at && !t.onWall && !t.climb && (t.yOffset || 0) < 1 && Math.abs(t.x) < 3.2 && Math.abs(t.z * S.sw - dz) < 2.6) damage(t, by, 6, 0.1);
+    }
+  }
+  if (O.cd > 0 || S.gateBroken || S.walk) return;
+  const dz = OIL.dz(); let n = 0;
+  for (const t of units) if (!t.dead && t.team === S.at && !t.onWall && !t.climb && Math.abs(t.x) < 3.6 && Math.abs(t.z * S.sw - dz) < 3) n++;
+  const ram = S.meth === 'ram' && S.ramZ > 12.5 && n > 0;
+  if (n < 3 && !ram) return;
+  // kazanın başında (yakınında) bir savunan asker olmalı; oyuncu savunuyorsa o da Eylem ile dökebilir
+  const def = units.find(w => !w.dead && w.team === D && w.player < 0 && w.onWall && !w.kuleT && Math.abs((w.wz || SG.WZ) - SG.WZ) < 1 && Math.abs(w.x - OIL.x) < 9);
+  if (def) pourOil(def);
+}
+// Balista cıriti koçbaşına ya da kuşatma kulesine saplanır: kıymıklar çevresindeki saldıranları yaralar
+function boltVehicleHit(a) {
+  const S = siegeState, lz = a.z * S.sw, gy = H(a.x, a.z);
+  const ram = S.meth === 'ram' && Math.abs(a.x) < 1.4 && Math.abs(lz - (S.ramZ + 0.4)) < 3.3 && a.y < gy + 2.6;
+  const tow = S.meth === 'tow' && Math.abs(a.x - S.towX) < 2.1 && Math.abs(lz - S.towZ) < 2.1 && a.y < gy + SG.WH + 2.4;
+  if (!ram && !tow) return false;
+  const by = units.find(u => u.id === a.ownerId);
+  ev(['c', r2(a.x), r2(a.z), r2(a.y - gy)]); ev(['ram', r2(a.x), r2(a.z)]);
+  let n = 0;
+  for (const t of units) if (n < 3 && !t.dead && t.team !== a.team && !t.onWall && (t.yOffset || 0) < 1 && Math.hypot(t.x - a.x, t.z - a.z) < 2.2) { damage(t, by, 14, 0.5); n++; }
+  return true;
+}
+// Oyuncu balistada: yerinde durur, nişangâhla döndürür, saldırı tuşuyla atar
+function balOperate(u, inp, dt) {
+  const S = siegeState, i = u.onBal - 1, B = S.bal && S.bal[i], P = balSpots()[i];
+  if (!B || !P || B.user !== u.id) { u.onBal = 0; return false; }
+  u.x = P.sx; u.z = P.slz * S.sw; u.vx = u.vz = 0; u.yOffset = P.y; u.block = 0; u.drawing = 0; u.drw = 0; u.rangedMode = 0; u.qAtk = 0;
+  inp.wpnReq = false;
+  B.yaw = turnTo(B.yaw, balClampYaw(balLocalYaw(inp.ay ?? inp.aim)), 6 * dt);
+  B.pitch = clamp(inp.ap ?? 0, -0.55, 0.45);
+  u.aim = u.yaw = balWorldYaw(B.yaw);
+  if (inp.atkReq) { inp.atkReq = 0; if (B.cd <= 0) fireBallista(i, u); else if (u.player === 0 && mode !== 'client') showToast(`⏳ Balista kuruluyor (${Math.ceil(B.cd)} sn)`); }
+  return true;
+}
+// Balista gövdesi ve kazan katıdır: burç tepesinde ve sur yolunda içinden geçilmez
+function sgWeaponPush(u) {
+  const S = siegeState; if (!S.active || u.dead || u.climb) return;
+  const lz0 = u.z * S.sw; let lz = lz0;
+  if (u.onWall && !u.kuleT && Math.abs((u.wz || SG.WZ) - SG.WZ) < 1 && Math.abs((u.yOffset || 0) - SG.WH) < 0.3) {
+    const z1 = OIL.lz() - 0.5, z2 = OIL.lz() + 0.5;
+    if (Math.abs(u.x - OIL.x) < 0.6 && lz > z1 && lz < z2) lz = z2;
+  }
+  if (!u.onBal && !u.bal) for (const P of balSpots()) {
+    if (Math.abs((u.yOffset || 0) - P.y) > 0.4) continue;
+    const b = [P.x - 0.85, P.x + 0.85, P.lz - 1.7, P.lz + 0.75];
+    if (u.x > b[0] && u.x < b[1] && lz > b[2] && lz < b[3]) {
+      const d = [u.x - b[0], b[1] - u.x, lz - b[2], b[3] - lz], m = Math.min(...d);
+      if (m === d[0]) u.x = b[0]; else if (m === d[1]) u.x = b[1]; else if (m === d[2]) lz = b[2]; else lz = b[3];
+    }
+  }
+  if (lz !== lz0) { u.z = lz * S.sw; u.plz = lz; }
+}
+// --- görünüm ---
+let balMeshes = [], oilMesh = null, oilFx = null;
+function buildBallistaMesh() {
+  const g = new THREE.Group(), B = GB();
+  B.add('beam', BOX(1.3, 0.16, 1.3), 0, 0.08, 0);                     // ahşap kaide
+  B.add('beam', CYL(0.14, 0.2, 1.1, 8), 0, 0.62, 0);                   // dönen direk
+  for (const s of [-1, 1]) { B.add('wood', BOX(0.1, 0.9, 0.1), s * 0.42, 0.45, 0, 0, 0, s * 0.42); B.add('wood', BOX(0.1, 0.9, 0.1), 0, 0.45, s * 0.42, -s * 0.42, 0, 0); } // payandalar
+  g.add(B.build('balBase'));
+  const head = new THREE.Group(); head.position.y = 1.22; head.rotation.order = 'YXZ';
+  const Hd = GB();
+  Hd.add('wood', BOX(0.26, 0.2, 2.3), 0, 0, 0.12);                     // kızak
+  Hd.add('metal', BOX(0.12, 0.06, 2.1), 0, 0.12, 0.14);                // ok oluğu
+  Hd.add('steelDark', BOX(2.3, 0.1, 0.14), 0, 0.05, 0.9);              // çelik yay kolu
+  for (const s of [-1, 1]) { Hd.add('beam', CYL(0.15, 0.15, 0.36, 8), s * 0.62, 0.05, 0.86); Hd.add('leather', BOX(0.06, 0.04, 0.95), s * 0.62, 0.1, 0.44, 0, s * 0.95, 0); } // burgu tamburları ve gerili kiriş
+  Hd.add('wood', BOX(0.7, 0.14, 0.14), 0, -0.02, -0.95);               // arka tutamak
+  g.add(head);
+  head.add(Hd.build('balHead'));
+  const crank = new THREE.Group(); crank.position.set(0, -0.04, -0.72);
+  crank.add(mesh(CYL(0.07, 0.07, 0.62, 6), mat.wood, 0, 0, 0)); crank.children[0].rotation.z = Math.PI / 2;
+  crank.add(mesh(BOX(0.05, 0.36, 0.05), mat.wood, 0.33, 0, 0), mesh(BOX(0.05, 0.36, 0.05), mat.wood, -0.33, 0, 0));
+  head.add(crank);
+  const bolt = new THREE.Group();
+  bolt.add(mesh(CYL(0.045, 0.045, 1.9, 6), mat.wood, 0, 0.19, 0.4), mesh(CONE(0.09, 0.32, 4), mat.metal, 0, 0.19, 1.5), mesh(BOX(0.22, 0.02, 0.26), mat.feather, 0, 0.19, -0.4));
+  bolt.children[0].rotation.x = bolt.children[1].rotation.x = Math.PI / 2;
+  head.add(bolt);
+  g.userData = { head, bolt, crank };
+  return g;
+}
+function buildOilMesh() {
+  const g = new THREE.Group(), B = GB();
+  for (const s of [-1, 1]) B.add('beam', BOX(0.1, 1.25, 0.1), s * 0.55, 0.62, 0);  // askı dikmeleri
+  B.add('metal', CYL(0.045, 0.045, 1.25, 6), 0, 1.15, 0, 0, 0, Math.PI / 2);         // mil
+  B.add('stoneTD', CYL(0.42, 0.46, 0.22, 8), 0, 0.11, 0);                              // ocak taşları
+  B.add('dark', BOX(0.5, 0.07, 0.09), 0, 0.25, 0.08, 0, 0.6, 0); B.add('dark', BOX(0.5, 0.07, 0.09), 0, 0.25, -0.08, 0, -0.6, 0); // odunlar
+  B.add('metal', BOX(0.22, 0.06, 1.3), 0, 1.0, -0.75, 0.32, 0, 0);                     // dökme oluğu (mazgaldan dışarı)
+  g.add(B.build('oilFrame'));
+  const pot = new THREE.Group(); pot.position.y = 1.15;
+  const P = GB();
+  P.add('steelDark', CYL(0.38, 0.3, 0.55, 12), 0, -0.3, 0);
+  P.add('steelDark', BOX(0.12, 0.1, 0.2), 0, -0.05, -0.4);                             // ağız
+  pot.add(P.build('oilPot'));
+  const glow = new THREE.Mesh(CYL(0.34, 0.34, 0.03, 10), new THREE.MeshBasicMaterial({ color: 0xff7a1e })); glow.position.y = -0.03; pot.add(glow);
+  g.add(pot);
+  const fire = new THREE.Mesh(CONE(0.22, 0.42, 6), new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.85 })); fire.position.y = 0.42; g.add(fire);
+  g.userData = { pot, glow, fire };
+  return g;
+}
+function buildOilFx() {
+  const g = new THREE.Group(), fm = new THREE.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: 0.9, depthWrite: false });
+  const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.3, 1, 8, 1, true).translate(0, -0.5, 0), new THREE.MeshBasicMaterial({ color: 0x3a2410, transparent: true, opacity: 0.85 }));
+  const flames = [];
+  for (let k = 0; k < 9; k++) { const f = new THREE.Mesh(CONE(0.35, 1.1, 6), fm); f.userData.o = [(k % 3 - 1) * 1.3 + (Math.random() - 0.5) * 0.6, Math.floor(k / 3) - 1 + (Math.random() - 0.5) * 0.5, Math.random() * 6]; g.add(f); flames.push(f); }
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(2.6, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1a120a, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -12 }));
+  const sm = new THREE.MeshBasicMaterial({ color: 0x4a4540, transparent: true, opacity: 0.4, depthWrite: false }), puffs = [];
+  for (let k = 0; k < 10; k++) { const q = new THREE.Mesh(SPH(1), sm); q.userData.o = [(Math.random() - 0.5) * 3.5, (Math.random() - 0.5) * 2.5, k * 0.25]; g.add(q); puffs.push(q); } // kalkan duman: surun üstünden de görünür
+  g.add(stream, pool);
+  return { g, stream, flames, pool, puffs };
+}
+function animSiegeWeapons(dt) {
+  const S = siegeState;
+  if (!balMeshes.length) {
+    for (let i = 0; i < 2; i++) { const m = buildBallistaMesh(); siegeDecorGroup.add(m); balMeshes.push(m); }
+    oilMesh = buildOilMesh(); siegeDecorGroup.add(oilMesh);
+    oilFx = buildOilFx(); siegeDecorGroup.add(oilFx.g);
+  }
+  const spots = balSpots();
+  balMeshes.forEach((m, i) => {
+    const P = spots[i], B = S.bal && S.bal[i]; m.visible = !!P; if (!P) return;
+    m.position.set(P.x, P.y, P.lz);
+    const d = m.userData, yaw = B ? B.yaw : Math.PI, pitch = B ? B.pitch : 0, cd = B ? B.cd : 0;
+    d.head.rotation.y = yaw; d.head.rotation.x = -pitch;
+    d.bolt.visible = cd < 0.6;
+    if (cd > 0.6) d.crank.rotation.x += dt * 5;
+  });
+  const O = S.oil || { cd: 0, pour: 0, burn: 0 };
+  oilMesh.position.set(OIL.x, SG.WH, OIL.lz());
+  const od = oilMesh.userData, k = O.pour > 0 ? Math.sin((1 - O.pour / 1.2) * Math.PI) : 0;
+  od.pot.rotation.x = -1.4 * k; od.glow.visible = O.cd < 1;
+  od.fire.scale.set(1, 0.8 + Math.sin(performance.now() * 0.02) * 0.25, 1);
+  const dz = OIL.dz(), gy = 0.05;
+  oilFx.g.visible = O.pour > 0 || O.burn > 0;
+  if (oilFx.g.visible) {
+    const sy = SG.WH + 0.6, on = O.pour > 0.15 && O.pour < 1.0;
+    oilFx.stream.visible = on; oilFx.stream.position.set(0, sy, dz + 0.4); oilFx.stream.scale.set(1, sy - gy, 1);
+    oilFx.pool.position.set(0, gy + 0.02, dz);
+    const fk = clamp(O.burn / 0.6, 0, 1) * clamp((OIL_BURN - O.burn) / 0.25, 0, 1), t = performance.now() * 0.001;
+    for (const f of oilFx.flames) { const [ox, oz, ph] = f.userData.o, s = fk * (0.7 + 0.35 * Math.sin(t * 9 + ph)); f.visible = s > 0.05; f.position.set(ox, gy + 0.5 * s, dz + oz); f.scale.set(s, s * (1.1 + 0.3 * Math.sin(t * 13 + ph)), s); }
+    for (const q of oilFx.puffs) { const [ox, oz, ph] = q.userData.o, a = ((t + ph) % 2.5) / 2.5, on = O.burn > 0.3 || a * 2.5 < O.burn; q.visible = on && fk > 0.05; q.position.set(ox * (1 + a * 0.6), gy + 0.8 + a * 11, dz + oz - a * 1.5); q.scale.setScalar(0.5 + a * 1.8); }
+    if (O.burn > 0 && Math.random() < dt * 14) burst(Math.random() < 0.5 ? 'f' : 's', (Math.random() - 0.5) * 4, gy + 0.6, (dz + (Math.random() - 0.5) * 3) * S.sw, 1);
+  }
+}
 function tryClimb(u) {
   const S = siegeState;
   if (S.meth === 'lad') {
@@ -7325,6 +7588,12 @@ function siegeActCtx(u) {
   const S = siegeState, W = SG;
   if (!S.active || !u || u.dead || u.mounted || u.climb || u.clb || u.tl || !W.tt) return null;
   const lz = u.z * S.sw, y = u.yOffset || 0, att = u.team === S.at;
+  // 1.36.9: savunan balistaya geçer / bırakır; kapı üstündeki kazandan yağ döker
+  if (u.onBal) return { k: 'bl', lab: 'Balistayı bırak' };
+  if (!att && !S.walk) {
+    for (const [i, P] of balSpots().entries()) if (Math.abs(y - P.y) < 0.35 && Math.hypot(u.x - P.sx, lz - P.slz) < 1.7) return { k: 'bu', i, lab: 'Balistayı kullan' };
+    if (!S.gateBroken && Math.abs(y - W.WH) < 0.3 && Math.abs(u.x - OIL.x) < 2.4 && Math.abs(lz - OIL.lz()) < 1.6) return { k: 'oil', lab: S.oil && S.oil.cd > 0 ? `Yağ kaynıyor (${Math.ceil(S.oil.cd)})` : 'Kızgın yağı dök' };
+  }
   for (let i = 0; i < W.tt.length; i++) {
     const T = W.tt[i];
     if (Math.abs(y - W.WH) < 0.3 && Math.abs(u.x - T.x) < T.ix + 0.25 && Math.abs(lz - T.z) < T.iz + 0.25 && Math.hypot(u.x - T.lb[0], lz - T.lb[1]) < 1.3) return { k: 'tu', i, lab: 'Merdiveni kullan' };
@@ -7357,6 +7626,14 @@ function siegeAct(u) {
   else if (c.k === 'wu') { u.ramOn = 0; u.lad = -1; u.climb = 0.001; u.cdir = 1; }
   else if (c.k === 'wd') { u.brg = 0; u.lad = -1; u.climb = 0.999; u.cdir = -1; }
   else if (c.k === 'ro') u.ramOn = u.ramOn ? 0 : (u.x < (S.meth === 'ram' ? 0 : S.towX) ? 1 : 2);
+  else if (c.k === 'bu') { // 1.36.9
+    const B = S.bal[c.i]; if (!B) return;
+    if (B.user && B.user !== u.id) { if (u.player === 0 && mode !== 'client') showToast('🎯 Balistayı başkası kullanıyor'); return; }
+    B.user = u.id; u.onBal = c.i + 1; u.rangedMode = 0;
+    if (u.player === 0 && mode !== 'client') showToast('🎯 Balista: nişangâhla döndür, saldırı tuşuyla at · Eylem ile bırak');
+  }
+  else if (c.k === 'bl') { const B = S.bal && S.bal[u.onBal - 1]; if (B && B.user === u.id) B.user = 0; u.onBal = 0; }
+  else if (c.k === 'oil') { if (!pourOil(u) && u.player === 0 && mode !== 'client') showToast('⏳ Yağ henüz kaynamadı'); }
 }
 const stairAt = x => { for (let i = 0; i < SG.stx.length; i++) { const q = sgSt(i), d = (x - q.xt) * q.dir; if (d > -1.3 && d < 0.6) return i; } return -1; }; // 1.36.5: merdivenin tepe ucu ve sahanlığı
 // 1.36.5: sura paralel taş merdivende yol: dibine gel, boyunca çık; ya da sur yolundan tepe ucuna gelip in
@@ -7906,6 +8183,7 @@ function stepBattle(dt) {
   trackOrders();
   slotT -= dt; if (slotT <= 0) { slotT = 1; assignGroupSlots(); }
   stepSiegeRam(dt);
+  stepSiegeWeapons(dt); // 1.36.9: balista ve kızgın yağ
   stepProjectiles(dt);
 
   for (const u of units) {
@@ -7948,6 +8226,7 @@ function stepBattle(dt) {
   for (const u of units) {
     u.x = clamp(u.x, -BATTLE_BOUND, BATTLE_BOUND); u.z = clamp(u.z, -BATTLE_BOUND, BATTLE_BOUND);
     enforceSiegeCollision(u, dt);
+    sgWeaponPush(u); // 1.36.9
     if (u.mounted) { const h = hb(u.horse); if (h) { h.x = u.x; h.z = u.z; } }
   }
   for (const h of horses) if (!h.rider && h.speed > 0) {
@@ -7995,17 +8274,17 @@ function worldSnap() {
 function snapshot() {
   const s = {
     t: 's', st: gameState, res: result, isSiege: isSiegeMode, bf: [BF.k, BF.sd, BF.w, BF.se], wv: waveInfo, jc: jointCmd, dp: deployT > 0 ? r2(deployT) : 0, mo: teamMor, ep: ePlan, bn: bossName, myId1: units.find(u => u.player === 1)?.id || 0, ak: inputs[1].seq || 0,
-    sg: siegeState.active ? [Math.round(siegeState.gateHp), siegeState.gateMax, siegeState.gateBroken ? 1 : 0, r2(siegeState.ramZ), siegeState.def, siegeState.meth, r2(siegeState.towZ), siegeState.towOn, Math.round(siegeState.brHp), siegeState.brOpen, siegeState.inner, Math.round(siegeState.igHp), siegeState.igOpen, siegeState.kule, siegeState.walk || 0] : null,
+    sg: siegeState.active ? [Math.round(siegeState.gateHp), siegeState.gateMax, siegeState.gateBroken ? 1 : 0, r2(siegeState.ramZ), siegeState.def, siegeState.meth, r2(siegeState.towZ), siegeState.towOn, Math.round(siegeState.brHp), siegeState.brOpen, siegeState.inner, Math.round(siegeState.igHp), siegeState.igOpen, siegeState.kule, siegeState.walk || 0, siegeState.bal ? [...siegeState.bal.flatMap(b => [r2(b.yaw), r2(b.pitch), r2(b.cd)]), r2(siegeState.oil.cd), r2(siegeState.oil.pour), r2(siegeState.oil.burn)] : 0] : null,
     // Savaşta harita verisi saniyede 1 kez yeter (mobil veride bant genişliği tasarrufu)
     w: (gameState === 'battle' && (snapCounter++ % 20) !== 0) ? null : worldSnap(),
     u: gameState === 'world' ? [] : units.map(u => [
       u.id, u.team, r2(u.x), r2(u.z), r2(u.yaw), r2(u.aim), Math.round(u.hp), u.max,
-      (u.mounted ? 1 : 0) | (u.dead ? 2 : 0) | (u.block ? 4 : 0) | (u.rangedMode ? 8 : 0) | (u.rout ? 16 : 0) | (u.fled ? 32 : 0) | (u.boss ? 64 : 0) | (u.inWall ? 128 : 0) | (u.kdT > 0 ? 256 : 0) | (u.brace ? 512 : 0) | (u.climb || u.tl ? 1024 : 0) | (u.ramOn ? 2048 : 0),
+      (u.mounted ? 1 : 0) | (u.dead ? 2 : 0) | (u.block ? 4 : 0) | (u.rangedMode ? 8 : 0) | (u.rout ? 16 : 0) | (u.fled ? 32 : 0) | (u.boss ? 64 : 0) | (u.inWall ? 128 : 0) | (u.kdT > 0 ? 256 : 0) | (u.brace ? 512 : 0) | (u.climb || u.tl ? 1024 : 0) | (u.ramOn ? 2048 : 0) | (u.onBal ? 4096 : 0),
       u.atk, r2(u.atkT), r2(Math.max(0, u.stagger)), u.player, u.horse, u.owner, u.troopKey, r2(u.yOffset || 0),
       u.player >= 0 ? Math.round(u.sta) : 0, u.player >= 0 ? u.ammo : 0, r2(u.ap || 0), r2(u.drw || 0)
     ]),
     h: gameState === 'world' ? [] : horses.map(h => [h.id, r2(h.x), r2(h.z), r2(h.yaw), r2(h.speed), h.rider, h.ci, h.team, h.owner, h.tier || 1, h.dead ? 1 : 0]),
-    ar: gameState === 'world' ? [] : arrows.map(a => [a.id, r2(a.x), r2(a.y), r2(a.z), r2(a.vx), r2(a.vy), r2(a.vz), a.stuck]),
+    ar: gameState === 'world' ? [] : arrows.map(a => [a.id, r2(a.x), r2(a.y), r2(a.z), r2(a.vx), r2(a.vy), r2(a.vz), a.stuck, a.bolt ? 1 : 0]),
     e: netEv
   };
   netEv = [];
@@ -8038,6 +8317,7 @@ function applySnapshot(s) {
     meth: s.sg[5] || 'ram', towX: -14, towZ: s.sg[6] || 0, towOn: s.sg[7] || 0, brX: 21, brHp: s.sg[8] || 0, brMax: 420, brOpen: s.sg[9] || 0,
     inner: s.sg[10] || 0, igHp: s.sg[11] || 0, igMax: 900, igOpen: s.sg[12] || 0, kule: s.sg[13] || 0, walk: s.sg[14] || 0, lb: [0, 0, 0, 0]
   } : { active: false, sw: 1, at: 0 };
+  if (s.sg && s.sg[15]) { const q = s.sg[15]; siegeState.bal = [0, 1].map(i => ({ yaw: q[i * 3], pitch: q[i * 3 + 1], cd: q[i * 3 + 2] })); siegeState.oil = { cd: q[6], pour: q[7], burn: q[8] }; } // 1.36.9
 
   if (s.w) {
     if (s.w.pl) worldState.pl = s.w.pl;
@@ -8086,7 +8366,7 @@ function applySnapshot(s) {
     Object.assign(u, {
       team: a[1], tx: a[2], tz: a[3], tyaw: a[4], aim: a[5], hp: a[6], max: a[7],
       mounted: a[8] & 1, dead: (a[8] & 2) >> 1, block: (a[8] & 4) >> 2, rangedMode: (a[8] & 8) >> 3,
-      rout: (a[8] & 16) ? 1 : 0, fled: (a[8] & 32) ? 1 : 0, boss: (a[8] & 64) ? 1 : 0, inWall: (a[8] & 128) ? 1 : 0, kd: (a[8] & 256) ? 1 : 0, brace: (a[8] & 512) ? 1 : 0, clb: (a[8] & 1024) ? 1 : 0, ramOn: (a[8] & 2048) ? 1 : 0,
+      rout: (a[8] & 16) ? 1 : 0, fled: (a[8] & 32) ? 1 : 0, boss: (a[8] & 64) ? 1 : 0, inWall: (a[8] & 128) ? 1 : 0, kd: (a[8] & 256) ? 1 : 0, brace: (a[8] & 512) ? 1 : 0, clb: (a[8] & 1024) ? 1 : 0, ramOn: (a[8] & 2048) ? 1 : 0, onBal: (a[8] & 4096) ? 1 : 0,
       atk: a[9], atkT: a[10], stagger: a[11], player: a[12], horse: a[13], owner: a[14], troopKey: a[15], yOffset: a[16],
       sta: a[17] ?? 100, ammo: a[18] ?? 0, ap: a[19] || 0, drw: a[20] || 0
     });
@@ -8109,7 +8389,7 @@ function applySnapshot(s) {
     let ar = cArrows.get(a[0]);
     if (!ar) { ar = { id: a[0], x: a[1], y: a[2], z: a[3] }; cArrows.set(a[0], ar); }
     ars.add(a[0]);
-    Object.assign(ar, { tx: a[1], ty: a[2], tz: a[3], vx: a[4], vy: a[5], vz: a[6], stuck: a[7] });
+    Object.assign(ar, { tx: a[1], ty: a[2], tz: a[3], vx: a[4], vy: a[5], vz: a[6], stuck: a[7], bolt: a[8] || 0 });
   }
   for (const id of [...cArrows.keys()]) if (!ars.has(id)) cArrows.delete(id);
 
@@ -8197,6 +8477,8 @@ function fx(e) {
     if (e[4]) { const av = views.get('u' + e[4]); if (av) { av.userData.bncT = 0; av.userData.bncD = e[5] || 1; } }
     if (e[4] && e[4] === myId) { camKick(e[5] === 2 ? -0.015 : e[5] === 3 ? 0.015 : 0, -0.012); hitMark('blk'); }
   }
+  else if (type === 'bal') { sfx('hv', e[1], e[2]); sfx('b', e[1], e[2]); burst('d', e[1], e[3], e[2], 6); } // 1.36.9: balista atışı
+  else if (type === 'oil') { sfx('hv', e[1], e[2], 0.7); burst('f', e[1], 1.2, e[2], 14); burst('s', e[1], 2.2, e[2], 10); } // 1.36.9: kızgın yağ
   else if (type === 'w') sfx('w', e[1], e[2]);
   else if (type === 'b') sfx('b', e[1], e[2]);
   else if (type === 'ram') { burst('d', e[1], 1.8, e[2], 18); sfx('ram', e[1], e[2]); if (e[3] && siegeRamMesh) siegeRamMesh.userData.t = 0; } // 1.36.6: koçbaşı vuruşu tomruğu salındırır
@@ -9301,6 +9583,7 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
     }
     if (siegeCat) siegeCat.visible = S.meth === 'cat';
     animSiegeRam(dt); animSiegeCat(dt); // 1.36.6
+    animSiegeWeapons(dt); // 1.36.9
     if (breachSeg) { breachSeg.visible = !S.brOpen; breachRubble.visible = !!S.brOpen; }
     if (wallSetC) { wallSetC.visible = !S.inner; wallSetT.visible = !!S.inner; if (innerGate) innerGate.visible = !S.igOpen; }
     if (kuleGroup) kuleGroup.visible = !!S.kule;
@@ -9403,7 +9686,7 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
   { let n = 0; for (const u of ulist) if (!u.dead && (u.atk || u.block) && Math.abs(u.x - camera.position.x) + Math.abs(u.z - camera.position.z) < 40) n++; battleAmb(n); } // 1.15
   for (const ar of arlist) {
     const key = 'ar' + ar.id; seen.add(key);
-    const m = getView(key, () => makeArrowMesh());
+    const m = getView(key, () => { const g = makeArrowMesh(); if (ar.bolt) g.scale.set(2.6, 2.6, 2.1); return g; }); // 1.36.9: balista cıriti
     m.position.set(ar.x, ar.y, ar.z);
     if (!ar.stuck && Math.hypot(ar.vx, ar.vy, ar.vz) > 0.1) m.lookAt(ar.x + ar.vx, ar.y + ar.vy, ar.z + ar.vz);
   }
@@ -9918,6 +10201,7 @@ function renderPartyModal() {
     { title: '🛡️ PİYADE AĞACI (5 Seviye)', keys: ['inf1', 'inf2', 'inf3', 'inf4', 'inf5'] },
     { title: '🔱 MIZRAK DALI (Yaya Er\'den)', keys: ['spr3', 'spr4', 'spr5'], note: 'Kalkansız, uzun menzil. Atlıya karşı ×1.6 vurur, hücum eden atı durdurur.' },
     { title: '🏹 OKÇU AĞACI (3 Seviye)', keys: ['rng1', 'rng2', 'rng3'] },
+    { title: '🎯 AĞIR ARBALET DALI (Kıdemli Okçu\'dan)', keys: ['hxb'], note: 'Kurması uzun, oku çok hızlı. Ağır zırhı ve kalkanı deler.' },
     { title: '🐎 ATLI AĞACI (5 Seviye)', keys: ['cav1', 'cav2', 'cav3', 'cav4', 'cav5'] }
   ];
 
@@ -12251,7 +12535,7 @@ function frame(now) {
     const mine = ulist.find(u => u.id === myId);
     if (mine) {
       $('hpfill').style.width = Math.max(0, mine.hp / mine.max * 100) + '%';
-      const wsl = PL(mySlot()).wsel, wpnTxt = mine.rangedMode ? '🏹 Yay' : wsl === 'w2' ? '⚔️ Çift elli kılıç' : wsl === 'sp' ? (mine.mounted ? '🏇 Kargı' : '🔱 Mızrak') : '🗡️ Kılıç'; // 1.10
+      const wsl = PL(mySlot()).wsel, wpnTxt = mine.onBal ? '🎯 Balista' : mine.rangedMode ? (((PL(mySlot()).eq || {}).b === 'b4') ? '🎯 Ağır Arbalet' : '🏹 Yay') : wsl === 'w2' ? '⚔️ Çift elli kılıç' : wsl === 'sp' ? (mine.mounted ? '🏇 Kargı' : '🔱 Mızrak') : '🗡️ Kılıç'; // 1.10
       const sta = mine.sta ?? 100;
       $('stafill').style.width = Math.max(0, sta) + '%';
       $('stafill').classList.toggle('low', sta < STA_ATK);

@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.36.8**
+**Version: 1.36.9**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,13 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.36.9
+- Defense ballistas on the front corner tower roofs of castles and cities: AI crew aims at ram/tower pushers first; a defending player takes over with Eylem ("Balistayı kullan"), aims with the crosshair, fires with attack, releases with Eylem; bolts break shields (75% through), knock soldiers down and splinter the ram or siege tower
+- Boiling oil cauldron above the main gate replaces the old invisible oil: 12 s heating, tipping pot, falling stream, burning ground with flames and smoke, area damage 70→35 plus burn; AI pours when 3+ attackers or the ram is at the gate; a defending player pours with Eylem ("Kızgın yağı dök")
+- New troop 3. Sv. Ağır Arbaletçi (hxb), an alternative upgrade from 2. Sv. Kıdemli Okçu; about 45% of tier-3 crossbowmen in lord armies and garrisons are heavy; longest reload, fastest bolt, pierces armour and often shields
+- New item Ağır Arbalet (b4): no draw, fires at once, 1.9 s reload, pierces armour and shields; rare top-tier loot
+- Ballista and oil state synced to the co-op guest; shield backs are wood with a thin iron rim instead of a bright disc
 
 ### 1.36.8
 - Metal armour, helmets and blades now reflect a small sky/horizon environment map (only metal materials; terrain and walls keep their lighting). Reflection is dimmer in rain, fog and at night.

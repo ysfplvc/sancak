@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 15 Aralık 2026 · Şu anki sürüm: 1.36.8 · Sıradaki: Aşama 2 — Diplomasi (1.37)*
+*Son güncelleme: 15 Aralık 2026 · Şu anki sürüm: 1.36.9 · Sıradaki: Aşama 2 — Diplomasi (1.37)*
 
 ## Temel kararlar
 
@@ -12,6 +12,17 @@
 
 ---
 
+## 🧪 Kuşatma silahları — 1.36.9 (hazır, yayınlanmadı)
+
+- Kale ve şehirlerin ön köşe burçlarının tepesinde savunma balistası var. Yapay zekâ önce koçbaşını/kuleyi iteni hedefler. Savunan oyuncu burç tepesinde Eylem ile balistaya geçer, nişangâhla döndürür, saldırı tuşuyla atar, Eylem ile bırakır.
+- Balista cıriti kalkanı parçalar (hasarın %75'i geçer), askeri yere serer, koçbaşına/kuleye saplanınca kıymıklar iticileri yaralar.
+- Kapı üstünde kızgın yağ kazanı: 12 sn kaynar, devrilir, kapı önü alev ve dumanla yanar. Yapay zekâ kalabalık ya da koçbaşı kapıdayken döker; oyuncu Eylem ile döker. Eski görünmez yağın yerini aldı.
+- Yeni birlik: 3. Sv. Ağır Arbaletçi (Kıdemli Okçu'dan ikinci dal). Lord ordularında ve garnizonlarda da var.
+- Yeni eşya: Ağır Arbalet — germe yok, 1,9 sn kurulur, zırh ve kalkan deler.
+- Denge: yapay zekâ balistası 10 sn'de bir ve biraz sapmalı atar (şehir koçbaşı saldırısı fazla zorlaşmasın diye).
+- Bilinen eksik: oyuncunun elindeki model Ağır Arbalet kuşanınca da yay görünür.
+- Sıradaki: Aşama 3 — gezinti modu binaları, arena, canlı şehir.
+
 ## 🧪 Görsel yükseltme — 1.36.8 (hazır, yayınlanmadı)
 
 - Zırh, miğfer ve kılıçlar gökyüzünü yansıtarak parlıyor (yalnız metaller; toprak ve duvar ışığı aynı). Yağmurda, siste ve gecede parlama azalır.
@@ -19,7 +30,6 @@
 - Kameraya yakın asker ve atların altında yumuşak temas gölgesi var (tek çizim; co-op misafirde de).
 - Asker detayları: kemer kesesi, etek ucu şeridi; ağır zırhlıda göğüs plakası sırtı, kalça plakaları ve omuzluk perçinleri.
 - Daha ayrıntılı ağır arbalet modeli: dipçik, çelik yay kolu, kurma üzengisi, takılı ok ve tetik.
-- Sıradaki: savunma balistası, kızgın yağ kazanı ve ağır arbalet birimi (oyuncu + yapay zekâ).
 
 ## ✅ Ara düzeltme — 1.36.7 (yayınlandı)
 
