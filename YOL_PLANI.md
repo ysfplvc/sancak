@@ -19,6 +19,7 @@
 - Pazar: erzak al/sat, atlı kirala. Han: ziyafet (+15 moral), 2 Kıdemli Piyade, savaş söylentileri. Lonca (şehir): kontrat ve bağış (+5 ün).
 - Arena: tek kişilik düello ve grup talimi; 2P co-op düello ve ortak turnuva. Kimse ölmez, canı biten yenilir. Kazanan altın ve silah ustalığı alır.
 - Canlı şehir: meşaleler, baca dumanı, örse vuran demirci ve kıvılcım, tezgâhta satıcı-müşteri, han önünde sohbet, çuval taşıyan hamallar.
+- Düzeltmeler: ev/kuyu/kuşatma aracı kirişleri yeniden koyu ahşap (1.36.8'de malzeme bir açıklama satırının içinde kalmıştı); mancınık sura vururken surdaki askerler sağlam bölüme kaçar, gedik açılınca havada asker kalmaz; demirci önlüklü, elinde çekiç, örse vurur (kıvılcım, kısık metal sesi), yanına gelince de Eylem dükkânı açar.
 - Test modu açıkken savaş ekranında sol üstte ☠️ Düşmanı öldür butonu çıkar: bütün düşmanı bir anda indirir, savaş hemen kazanılır.
 - Bilinen eksik: arenada sınırsız tekrar edilebildiği için altın kasılabilir (bekleme süresi yok).
 - Sıradaki: Aşama 4 — 2 kat büyük dünya, yeni krallıklar, haydut sığınakları, kervanlar.

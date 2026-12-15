@@ -1381,7 +1381,8 @@ const dirtTex = (seed, base = [124, 102, 70]) => canvasTex(256, (g, rnd, S) => {
   speck(g, rnd, S, 1500, 0.09);
 }, 1, 1, seed);
 const TM = (map, o = {}) => new THREE.MeshStandardMaterial({ map, bumpMap: o.b ? map : null, bumpScale: o.b || 0, roughness: o.r ?? 0.95, color: o.c ?? 0xffffff, polygonOffset: !!o.po, polygonOffsetFactor: o.po ? -2 : 0, polygonOffsetUnits: o.po ? -2 : 0 });
-mat.plaster = TM(plasterTex('#ddd3bc', 5), { b: 0.015 }); mat.plasterB = TM(plasterTex('#e6dcc2', 9), { b: 0.015 }); mat.plasterC = TM(plasterTex('#cdb48c', 13), { b: 0.015 }); // 1.36.8: o.b = kabartma mat.beam = M(0x4a3524);
+mat.plaster = TM(plasterTex('#ddd3bc', 5), { b: 0.015 }); mat.plasterB = TM(plasterTex('#e6dcc2', 9), { b: 0.015 }); mat.plasterC = TM(plasterTex('#cdb48c', 13), { b: 0.015 }); // 1.36.8: o.b = kabartma
+mat.beam = M(0x4a3524); // 1.36.10: koyu ahşap kiriş (1.36.8'de açıklamanın içinde kalmıştı, kirişler beyaz görünüyordu)
 mat.roofH = TM(tileTex(), { r: 0.82, b: 0.045 }); mat.thatchH = TM(thatchTex(), { b: 0.035 }); mat.plank = TM(plankTex(), { b: 0.03 });
 mat.cobble = TM(cobbleTex(51), { po: 1, b: 0.04 }); mat.yard = TM(dirtTex(61), { po: 1, b: 0.025 }); mat.mud = TM(dirtTex(71, [96, 78, 54]), { po: 1, b: 0.025 });
 mat.cobble.polygonOffsetUnits = -8; mat.cobble.polygonOffsetFactor = -3; mat.thatch = M(0x8a6a3a); mat.win = M(0x221c17); mat.fieldA = M(0xc8b04e); mat.fieldB = M(0x6f9a3a); mat.fieldC = M(0x7c5c3c); mat.fieldR = M(0x8f7a34); // 1.36.6: taş yol toprağın hep üstünde (telefonun düşük derinlik hassasiyetinde de titremez)
@@ -3419,6 +3420,7 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
     if (heavy) P.add('metal', CYL(0.25, 0.3, 0.4, 12), 0, 1.37, 0.012, 0, 0, 0, 1, 1, 0.82);  // göğüs plakası
     B0('leather', CYL(0.302, 0.302, 0.08, 12), 0, 0.98, 0, 0, 0, 0, 1, 1, 0.85);               // kemer
     B0(trim, BOX(0.08, 0.07, 0.03), 0, 0.98, 0.262);                                           // toka
+    if (troopKey === 'civs') { B0('leather', BOX(0.44, 0.55, 0.03), 0, 0.72, 0.305, -0.21, 0, 0); P.add('leather', BOX(0.3, 0.4, 0.03), 0, 1.2, 0.235, -0.07, 0, 0); } // 1.36.10: demirci önlüğü
     // 1.36.8: kemer kesesi, etek ucunda şerit; ağır zırhlıda göğüs plakası sırtı, kalça plakaları ve omuzluk perçinleri
     if (!civ) B0('leather', BOX(0.11, 0.12, 0.07), -0.3, 0.9, 0.1, 0, 0.35, 0);                 // yan kese
     if (tier >= 2 && !civ) B0(trim, CYL(0.394, 0.394, 0.035, 12), 0, 0.555, 0, 0, 0, 0, 1, 1, 0.86); // etek ucu şeridi
@@ -3550,6 +3552,12 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
     addParts(swordGroup, 'wpn' + (isSpear ? 's' : two ? '2' : 'w') + tier, P, R);
   }
   swordGroup.position.y = 0.64; wristR.add(swordGroup);
+  let hammer = null;
+  if (troopKey === 'civs') { // 1.36.10: demirci çekici (sap + baş)
+    hammer = new THREE.Group();
+    hammer.add(mesh(CYL(0.024, 0.03, 0.46, 6), mat.wood, 0, -0.66, 0), mesh(BOX(0.1, 0.1, 0.24), mat.steelDark, 0, -0.9, 0.03), mesh(BOX(0.115, 0.115, 0.04), mat.metal, 0, -0.9, 0.16));
+    hammer.position.y = 0.64; wristR.add(hammer);
+  }
 
   // Sol Kol & Kalkan + Yay/Arbalet
   armL.rotation.order = 'YXZ';
@@ -3613,7 +3621,7 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   }
 
   const bTip = isSpear ? -2.9 : -0.8 - (two ? 1.32 : 0.86 + tier * 0.03) - 0.1, bMid = isSpear ? -2.2 : -0.95;
-  root.userData = { body, upper, head, legL, legR, shinL, shinR, armR, armL, foreR, foreL, wristR, wristL, swordGroup, sh, bowGroup, hasSh, civ, spear: isSpear, two, skel, bTip, bMid, walk: 0, spd: 0, lx: null, lz: 0 };
+  root.userData = { body, upper, head, legL, legR, shinL, shinR, armR, armL, foreR, foreL, wristR, wristL, swordGroup, sh, bowGroup, hasSh, civ, smith: troopKey === 'civs', hammer, spear: isSpear, two, skel, bTip, bMid, walk: 0, spd: 0, lx: null, lz: 0 };
   return root;
 }
 
@@ -5071,8 +5079,9 @@ function placeWallArchers(team) {
   const innerN = S.inner ? Math.min(4, Math.floor((arch.length - i) / 3)) : 0;
   for (let k = 0; k < innerN; k++) put(arch[i++], [-13.5, 13.5, -22.5, 22.5][k], W.IZ, 4.4); // 1.36.5: kapı boşluğunun üstüne (havaya) konmaz
   // 1.30: ön surun boyunca eşit aralık (kapı üstündeki geçit de sur yoludur)
-  const rest = arch.length - i, span = (W.CW - 4) * 2, gap = Math.min(5, span / Math.max(1, rest));
-  for (let k = 0; i < arch.length; k++) put(arch[i++], (k - (rest - 1) / 2) * gap, W.WZ + 0.2, W.WH);
+  const cat = S.meth === 'cat' && !S.walk, hole = cat ? 10.8 : 0; // 1.36.10: mancınıkta gedik bölgesi (brX ± 5.4) boş bırakılır
+  const rest = arch.length - i, span = (W.CW - 4) * 2 - hole, gap = Math.min(5, span / Math.max(1, rest));
+  for (let k = 0; i < arch.length; k++) { let x = (k - (rest - 1) / 2) * gap; if (cat) { x -= hole / 2; if (x > S.brX - 5.4) x += hole; } put(arch[i++], x, W.WZ + 0.2, W.WH); }
   // Savunan piyadenin bir bölüğü sur yolunda nöbet tutar (tırmananı yukarıda karşılar)
   if (team === S.at || team === 0) return;
   const inf = units.filter(u => u.team === team && u.role === 'inf' && u.player < 0 && !u.dead && !u.boss);
@@ -5436,12 +5445,14 @@ function animWalkLife(dt, ulist) {
     q.position.set(s.x + Math.sin(t * 0.7 + q.userData.ph * 6) * 0.25 + a * 1.2, s.y + a * 5.5, s.z + a * 0.6);
     q.scale.setScalar(0.22 + a * 0.85);
   }
-  for (const u of ulist) { // demirci örse vurdukça kıvılcım
-    if (!u.civ && u.troopKey !== 'civ') continue;
-    if (!(u.atk > 0) || (u.atkT || 0) < 0.3) { u._sp = 0; continue; }
-    if (u._sp) continue;
-    const an = L.anvils.find(a => Math.hypot(a.x - u.x, a.z - u.z * siegeState.sw) < 1.6); if (!an) continue;
-    u._sp = 1; burst('c', an.x, 0.75, an.z * siegeState.sw, 5);
+  for (const u of ulist) { // demirci çekici örse indirdiği an: kıvılcım ve kısık metal sesi
+    if (u.troopKey !== 'civs' || u.dead) continue;
+    const ph = smithPhase(u), hit = ph >= 0.7 && ph < 0.85;
+    if (hit && !u._sp) {
+      const an = L.anvils.find(a => Math.hypot(a.x - u.x, a.z - u.z * siegeState.sw) < 2);
+      if (an) { burst('c', an.x, 0.78, an.z * siegeState.sw, 6); sfx('c', an.x, an.z * siegeState.sw, 0.22); }
+    }
+    u._sp = hit;
   }
 }
 function syncWalkVenues(dt, ulist) {
@@ -5459,7 +5470,7 @@ function spawnVenueLife(city) {
     Object.assign(u, { walkG: 1, civ: 1, shield: 0, work, wy, vw, plz: z }); u.yaw = u.aim = wy; return u;
   };
   for (const v of walkVenues) {
-    if (v.id === 'smithy') mk(v.an[0], v.an[1] + 1.2, Math.PI, 1, 'civ', 1);
+    if (v.id === 'smithy') mk(v.an[0], v.an[1] + 1.05, Math.PI, 1, 'civs', 1); // önlüklü, çekiçli demirci ustası
     else if (v.id === 'market') for (const k of [-1, 1]) {
       mk(v.x + k * v.sp, v.z - 0.95, 0, 2, cr() < 0.5 ? 'civf' : 'civ', 1);                 // satıcı
       mk(v.x + k * v.sp + (cr() - 0.5) * 0.6, v.z + v.hz + 0.5, Math.PI, 2, cr() < 0.5 ? 'civf' : 'civ'); // müşteri
@@ -5471,12 +5482,16 @@ function spawnVenueLife(city) {
   }
   let n = 0; for (const u of units) if (u.civ && u.gph && !u.carry && n < (city ? 3 : 2)) { u.carry = 1; u.troopKey = 'civ'; n++; } // hamallar yol ağında yük taşır
 }
+// demircinin çekiç döngüsü (ev sahibi ve misafirde aynı saatle): 0..0,6 kaldırır, 0,6..0,7 indirir, 0,7'de örse vurur
+const smithPhase = u => (performance.now() * 0.00085 + u.id * 0.37) % 1;
 // --- Eylem ve pencere ---
 function walkVenueAt(u) {
   const S = siegeState;
   if (!S.active || !S.walk || S.arena || !u || u.dead || u.mounted || u.onWall || (u.yOffset || 0) > 0.5) return null;
   const lz = u.z * S.sw;
   for (const v of walkVenues) if (Math.hypot(u.x - v.ex, lz - v.ez) < 2.4) return v;
+  const sm = walkVenues.find(v => v.id === 'smithy'); // demirci ustasının yanına gelince de dükkân açılır
+  if (sm && Math.hypot(u.x - sm.an[0], lz - (sm.an[1] + 1.05)) < 2.2) return sm;
   return null;
 }
 const myUnitNow = () => mode === 'client' ? cUnits.get(myId) : units.find(u => u.id === myId);
@@ -5662,7 +5677,7 @@ function endArenaMatch(win) {
 function walkGuard(u, dt) {
   if (u.work) { // 1.36.10: esnaf yerinde çalışır: demirci örse vurur, satıcı ve müşteri konuşurken döner
     u.vx = u.vz = 0; u.tgt = null; u.block = 0;
-    if (u.work === 1) { u.yaw = u.aim = u.wy; if (!u.atk && (u.wT = (u.wT ?? Math.random()) - dt) <= 0) { u.atk = 1; u.atkT = 0; u.hitDone = 1; u.swung = 1; u.wT = 1.0 + Math.random() * 0.9; } }
+    if (u.work === 1) { u.atk = 0; u.yaw = u.aim = u.wy; } // demirci: çekiç vuruşu yalnız görüntüde (smithPhase)
     else { u.atk = 0; u.yaw = u.aim = turnTo(u.yaw, u.wy + Math.sin(performance.now() * 0.002 + u.id * 1.7) * 0.4, 1.5 * dt); }
     return;
   }
@@ -7651,10 +7666,11 @@ function stepSiegeRam(dt) {
       if (S.brHp <= 0) {
         S.brOpen = 1;
         ev(['k', '💥 Mancınık surda gedik açtı! Gedikten hücum!']);
-        for (const w of units) if (!w.dead && w.onWall && (w.wz || SG.WZ) === SG.WZ && !w.kuleT && Math.abs(w.x - S.brX) < 4) { w.onWall = 0; w.yOffset = 0; w.post = undefined; w.z = (SG.WZ + SG.WT + 0.8) * S.sw; w.plz = SG.WZ + SG.WT + 0.8; }
+        for (const w of units) if (!w.dead && w.onWall && Math.abs((w.wz || SG.WZ) - SG.WZ) < 1 && !w.kuleT && Math.abs(w.x - S.brX) < 3.6) { w.onWall = 0; w.yOffset = 0; w.post = undefined; w.z = (SG.WZ + SG.WT + 0.8) * S.sw; w.plz = SG.WZ + SG.WT + 0.8; }
       }
     }
   }
+  breachEvac(S, dt); // 1.36.10
   for (let i = 0; i < S.lb.length; i++) if (S.lb[i]) { const c = units.find(u => u.id === S.lb[i]); if (!c || c.dead || !c.climb) S.lb[i] = 0; }
   // İçeride savunan piyade kalmadıysa burçtaki okçular avluya iner (yoksa yakın dövüşle alınamazlar)
   S.dmT -= dt;
@@ -7664,6 +7680,21 @@ function stepSiegeRam(dt) {
     const ground = units.some(u => !u.dead && u.team === D && !u.onWall && u.player < 0 && !u.rout);
     const inside = units.some(u => !u.dead && u.team === S.at && u.z * S.sw > SG.WZ + SG.WT && !u.onWall);
     if (!ground && inside) for (const w of units) if (!w.dead && w.onWall && w.team === D && !(S.inner && !S.igOpen && w.wz === SG.IZ)) { const z = (w.wz || SG.WZ) === SG.WZ || w.kuleT ? SG.WZ + SG.WT + 2.9 : w.wz + 3.7; w.onWall = 0; w.kuleT = 0; w.post = undefined; w.yOffset = 0; w.wz = undefined; w.roof = 0; w.tl = null; w.z = z * S.sw; w.plz = z; } // 1.36.2: sur bilgisi de silinir
+  }
+}
+// 1.36.10: mancınık sura vurmaya başlayınca gedik bölgesindeki askerler sur boyunca sağlam bölüme kaçar;
+// gedik açıldıktan sonra boşluğun üstünde kalan olursa en yakın sağlam sur ucuna alınır (havada asker kalmaz)
+function breachEvac(S, dt) {
+  if (S.meth !== 'cat' || S.walk) return;
+  const fire = S.brOpen || S.brHp < S.brMax; if (!fire) return;
+  for (const u of units) {
+    if (u.dead || !u.onWall || u.kuleT || u.climb || Math.abs((u.wz || SG.WZ) - SG.WZ) > 1) continue;
+    const dx = u.x - S.brX, side = dx < 0 ? -1 : 1;
+    if (S.brOpen) { if (Math.abs(dx) < 3.4) { u.x = S.brX + side * 3.5; u.vx = 0; } continue; }
+    if (u.player >= 0 || Math.abs(dx) >= 4.8) continue;
+    const safe = S.brX + side * 5.4; u.x += Math.sign(safe - u.x) * Math.min(3.4 * dt, Math.abs(safe - u.x));
+    u.vx = u.vz = 0; u.atk = 0; u.drawing = 0; u.yaw = u.aim = side > 0 ? Math.PI / 2 : -Math.PI / 2;
+    if (u.post !== undefined) u.post = safe;
   }
 }
 // Sur ve iç surda ok tutulur; kapı/gedik açıksa geçer; kule gövdesi de oku durdurur
@@ -9565,6 +9596,11 @@ function poseSoldier(v, u, dt, yaw) {
     else if (v.spear) { sx = -0.12 + sw1 * 0.4; sy = 0.12; sz = 0; el = -1.2; wr = 0.12; lx = 0.05 - sw1; ly = 0.1; le = -0.2; } // mızrak dik, dipçik yerde
     else { sx = 0.06 + sw1 * 0.6; sy = 0; sz = 0; el = -0.32; wr = 0.75; lx = -0.05 - sw1 * 0.5; ly = 0.12; le = -0.35; } // kılıç aşağıda, kalkan yanda
     bY = 0; bX = 0.02; st = 0;
+  }
+  if (v.smith && !mounted) { // 1.36.10: demirci çekici yavaşça kaldırır, örse hızla indirir
+    const ph = smithPhase(u), up = ph < 0.6 ? smooth(ph / 0.6) : ph < 0.7 ? 1 - easeOut((ph - 0.6) / 0.1) : 0;
+    sx = -0.55 - 1.75 * up; sy = 0; sz = 0.05; el = -0.35 - 0.75 * up; wr = -0.55 * up;
+    lx = -0.55; ly = 0.12; le = -0.55; bX = 0.06 + 0.05 * (1 - up); bY = 0; st = 0;
   }
   // 1.20: tam sıfırlama — yay/diz çökme duruşundan çıkınca ön kol ve bilek yamuk kalmasın
   v.armR.rotation.set(sx, sy, sz); v.foreR.rotation.set(el, 0, 0); v.wristR.rotation.set(wr, 0, 0);
