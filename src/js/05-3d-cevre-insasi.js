@@ -25,7 +25,7 @@ const SG_OBS = {
   // kale: arkada büyük iç kule (keep), yanlarda kışla, ahır, evler, ortada kuyu
   c: [[0, 46, 6, 4, 'keep'], [-22, 38, 5, 3, 'bar'], [22, 37, 3.2, 3, 'h'], [25, 46.5, 3, 2.6, 'h'], [-25, 48, 4, 2.6, 'st'], [-12, 32, 1.1, 1.1, 'well'], [14, 48, 2.6, 2.2, 'h']],
   // şehir: dış avluda pazar ve evler, iç avluda büyük iç kule, cami/kilise yerine büyük salon, evler
-  t: [[-24, 34, 4, 3, 'h'], [24, 34, 4, 3, 'h'], [-34, 40, 3, 2.6, 'h'], [34, 40, 3, 2.6, 'h'], [14, 31, 1.1, 1.1, 'well'], [-16, 41, 3, 2.2, 'h'],
+  t: [[-23.81, 34, 2.91, 2.89, 'h', 'm'], [-25.1, 29.66, 1.88, 1.53, 'h', 'm'], [24, 34, 4, 3, 'h'], [-34, 40, 3, 2.6, 'h'], [34, 40, 3, 2.6, 'h'], [14, 31, 1.1, 1.1, 'well'], [-16, 41, 3, 2.2, 'h'],
     [0, 64, 7, 4.5, 'keep'], [-24, 57, 5, 3, 'bar'], [24, 57, 4, 3, 'h'], [-31, 67, 3.2, 2.6, 'h'], [31, 67, 3.2, 2.6, 'h'], [14, 52, 1.1, 1.1, 'well']]
 };
 // 1.35: avlu eşyaları (görüntü ve çarpışma aynı listeden)
@@ -610,7 +610,8 @@ function buildWallSet(CW, BZ, city) {
     B.add('stoneT', SBOX(L + 0.9, 0.2, 0.24), xb + dir * (L + 0.9) / 2, 0.1, zc + 1.0); // dipte taş etek
   }
   // Avlu yapıları
-  for (const [bx, bz, hx, hz, ty] of SG_OBS[city ? 't' : 'c']) {
+  for (const [bx, bz, hx, hz, ty, mf] of SG_OBS[city ? 't' : 'c']) {
+    if (mf === 'm' && MODELS.tasev) continue; // 1.36.12: bu yuvaya Blender evi konur (model yoksa eski ev çizilir)
     if (ty === 'well') {
       B.add('stoneT', SCYL(1.0, 1.0), bx, 0.5, bz); B.add('beam', BOX(0.15, 2.2, 0.15), bx - 0.8, 1.1, bz); B.add('beam', BOX(0.15, 2.2, 0.15), bx + 0.8, 1.1, bz);
       B.add('plank', PRISM(), bx, 2.2 + 0.5 * 0.35, bz, 0, 0, 0, 2.3 / 1.732, 0.35, 2.0); // 1.36.5: alçak beşik çatı (eskiden sivri piramit)
@@ -653,6 +654,7 @@ function buildWallSet(CW, BZ, city) {
   B.add('mud', GPLANE(7, 60 + az, 8), 0, 0.03, (-60 + az) / 2);
   B.add('mud', GPLANE(2 * CW + 6, 8, 8), 0, 0.03, W.WZ - W.WT - 4);
   const g = B.build(city ? 'wallT' : 'wallC', k => k === 'roof' ? mat.roofRed : mat[k]);
+  if (city) { const th = modelClone('tasev', -24, 0, 34, Math.PI / 2, 0.85); if (th) g.add(th); } // 1.36.12: Blender taş evi (şehir dış avlusu)
   for (const m of g.children) if (m.material === mat.cobble || m.material === mat.yard || m.material === mat.mud) m.castShadow = false;
   { // 1.36.2: kapıya giden yolun ucu birden bitmez, 30 m boyunca çimene karışarak kaybolur
     const L = 30, fg = new THREE.PlaneGeometry(7, L, 1, 10); fg.rotateX(-Math.PI / 2);

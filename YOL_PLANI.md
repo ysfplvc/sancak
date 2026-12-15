@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 15 Aralık 2026 · Şu anki sürüm: 1.36.11 (kaynak src/ klasörüne bölündü) · Sıradaki: Aşama 2 — Diplomasi (1.37)*
+*Son güncelleme: 15 Aralık 2026 · Şu anki sürüm: 1.36.12 (kaynak src/ klasörüne bölündü; ilk Blender modeli) · Sıradaki: Aşama 2 — Diplomasi (1.37)*
 
 ## Temel kararlar
 
@@ -11,6 +11,14 @@
   - Başka bir krallıksa yenilgi olur.
 
 ---
+
+## 🧪 İlk Blender modeli — 1.36.12 (hazır, telefonda denenecek, yayınlanmadı)
+
+- Şehir dış avlusunda (gezinti ve kuşatma sahnesi) taş duvarlı, ahşap iskeletli ev: kemerli kapı ve pencereler, çıkmalı üst kat, yosunlu şingle çatı ve çapraz çatı, baca, yan siperlik, varil, sandık, duvarda tekerlek.
+- Model Blender'da kodla üretilir: `assets/tasev-blender.py` (Blender 5.3, komut satırı: `blender -b --python tasev-blender.py -- <çıktı klasörü>`); çıktı `assets/tasev.glb` (479 KB, ~4.700 üçgen, 9 çizim çağrısı).
+- Oyun GLB'yi yükler (GLTFLoader), en çok 8 sn bekler; dosya yoksa eski kodla çizilen ev çıkar (yedek yol sınandı). Çarpışma evin ayak izine göre iki kutu.
+- Bilinen: yalnız şehir sahnesinde var (kalede ve köylerde yok; köylerde gezinti yok, haritada ev boyutları 2 m). Siperlik dikmelerinde ve varillerde çarpışma yok. Üçgen ve çizim yükü telefonda ölçülmedi.
+- Sıradaki iş: telefonda performansı ölç; iyiyse han, kale kapısı, kule gibi yapıları aynı yöntemle yap.
 
 ## 🧪 Arena ve ses düzeni — 1.36.11 (hazır, yayınlanmadı)
 
