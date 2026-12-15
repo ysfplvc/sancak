@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 14 Aralık 2026 · Şu anki sürüm: 1.36.6 · Sıradaki: Aşama 2 — Diplomasi (1.37)*
+*Son güncelleme: 15 Aralık 2026 · Şu anki sürüm: 1.36.7 · Sıradaki: Aşama 2 — Diplomasi (1.37)*
 
 ## Temel kararlar
 
@@ -11,6 +11,15 @@
   - Başka bir krallıksa yenilgi olur.
 
 ---
+
+## 🧪 Ara düzeltme — 1.36.7 (hazır, yayınlanmadı)
+
+- Dünya haritasında görüş alanı %50 geniş (70 → 105); harita ve miniharita aynı alanı gösterir.
+- Haritada devriye gezen çete sayısı %50 arttı (16 → 24). Kamplar nehre, yerleşkelere ve harita kenarına düşmez. Eski kayıtlara yeni çeteler kendiliğinden eklenir.
+- Co-op: misafirin karakteri kayıtta Firebase hesabına bağlı. Aynı hesapla aynı kayda dönünce karakter ekranı açılmaz. Kayıtta olmayan yeni bir hesap kendi karakterini oluşturur.
+- Savaş sonu raporunda ayrı bir "Müttefik Birlikler" bölümü var: co-op arkadaşı, ordudaki lordlar, kale garnizonu. Tek başına savaşta görünmez.
+- Bağlantı (ms) göstergesi sol alttan sol üste taşındı, yanında canlı FPS sayacı var. Emir çubuğu, menüler ve miniharitayla çakışmaz.
+- Kaçan çeteler nehir kıyısında ve köprü başında titremiyor. Kaçış kararı sınırda gidip gelmez, yön kuru yollar arasından seçilip yavaşça döner. Oyuncunun beklediği kampa geri yürümezler.
 
 ## ✅ Ara düzeltme — 1.36.6 (yayınlandı)
 

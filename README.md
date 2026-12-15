@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.36.6**
+**Version: 1.36.7**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,14 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.36.7
+- World map vision radius is 50% larger (70 → 105), on the map and the minimap.
+- 50% more roaming bandit gangs (16 → 24); camps are placed on valid dry land away from rivers, settlements and the map edge. Old saves get the new gangs automatically.
+- Co-op: the guest's character is tied to their Firebase account in the save. Rejoining the same saved campaign skips the character screen; a new account creates its own character.
+- Battle report shows a separate "Müttefik Birlikler" section (co-op partner, army lords, castle garrison) with XP, kills, dead, wounded and remaining; hidden when fighting alone.
+- Connection (ms) indicator moved from the bottom-left to the top-left, next to a new live FPS counter; it never covers the order bar, menus or the minimap.
+- Fleeing bandits no longer jitter at riverbanks and bridges: flee decisions have hysteresis, flee direction is chosen among dry routes and turns smoothly, and they wait at a safe distance instead of walking back to a camp the player is guarding.
 
 ### 1.36.6
 - World map: the events box moves above the open settlement panel and returns when it closes.

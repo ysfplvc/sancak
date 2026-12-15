@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.36.6">
-<title>Sancak v1.36.6 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.36.7">
+<title>Sancak v1.36.7 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -66,7 +66,13 @@ button{font:inherit;cursor:pointer}
 #storyModal.intro{align-items:flex-end;background:linear-gradient(rgba(8,6,4,0) 40%,rgba(8,6,4,.88));padding-bottom:calc(14px + env(safe-area-inset-bottom))}
 #storyModal.intro .card{width:min(620px,100%);max-height:62vh}
 @media (max-height:500px){#storyModal.intro{padding:6px}#storyModal.intro .card{max-height:74vh;padding:8px 12px}#storyModal.intro h2{font-size:15px;margin:0}#storyModal.intro .sub{font-size:11.5px;line-height:1.35!important;margin:3px 0 5px}#storyModal.intro .btn{padding:6px;margin-bottom:0;font-size:12.5px}#storyModal.intro #storyDots{margin-bottom:3px}#btnStorySkip:not(.hidden){margin-top:5px}}
-body.intro #worldUI,body.intro #statBar,body.intro #worldLabels,body.intro #tipBox,body.intro #netPill{display:none!important}
+body.intro #worldUI,body.intro #statBar,body.intro #worldLabels,body.intro #tipBox,body.intro #perfHud{display:none!important}
+#perfHud{position:fixed;left:calc(8px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));z-index:40;pointer-events:none;display:flex;align-items:center;gap:6px;
+  font:600 11px Inter,system-ui,sans-serif;color:#f3ead7;background:rgba(24,20,16,.82);border:1px solid rgba(216,178,90,.45);border-radius:999px;padding:3px 10px;white-space:nowrap;line-height:16px}
+#perfHud.hidden{display:none}
+#perfHud.cmp .nl{display:none}
+#perfHud #netPill:not(.hidden)::after{content:"·";margin-left:6px;opacity:.55}
+#fpsTxt{font-variant-numeric:tabular-nums;min-width:44px;text-align:right}
 .ch-row{display:flex;gap:8px;margin-bottom:8px}
 .ch-row .btn{margin:0}
 .ch-sw{flex:1;height:34px;border-radius:9px;border:2px solid transparent;cursor:pointer}
@@ -456,6 +462,10 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 #resTable td{padding:4px;text-align:center;border-bottom:1px solid rgba(216,178,90,.15)}
 #resTable td:first-child,#resTable th:first-child{text-align:left}
 #resTable tr.me td{color:var(--gold);font-weight:700}
+#resTable tr.ally-sec td{padding:9px 4px 4px;text-align:left;font-family:Cinzel,serif;font-size:12px;font-weight:700;color:#90cdf4;border-bottom:1px solid rgba(144,205,244,.45)}
+#resTable tr.ally-h td{padding:5px 4px 3px;text-align:left;font-size:11px;font-weight:700;color:#bee3f8;opacity:.9;border-bottom:1px solid rgba(144,205,244,.18)}
+#resTable tr.ally td{background:rgba(90,140,200,.07)}
+#resTable tr.me.ally td{color:#90cdf4}
 @media (max-height:520px){#banner .card h1{font-size:22px;margin:0}.stats-grid{margin:6px 0}#banner .card{padding:10px 14px}}
 
 /* Mobil Dokunmatik Kontroller */
@@ -845,7 +855,8 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
   </div>
 </div>
 
-<div id="netPill" class="hidden" style="position:fixed;left:calc(8px + env(safe-area-inset-left));bottom:calc(6px + env(safe-area-inset-bottom));z-index:40;pointer-events:none;font:600 11px Inter,system-ui,sans-serif;color:#f3ead7;background:rgba(24,20,16,.8);border:1px solid rgba(216,178,90,.45);border-radius:999px;padding:3px 10px"></div>
+<!-- 1.36.7: sol üstte bağlantı (ms) ve kare hızı (FPS) göstergesi -->
+<div id="perfHud" class="hidden"><span id="netPill" class="hidden"></span><span id="fpsTxt">-- FPS</span></div>
 
 <!-- 1.0: İLK OYUN İPUCU KUTUSU -->
 <div id="tipBox" class="hidden" style="position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;max-width:min(440px,92vw);background:rgba(20,17,13,.96);border:1px solid var(--gold);border-radius:12px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.6);font-size:13px;line-height:1.45">
@@ -950,7 +961,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.36.6';
+const VERSION = '1.36.7';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -3975,11 +3986,26 @@ let worldState = {
   lords: [], war: [[0, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 1], [0, 0, 1, 0]], kw: [0, 0, 0, 0], warT: 0, garT: 0
 };
 
+// 1.36.7: çete kampı nehre/suya, yerleşke surlarına ya da harita kenarına düşmez; en yakın geçerli kara noktası seçilir
+function banditCampOk(x, z) {
+  const lim = WORLD_HALF - 30;
+  if (Math.abs(x) > lim || Math.abs(z) > lim || wet(x, z, 4)) return false;
+  for (const s of SETTLEMENTS) if (Math.hypot(s.x - x, s.z - z) < (s.type === 'village' ? 22 : 34)) return false;
+  return true;
+}
+function banditCamp(x, z) {
+  if (banditCampOk(x, z)) return [x, z];
+  for (let r = 4; r < 120; r += 4) for (let a = 0; a < 16; a++) {
+    const px = x + Math.cos(a * TAU / 16 + r * 0.1) * r, pz = z + Math.sin(a * TAU / 16 + r * 0.1) * r;
+    if (banditCampOk(px, pz)) return [px, pz];
+  }
+  return dryPt(x, z);
+}
 function spawnBanditGroup(id, ox, oz, tplIdx) {
   const tpl = BANDIT_TEMPLATES[tplIdx % BANDIT_TEMPLATES.length];
   const roster = createEmptyRoster();
   for (const [k, v] of Object.entries(tpl.roster)) roster[k] = v;
-  [ox, oz] = dryPt(ox, oz);
+  [ox, oz] = banditCamp(ox, oz);
   // Pusu noktası: kampa yakın, yol kenarında, mümkünse ormanlık bir yer
   let ax = ox, az = oz;
   if (tpl.amb) {
@@ -4504,6 +4530,15 @@ function resetWorldCampaign() {
       spawnBanditGroup(14, 390, 495, 2),
       spawnBanditGroup(15, -540, 90, 4),
       spawnBanditGroup(16, 0, -495, 4),
+      // 1.36.7: devriye gezen çete sayısı %50 arttı (16 → 24); kampları geçerli kara noktalarına yerleşir
+      spawnBanditGroup(20, -240, 120, 0),
+      spawnBanditGroup(21, 210, 90, 1),
+      spawnBanditGroup(22, -60, 330, 1),
+      spawnBanditGroup(23, 300, -60, 2),
+      spawnBanditGroup(24, -420, -30, 2),
+      spawnBanditGroup(25, 120, -330, 4),
+      spawnBanditGroup(26, 540, 240, 2),
+      spawnBanditGroup(27, -330, -450, 4),
       spawnBanditGroup(17, 60, 240, 5),    // kelle avcıları
       spawnBanditGroup(18, 420, -150, 6),
       spawnBanditGroup(19, -300, 60, 7)
@@ -4764,7 +4799,10 @@ function stepWorld(dt) {
     const sense = b.aiState === 'AMBUSH' ? 18 : 34;
     const eff = playersTogether ? (pow0 + pow1) : (d0 <= d1 ? pow0 : pow1);
 
-    if (minDist < sense && !(b.calm > 0)) {
+    b.fleeT = Math.max(0, (b.fleeT || 0) - dt);
+    if (b.aiState === 'FLEE' && !(b.calm > 0) && (b.fleeT > 0 || minDist < sense + 16) && b.power < eff * 0.95) {
+      // 1.36.7: kaçış kararı sınırda gidip gelmez — en az 2,5 sn ve algı sınırının 16 m dışına çıkana dek sürer
+    } else if (minDist < sense && !(b.calm > 0)) {
       const brave = b.fear > 0 ? 1.5 : 0.95;
       if (b.power >= eff * brave) b.aiState = 'CHASE';
       else if (b.power < eff * 0.85 || b.fear > 0) {
@@ -4777,10 +4815,11 @@ function stepWorld(dt) {
           b.power = calcRosterPower(b.roster, 70);
           b.aiState = 'CHASE';
           ev(['k', '💀 İki çete güçlerini birleştirdi ve saldırıya geçti!']);
-        } else b.aiState = 'FLEE';
+        } else if (b.aiState !== 'FLEE') { b.aiState = 'FLEE'; b.fleeT = 2.5; b.fA = undefined; }
       } else if (b.aiState !== 'RAID') b.aiState = 'PATROL';
       if (b.aiState === 'CHASE' && Math.hypot(b.x - b.ox, b.z - b.oz) > 90) b.aiState = 'HOME'; // kampından çok uzaklaşmaz
     } else if (b.aiState === 'CHASE' || b.aiState === 'FLEE') {
+      if (b.aiState === 'FLEE') b.pant = 6; // kaçtıktan sonra bir süre olduğu yerde soluklanır, hemen kampına (oyuncuya doğru) dönmez
       b.aiState = 'HOME';
     }
 
@@ -4799,16 +4838,23 @@ function stepWorld(dt) {
     }
 
     let sp = 0, gx = b.x, gz = b.z;
+    b.pant = Math.max(0, (b.pant || 0) - dt);
     if (b.aiState === 'FLEE') {
-      // Araziyi kullanarak kaçar: ormanlık ve engebeli yönleri seçer
-      const base = Math.atan2(b.x - nearestP.x, b.z - nearestP.z);
-      let bestA = base, bsc = -1e9;
-      for (let i = -3; i <= 3; i++) {
-        const a = base + i * 0.4, tx = b.x + Math.sin(a) * 14, tz = b.z + Math.cos(a) * 14;
-        const sc = Math.cos(i * 0.4) + forestN(tx, tz) * 1.1 + HW(tx, tz) * 0.03 - (Math.max(Math.abs(tx), Math.abs(tz)) > 630 ? 3 : 0) - (wet(tx, tz, 3) ? 5 : 0);
-        if (sc > bsc) { bsc = sc; bestA = a; }
+      // 1.36.7: araziyi kullanarak kaçar; yön yarım saniyede bir seçilir, belirgin biçimde daha iyisi yoksa korunur ve yavaşça döner
+      b.fT = (b.fT || 0) - dt;
+      if (b.fA === undefined || b.fT <= 0) {
+        b.fT = 0.5;
+        const away = Math.atan2(b.x - nearestP.x, b.z - nearestP.z);
+        const cur = b.fA === undefined ? -1e9 : fleeScore(b, b.fA, away, nearestP);
+        let bestA = b.fA ?? away, bsc = -1e9;
+        for (let i = 0; i < 16; i++) { const a = away + (i < 8 ? i : i - 16) * TAU / 16, sc = fleeScore(b, a, away, nearestP); if (sc > bsc) { bsc = sc; bestA = a; } }
+        if (b.fA === undefined || bsc > cur + 0.6 || cur < -50) b.fA = bestA;
+        if (b.fH === undefined || b.fA !== bestA && cur < -50) b.fH = b.fA;
       }
-      gx = b.x + Math.sin(bestA) * 10; gz = b.z + Math.cos(bestA) * 10; sp = 6.8;
+      b.fH = turnTo(b.fH ?? b.fA, b.fA, 2.4 * dt);
+      gx = b.x + Math.sin(b.fH) * 10; gz = b.z + Math.cos(b.fH) * 10; sp = 6.8;
+    } else if (b.pant > 0 && b.aiState === 'HOME') {
+      sp = 0;
     } else if (b.aiState === 'CHASE') {
       gx = nearestP.x; gz = nearestP.z; sp = 6.4;
     } else if (b.aiState === 'RAID') {
@@ -4824,6 +4870,8 @@ function stepWorld(dt) {
       }
     } else if (b.aiState === 'HOME') {
       gx = tpl.amb ? b.ax : b.ox; gz = tpl.amb ? b.az : b.oz; sp = 4.5;
+      // 1.36.7: kampı güçlü bir birliğin dibindeyse dönmez, güvenli uzaklıkta bekler (kaç-dön-kaç döngüsü olmaz)
+      if (b.power < eff * 0.95 && minDist < sense + 40 && Math.hypot(gx - nearestP.x, gz - nearestP.z) < sense + 18) sp = 0;
       if (Math.hypot(gx - b.x, gz - b.z) < 3) b.aiState = tpl.amb ? 'AMBUSH' : 'PATROL';
     } else if (b.aiState === 'AMBUSH') {
       gx = b.ax; gz = b.az; sp = 2;
@@ -4834,10 +4882,11 @@ function stepWorld(dt) {
     const dx = gx - b.x, dz = gz - b.z, d = Math.hypot(dx, dz);
     if (d > 0.1 && sp > 0) {
       const m = inForest(b.x, b.z) ? 1 : (distRoad(b.x, b.z) < 4 ? 1.2 : 1); // ormanı iyi bilirler
-      const [wx, wz] = navTarget(b, gx, gz, dt);
+      const [wx, wz] = b.aiState === 'FLEE' ? [gx, gz] : navTarget(b, gx, gz, dt);
+      if (b.aiState === 'FLEE') b.nv = null;
       navStep(b, wx, wz, sp * m * dt);
       b.x = clamp(b.x, -WORLD_HALF, WORLD_HALF); b.z = clamp(b.z, -WORLD_HALF, WORLD_HALF);
-      if (b.aiState !== 'PATROL') b.ang = Math.atan2(dx, dz);
+      if (b.aiState !== 'PATROL') b.ang = b.aiState === 'FLEE' ? b.fH : Math.atan2(dx, dz);
     }
     b.hid = b.aiState === 'AMBUSH' && minDist > 16 ? 1 : 0;
 
@@ -4850,6 +4899,17 @@ function stepWorld(dt) {
   }
 }
 
+// 1.36.7: kaçış yönü puanı — oyuncudan uzaklaşma, orman/yükselti; önü (6–24 m) suya, köprüsüz nehre ya da harita kenarına çıkan yön elenir
+function fleeScore(b, a, away, P) {
+  const sx = Math.sin(a), cz = Math.cos(a), lim = WORLD_HALF - 20;
+  let sc = Math.cos(angDiff(a, away)) * 2.2;
+  for (const r of [6, 12, 18, 24]) {
+    const tx = b.x + sx * r, tz = b.z + cz * r;
+    if (wet(tx, tz, 2) || Math.abs(tx) > lim || Math.abs(tz) > lim) return r <= 6 ? -100 : -60 + r;
+  }
+  const tx = b.x + sx * 16, tz = b.z + cz * 16;
+  return sc + forestN(tx, tz) * 0.9 + HW(tx, tz) * 0.02 + (Math.hypot(tx - P.x, tz - P.z) - Math.hypot(b.x - P.x, b.z - P.z)) * 0.03;
+}
 // 1.24: kelle avcısı: kampının çevresinde dolaşır, gücünün yettiği çeteleri kovalar, yakalayınca haritada çarpışır
 function stepHunter(b, dt) {
   const B = worldState.bandits, prey = o => !o.dead && !o.hunt && !o.hid && o.tplIdx !== 3; // hikaye çetesine dokunmazlar
@@ -5212,6 +5272,9 @@ function creditHit(by, dmg, killed) {
     bxp.cmd[by.player] += dmg * 0.12 + (killed ? 6 : 0);
     gainWs(by, dmg);
     if (killed) bxp.kills[by.player]++;
+  } else if (by.troopKey && (by.al || by.gar)) {
+    // 1.36.7: müttefik lord ve garnizon askerlerinin öldürdükleri raporda ayrı gösterilir
+    if (killed) { const ak = bxp.ak || (bxp.ak = {}), key = by.al ? 'L' + by.al : 'G', g = ak[key] || (ak[key] = {}); g[by.troopKey] = (g[by.troopKey] || 0) + 1; }
   } else if (by.troopKey && !by.al) {
     const t = bxp.troop[slot];
     t[by.troopKey] = (t[by.troopKey] || 0) + dmg * 0.08 + (killed ? 3 : 0);
@@ -5841,9 +5904,24 @@ function captureSettlement(settle, slots, joinLord) {
     mercWin(prev, slots);
   }
 }
+// 1.36.7: savaşa katılan müttefik grupları (ordudaki lordlar, kale garnizonu): tür başına öldürdü / öldü / kalan
+function allyReport(enc) {
+  const out = [], ak = bxp.ak || {};
+  const grp = (n, key, isU, wv) => {
+    const tot = {}, left = {};
+    for (const u of units) if (u.team === 0 && u.player < 0 && isU(u) && u.troopKey && TROOP_TYPES[u.troopKey]) { tot[u.troopKey] = (tot[u.troopKey] || 0) + 1; if (!u.dead || u.fled) left[u.troopKey] = (left[u.troopKey] || 0) + 1; }
+    for (const w of waves) if (wv(w)) for (const k in w.r) if (TROOP_TYPES[k] && w.r[k] > 0) { tot[k] = (tot[k] || 0) + w.r[k]; left[k] = (left[k] || 0) + w.r[k]; }
+    const rows = Object.keys(tot).map(k => [k, (ak[key] || {})[k] || 0, tot[k] - (left[k] || 0), left[k] || 0]);
+    if (rows.length) out.push({ n, rows });
+  };
+  if (enc && enc.al) for (const id of enc.al) { const L = lordById(id); grp('🛡️ ' + (L ? L.n : 'Müttefik lord'), 'L' + id, u => u.al === id, w => w.team === 0 && w.al === id); }
+  if (units.some(u => u.gar && u.team === 0 && !u.walkG)) { const S = enc && enc.defend ? SETTLEMENTS.find(x => x.id === enc.defend - 1) : null; grp('🏰 ' + (S ? S.name + ' garnizonu' : 'Garnizon'), 'G', u => u.gar && !u.walkG, () => false); }
+  return out;
+}
 function finalizeBattleRewards(win, retreat) {
   const enc = worldState.activeEncounter;
   const slots = (enc && enc.slots) || (worldState.allyReinforced ? [0, 1] : [0]);
+  const ag = (enc && enc.auto) ? [] : allyReport(enc);
   if (!(enc && enc.auto)) for (const s of slots) syncSurvivingRoster(worldState.parties[s], s);
   // 1.8: ordudaki lordların sağ kalan askerleri kendi birliklerine döner
   if (enc && enc.al && !enc.auto) for (const id of enc.al) {
@@ -5967,7 +6045,7 @@ function finalizeBattleRewards(win, retreat) {
       if (wd) ps.wnd[k] = (ps.wnd[k] || 0) + wd;
       rp.push([k, Math.round((earned[k] || 0) + (win ? b * 4 : 0)), tk[k] || 0, fell - wd, wd, b]);
     }
-    ps.last = { loot: win && lootSlots.includes(s) ? share : 0, xp: act + res, mor: moralDelta, out, kills: bxp.kills[s], item, sold, rp };
+    ps.last = { loot: win && lootSlots.includes(s) ? share : 0, xp: act + res, mor: moralDelta, out, kills: bxp.kills[s], item, sold, rp, ag, co: slots.length > 1 ? 1 : 0 };
   }
   if (win && enc && enc.kind === 'siege') checkVictory();
 }
@@ -10249,7 +10327,7 @@ $('btnFast').onclick = () => requestTime(2);
 // 0.8.1: Harita kamerası döndürülebilir. Dokun = yürü, sürükle = döndür/eğ, iki parmak = yakınlaştır
 let worldYaw = 0, worldTilt = 1.05;
 const TILT_MIN = 0.16; // 1.33: ufka kadar eğilebilir
-const VIS_R = 70; // 1.29: savaş sisi — birliğinin görebildiği yarıçap
+const VIS_R = 105; // 1.29: savaş sisi — birliğinin görebildiği yarıçap (1.36.7: 70 → 105, %50 geniş)
 const seesMap = (x, z) => { const p = worldState.parties[mySlot()]; return !p || Math.hypot(x - p.x, z - p.z) < VIS_R; };
 // 1.33: harita kaydırılınca kamera haritanın o noktasında durur (birlik yürüse de kaymaz): { x, z } dünya konumu
 let camAt = null, camT = null;
@@ -10812,7 +10890,10 @@ async function hostRoom() {
     let code = '';
     for (let i = 0; i < 6; i++) { code = genCode(); if (!(await fb.get('rooms/' + code + '/meta'))) break; }
     roomCode = code; mode = 'host';
-    await fb.set(roomPath('meta'), { host: fbUser.uid, hostName: myName(), v: VERSION, created: fb.now() });
+    // 1.36.7: kayıtlı seferle kurulan odada, o seferde karakteri olan hesaplar (Firebase UID) odaya yazılır; misafir bununla karakter ekranını atlar
+    let cu = [];
+    if (coopSave) { try { const u = await fb.get('saves/' + coopSave.id + '/uids'); cu = Object.values(u || {}).filter(x => typeof x === 'string' && x); } catch (e) { } }
+    await fb.set(roomPath('meta'), { host: fbUser.uid, hostName: myName(), v: VERSION, created: fb.now(), ...(cu.length ? { cu } : {}) });
     try { localStorage.setItem('sancak-myroom', code); } catch (e) { }
   } catch (e) {
     mode = 'solo'; roomCode = '';
@@ -10908,7 +10989,9 @@ function updateNetPill(override) {
   if (override) { el.textContent = override; return; }
   if (!isCoopConnected()) { el.textContent = mode === 'host' ? '🟠 Arkadaş bekleniyor…' : '🟠 Ev sahibi bekleniyor…'; return; }
   const q = netRtt ? (netRtt < 200 ? '🟢' : netRtt < 400 ? '🟡' : '🔴') : '🟢';
-  el.textContent = `${q} Firebase${netRtt ? ' · ' + netRtt + ' ms' : ''}`;
+  el.innerHTML = netRtt ? `${q} <span class="nl">Firebase · </span>${netRtt} ms` : `${q} Firebase`;
+  el.title = 'Firebase bağlantısı (gidiş-dönüş süresi)';
+  layoutPerf();
 }
 setInterval(() => { if (isCoopConnected()) send({ t: 'pg', ts: performance.now() }); }, 2000);
 window.sancakNet = { get state() { return { mode, roomCode, joined, hostOnline, guestOnline, netRtt, gameState, uid: fbUser && fbUser.uid }; } };
@@ -11174,7 +11257,10 @@ function startCampaign(save) {
     applySave(save);
     // Eski kayıtta karakter yoksa: ev sahibininki profilinden, misafirinki odaya girerken gönderdiğinden
     if (!PL(0).ch.fn) PL(0).ch = { g: pr.g, fn: pr.fn || cleanName(save.names && save.names[0]) || 'Komutan', ln: pr.ln };
-    if (mode === 'host' && !PL(1).ch.fn && guestCh) PL(1).ch = { ...guestCh };
+    // 1.36.7: kayıtta karakteri olan misafir (aynı Firebase hesabı) kendi karakteriyle sürer; kayıtta olmayan yeni bir hesap kendi oluşturduğu karakterle girer
+    const newGuest = mode === 'host' && guestUid && campUids[1] && campUids[1] !== guestUid;
+    if (mode === 'host' && guestCh && (!PL(1).ch.fn || newGuest)) PL(1).ch = { ...guestCh };
+    if (newGuest) campUids[1] = guestUid;
     showToast('📜 Sefer kaldığı yerden sürüyor.');
   } else {
     resetWorldCampaign();
@@ -11437,6 +11523,26 @@ function showResult() {
     rows += `<tr><td>${T.name}</td><td>+${xp}</td><td>${kl}</td><td>${dd ? '<span style="color:#fc8181">' + dd + '</span>' : 0}</td><td>${wd ? '<span style="color:#f6e05e">' + wd + '</span>' : 0}</td><td>${lf}</td></tr>`;
   }
   if (rp.length > 1) rows += `<tr style="font-weight:700"><td>Toplam</td><td>+${tot[0]}</td><td>${tot[1]}</td><td>${tot[2]}</td><td>${tot[3]}</td><td>${tot[4]}</td></tr>`;
+  // 1.36.7: müttefik birlikleri (co-op arkadaşın, ordundaki lordlar, kale garnizonu) ayrı grupta; müttefik yoksa görünmez
+  {
+    const red = n => n ? '<span style="color:#fc8181">' + n + '</span>' : 0, yel = n => n ? '<span style="color:#f6e05e">' + n + '</span>' : 0;
+    const at = [0, 0, 0, 0, 0]; let ar = '', nRow = 0, anyXp = 0;
+    const o = 1 - mySlot(), OL = L.co ? (PL(o).last || null) : null;
+    if (OL) {
+      ar += `<tr class="ally-h"><td colspan="6">👤 ${cleanName(names[o]) || 'Müttefik'}</td></tr>`;
+      ar += `<tr class="me ally"><td>Komutan</td><td>+${OL.xp || 0}</td><td>${OL.kills || 0}</td><td>—</td><td>—</td><td>—</td></tr>`;
+      at[1] += OL.kills || 0; anyXp = 1;
+      for (const [k, xp, kl, dd, wd, lf] of OL.rp || []) { const T = TROOP_TYPES[k]; if (!T) continue; at[0] += xp; at[1] += kl; at[2] += dd; at[3] += wd; at[4] += lf; nRow++; ar += `<tr class="ally"><td>${T.name}</td><td>+${xp}</td><td>${kl}</td><td>${red(dd)}</td><td>${yel(wd)}</td><td>${lf}</td></tr>`; }
+    }
+    for (const g of L.ag || []) {
+      ar += `<tr class="ally-h"><td colspan="6">${g.n}</td></tr>`;
+      for (const [k, kl, dd, lf] of g.rows) { const T = TROOP_TYPES[k]; if (!T) continue; at[1] += kl; at[2] += dd; at[4] += lf; nRow++; ar += `<tr class="ally"><td>${T.name}</td><td>—</td><td>${kl}</td><td>${red(dd)}</td><td>—</td><td>${lf}</td></tr>`; }
+    }
+    if (ar) {
+      rows += `<tr class="ally-sec"><td colspan="6">🤝 Müttefik Birlikler</td></tr>` + ar;
+      if (nRow > 1) rows += `<tr class="ally" style="font-weight:700"><td>Müttefik toplamı</td><td>${anyXp ? '+' + at[0] : '—'}</td><td>${at[1]}</td><td>${at[2]}</td><td>${anyXp ? at[3] : '—'}</td><td>${at[4]}</td></tr>`;
+    }
+  }
   $('resTable').innerHTML = `<table><tr><th>Asker</th><th>XP</th><th>⚔ Öldürdü</th><th>☠ Öldü</th><th>🤕 Yaralı</th><th>Kalan</th></tr>${rows}</table>`;
   $('resAllySurv').textContent = tot[3] ? `🤕 Yaralılar dinlenince birliğe döner (yerleşkede daha hızlı).` : '';
   $('resMoralChange').textContent = ((L.mor || 0) >= 0 ? '+' : '') + (L.mor || 0) + ' Moral';
@@ -11452,9 +11558,21 @@ $('btnSolo').onclick = () => {
 $('btnSoloCont').onclick = () => { mode = 'solo'; openSlots('load'); };
 { const any = [0, 1, 2].some(n => soloSlot(n)); $('btnSoloCont').classList.toggle('hidden', !any); }
 $('btnHost').onclick = () => { if (!fbUser) { setStatus('Önce Google ile giriş yap.'); return; } openChar('host', 'coopScreen'); };
-$('btnJoin').onclick = () => {
+$('btnJoin').onclick = async () => {
   if (!fbUser) { setStatus('Önce Google ile giriş yap.'); return; }
-  if ($('code').value.trim().length !== 5) { setStatus('5 harfli oda kodunu yaz.'); return; }
+  const code = $('code').value.trim().toUpperCase();
+  if (code.length !== 5) { setStatus('5 harfli oda kodunu yaz.'); return; }
+  // 1.36.7: bu hesabın odadaki kayıtlı seferde karakteri varsa karakter ekranı açılmaz, kayıttaki karakterle girilir
+  setStatus('Oda kontrol ediliyor…');
+  let meta = null;
+  try { meta = await fb.get('rooms/' + code + '/meta'); } catch (e) { }
+  setStatus('');
+  if (meta && meta.host !== fbUser.uid && Object.values(meta.cu || {}).includes(fbUser.uid)) {
+    audio(); keepAwake();
+    showToast('📜 Bu seferde karakterin var; onunla katılıyorsun.');
+    joinRoom();
+    return;
+  }
   openChar('join', 'coopScreen');
 };
 $('btnStart').onclick = () => startCoop();
@@ -11882,9 +12000,41 @@ function updateTopHud() {
   if (cap) $('captiveTime').textContent = Math.ceil(me.captive);
 }
 
+// 1.36.7: kare hızı sayacı ve sol üst gösterge yerleşimi (yarım saniyede bir)
+let fpsN = 0, fpsT0 = 0;
+function perfTick(now) {
+  fpsN++;
+  if (now - fpsT0 < 500) return;
+  const f = fpsT0 ? Math.round(fpsN * 1000 / (now - fpsT0)) : 0;
+  fpsN = 0; fpsT0 = now;
+  const t = $('fpsTxt');
+  if (f) { t.textContent = f + ' FPS'; t.style.color = f >= 50 ? '#9ae6b4' : f >= 30 ? '#f6e05e' : '#fc8181'; }
+  layoutPerf();
+}
+// Yer: dünya haritasında sol üst köşe; savaşta/gezintide arazi kutusunun sağı, sığmazsa sol üstteki düğmelerin altı
+function layoutPerf() {
+  const el = $('perfHud'), on = gameState !== 'menu' && gameState !== 'lobby';
+  el.classList.toggle('hidden', !on);
+  if (!on) return;
+  const rect = id => { const e = $(id); if (!e) return null; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? r : null; };
+  const bf = rect('hudBfWrap');
+  el.classList.toggle('cmp', !!bf); // savaşta yer dar: "Firebase ·" yazısı gizlenir, ms ve FPS kalır
+  if (!bf) { el.style.left = el.style.top = ''; return; } // dünya haritası: sol üst köşe (CSS)
+  const w = el.offsetWidth, h = el.offsetHeight, m = 6;
+  const obs = ['topbar', 'siegeBar', 'minimapWrap', 'bCam', 'bCtl', 'bmap'].map(rect).filter(Boolean);
+  const hit = (x, y) => x + w > innerWidth - 4 || obs.some(r => x < r.right + 4 && x + w > r.left - 4 && y < r.bottom + 2 && y + h > r.top - 2);
+  const row = ['bCam', 'bCtl'].map(rect).filter(Boolean), mp = rect('bmap');
+  const cand = [[bf.right + m, bf.top + (bf.height - h) / 2]]; // 1) arazi kutusunun sağı
+  if (row.length) cand.push([Math.max(...row.map(r => r.right)) + m, row[0].top + (row[0].height - h) / 2]); // 2) kamera/kontrol düğmelerinin sağı
+  const low = Math.max(bf.bottom, ...row.map(r => r.bottom), mp && mp.left < bf.right ? mp.bottom : 0);
+  cand.push([bf.left, low + m]); // 3) sol sütunun en altı
+  const p = cand.find(([x, y]) => !hit(x, y)) || cand[cand.length - 1];
+  el.style.left = Math.round(p[0]) + 'px'; el.style.top = Math.round(p[1]) + 'px';
+}
 function frame(now) {
   requestAnimationFrame(frame);
   lastFrameAt = performance.now();
+  perfTick(now);
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   clock += dt;
