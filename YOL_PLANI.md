@@ -12,7 +12,7 @@
 
 ---
 
-## 🧪 Ara düzeltme — 1.36.7 (hazır, yayınlanmadı)
+## ✅ Ara düzeltme — 1.36.7 (yayınlandı)
 
 - Dünya haritasında görüş alanı %50 geniş (70 → 105); harita ve miniharita aynı alanı gösterir.
 - Haritada devriye gezen çete sayısı %50 arttı (16 → 24). Kamplar nehre, yerleşkelere ve harita kenarına düşmez. Eski kayıtlara yeni çeteler kendiliğinden eklenir.
