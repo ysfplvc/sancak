@@ -1,0 +1,1371 @@
+// ---------- 3D ÇEVRE İNŞASI ----------
+const battleDecorGroup = new THREE.Group();
+const worldDecorGroup = new THREE.Group();
+const siegeDecorGroup = new THREE.Group();
+const battleEnvGroup = new THREE.Group();   // savaş alanı arazisi, ağaçları, ufuk tepeleri
+const worldTerrainGroup = new THREE.Group(); // dünya haritası parçaları
+scene.add(battleDecorGroup, worldDecorGroup, siegeDecorGroup, battleEnvGroup, worldTerrainGroup);
+const cloudGroup = new THREE.Group();  // 1.2.1: gökyüzündeki bulutlar
+const grassGroup = new THREE.Group();  // 1.2.1: meydandaki çimen ve çiçekler (kuşatmada gizli)
+scene.add(cloudGroup); battleEnvGroup.add(grassGroup);
+
+let terrainMesh = null;
+let terrainOrigY = null, fieldScatter = [];
+const flags = [];
+let siegeGateMesh = null;
+let siegeRamMesh = null;
+// 1.6: kuşatma araçları ve kale yapıları
+let towGapMerlon = null, siegeLadders = null, siegeTower = null, siegeCat = null, breachSeg = null, breachRubble = null, innerGroup = null, innerGate = null, kuleGroup = null;
+let wallSetC = null, wallSetT = null; // 1.30: kale ve şehir surları (iki boy)
+const LADX = [-20, -14, 14, 20];
+// 1.30: kuşatma sahnesinin ölçüleri (yerel z: saldıran eksi tarafta, ön sur WZ'de)
+// WT: surun yarı kalınlığı, WH: sur yolu yüksekliği, CW: yarı genişlik, BZ: arka sur, IZ: şehirde iç sur, SB: merdiven dibi, stx: taş merdivenler, kx: kuleli kalede burçlar
+const SG = { WZ: 18, WT: 1.4, WH: 7.2, CW: 36, BZ: 54, IZ: 0, SB: 28.8, stx: [-30, -8, 8, 30], kx: 27, tw: [] };
+const SG_OBS = {
+  // kale: arkada büyük iç kule (keep), yanlarda kışla, ahır, evler, ortada kuyu
+  c: [[0, 46, 6, 4, 'keep'], [-22, 38, 5, 3, 'bar'], [22, 37, 3.2, 3, 'h'], [25, 46.5, 3, 2.6, 'h'], [-25, 48, 4, 2.6, 'st'], [-12, 32, 1.1, 1.1, 'well'], [14, 48, 2.6, 2.2, 'h']],
+  // şehir: dış avluda pazar ve evler, iç avluda büyük iç kule, cami/kilise yerine büyük salon, evler
+  t: [[-24, 34, 4, 3, 'h'], [24, 34, 4, 3, 'h'], [-34, 40, 3, 2.6, 'h'], [34, 40, 3, 2.6, 'h'], [14, 31, 1.1, 1.1, 'well'], [-16, 41, 3, 2.2, 'h'],
+    [0, 64, 7, 4.5, 'keep'], [-24, 57, 5, 3, 'bar'], [24, 57, 4, 3, 'h'], [-31, 67, 3.2, 2.6, 'h'], [31, 67, 3.2, 2.6, 'h'], [14, 52, 1.1, 1.1, 'well']]
+};
+// 1.35: avlu eşyaları (görüntü ve çarpışma aynı listeden)
+const SG_PROPS = {
+  t: [[-18, 30, 'b'], [20, 29, 'c'], [-6, 36, 'cart'], [8, 40, 'h'], [-28, 46, 'b'], [30, 45, 'c'], [-8, 60, 'b'], [10, 58, 'c'], [20, 66, 'cart']],
+  c: [[-16, 27, 'b'], [18, 26, 'c'], [6, 30, 'cart'], [-10, 42, 'h'], [10, 40, 'b'], [-30, 42, 'c'], [28, 42, 'b']]
+};
+function sgPropBoxes(city) {
+  const out = (SG.propL || SG_PROPS[city ? 't' : 'c']).map(([x, z, ty]) => ty === 'b' ? [x, z, 0.95, 0.95] : ty === 'c' ? [x + 0.42, z + 0.1, 0.9, 0.65] : ty === 'h' ? [x + 1.15, z, 1.75, 0.6] : [x, z, 1.25, 1.35]);
+  if (!city) out.push([-25, 52, 6.1, 0.3], [-27.8, 44, 1.2, 0.6]); // çit, ahır önündeki saman
+  return out;
+}
+function sgDims(city) {
+  SG.CW = city ? 44 : 36; SG.BZ = city ? 74 : 54; SG.IZ = city ? 46 : 0;
+  // 1.36.5: taş merdivenler surun iç yüzüne yaslı (sura paralel). stb: dip x, stx: tepe x (sur yoluna bağlanan uç, yanında sahanlık).
+  // Kapı geçidi (|x|<3) ve gedik (x 18..24) arkası boş kalır.
+  SG.stb = city ? [-26, -13.2, 13.2, 26] : [-24.6, -13.2, 13.2, 24.6];
+  SG.stx = city ? [-34.4, -4.8, 4.8, 34.4] : [-32, -4.8, 4.8, 32];
+  SG.obs = SG_OBS[city ? 't' : 'c'];
+  SG.kx = city ? 33 : 27;
+  SG.istx = city ? [[-16, -10], [16, 10]] : []; SG.IH = 4.4; // 1.36.4: iç sura İÇ avludan çıkan taş merdivenler: surun iç yüzüne yaslı, [dip x, tepe x]; z bandı IZ+1..IZ+3
+  SG.wrt = null; // sur yolu yol ağı yeniden kurulur
+  // 1.33: surun önüne taşan kare kuleler ve kapı kuleleri (dışarıdaki askerler içinden geçemez): [x, z, yarıX, yarıZ]
+  SG.tw = [[-SG.kx, SG.WZ - SG.WT - 1.8, 2.9, 1.9], [SG.kx, SG.WZ - SG.WT - 1.8, 2.9, 1.9], [-4.7, SG.WZ - SG.WT - 1.9, 1.75, 2.0], [4.7, SG.WZ - SG.WT - 1.9, 1.75, 2.0], [-SG.CW, SG.WZ, 3.5, 3.5], [SG.CW, SG.WZ, 3.5, 3.5]];
+  // 1.36.2: içi boş burçlar — sur yolu içlerinden geçer, içteki merdivenle tepeye çıkılır
+  const C = SG.CW, WH = SG.WH, tt = [];
+  for (const sx of [-1, 1]) {
+    const inX = sx < 0 ? 'x+' : 'x-';
+    tt.push({ x: sx * C, z: SG.WZ, w: 7, d: 7, h: WH + 4.2, doors: [inX, 'z+'], lad: [sx * 2.55, -1.5, 'x'] });
+    tt.push({ x: sx * C, z: SG.BZ, w: 7, d: 7, h: WH + 3.2, doors: [inX, 'z-'], lad: [sx * 2.55, 1.5, 'x'] });
+    tt.push({ x: sx * SG.kx, z: SG.WZ - SG.WT - 1.8, w: 5.8, d: 3.8, h: WH + 3.0, doors: ['z+'], lad: [sx * 1.4, -0.95, 'z'], kule: 1 }); // 1.36.4: oda 3 m (kamera sığar)
+  }
+  if (city) tt.push({ x: 0, z: SG.BZ, w: 8, d: 6, h: WH + 3.6, doors: ['x-', 'x+'], lad: [2.5, 1.95, 'z'] });
+  for (const T of tt) {
+    T.ix = T.w / 2 - 1.05; T.iz = T.d / 2 - 1.05; T.ry = T.h + 0.43; // ry: tepe yüzeyi
+    const [lx, lz, ax] = T.lad, nx = ax === 'x' ? -Math.sign(lx) : 0, nz = ax === 'z' ? -Math.sign(lz) : 0, iw = T.w / 2 - 0.7, id = T.d / 2 - 0.7;
+    T.ln = [nx, nz]; // merdivenden odaya doğru
+    T.lb = [T.x + lx + nx * 0.45, T.z + lz + nz * 0.45]; // tırmanan buradadır (merdivenin 0.45 m önü)
+    T.le = [T.x + lx + nx * 1.3, T.z + lz + nz * 1.3];   // tepede boşluğun yanındaki iniş yeri
+    const hl = [clamp(lx - 0.65, -iw, iw), clamp(lx + 0.65, -iw, iw), clamp(lz - 0.65, -id, id), clamp(lz + 0.65, -id, id)];
+    T.hb = [T.x + hl[0] - 0.3, T.x + hl[1] + 0.3, T.z + hl[2] - 0.3, T.z + hl[3] + 0.3]; // boşluğa yürünmez
+  }
+  SG.tt = tt;
+  // 1.36.4: sur yolu ağı (yerel dikdörtgenler). Dış yüzde mazgal taşlarına (iç yüzleri WT-0.5'te) gövde payı bırakılır;
+  // koridorlar burç duvarlarında biter, burçlara yalnız kapı aralığından (±0.55) girilir.
+  const WZ = SG.WZ, BZ = SG.BZ, O = 0.55, I = 0.95, R = [];
+  R.push([-C + 3.5, C - 3.5, WZ - O, WZ + I]);                           // ön sur
+  R.push([-C - O, -C + I, WZ + 3.5, BZ - 3.5], [C - I, C + O, WZ + 3.5, BZ - 3.5]); // yan surlar
+  if (city) R.push([-C + 3.5, -4, BZ - I, BZ + O], [4, C - 3.5, BZ - I, BZ + O]); else R.push([-C + 3.5, C - 3.5, BZ - I, BZ + O]); // arka sur
+  for (const T of tt) {
+    R.push([T.x - T.ix, T.x + T.ix, T.z - T.iz, T.z + T.iz]); // burç odası
+    for (const d of T.doors) { // kapı aralığı: odadan duvarın dışına
+      const sg = d[1] === '+' ? 1 : -1;
+      if (d[0] === 'x') { const a = T.x + sg * (T.ix - 0.2), b = T.x + sg * (T.w / 2 + 0.7); R.push([Math.min(a, b), Math.max(a, b), T.z - 0.55, T.z + 0.55]); }
+      else { const a = T.z + sg * (T.iz - 0.2), b = T.kule ? WZ : T.z + sg * (T.d / 2 + 0.7); R.push([T.x - 0.5, T.x + 0.5, Math.min(a, b), Math.max(a, b)]); }
+    }
+  }
+  SG.wnet = R;
+  for (const T of tt) { // 1.36.5: odadaki tahta merdivenin gövdesi (içine girilmez)
+    const [lx, lz] = T.lad, [nx, nz] = T.ln, px = T.x + lx, pz = T.z + lz;
+    T.lbx = nx ? [Math.min(px - nx * 0.2, px + nx * 0.25), Math.max(px - nx * 0.2, px + nx * 0.25), pz - 0.45, pz + 0.45]
+      : [px - 0.45, px + 0.45, Math.min(pz - nz * 0.2, pz + nz * 0.25), Math.max(pz - nz * 0.2, pz + nz * 0.25)];
+  }
+  SG.propL = sgPropList(city); SG.props = sgPropBoxes(city);
+}
+// 1.36.6: gedik moloz rampası: basamak yüksekliği ve her basamağın sura göre yarı derinliği (en alttan üste)
+const SG_RUBS = 0.4, SG_RUB = [4.2, 3.1, 2.0, 0.9];
+function sgRubH(x, lz) {
+  const S = siegeState; if (!S.brOpen || Math.abs(x - (S.brX ?? 21)) > 2.9) return 0;
+  const d = Math.abs(lz - SG.WZ); let lv = 0;
+  for (let i = 0; i < SG_RUB.length; i++) if (d < SG_RUB[i]) lv = i + 1;
+  return lv * SG_RUBS;
+}
+// 1.36.5: i. taş merdivenin ölçüleri (z0: surun iç yüzü, z1: merdivenin avlu kenarı)
+const sgSt = i => { const W = SG, xb = W.stb[i], xt = W.stx[i], z0 = W.WZ + W.WT; return { xb, xt, dir: Math.sign(xt - xb), L: Math.abs(xt - xb), z0, z1: z0 + 2.0, zc: z0 + 1.0 }; };
+// 1.36.5: avlu eşyaları duvarlara, burçlara, merdivenlere ve yapılara girmez: çakışan eşya en kısa yönden dışarı itilir (0.6 m pay)
+function sgPropList(city) {
+  const W = SG, C = W.CW, R = [[-C - 2, C + 2, W.WZ - W.WT, W.WZ + W.WT], [-C - W.WT, -C + W.WT, W.WZ, W.BZ], [C - W.WT, C + W.WT, W.WZ, W.BZ], [-C, C, W.BZ - W.WT, W.BZ + W.WT]];
+  if (city) R.push([-C, -3, W.IZ - 1, W.IZ + 1], [3, C, W.IZ - 1, W.IZ + 1], [-5.6, 5.6, W.IZ - 1.7, W.IZ + 1.7]);
+  // 1.36.6: merdivenin dibinde (çıkış yönünde 4 m) ve önünde (2.2 m) asker geçecek boşluk kalır; gedik yıkıntısının önü de boş
+  for (let i = 0; i < W.stx.length; i++) { const q = sgSt(i), e = q.xt + q.dir * 0.9, b = q.xb - q.dir * 4; R.push([Math.min(b, e), Math.max(b, e), q.z0, q.z1 + 2.2]); }
+  for (const [xb, xt] of W.istx) { const dir = Math.sign(xt - xb), b = xb - dir * 4, e = xt + dir * 0.9; R.push([Math.min(b, e), Math.max(b, e), W.IZ + 1, W.IZ + 5.2]); }
+  R.push([17.5, 24.5, W.WZ, W.WZ + 5]);
+  for (const T of W.tt || []) R.push([T.x - T.w / 2, T.x + T.w / 2, T.z - T.d / 2, T.z + T.d / 2]);
+  for (const [bx, bz, hx, hz] of SG_OBS[city ? 't' : 'c']) R.push([bx - hx, bx + hx, bz - hz, bz + hz]);
+  const half = ty => ty === 'b' ? [0.95, 0.95] : ty === 'c' ? [1.35, 0.9] : ty === 'h' ? [2.95, 0.6] : [1.3, 1.4];
+  return SG_PROPS[city ? 't' : 'c'].map(([x, z, ty]) => {
+    const [hx, hz] = half(ty), m = 1.0; // 1.36.6: pay 0.6 → 1.0 (iki eşya/duvar arasından asker sığar)
+    for (let it = 0; it < 6; it++) {
+      let hit = false;
+      for (const r of R) {
+        const a = r[0] - hx - m, b = r[1] + hx + m, c = r[2] - hz - m, d = r[3] + hz + m;
+        if (x > a && x < b && z > c && z < d) { const q = [x - a, b - x, z - c, d - z], k = Math.min(...q); if (k === q[0]) x = a; else if (k === q[1]) x = b; else if (k === q[2]) z = c; else z = d; hit = true; }
+      }
+      if (!hit) break;
+    }
+    return [x, z, ty];
+  });
+}
+const catStones = [];
+let worldTargetRing = null;
+
+let terrainOrigC = null;
+function updateTerrainGeometry() {
+  if (!terrainMesh) return;
+  const p = terrainMesh.geometry.attributes.position, col = terrainMesh.geometry.attributes.color;
+  if (!terrainOrigC) terrainOrigC = Float32Array.from(col.array);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i);
+    p.setY(i, H(x, z));
+    let r = terrainOrigC[i * 3], g = terrainOrigC[i * 3 + 1], b = terrainOrigC[i * 3 + 2];
+    if (!isSiegeMode) {
+      // 1.7: dere yatağı kum/çakıl, orman zemini koyu
+      let w = 0, tr = 0, tg = 0, tb = 0;
+      if (BF.k === 'dere') { w = 0.85 * bfBlend(x, z) * (1 - clamp((Math.abs(z - streamZ(x)) - 3) / 4, 0, 1)); tr = 0.55; tg = 0.49; tb = 0.34; }
+      else if (BF.k === 'orman') { w = 0.6 * bfBlend(x, z) * clamp((fieldForestN(x, z) - 0.1) / 0.4, 0, 1); tr = 0.2; tg = 0.3; tb = 0.12; }
+      if (w > 0) { r += (tr - r) * w; g += (tg - g) * w; b += (tb - b) * w; }
+    }
+    col.setXYZ(i, r, g, b);
+  }
+  p.needsUpdate = true; col.needsUpdate = true;
+  terrainMesh.geometry.computeVertexNormals();
+  grassGroup.visible = !isSiegeMode && (BF.k === 'ova' || BF.k === 'orman');
+  rebuildBfDecor();
+}
+// 1.7: meydanın kendi süsü — dere suyu ve orman ağaçları (savaş başında yeniden dizilir)
+let bfWaterMesh = null, bfPine = null, bfRound = null, bfTrunk = null;
+// 1.11: kamera ile komutan arasına giren ağacın yaprakları gizlenir, yerine yarı saydam kopyası çizilir
+let bfTrees = [], bfFaded = new Set(), bfGhosts = null;
+const _tm0 = new THREE.Matrix4().makeScale(0, 0, 0);
+function fadeTrees(cx, cy, cz, tx, ty, tz) {
+  const on = BF.k === 'orman' && !isSiegeMode && bfTrees.length;
+  if (!bfGhosts) {
+    const gm = c => new THREE.MeshStandardMaterial({ color: c, roughness: 1, flatShading: true, transparent: true, opacity: 0.22, depthWrite: false });
+    bfGhosts = { p: [], r: [], t: [], mp: gm(0x3f6b3a), mr: gm(0x5b8a3c), mt: gm(0x6b4a2b) };
+  }
+  const want = new Set();
+  if (on) {
+    const dx = tx - cx, dy = ty - cy, dz = tz - cz, len = Math.hypot(dx, dz) + 2;
+    for (let i = 0; i < bfTrees.length && want.size < 10; i++) {
+      const t = bfTrees[i];
+      if (Math.hypot(t.x - cx, t.z - cz) > len + t.r) continue;
+      for (let k = 0; k <= 12; k++) {
+        const f = k / 12, px = cx + dx * f, py = cy + dy * f, pz = cz + dz * f;
+        const h = Math.hypot(px - t.x, pz - t.z);
+        if (py < t.y1 && (py > t.y0 ? h < t.r : h < t.tr)) { want.add(i); break; }
+      }
+    }
+  }
+  let changed = false;
+  for (const i of bfFaded) if (!want.has(i)) { const t = bfTrees[i]; (t.pine ? bfPine : bfRound).setMatrixAt(t.idx, t.m); bfTrunk.setMatrixAt(t.ti, t.tm); changed = true; }
+  for (const i of want) if (!bfFaded.has(i)) { const t = bfTrees[i]; (t.pine ? bfPine : bfRound).setMatrixAt(t.idx, _tm0); bfTrunk.setMatrixAt(t.ti, _tm0); changed = true; }
+  if (changed) { bfPine.instanceMatrix.needsUpdate = true; bfRound.instanceMatrix.needsUpdate = true; bfTrunk.instanceMatrix.needsUpdate = true; }
+  bfFaded = want;
+  let np = 0, nr = 0;
+  for (const i of want) {
+    const t = bfTrees[i], L = t.pine ? bfGhosts.p : bfGhosts.r, n = t.pine ? np++ : nr++;
+    if (!L[n]) { const g = new THREE.Mesh(t.pine ? PINE_G : ROUND_G, t.pine ? bfGhosts.mp : bfGhosts.mr); g.matrixAutoUpdate = false; g.renderOrder = 5; battleEnvGroup.add(g); L[n] = g; }
+    L[n].matrix.copy(t.m); L[n].visible = true;
+    const T = bfGhosts.t, nt = np + nr - 1;
+    if (!T[nt]) { const g = new THREE.Mesh(bfTrunk.geometry, bfGhosts.mt); g.matrixAutoUpdate = false; g.renderOrder = 5; battleEnvGroup.add(g); T[nt] = g; }
+    T[nt].matrix.copy(t.tm); T[nt].visible = true;
+  }
+  for (let i = np + nr; i < bfGhosts.t.length; i++) bfGhosts.t[i].visible = false;
+  for (let i = np; i < bfGhosts.p.length; i++) bfGhosts.p[i].visible = false;
+  for (let i = nr; i < bfGhosts.r.length; i++) bfGhosts.r[i].visible = false;
+}
+function rebuildBfDecor() {
+  if (!bfWaterMesh) {
+    const wg = new THREE.PlaneGeometry(116, 9.6, 58, 1); wg.rotateX(-Math.PI / 2);
+    const wp = wg.attributes.position;
+    for (let i = 0; i < wp.count; i++) wp.setZ(i, wp.getZ(i) + streamZ(wp.getX(i)));
+    bfWaterMesh = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0x4f86a8, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.85 }));
+    bfWaterMesh.position.y = -0.9; bfWaterMesh.receiveShadow = true;
+    bfPine = new THREE.InstancedMesh(PINE_G, M(0x3f6b3a), 160);
+    bfRound = new THREE.InstancedMesh(ROUND_G, M(0x5b8a3c), 160);
+    bfTrunk = new THREE.InstancedMesh(CYL(0.17, 0.27, 2.3, 6), mat.wood, 320);
+    for (const m of [bfPine, bfRound, bfTrunk]) { m.castShadow = true; m.receiveShadow = true; }
+    battleEnvGroup.add(bfWaterMesh, bfPine, bfRound, bfTrunk);
+  }
+  bfWaterMesh.visible = BF.k === 'dere' && !isSiegeMode;
+  let ip = 0, ir = 0, it = 0;
+  bfTrees = []; bfFaded = new Set();
+  if (BF.k === 'orman' && !isSiegeMode) {
+    const r = rng(BF.se * 977), o = new THREE.Object3D(), tc = new THREE.Color();
+    for (let gx = -48; gx <= 48; gx += 4.2) for (let gz = -48; gz <= 48; gz += 4.2) {
+      const x = gx + (r() - 0.5) * 3.4, z = gz + (r() - 0.5) * 3.4;
+      if (!bfForest(x, z) || r() < 0.25) continue;
+      const isPine = r() < 0.55;
+      if (isPine ? ip >= 160 : ir >= 160) continue;
+      const y = H(x, z), s = 0.8 + r() * 0.6;
+      o.position.set(x, y + 1.0 * s, z); o.rotation.set(0, r() * TAU, 0); o.scale.setScalar(s); o.updateMatrix(); bfTrunk.setMatrixAt(it++, o.matrix); const tm = o.matrix.clone(), ti = it - 1;
+      o.position.y = y + (isPine ? 3.7 : 3.3) * s; o.updateMatrix();
+      tc.setHSL(isPine ? 0.32 : 0.26 + r() * 0.04, 0.4, 0.26 + r() * 0.1);
+      bfTrees.push({ x, z, pine: isPine, idx: isPine ? ip : ir, m: o.matrix.clone(), tm, ti, tr: 0.45 * s, r: 1.85 * s, y0: y + (isPine ? 1.4 : 1.5) * s, y1: y + (isPine ? 6.1 : 5.2) * s });
+      if (isPine) { bfPine.setMatrixAt(ip, o.matrix); bfPine.setColorAt(ip++, tc); } else { bfRound.setMatrixAt(ir, o.matrix); bfRound.setColorAt(ir++, tc); }
+    }
+  }
+  bfPine.count = ip; bfRound.count = ir; bfTrunk.count = it;
+  for (const m of [bfPine, bfRound, bfTrunk]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+}
+// Karşılaşmanın haritadaki yerine göre meydan ve rastgele hava
+function pickBattlefield(kind, tg, isSiege) {
+  const P = worldState.parties[0];
+  const x = tg.x ?? P.x, z = tg.z ?? P.z, mx = (x + P.x) / 2, mz = (z + P.z) / 2;
+  let k = 'ova';
+  if (!isSiege) {
+    const ridge = Math.max(0, Math.sin(mx * 0.0062 + 1.3) * Math.cos(mz * 0.0071 - 0.4));
+    if (nearRiver(mx, mz, 24) || nearRiver(x, z, 24)) k = 'dere';
+    else if (inForest(mx, mz) || inForest(x, z)) k = 'orman';
+    else if (ridge > 0.45 || HW(mx, mz) > 7) k = 'tepe';
+  }
+  // Tepe, saldırıyı karşılayan tarafındadır: düşman peşimizdeyse yükseklik bizde
+  const chasing = kind === 'lord' ? tg.st === 'chase' : tg.aiState === 'CHASE';
+  const r = Math.random();
+  const w = r < 0.55 ? 'acik' : r < 0.73 ? 'yagmur' : r < 0.87 ? 'sis' : 'gece';
+  BF = { k, sd: chasing ? -1 : 1, w, se: 1 + Math.floor(Math.random() * 9) };
+}
+// Arazi hızı: orman ve dere yavaşlatır, yokuş yukarı ağır gidilir
+function terrainSlow(u, px, pz) {
+  const dx = u.x - px, dz = u.z - pz, d2 = dx * dx + dz * dz;
+  if (d2 < 1e-8) return;
+  let f = 1;
+  if (bfForest(u.x, u.z)) f *= u.mounted ? 0.6 : 0.8;
+  if (bfWater(u.x, u.z)) f *= bfFord(u.x) ? 0.9 : (u.mounted ? 0.55 : 0.6);
+  const slope = (H(u.x, u.z) - H(px, pz)) / Math.sqrt(d2);
+  if (slope > 0.15) f *= clamp(1 - (slope - 0.15) * 0.9, 0.7, 1);
+  if (f < 1) { u.x = px + dx * f; u.z = pz + dz * f; }
+}
+
+// 1.2.1: meydana çimen tutamları ve kır çiçekleri, gökyüzüne bulutlar
+function buildGrassAndClouds(r) {
+  const o = new THREE.Object3D(), c = new THREE.Color();
+  const tuft = mergeGeos([[new THREE.ConeGeometry(0.09, 0.55, 3), 0, 0.27, 0], [new THREE.ConeGeometry(0.08, 0.45, 3), 0.12, 0.22, 0.05], [new THREE.ConeGeometry(0.08, 0.4, 3), -0.1, 0.2, -0.06]]);
+  const NG = isTouch ? 2400 : 4800;
+  const grass = new THREE.InstancedMesh(tuft, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true }), NG);
+  let n = 0;
+  for (let k = 0; k < NG * 3 && n < NG; k++) {
+    const x = (r() - 0.5) * 190, z = (r() - 0.5) * 190;
+    if (Math.abs(z - roadZ(x)) < 3.4 || Math.abs(x - 10 * Math.sin(z * 0.025)) < 3) continue;
+    const s = 0.55 + r() * 0.65;
+    o.position.set(x, H(x, z) - 0.05, z); o.rotation.set((r() - 0.5) * 0.3, r() * TAU, (r() - 0.5) * 0.3); o.scale.set(s, s * (0.8 + r() * 0.6), s); o.updateMatrix();
+    grass.setMatrixAt(n, o.matrix);
+    c.setHSL(0.2 + r() * 0.07, 0.45 + r() * 0.15, 0.3 + r() * 0.14); grass.setColorAt(n++, c);
+  }
+  grass.count = n; grassGroup.add(grass);
+  const NF = isTouch ? 220 : 420, FC = [0xf7fafc, 0xf6e05e, 0xb794f4, 0xfc8181, 0xfbd38d];
+  const flow = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.11, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, flatShading: true }), NF);
+  n = 0;
+  for (let k = 0; k < NF * 3 && n < NF; k++) {
+    const x = (r() - 0.5) * 180, z = (r() - 0.5) * 180;
+    if (Math.abs(z - roadZ(x)) < 3.6) continue;
+    o.position.set(x, H(x, z) + 0.32, z); o.rotation.set(0, 0, 0); o.scale.setScalar(0.8 + r() * 0.7); o.updateMatrix();
+    flow.setMatrixAt(n, o.matrix); c.setHex(FC[Math.floor(r() * FC.length)]); flow.setColorAt(n++, c);
+  }
+  flow.count = n; grassGroup.add(flow);
+
+  // Bulutlar: yassı, yumuşak topaklar; sis etkilemez
+  const cm = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x8a96a8, flatShading: true, fog: false });
+  const cg = new THREE.IcosahedronGeometry(1, 1);
+  for (let i = 0; i < 16; i++) {
+    const a = i / 16 * TAU + r() * 0.3, R = 170 + r() * 260, cl = new THREE.Group();
+    const puffs = 3 + Math.floor(r() * 4);
+    for (let j = 0; j < puffs; j++) {
+      const m = new THREE.Mesh(cg, cm), s = 9 + r() * 10;
+      m.position.set((j - puffs / 2) * 11 + r() * 5, r() * 4, (r() - 0.5) * 9);
+      m.scale.set(s * 1.3, s * 0.55, s); cl.add(m);
+    }
+    cl.position.set(Math.sin(a) * (R + 90), 100 + r() * 50, Math.cos(a) * (R + 90)); cl.rotation.y = r() * TAU;
+    cloudGroup.add(cl);
+  }
+}
+
+function buildEnvironment() {
+  // Gökyüzü Kubbesi
+  const sg = new THREE.SphereGeometry(750, 24, 12);
+  const sc = [], top = new THREE.Color(0x4a82c4), hor = new THREE.Color(0xe2ecef), mid = new THREE.Color(0x8db6dc), c = new THREE.Color();
+  for (let i = 0; i < sg.attributes.position.count; i++) {
+    const y = sg.attributes.position.getY(i) / 750;
+    // 1.2.1: ufuktan tepeye üç tonlu gökyüzü
+    if (y < 0.25) c.copy(hor).lerp(mid, clamp(y / 0.25, 0, 1)); else c.copy(mid).lerp(top, clamp((y - 0.25) / 0.5, 0, 1));
+    sc.push(c.r, c.g, c.b);
+  }
+  sg.setAttribute('color', new THREE.Float32BufferAttribute(sc, 3));
+  skyDome = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
+  scene.add(skyDome);
+
+  // Geniş 520x520 Arazi Zemini
+  const S = 520, N = 180;
+  const tg = new THREE.PlaneGeometry(S, S, N, N); tg.rotateX(-Math.PI / 2);
+  const p = tg.attributes.position, cols = [], r = rng(19);
+  terrainOrigY = new Float32Array(p.count);
+  const g1 = new THREE.Color(0x67863a), g2 = new THREE.Color(0x8ea24c), dirt = new THREE.Color(0x9c8458), rockC = new THREE.Color(0x7d7a6c);
+  const dry = new THREE.Color(0xb3a95c), lush = new THREE.Color(0x4f7330);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), y = H(x, z);
+    p.setY(i, y);
+    terrainOrigY[i] = y;
+    c.copy(g1).lerp(g2, clamp(0.5 + 0.4 * Math.sin(x * 0.06) * Math.cos(z * 0.07) + (r() - 0.5) * 0.35, 0, 1));
+    // 1.2.1: geniş çayır lekeleri (sararmış ve koyu yeşil alanlar)
+    const patch = Math.sin(x * 0.021 + 1.7) * Math.cos(z * 0.018 - 0.6) + 0.5 * Math.sin((x + z) * 0.043);
+    if (patch > 0.55) c.lerp(dry, clamp((patch - 0.55) * 1.4, 0, 0.55));
+    else if (patch < -0.6) c.lerp(lush, clamp((-patch - 0.6) * 1.4, 0, 0.5));
+    const rd = Math.abs(z - roadZ(x));
+    const rd2 = Math.abs(x - 10 * Math.sin(z * 0.025));
+    if (rd < 3.6 || rd2 < 3.2) c.lerp(dirt, 0.72);
+    if (y > 8) c.lerp(rockC, clamp((y - 8) / 6, 0, 0.75));
+    cols.push(c.r, c.g, c.b);
+  }
+  tg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  tg.computeVertexNormals();
+  terrainMesh = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 }));
+  terrainMesh.receiveShadow = true;
+  terrainMesh.name = 'TERRAIN';
+  battleEnvGroup.add(terrainMesh);
+  buildGrassAndClouds(rng(77));
+
+  // Ağaçlar & Kayalar (Geniş haritaya dağıtılmış)
+  const pine = new THREE.InstancedMesh(PINE_G, M(0x3f6b3a), 320);
+  const round = new THREE.InstancedMesh(ROUND_G, M(0x5b8a3c), 240);
+  const trunk = new THREE.InstancedMesh(CYL(0.17, 0.27, 2.3, 6), mat.wood, 560);
+  const rocks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), M(0x8b877a), 120);
+  for (const m of [pine, round, trunk, rocks]) { m.castShadow = true; m.receiveShadow = true; battleEnvGroup.add(m); }
+  fieldScatter = [pine, round, trunk, rocks]; // 1.36.1: kuşatmada gizlenir (arazi düzleşince havada kalıyordu)
+  const o = new THREE.Object3D(); const tc = new THREE.Color();
+  let ip = 0, ir = 0, it = 0, ik = 0;
+
+  const farFromSettle = (x, z) => {
+    if (Math.hypot(x, z) < 48) return false;
+    return Math.abs(z - roadZ(x)) > 4.5;
+  };
+
+  for (let n = 0; n < 4500 && (ip < 320 || ir < 240); n++) {
+    const x = (r() - 0.5) * 470, z = (r() - 0.5) * 470;
+    if (!farFromSettle(x, z)) continue;
+    const y = H(x, z), s = 0.8 + r() * 0.7, isPine = r() < 0.55;
+    if (isPine ? ip >= 320 : ir >= 240) continue;
+    o.position.set(x, y + 1.0 * s, z); o.rotation.set(0, r() * TAU, 0); o.scale.setScalar(s); o.updateMatrix(); trunk.setMatrixAt(it++, o.matrix);
+    o.position.y = y + (isPine ? 3.7 : 3.3) * s; o.updateMatrix();
+    tc.setHSL(isPine ? 0.32 : 0.26 + r() * 0.04, 0.4, 0.28 + r() * 0.1);
+    if (isPine) { pine.setMatrixAt(ip, o.matrix); pine.setColorAt(ip++, tc); } else { round.setMatrixAt(ir, o.matrix); round.setColorAt(ir++, tc); }
+  }
+  pine.count = ip; round.count = ir; trunk.count = it;
+
+  for (let n = 0; n < 900 && ik < 120; n++) {
+    const x = (r() - 0.5) * 460, z = (r() - 0.5) * 460;
+    if (!farFromSettle(x, z)) continue;
+    const s = 0.5 + r() * r() * 2.5;
+    o.position.set(x, H(x, z) + s * 0.25, z); o.rotation.set(r() * 3, r() * 3, r() * 3);
+    o.scale.set(s * (0.8 + r() * 0.5), s * 0.7, s); o.updateMatrix();
+    rocks.setMatrixAt(ik++, o.matrix);
+  }
+  rocks.count = ik;
+
+  // Ufuk Dağları Halkası
+  const hill = new THREE.InstancedMesh(CONE(1, 1, 6), M(0x6d7f62), 48);
+  for (let i = 0; i < 48; i++) {
+    const a = i / 48 * TAU + r() * 0.1, R = 320 + r() * 60, s = 55 + r() * 55;
+    o.position.set(Math.sin(a) * R, s * 0.3 - 8, Math.cos(a) * R);
+    o.rotation.set(0, r() * 3, 0); o.scale.set(s * 1.4, s * 0.85, s * 1.4); o.updateMatrix();
+    hill.setMatrixAt(i, o.matrix);
+  }
+  battleEnvGroup.add(hill);
+
+  // Meydan Savaşı Sancakları
+  for (const team of [0, 1]) {
+    const z = team ? 46 : -46, x = 0, y = H(x, z);
+    battleDecorGroup.add(mesh(CYL(0.07, 0.09, 6, 6), mat.wood, x, y + 3, z));
+    battleDecorGroup.add(mesh(CONE(0.14, 0.3, 6), mat.gold, x, y + 6.15, z));
+    const cg = new THREE.PlaneGeometry(2.2, 1.4, 10, 2);
+    cg.translate(1.1, 0, 0);
+    const cloth = new THREE.Mesh(cg, team ? new THREE.MeshStandardMaterial({ color: 0xa83232, side: THREE.DoubleSide, roughness: 0.9 }) : flagMat(0)); // 1.25: bizim tarafta hanedan sancağı
+    cloth.position.set(x + 0.08, y + 5.2, z); cloth.castShadow = true; battleDecorGroup.add(cloth);
+    cloth.userData.base = Float32Array.from(cg.attributes.position.array);
+    flags.push(cloth);
+  }
+
+  // Dünya Haritası Yerleşkeleri (Şehirler, Kaleler, Köyler)
+  for (const s of SETTLEMENTS) {
+    const rMat = mat.roofK[s.owner] || mat.roofRed;
+    let model;
+    if (s.type === 'city') model = makeCityMesh(rMat, s);
+    else if (s.type === 'castle') model = makeCastleMesh(rMat, s);
+    else model = makeVillageMeshS(s);
+    if (s.type !== 'village') addSettleFlag(s, model);
+    model.position.set(s.x, HW(s.x, s.z), s.z);
+    worldDecorGroup.add(model);
+    s.mesh = model;
+  }
+  buildWorldTerrain();
+
+  const ringGeo = new THREE.RingGeometry(1.1, 1.65, 22);
+  ringGeo.rotateX(-Math.PI / 2);
+  worldTargetRing = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide }));
+  worldDecorGroup.add(worldTargetRing);
+
+  buildSiegeStructures();
+}
+
+// Dünya haritası 8 x 8 parçaya bölünür; yalnızca kameraya yakın parçalar çizilir
+const worldChunks = [];
+function buildWorldTerrain() {
+  const CS = 120, NCH = 12, SEG = 30;
+  const tMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 });
+  const pineM = M(0x3f6b3a), roundM = M(0x5b8a3c), rockM = M(0x8b877a);
+  const pineG = PINE_G, roundG = ROUND_G, trunkG = CYL(0.17, 0.27, 2.3, 6), rockG = new THREE.IcosahedronGeometry(1, 0);
+  const g1 = new THREE.Color(0x67863a), g2 = new THREE.Color(0x8ea24c), fl = new THREE.Color(0x4a6a2c), dirt = new THREE.Color(0xa08a5c), rockC = new THREE.Color(0x7d7a6c);
+  const c = new THREE.Color(), tc = new THREE.Color(), o = new THREE.Object3D(), dryW = new THREE.Color(0xb3a95c), bedC = new THREE.Color(0x9e9068), lushC = new THREE.Color(0x4c7a30);
+  const nearSettle = (x, z, r) => SETTLEMENTS.some(s => Math.hypot(x - s.x, z - s.z) < r + (s.type === 'city' ? 16 : s.type === 'castle' ? 6 : 6));
+  for (let cx = 0; cx < NCH; cx++) for (let cz = 0; cz < NCH; cz++) {
+    const ox = -720 + CS / 2 + cx * CS, oz = -720 + CS / 2 + cz * CS;
+    const tg = new THREE.PlaneGeometry(CS, CS, SEG, SEG); tg.rotateX(-Math.PI / 2); tg.translate(ox, 0, oz);
+    const p = tg.attributes.position, cols = [], r = rng(500 + cx * 13 + cz);
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i), y = HW(x, z);
+      p.setY(i, y);
+      c.copy(g1).lerp(g2, clamp(0.5 + 0.4 * Math.sin(x * 0.03) * Math.cos(z * 0.035) + (r() - 0.5) * 0.3, 0, 1));
+      const patch = Math.sin(x * 0.011 + 1.7) * Math.cos(z * 0.009 - 0.6) + 0.5 * Math.sin((x + z) * 0.022);
+      if (patch > 0.6) c.lerp(dryW, clamp((patch - 0.6) * 1.3, 0, 0.5));
+      if (inForest(x, z)) c.lerp(fl, 0.55);
+      const rq = rivQ(x, z), dRd = distRoad(x, z);
+      if (rq) { const e = rq.d - rq.w / 2; if (e < 2.5) c.lerp(bedC, 0.8); else if (e < 16) c.lerp(lushC, 0.5 * (1 - (e - 2.5) / 13.5)); }
+      if (dRd < 3.4) c.lerp(dirt, 0.8);
+      if (y > 9) c.lerp(rockC, clamp((y - 9) / 8, 0, 0.8));
+      cols.push(c.r, c.g, c.b);
+    }
+    tg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+    tg.computeVertexNormals();
+    const tm = new THREE.Mesh(tg, tMat); tm.receiveShadow = true; tm.name = 'WTERRAIN';
+    const grp = new THREE.Group(); grp.add(tm);
+    const pines = [], rounds = [], rocksL = [];
+    for (let n = 0; n < 260; n++) {
+      const x = ox + (r() - 0.5) * CS, z = oz + (r() - 0.5) * CS;
+      if (!(forestN(x, z) > 0.62 || r() < 0.035)) continue;
+      if (Math.max(Math.abs(x), Math.abs(z)) > 660 || nearSettle(x, z, 13) || distRoad(x, z) < 5 || nearRiver(x, z, 4)) continue;
+      (r() < 0.55 ? pines : rounds).push([x, z, 0.8 + r() * 0.7, r() * TAU, r()]);
+    }
+    for (let n = 0; n < 12; n++) {
+      const x = ox + (r() - 0.5) * CS, z = oz + (r() - 0.5) * CS;
+      if (nearSettle(x, z, 12) || distRoad(x, z) < 5 || nearRiver(x, z, 3)) continue;
+      rocksL.push([x, z, 0.5 + r() * r() * 2.5, r() * 3, r() * 3]);
+    }
+    const trees = pines.length + rounds.length;
+    if (trees) {
+      const trunk = new THREE.InstancedMesh(trunkG, mat.wood, trees);
+      let ti = 0;
+      for (const [list, g, mt, isPine] of [[pines, pineG, pineM, true], [rounds, roundG, roundM, false]]) {
+        if (!list.length) continue;
+        const im = new THREE.InstancedMesh(g, mt, list.length);
+        list.forEach(([x, z, s, rot, rr], i) => {
+          const y = HW(x, z);
+          o.position.set(x, y + 1.0 * s, z); o.rotation.set(0, rot, 0); o.scale.setScalar(s); o.updateMatrix(); trunk.setMatrixAt(ti++, o.matrix);
+          o.position.y = y + (isPine ? 3.7 : 3.3) * s; o.updateMatrix(); im.setMatrixAt(i, o.matrix);
+          tc.setHSL(isPine ? 0.32 : 0.26 + rr * 0.04, 0.4, 0.28 + rr * 0.1); im.setColorAt(i, tc);
+        });
+        im.castShadow = true; grp.add(im);
+      }
+      trunk.castShadow = true; grp.add(trunk);
+    }
+    if (rocksL.length) {
+      const rk = new THREE.InstancedMesh(rockG, rockM, rocksL.length);
+      rocksL.forEach(([x, z, s, a, b2], i) => { o.position.set(x, HW(x, z) + s * 0.25, z); o.rotation.set(a, b2, a); o.scale.set(s, s * 0.7, s); o.updateMatrix(); rk.setMatrixAt(i, o.matrix); });
+      rk.castShadow = true; grp.add(rk);
+    }
+    worldTerrainGroup.add(grp);
+    worldChunks.push({ g: grp, t: tm, x: ox, z: oz });
+  }
+  buildRiverMeshes(rockG, rockM);
+  worldTerrainGroup.visible = false;
+}
+// 1.21: ırmak suyu (geçitlerde açık renkli sığlık), taş köprüler ve geçit taşları
+let riverMat = null;
+function buildRiverMeshes(rockG, rockM) {
+  const wc = new THREE.Color(0x3d7ca3), dc = new THREE.Color(0x2f6a90), fc = new THREE.Color(0x86bfc4), tmp = new THREE.Color();
+  const fords = RV.cross.filter(c => c.ford);
+  riverMat = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.9, roughness: 0.15, metalness: 0.2, side: THREE.DoubleSide });
+  for (const { pts } of RV.lines) {
+    const pos = [], col = [], idx = [];
+    pts.forEach((p, i) => {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+      let tx = b.x - a.x, tz = b.z - a.z;
+      const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+      const hw = p.w / 2 + 1.8;
+      let fk = 0;
+      for (const f of fords) fk = Math.max(fk, clamp(1 - Math.hypot(f.x - p.x, f.z - p.z) / 16, 0, 1));
+      tmp.copy(wc).lerp(dc, clamp((p.w - 9) / 12, 0, 1)).lerp(fc, fk * 0.85);
+      pos.push(p.x - tz * hw, p.y, p.z + tx * hw, p.x + tz * hw, p.y, p.z - tx * hw);
+      col.push(tmp.r, tmp.g, tmp.b, tmp.r, tmp.g, tmp.b);
+      if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); }
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, riverMat); m.receiveShadow = true; m.renderOrder = 1;
+    worldTerrainGroup.add(m);
+  }
+  // Köprüler: taş gövde, ahşap döşeme, korkuluk ve sudaki ayaklar (hepsi iki parçada birleşik)
+  const st = [], wd = [];
+  const box = (list, w, h, l, x, y, z, yaw) => { const g = new THREE.BoxGeometry(w, h, l); g.rotateY(yaw); g.translate(x, y, z); list.push([g, 0, 0, 0]); };
+  for (const c of RV.cross) {
+    if (c.ford) continue;
+    const yaw = Math.atan2(c.dx, c.dz), L = c.hl * 2, lx = c.dz, lz = -c.dx;
+    box(st, 4.6, 0.6, L, c.x, c.y - 0.05, c.z, yaw);
+    box(wd, 3.9, 0.12, L - 0.4, c.x, c.y + 0.31, c.z, yaw);
+    for (const sd of [-1, 1]) box(st, 0.4, 0.75, L, c.x + lx * 2.1 * sd, c.y + 0.6, c.z + lz * 2.1 * sd, yaw);
+    for (const e of [-1, 1]) for (const sd of [-1, 1]) box(st, 0.75, 1.35, 0.75, c.x + c.dx * (c.hl - 0.4) * e + lx * 2.1 * sd, c.y + 0.75, c.z + c.dz * (c.hl - 0.4) * e + lz * 2.1 * sd, yaw);
+    for (let al = -c.hl + 5; al <= c.hl - 5; al += 6.5) {
+      const px = c.x + c.dx * al, pz = c.z + c.dz * al, q = rivQ(px, pz);
+      if (!q || q.d > q.w / 2) continue;
+      const bot = HW(px, pz) - 0.5, h = c.y - bot;
+      box(st, 3.8, h, 1.7, px, bot + h / 2 - 0.2, pz, yaw);
+    }
+  }
+  if (st.length) {
+    const sm = new THREE.Mesh(mergeGeos(st), new THREE.MeshStandardMaterial({ color: 0x9a9281, roughness: 0.95, flatShading: true }));
+    const wm = new THREE.Mesh(mergeGeos(wd), mat.wood);
+    sm.castShadow = sm.receiveShadow = wm.receiveShadow = true;
+    worldTerrainGroup.add(sm, wm);
+  }
+  // Sığ geçit: suyun içinden geçen yolun iki yanında yassı taşlar
+  const rk = [];
+  for (const f of fords) for (let al = -f.hl + 2; al <= f.hl - 2; al += 3.2) for (const sd of [-1, 1]) {
+    const lx = f.dz, lz = -f.dx, x = f.x + f.dx * al + lx * (f.hw + 0.6) * sd, z = f.z + f.dz * al + lz * (f.hw + 0.6) * sd;
+    rk.push([x, z, 0.55 + ((al * 7 + sd) % 3 + 3) % 3 * 0.15]);
+  }
+  if (rk.length) {
+    const im = new THREE.InstancedMesh(rockG, rockM, rk.length), o = new THREE.Object3D();
+    rk.forEach(([x, z, sc], i) => { o.position.set(x, Math.max(HW(x, z), (rivQ(x, z) || { y: HW(x, z) }).y) + 0.05, z); o.rotation.set(0, i, 0); o.scale.set(sc * 1.3, sc * 0.45, sc); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+    im.castShadow = true;
+    worldTerrainGroup.add(im);
+  }
+}
+function updateWorldChunks(cx, cz) {
+  const R = 230 + 60 * worldZoom;
+  for (const ch of worldChunks) ch.g.visible = Math.hypot(ch.x - cx, ch.z - cz) < R;
+}
+function setWorldView(on) {
+  worldTerrainGroup.visible = on;
+  battleEnvGroup.visible = !on;
+  const lo = on ? Math.max(0, 0.8 - worldTilt) * 420 : 0; // 1.33: ufka bakınca uzaklar sise gömülmesin
+  scene.fog.near = on ? 90 + lo * 0.5 : 110;
+  scene.fog.far = on ? 280 + lo : 460;
+  applyWeatherLook(on);
+}
+
+function buildWallSet(CW, BZ, city) {
+  // 1.33: Warband tarzı: yontma taş surlar, mazgallar, kare köşe ve burç kuleleri, kapı kulesi, yüksek donjon, ahşap çatkılı evler
+  const W = SG, WH = W.WH, T2 = W.WT * 2, B = GB(), kx = city ? 33 : 27;
+  const inTw = (x, z) => (W.tt || []).some(T => Math.abs(x - T.x) < T.w / 2 + 0.7 && Math.abs(z - T.z) < T.d / 2 + 0.4); // 1.36.5: mazgal taşı burcun içine düşmez
+  const piece = (x0, x1) => B.add('stoneT', SBOX(x1 - x0, WH, T2), (x0 + x1) / 2, WH / 2, W.WZ);
+  piece(-CW, -3); piece(3, 18); piece(24, CW); // 18..24 gedik parçası ayrı (breachSeg); 1.36.5: kapı yanındaki merdivenin arkası boş kalsın diye dışa alındı
+  B.add('stoneT', SBOX(6, WH - 4.6, T2), 0, (4.6 + WH) / 2, W.WZ);                 // kapı üstü geçit
+  // sur eteği (şev); 1.36.2: kapı geçidinde yok; 1.36.6: gedik parçasında da yok (o parça breachSeg'in, yıkılınca etek de gider)
+  for (const [a, b] of [[-CW, -3], [3, 18], [24, CW]]) B.add('stoneTD', SBOX(b - a, 0.9, T2 + 0.9), (a + b) / 2, 0.45, W.WZ);
+  // Dış mazgallar (gedik yerinde yok), içte alçak korkuluk yok: taş merdivenler açık kalır
+  for (let x = 0.6 - Math.floor((CW - 1) / 2.4) * 2.4; x < CW - 1; x += 2.4) if (!(x > 18 && x < 24) && Math.abs(Math.abs(x) - kx) > 1.5 && Math.abs(x + 13.8) > 0.1 && !inTw(x, W.WZ - W.WT + 0.25)) B.add('stoneT', SBOX(1.2, 1.1, 0.5), x, WH + 0.55, W.WZ - W.WT + 0.25);
+  for (const [a, b] of [[-CW, 18], [24, CW]]) B.add('stoneTD', SBOX(b - a, 0.3, 0.3), (a + b) / 2, WH - 0.15, W.WZ - W.WT - 0.1); // korniş; 1.36.6: gedikte havada kalmasın diye bölündü
+  // Kapı kulesi: iki kare kule, aralarında kemerli kapı
+  // 1.35: kuleler surun önünde durur; sur yolu içlerinden geçmez
+  for (const sx of [-4.7, 4.7]) gbTower(B, sx, W.WZ - W.WT - 1.9, 3.5, 3.8, WH + 3.4, false);
+  B.add('stoneT', SBOX(6, 1.4, 2.4), 0, WH + 1.2, W.WZ - W.WT - 1.2);                 // kapının üstünde çıkma (zift deliği)
+  for (let k = -2; k <= 2; k++) B.add('stoneTD', SBOX(0.3, 0.9, 0.4), k * 1.25, WH + 0.05, W.WZ - W.WT - 2.2); // çıkmanın taş destekleri
+  gbMerlons(B, 'stoneT', -3, 3, WH + 1.9, W.WZ - W.WT - 2.2, 0.44, 2.0, 1.0, 1.0);
+  // Köşe kuleleri ve burçlar
+  for (const sx of [-1, 1]) {
+  }
+  for (const T of W.tt) gbHollowTower(B, T.x, T.z, T.w, T.d, T.h, WH, T.doors, T.lad); // 1.36.2: köşe kuleleri ve burçlar içi boş
+  // Yan ve arka surlar (mazgallı)
+  for (const sx of [-CW, CW]) {
+    B.add('stoneT', SBOX(T2, WH, BZ - W.WZ), sx, WH / 2, (W.WZ + BZ) / 2);
+    gbMerlonsZ(B, 'stoneT', W.WZ + 3.5, BZ - 3.5, WH, sx + Math.sign(sx) * (W.WT - 0.25), 0.5, 2.4, 1.2, 1.1, inTw);
+  }
+  B.add('stoneT', SBOX(CW * 2, WH, T2), 0, WH / 2, BZ);
+  gbMerlons(B, 'stoneT', -CW + 3.5, CW - 3.5, WH, BZ + W.WT - 0.25, 0.5, 2.4, 1.2, 1.1, inTw);
+  // Sur yolundan avluya inen taş merdivenler
+  // 1.36.5: surun iç yüzüne yaslı (sura paralel) taş merdivenler; basamaklar yerden yükselir, tepedeki sahanlık sur yoluyla aynı yükseklikte
+  for (let i = 0; i < W.stx.length; i++) {
+    const { xb, xt, dir, L, zc } = sgSt(i), n = 14;
+    for (let k = 0; k < n; k++) { const h = WH * (k + 1) / n; B.add('stoneTD', SBOX(L / n + 0.02, h, 2.0), xb + dir * (k + 0.5) * L / n, h / 2, zc); }
+    B.add('stoneTD', SBOX(0.92, WH, 2.0), xt + dir * 0.45, WH / 2, zc); // sahanlık
+    B.add('stoneT', SBOX(L + 0.9, 0.2, 0.24), xb + dir * (L + 0.9) / 2, 0.1, zc + 1.0); // dipte taş etek
+  }
+  // Avlu yapıları
+  for (const [bx, bz, hx, hz, ty] of SG_OBS[city ? 't' : 'c']) {
+    if (ty === 'well') {
+      B.add('stoneT', SCYL(1.0, 1.0), bx, 0.5, bz); B.add('beam', BOX(0.15, 2.2, 0.15), bx - 0.8, 1.1, bz); B.add('beam', BOX(0.15, 2.2, 0.15), bx + 0.8, 1.1, bz);
+      B.add('plank', PRISM(), bx, 2.2 + 0.5 * 0.35, bz, 0, 0, 0, 2.3 / 1.732, 0.35, 2.0); // 1.36.5: alçak beşik çatı (eskiden sivri piramit)
+      B.add('beam', BOX(0.12, 0.12, 2.1), bx, 2.2 + 0.52, bz); B.add('beam', BOX(1.9, 0.1, 0.1), bx, 2.15, bz); // mahya ve çatı kirişi
+      continue;
+    }
+    if (ty === 'keep') { // donjon: yüksek kare kule, köşe kulecikleri, kapı merdiveni
+      const h = city ? 13 : 11.5;
+      gbTower(B, bx, bz, hx * 2, hz * 2, h, false);
+      for (const ox of [-hx, hx]) for (const oz of [-hz, hz]) { // 1.36.5: köşe kuleleri taş mazgallı (sivri kırmızı koni yok)
+        const cx = bx + ox, cz = bz + oz;
+        B.add('stoneT', SCYL(1.2, h + 3, 10), cx, (h + 3) / 2, cz);
+        B.add('stoneTD', SCYL(1.45, 0.45, 10), cx, h + 3.0, cz); // taş çıkma (konsol)
+        for (let a = 0; a < 6; a++) { const an = a * TAU / 6; B.add('stoneT', SBOX(0.62, 0.75, 0.34), cx + Math.cos(an) * 1.24, h + 3.6, cz + Math.sin(an) * 1.24, 0, -an - Math.PI / 2, 0); }
+      }
+      B.add('beam', BOX(2.0, 3.0, 0.3), bx, 2.2, bz - hz - 0.12);
+      for (let k = 0; k < 4; k++) B.add('stoneTD', SBOX(2.6, 0.4 * (k + 1), 0.7), bx, 0.2 * (k + 1), bz - hz - 0.5 - (3 - k) * 0.7);
+      continue;
+    }
+    if (ty === 'bar') { gbHouse(B, bx, bz, hz * 2, hx * 2, 5.2, Math.PI / 2 * Math.sign(bx || 1), { two: 1, st: 1, ch: 1, roof: 'roofH' }); continue; }
+    if (ty === 'st') { gbStable(B, bx, bz, hx * 2, hz * 2, 'thatchH'); gbHay(B, bx - hx + 0.6, bz - hz - 1.4, 2); continue; }
+    const big = hx * hz > 7;
+    gbHouse(B, bx, bz, hx * 2, hz * 2, big ? 4.6 : 3.4, bx > 0 ? -0.0 : 0, { two: big, ch: (bx * 7 + bz) % 3 < 1.5, roof: 'roofH' });
+  }
+  // Eşyalar: fıçılar, sandıklar, arabalar, saman, çitler
+  for (const [px, pz, ty] of SG.propL || SG_PROPS[city ? 't' : 'c']) {
+    if (ty === 'b') gbBarrel(B, px, pz); else if (ty === 'c') gbCrates(B, px, pz); else if (ty === 'h') gbHay(B, px, pz); else gbCart(B, px, pz, 0.6);
+  }
+  if (!city) gbFence(B, -31, 52, -19, 52);
+  // 1.35: avlu zemini — şehirde arnavut kaldırımı, kalede sıkışmış toprak ve kapıdan iç kuleye taş yol; dışarıda kapıya giden çamurlu yol
+  const z0 = W.WZ + W.WT, z1 = BZ - W.WT, ww = 2 * (CW - W.WT);
+  // 1.36.6: zemin katmanları üst üste binmez (aynı malzemeden iki düzlem çakışınca titrer); katmanlar arası yükseklik ve derinlik kaydırması belirgin
+  if (city) { B.add('cobble', GPLANE(ww, z1 - z0, 4), 0, 0.04, (z0 + z1) / 2); }
+  else {
+    B.add('yard', GPLANE(ww, z1 - z0, 9), 0, 0.03, (z0 + z1) / 2);
+    B.add('cobble', GPLANE(5, 42 - z0, 4), 0, 0.07, (z0 + 42) / 2);                    // kapıdan iç kuleye taş yol
+    B.add('cobble', GPLANE(13.5, 4, 4), -9.25, 0.07, 31); B.add('cobble', GPLANE(1.5, 4, 4), 3.25, 0.07, 31); // ona dik kol (ana yolun üstüne binmez)
+  }
+  const az = W.WZ - W.WT - 8; // kapı önündeki çamur alanının dış kenarı: yol orada biter
+  B.add('mud', GPLANE(7, 60 + az, 8), 0, 0.03, (-60 + az) / 2);
+  B.add('mud', GPLANE(2 * CW + 6, 8, 8), 0, 0.03, W.WZ - W.WT - 4);
+  const g = B.build(city ? 'wallT' : 'wallC', k => k === 'roof' ? mat.roofRed : mat[k]);
+  for (const m of g.children) if (m.material === mat.cobble || m.material === mat.yard || m.material === mat.mud) m.castShadow = false;
+  { // 1.36.2: kapıya giden yolun ucu birden bitmez, 30 m boyunca çimene karışarak kaybolur
+    const L = 30, fg = new THREE.PlaneGeometry(7, L, 1, 10); fg.rotateX(-Math.PI / 2);
+    const uv = fg.attributes.uv, pos = fg.attributes.position, col = new Float32Array(pos.count * 4);
+    for (let i = 0; i < pos.count; i++) {
+      uv.setXY(i, uv.getX(i) * 7 / 8, uv.getY(i) * L / 8);
+      const k = (pos.getZ(i) + L / 2) / L; // 0: uzak uç, 1: yola bağlanan uç
+      col.set([1, 1, 1, k * k * (3 - 2 * k)], i * 4);
+    }
+    fg.setAttribute('color', new THREE.BufferAttribute(col, 4));
+    const fm = mat.mud.clone(); fm.vertexColors = true; fm.transparent = true; fm.depthWrite = false;
+    const fe = new THREE.Mesh(fg, fm); fe.position.set(0, 0.03, -60 - L / 2 + 0.01); fe.receiveShadow = true; g.add(fe);
+  }
+  if (city) {
+    // İç sur ve ikinci kapı
+    const IZ = 46, I = GB();
+    I.add('stoneT', SBOX(CW - 3, 4.4, 2.0), -(CW + 3) / 2, 2.2, IZ); I.add('stoneT', SBOX(CW - 3, 4.4, 2.0), (CW + 3) / 2, 2.2, IZ);
+    for (let x = -CW + 1; x <= CW - 1; x += 2.4) if (Math.abs(x) >= 6.2) I.add('stoneT', SBOX(1.2, 0.9, 0.45), x, 4.85, IZ - 0.9);
+    for (const [xb, xt] of W.istx) { // 1.36.4: iç sura çıkan taş merdiven — surun iç yüzüne yaslı, iç avluda (savunma hattının arkasında)
+      const n = 10, L = Math.abs(xt - xb), dir = Math.sign(xt - xb);
+      for (let k = 0; k < n; k++) { const h = W.IH * (k + 1) / n; I.add('stoneTD', SBOX(L / n + 0.02, h, 2.0), xb + dir * (k + 0.5) * L / n, h / 2, IZ + 2.0); }
+      I.add('stoneTD', SBOX(0.92, W.IH, 2.0), xt + dir * 0.45, W.IH / 2, IZ + 2.0); // 1.36.5: tepedeki sahanlık yerden yükselir, son basamak ve sur yoluyla bitişik
+    }
+    for (const tx of [-4.2, 4.2]) gbTower(I, tx, IZ, 2.6, 3.2, 6.4, false);
+    g.add(I.build('inner'));
+    innerGate = new THREE.Group();
+    innerGate.add(mesh(BOX(5.4, 4.0, 0.6), mat.wood, 0, 2.0, 0), mesh(BOX(5.5, 0.3, 0.7), mat.metal, 0, 1.2, 0), mesh(BOX(5.5, 0.3, 0.7), mat.metal, 0, 2.9, 0));
+    innerGate.position.set(0, 0, IZ);
+    g.add(innerGate);
+  } else kuleGroup = new THREE.Group();
+  return g;
+}
+// 1.35: kuşatma çevresi. Saldıranın yapıları (siper hendekleri, kalkan duvarları, sepet siperler, ordugâh) gezintide gizlenir;
+// ağaçlar ve kayalar hep durur. Kutular [x, z, yarıX, yarıZ] çarpışma içindir.
+const SG_ENV = {
+  W: [[24, -1, 1.75, 0.6], [-24, -1, 1.75, 0.6], [31, -6, 1.75, 0.6], [-31, -6, 1.75, 0.6], [-22, -50, 1.8, 2.1], [-11, -53, 1.8, 2.1], [11, -52, 1.8, 2.1], [22, -49, 1.8, 2.1], [0, -46, 0.9, 0.9], [-26, -32, 1.7, 0.9]],
+  T: [[-54, -30, 'p', 1.1], [-58, -10, 'r', 1.0], [-55, 12, 'p', 1.2], [-60, 34, 'p', 1.0], [-56, 58, 'r', 1.1], [55, -36, 'r', 1.0], [58, -14, 'p', 1.2], [54, 8, 'p', 0.9], [60, 30, 'r', 1.1], [56, 52, 'p', 1.0], [-44, -46, 'p', 1.0], [40, -48, 'r', 1.1], [-36, -57, 'p', 0.9], [30, -58, 'p', 1.0], [-49, -22, 'r', 0.9], [49, -26, 'p', 0.9]],
+  R: [[-40, -14, 1.3], [42, -22, 1.6], [-46, 4, 1.1], [36, -40, 1.0], [-31, -44, 1.2], [47, 20, 1.4], [-50, 30, 1.2], [8, -58, 0.9]]
+};
+SG.envW = SG_ENV.W;
+// 1.36.6: siper hendekleri (çukur + kazıklar + önündeki toprak set) katıdır: [x, z, yarıX, yarıZ]; uçlarından dolaşılır
+// (mancınığın önündeki sepet siperler sağdaki ortanca hendeğin ucuna bitişik: ikisi tek engel sayılır, arada sıkışılacak cep kalmaz)
+SG.envT = [[-36, -22.5], [-11.5, -3.5], [3.5, 14.15], [22.5, 36]].map(([a, b]) => [(a + b) / 2, -12.4, (b - a) / 2 + 0.25, 1.85]);
+SG.envN = SG_ENV.T.map(([x, z, , s]) => [x, z, 0.45 * s, 0.45 * s]).concat(SG_ENV.R.map(([x, z, s]) => [x, z, s * 0.9, s * 0.9]));
+mat.leafP = M(0x3f6b3a); mat.leafR = M(0x5b8a3c); mat.rock = M(0x8b877a); mat.earth = M(0x6e5a3e);
+mat.earthT = new THREE.MeshStandardMaterial({ map: dirtTex(93, [138, 112, 78]), roughness: 1 }); mat.pit = TM(dirtTex(97, [40, 31, 22]), { po: 1 }); mat.pit.polygonOffsetUnits = -6; mat.pit.polygonOffsetFactor = -3; mat.canvas = M(0xd8ccb0); mat.mudD = TM(dirtTex(81, [70, 56, 38]), { po: 1 });
+let siegeWorks = null;
+function buildSiegeEnv() {
+  const B = GB(), N = GB();
+  // Siper hendekleri: karanlık hendek, önünde toprak set, setin üstünde çalı demetleri (alçak: üstünden geçilir)
+  // 1.36: gerçekçi siper: kazılmış çukur (içi koyu, kenarları tahta destekli), önünde düzensiz atılmış toprak yığını, üstünde hasır perde
+  const tr = rng(77), lumps = [];
+  for (const [x0, x1] of [[-36, -22.5], [-11.5, -3.5], [3.5, 11.5], [22.5, 36]]) {
+    const L = x1 - x0, cx = (x0 + x1) / 2;
+    B.add('mudD', GPLANE(L, 1.7, 3), cx, 0.03, -13.25);                                  // çukurun ağzı
+    B.add('pit', GPLANE(L - 0.3, 1.1, 3), cx, 0.045, -13.25);                            // dibi (gölgeli)
+    for (const ez of [-14.05, -12.45]) B.add('plank', BOX(L - 0.2, 0.35, 0.07), cx, 0.12, ez, ez < -13 ? 0.35 : -0.35); // kenar tahtaları
+    for (let x = x0 + 0.5; x < x1; x += 1.9) for (const ez of [-14.1, -12.4]) B.add('beam', BOX(0.09, 0.5, 0.09), x, 0.18, ez); // kazıklar
+    for (let x = x0 + 0.4; x < x1 - 0.3; x += 0.75 + tr() * 0.4) {                         // toprak yığını: yumuşak, birbirine karışan alçak tümsekler
+      const s = 0.6 + tr() * 0.3;
+      lumps.push([x, -11.7 + (tr() - 0.5) * 0.4, tr() * 3, s * (1.5 + tr() * 0.6), s * 0.42, s * (1.0 + tr() * 0.3)]);
+    }
+    for (let x = x0 + 0.8; x < x1 - 1; x += 2.4 + tr() * 0.8) B.add('thatchH', CYL(0.17, 0.17, 1.6, 7), x + 0.8, 0.42, -11.1, 0, (tr() - 0.5) * 0.3, Math.PI / 2); // yığına bastırılmış çalı demetleri
+    for (let k = 0; k < 2; k++) B.add('wood', CYL(0.06, 0.06, 1.5, 5), x0 + 1 + tr() * (L - 2), 0.12, -13.6 + tr() * 0.6, 0, tr() * 3, Math.PI / 2); // atılmış kürek sapları
+  }
+  // Kalkan duvarları (tekerlekli tahta siper): okçular arkasına saklanır
+  for (const [x, z] of [[24, -1], [-24, -1], [31, -6], [-31, -6]]) {
+    B.add('plank', BOX(3.3, 2.1, 0.14), x, 1.15, z, -0.22, 0, 0);
+    B.add('beam', BOX(3.4, 0.14, 0.18), x, 0.25, z + 0.05); B.add('beam', BOX(3.4, 0.14, 0.18), x, 1.9, z - 0.4, -0.22);
+    for (const sx of [-1.2, 1.2]) { B.add('beam', BOX(0.12, 2.0, 0.12), x + sx, 0.95, z - 0.75, 0.55); B.add('dark', CYL(0.3, 0.3, 0.1, 10), x + sx * 1.45, 0.3, z, 0, 0, Math.PI / 2); }
+    for (let k = -1; k <= 1; k++) B.add('dark', BOX(0.25, 0.12, 0.05), x + k * 0.9, 1.45, z + 0.12, -0.22); // mazgal delikleri
+  }
+  // Sepet siperler (içi toprak dolu hasır sepetler) mancınığın önünde
+  for (let i = 0; i < 4; i++) { const x = 10.4 + i * 1.05; B.add('thatch', CYL(0.52, 0.5, 1.15, 10), x, 0.57, -13.6); B.add('earth', CYL(0.46, 0.46, 0.08, 10), x, 1.15, -13.6); }
+  // Ordugâh: çadırlar, ateş, kütük yığını
+  for (const [x, z] of [[-22, -50], [-11, -53], [11, -52], [22, -49]]) {
+    B.add('canvas', PRISM(), x, 1.1, z, 0, 0, 0, 3.4 / 1.732, 2.2 / 1.5, 4.0);
+    for (const oz of [-2.05, 2.05]) B.add('beam', BOX(0.12, 2.9, 0.12), x, 1.45, z + oz);
+    B.add('dark', BOX(0.9, 1.4, 0.05), x, 0.7, z + 2.02);
+  }
+  for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; B.add('stoneTD', SBOX(0.4, 0.3, 0.4), Math.cos(a) * 0.7, 0.15, -46 + Math.sin(a) * 0.7); }
+  for (let i = 0; i < 3; i++) B.add('wood', CYL(0.09, 0.09, 1.2, 6), 0, 0.2, -46, 0.3, i * 1.05, Math.PI / 2 - 0.3);
+  for (let i = 0; i < 6; i++) B.add('wood', CYL(0.22, 0.22, 3.2, 8), -26 + (i % 3 - 1) * 0.45 + (i > 2 ? 0.22 : 0), 0.22 + (i > 2 ? 0.38 : 0), -32, 0, 0, Math.PI / 2);
+  siegeWorks = B.build('sgWorks');
+  { // toprak yığınları: yumuşak gölgeli yarım küreler, tek çizimde
+    const im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 7, 0, TAU, 0, Math.PI / 2), mat.earthT, lumps.length), o = new THREE.Object3D();
+    lumps.forEach(([x, z, ry, sx, sy, sz], i) => { o.position.set(x, 0, z); o.rotation.set(0, ry, 0); o.scale.set(sx, sy, sz); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+    im.castShadow = im.receiveShadow = true; siegeWorks.add(im);
+  }
+  for (const m of siegeWorks.children) if (m.material === mat.mudD || m.material === mat.pit) m.castShadow = false;
+  // Ağaçlar ve kayalar
+  const r = rng(404);
+  for (const [x, z, t, s] of SG_ENV.T) {
+    const ry = r() * TAU;
+    N.add('wood', CYL(0.17, 0.27, 2.3, 6), x, 1.0 * s, z, 0, ry, 0, s, s, s);
+    N.add(t === 'p' ? 'leafP' : 'leafR', t === 'p' ? PINE_G : ROUND_G, x, (t === 'p' ? 3.7 : 3.3) * s, z, 0, ry, 0, s, s, s);
+  }
+  const rk = new THREE.IcosahedronGeometry(1, 0);
+  for (const [x, z, s] of SG_ENV.R) { N.add('rock', rk, x, 0.35 * s, z, r(), r() * TAU, r(), s * 1.25, s * 0.75, s); N.add('rock', rk, x + s * 1.1, 0.2 * s, z + s * 0.5, r(), r(), r(), s * 0.5, s * 0.4, s * 0.5); }
+  siegeDecorGroup.add(siegeWorks, N.build('sgNature'));
+}
+function buildSiegeStructures() {
+  const W = SG;
+  sgDims(false); wallSetC = buildWallSet(36, 54, false); sgDims(true); wallSetT = buildWallSet(44, 74, true); sgDims(false); // 1.36.2: burç listesi ölçüye bağlı
+  siegeDecorGroup.add(wallSetC, wallSetT);
+  buildSiegeEnv();
+  innerGroup = wallSetT; // eski adla: şehir surları
+  // Mancınığın gedik açtığı parça (x 18..24) ve yıkıntısı
+  // 1.36.6: sağlam hâli surun geri kalanıyla aynı: gövde, mazgallar, korniş ve etek (yıkılınca hepsi birlikte gider)
+  breachSeg = new THREE.Group();
+  breachSeg.add(mesh(SBOX(6, W.WH, W.WT * 2), mat.stoneT, 21, W.WH / 2, W.WZ));
+  for (let x = 19.2; x < 24; x += 2.4) breachSeg.add(mesh(SBOX(1.2, 1.1, 0.5), mat.stoneT, x, W.WH + 0.55, W.WZ - W.WT + 0.25));
+  breachSeg.add(mesh(SBOX(6, 0.3, 0.3), mat.stoneTD, 21, W.WH - 0.15, W.WZ - W.WT - 0.1), mesh(SBOX(6, 0.9, W.WT * 2 + 0.9), mat.stoneTD, 21, 0.45, W.WZ));
+  siegeDecorGroup.add(breachSeg);
+  // 1.36.6: yıkıntı — dört basamaklı moloz rampası (sgRubH ile aynı ölçüler: üstünde yürünür), kırık sur uçları ve dağınık taşlar
+  breachRubble = new THREE.Group();
+  { const B = GB(), r = rng(2121), cx = 21, z = W.WZ;
+    for (let lv = 1; lv <= SG_RUB.length; lv++) {
+      const hd = SG_RUB[lv - 1], top = lv * SG_RUBS, xw = 5.8 - (lv - 1) * 0.3;
+      for (let x = cx - xw / 2; x < cx + xw / 2 - 0.05;) { // basamak, enine dizilmiş kaba taş bloklardan
+        const w = Math.min(0.55 + r() * 0.75, cx + xw / 2 - x), h = SG_RUBS + (r() - 0.5) * 0.07, dz = (r() - 0.5) * 0.25;
+        B.add(lv % 2 ? 'stoneTD' : 'stoneT', SBOX(w - 0.03, h, 2 * hd + dz), x + w / 2, top - SG_RUBS + h / 2, z + dz / 2, 0, (r() - 0.5) * 0.05, 0);
+        x += w;
+      }
+      for (let k = 0; k < 7; k++) { // basamak kenarlarında yarı gömülü kırık taşlar
+        const sd = r() < 0.5 ? -1 : 1, sc = 0.18 + r() * 0.22;
+        B.add('stoneDark', ICO(1), cx + (r() - 0.5) * (xw - 0.6), top + sc * 0.15, z + sd * (hd - 0.1 - r() * 0.3), r() * 3, r() * 3, r() * 3, sc * 1.3, sc * 0.7, sc);
+      }
+    }
+    for (const sd of [-1, 1]) { // kırık sur uçları: kesik yüzde dişli, farklı yükseklikte taş kümeleri
+      const xe = cx + sd * 3;
+      for (let k = 0; k < 3; k++) {
+        const zc = z + (k - 1) * 0.93, ht = 2.2 + r() * (W.WH - 3.4), w = 0.35 + r() * 0.2;
+        B.add('stoneT', SBOX(w, ht, 0.95), xe - sd * w / 2, ht / 2, zc);
+        B.add('stoneTD', SBOX(w * 0.7, 0.45, 0.8), xe - sd * w * 0.35, ht + 0.2, zc + (r() - 0.5) * 0.2, 0, 0, sd * (0.2 + r() * 0.3)); // yamuk duran kırık taş
+      }
+    }
+    for (let k = 0; k < 16; k++) { // dışarıya ve avluya saçılmış taşlar
+      const sd = k % 2 ? -1 : 1, sc = 0.15 + r() * 0.3;
+      B.add('stoneDark', ICO(1), cx + (r() - 0.5) * 8, sc * 0.35, z + sd * (4.4 + r() * 2.2), r() * 3, r() * 3, r() * 3, sc * 1.2, sc * 0.75, sc);
+    }
+    breachRubble.add(B.build('rubble'));
+  }
+  breachRubble.visible = false;
+  siegeDecorGroup.add(breachRubble);
+
+  siegeGateMesh = new THREE.Group();
+  siegeGateMesh.add(
+    mesh(BOX(5.8, 4.6, 0.7), mat.wood, 0, 2.3, 0),
+    mesh(BOX(5.9, 0.35, 0.8), mat.metal, 0, 1.3, 0),
+    mesh(BOX(5.9, 0.35, 0.8), mat.metal, 0, 3.3, 0)
+  );
+  siegeGateMesh.position.set(0, 0, W.WZ);
+  siegeDecorGroup.add(siegeGateMesh);
+
+  siegeRamMesh = buildSiegeRam();
+  siegeDecorGroup.add(siegeRamMesh);
+
+  // Merdivenler: dibi surdan 1.5 açıkta, ucu mazgalların üstüne yaslı
+  siegeLadders = new THREE.Group();
+  for (const lx of LADX) {
+    const l = new THREE.Group();
+    const LL = (W.WH + 0.7) / Math.cos(0.26);
+    l.add(mesh(BOX(0.12, LL, 0.12), mat.wood, -0.45, LL / 2, 0), mesh(BOX(0.12, LL, 0.12), mat.wood, 0.45, LL / 2, 0));
+    for (let y = 0.4; y < LL - 0.1; y += 0.45) l.add(mesh(BOX(0.9, 0.08, 0.08), mat.wood, 0, y, 0));
+    l.position.set(lx, 0, W.WZ - W.WT - 1.95); l.rotation.x = 0.26;
+    siegeLadders.add(l);
+  }
+  siegeDecorGroup.add(siegeLadders);
+  // 1.36.4: kuşatma kulesi — tekerlekli şasi, dört katlı çatkı, çapraz destekler, tahta kaplama, önü ham deri,
+  // arkasında katları geçen merdiven, köprü katında surun yoluna inen asma köprü, tepede mazgallı siper
+  siegeTower = new THREE.Group();
+  { const B = GB(), TH = W.WH + 2.4, F = [1.0, 3.7, W.WH + 0.05, TH], hw = 1.9;
+    for (const sx of [-1.75, 1.75]) B.add('beam', BOX(0.4, 0.4, 4.8), sx, 0.75, 0);            // şasi kirişleri
+    for (const z of [-2.2, 0, 2.2]) B.add('beam', BOX(4.0, 0.34, 0.34), 0, 0.75, z);
+    for (const z of [-1.6, 0, 1.6]) { B.add('metal', BOX(4.7, 0.14, 0.14), 0, 0.62, z);          // dingiller ve tekerlekler
+      for (const sx of [-2.2, 2.2]) { B.add('dark', CYL(0.62, 0.62, 0.3, 14), sx, 0.62, z, 0, 0, Math.PI / 2); B.add('metal', CYL(0.17, 0.17, 0.4, 8), sx, 0.62, z, 0, 0, Math.PI / 2);
+        for (let k = 0; k < 4; k++) B.add('beam', BOX(0.08, 1.1, 0.1), sx, 0.62, z, k * Math.PI / 4, 0, 0); } }
+    for (const [ox, oz] of [[-hw, -hw], [hw, -hw], [-hw, hw], [hw, hw]]) B.add('beam', BOX(0.34, TH + 0.4, 0.34), ox, 0.8 + (TH + 0.4) / 2, oz); // köşe dikmeleri
+    for (const ox of [-hw, hw]) B.add('beam', BOX(0.24, TH - 0.2, 0.24), ox, 0.8 + (TH - 0.2) / 2, 0);
+    for (let i = 0; i < F.length; i++) { // katlar: tahta döşeme (arkada merdiven boşluğu), kenar kirişleri
+      const y = F[i], hole = i < 3;
+      if (hole) { B.add('plank', BOX(3.8, 0.14, 2.75), 0, y, 0.52); B.add('plank', BOX(1.3, 0.14, 1.05), -1.25, y, -1.42); B.add('plank', BOX(1.3, 0.14, 1.05), 1.25, y, -1.42); }
+      else B.add('plank', BOX(3.8, 0.14, 3.8), 0, y, 0);
+      for (const q of [-1, 1]) { B.add('beam', BOX(4.0, 0.22, 0.22), 0, y - 0.12, q * 1.95); B.add('beam', BOX(0.22, 0.22, 4.0), q * 1.95, y - 0.12, 0); }
+    }
+    for (let i = 0; i < F.length - 1; i++) { // yanlarda çapraz destekler (X)
+      const y0 = F[i], y1 = F[i + 1], hs = y1 - y0, L = Math.hypot(hs, 3.6), an = Math.atan2(hs, 3.6);
+      for (const sx of [-2.0, 2.0]) for (const q of [-1, 1]) B.add('beam', BOX(0.1, 0.16, L), sx, (y0 + y1) / 2, 0, q * an, 0, 0);
+    }
+    for (let y = 1.25; y < TH - 0.1; y += 0.47) for (const sx of [-1.92, 1.92]) B.add('plank', BOX(0.07, 0.42, 3.7), sx, y, 0); // yan kaplama tahtaları
+    for (let y = 1.25; y < W.WH - 0.2; y += 0.47) B.add('leather', BOX(3.7, 0.44, 0.08), 0, y, 1.93); // önde ıslak ham deri (ateşe karşı)
+    for (const sx of [-1.25, 1.25]) B.add('beam', BOX(0.2, 2.3, 0.2), sx, W.WH + 1.2, 1.95);  // köprü kapısının çerçevesi
+    B.add('beam', BOX(2.7, 0.22, 0.22), 0, W.WH + 2.3, 1.95);
+    for (let y = W.WH + 0.6; y < TH - 0.1; y += 0.47) B.add('plank', BOX(3.7, 0.42, 0.07), 0, y, -1.93); // arka üst kat kaplaması (alt katlar açık: merdiven görünür)
+    for (const q of [-0.32, 0.32]) B.add('beam', BOX(0.09, W.WH + 1.0, 0.09), q, (W.WH + 1.0) / 2 + 0.05, -1.45); // merdiven
+    for (let y = 0.4; y < W.WH + 0.9; y += 0.36) B.add('beam', BOX(0.64, 0.06, 0.06), 0, y, -1.45);
+    for (const [px, pz, w, d] of [[0, 1.98, 3.9, 0.12], [-1.98, 0, 0.12, 3.9], [1.98, 0, 0.12, 3.9]]) { // tepede siper ve mazgal delikleri
+      B.add('plank', BOX(w, 1.05, d), px, TH + 0.6, pz);
+      for (const q of [-0.9, 0.9]) B.add('dark', BOX(w > 1 ? 0.14 : 0.14, 0.5, w > 1 ? 0.14 : 0.14), px + (w > 1 ? q : 0), TH + 0.7, pz + (w > 1 ? 0 : q));
+    }
+    B.add('leather', BOX(1.6, 0.9, 0.06), 0, W.WH - 0.6, 1.99); // asılı deri perde
+    siegeTower.add(B.build('stow3'));
+  }
+  const br = new THREE.Group(); br.position.set(0, W.WH + 0.15, 1.9);
+  br.add(mesh(BOX(2.4, 0.16, 2.7), mat.wood, 0, 0, 1.35));
+  for (let z = 0.25; z < 2.7; z += 0.45) br.add(mesh(BOX(2.3, 0.05, 0.09), mat.dark, 0, 0.1, z)); // kaymaz çıtalar
+  for (const sx of [-1.15, 1.15]) br.add(mesh(BOX(0.1, 0.45, 2.7), mat.wood, sx, 0.28, 1.35)); // yan tahtalar
+  br.rotation.x = -Math.PI / 2;
+  siegeTower.add(br); siegeTower.userData.br = br;
+  // Köprünün indiği yerde mazgal yok: o tek mazgal taşı yalnız kule yöntemi dışında görünür
+  towGapMerlon = mesh(SBOX(1.2, 1.1, 0.5), mat.stoneT, -13.8, W.WH + 0.55, W.WZ - W.WT + 0.25);
+  siegeDecorGroup.add(towGapMerlon);
+  siegeDecorGroup.add(siegeTower);
+  // Mancınık (kale ve şehirde)
+  siegeCat = buildSiegeCat();
+  siegeCat.position.set(SG_CAT[0], 0, SG_CAT[1]); siegeCat.rotation.y = Math.atan2(21 - SG_CAT[0], SG.WZ - SG_CAT[1]); // gediğe döner
+  siegeDecorGroup.add(siegeCat);
+}
+// 1.36.6: koçbaşı — tekerlekli ahşap gövde, ıslak ham deri kaplı beşik çatı, iki kirişten zincirle asılı demir başlıklı tomruk.
+// Tomruk sarkaç gibi salınır (zincirler paralel: tomruk dönmeden yay çizer); tekerlekler ilerledikçe döner.
+const RAM_PH = 2.75, RAM_L = 1.4, RAM_HZ = [-1.6, 1.4]; // asma kirişinin yüksekliği, zincir boyu, asma kirişlerinin z'si
+function buildSiegeRam() {
+  const g = new THREE.Group(), B = GB();
+  for (const sx of [-1, 1]) {
+    B.add('beam', BOX(0.3, 0.3, 6.2), sx * 1.0, 0.78, 0);                              // alt kirişler
+    B.add('beam', BOX(0.26, 0.26, 6.2), sx * 1.05, 2.82, 0);                           // saçak kirişleri
+    for (const z of [-2.8, -0.9, 0.9, 2.8]) B.add('beam', BOX(0.24, 2.0, 0.24), sx * 1.05, 1.8, z); // dikmeler
+    for (const [za, zb] of [[-2.8, -0.9], [0.9, 2.8]]) { const dz = zb - za, l = Math.hypot(dz, 1.7); B.add('beam', BOX(0.1, 0.16, l), sx * 1.13, 1.78, (za + zb) / 2, (za < 0 ? 1 : -1) * Math.atan2(1.7, dz), 0, 0); } // çapraz destekler
+    for (const z of [-2.0, 0.6]) B.add('wood', BOX(0.55, 0.12, 0.12), sx * 1.38, 1.15, z);  // itme kolları (askerler buradan iter)
+    B.add('leather', BOX(0.05, 0.7, 6.1), sx * 1.31, 2.5, 0);                           // saçaktan sarkan deri
+    // beşik çatı: tahta, üstünde ıslak ham deri ve çıtalar
+    const an = Math.atan2(0.8, 1.25), cxp = sx * -0.625;
+    B.add('plank', BOX(1.6, 0.1, 6.4), -cxp, 3.35, 0, 0, 0, -sx * an);
+    B.add('leather', BOX(1.62, 0.05, 6.1), -cxp + sx * 0.045, 3.42, 0, 0, 0, -sx * an);
+    for (let z = -2.4; z <= 2.41; z += 1.2) B.add('beam', BOX(1.62, 0.06, 0.1), -cxp + sx * 0.07, 3.46, z, 0, 0, -sx * an);
+  }
+  for (const z of [-2.8, -0.9, 0.9, 2.8]) B.add('beam', BOX(2.3, 0.25, 0.25), 0, 0.78, z);   // alt traversler
+  for (const z of RAM_HZ) B.add('beam', BOX(2.3, 0.26, 0.26), 0, RAM_PH, z);               // tomruğun asıldığı kirişler
+  B.add('beam', BOX(0.22, 0.22, 6.5), 0, 3.78, 0);                                          // mahya
+  for (const z of [-2.1, 0, 2.1]) B.add('metal', CYL(0.08, 0.08, 2.7, 6), 0, 0.55, z, 0, 0, Math.PI / 2); // dingiller
+  g.add(B.build('sram'));
+  const wheels = [];
+  for (const sx of [-1, 1]) for (const z of [-2.1, 0, 2.1]) {
+    const W = GB();
+    W.add('plank', CYL(0.55, 0.55, 0.18, 14), 0, 0, 0, 0, 0, Math.PI / 2);
+    W.add('metal', CYL(0.57, 0.57, 0.1, 14), 0, 0, 0, 0, 0, Math.PI / 2);
+    W.add('dark', CYL(0.14, 0.14, 0.3, 8), 0, 0, 0, 0, 0, Math.PI / 2);
+    for (let k = 0; k < 2; k++) W.add('beam', BOX(0.06, 0.95, 0.12), sx * 0.1, 0, 0, k * Math.PI / 2, 0, 0); // dış yüzde çapraz takviye (dönüşü gösterir)
+    const w = W.build('sramW' + sx); w.position.set(sx * 1.25, 0.55, z); g.add(w); wheels.push(w);
+  }
+  const log = new THREE.Group(), L = GB();
+  L.add('wood', CYL(0.3, 0.33, 5.8, 10), 0, 0, -0.5, Math.PI / 2, 0, 0);
+  for (const z of [-3.0, RAM_HZ[0], RAM_HZ[1], 2.15]) L.add('metal', CYL(0.355, 0.355, 0.14, 10), 0, 0, z, Math.PI / 2, 0, 0); // demir kuşaklar
+  L.add('metal', CYL(0.24, 0.36, 0.5, 10), 0, 0, 2.62, Math.PI / 2, 0, 0);                // demir başlık
+  L.add('metal', CYL(0.26, 0.26, 0.12, 10), 0, 0, 2.9, Math.PI / 2, 0, 0);
+  for (let k = 0; k < 4; k++) L.add('metal', BOX(0.06, 0.06, 0.55), Math.cos(k * Math.PI / 2) * 0.3, Math.sin(k * Math.PI / 2) * 0.3, 2.3); // başlık perçin çubukları
+  L.add('leather', CYL(0.31, 0.31, 0.1, 10), 0, 0, -3.42, Math.PI / 2, 0, 0);
+  log.add(L.build('sramLog')); g.add(log);
+  const chains = [];
+  for (const z of RAM_HZ) for (const sx of [-1, 1]) { // zincirler: halkalar sırayla dik
+    const c = new THREE.Group(), C = GB(), n = 7;
+    for (let k = 0; k < n; k++) C.add('dark', k % 2 ? BOX(0.12, RAM_L / n + 0.06, 0.04) : BOX(0.04, RAM_L / n + 0.06, 0.12), 0, -(k + 0.5) * RAM_L / n, 0);
+    c.add(C.build('sramCh')); c.position.set(sx * 0.2, RAM_PH, z); g.add(c); chains.push(c);
+  }
+  g.userData = { log, wheels, chains, ph: 0 };
+  ramPose(g, 0);
+  return g;
+}
+function ramPose(g, ph) {
+  const R = g.userData; R.ph = ph;
+  R.log.position.set(0, RAM_PH - RAM_L * Math.cos(ph), RAM_L * Math.sin(ph));
+  for (const c of R.chains) c.rotation.x = -ph;
+}
+// Vuruş döngüsü (2 sn): vuruş anı t=0 (tomruk önde), geri teper, durulur, tayfa geri çeker, ileri savrulur → t=2 yeni vuruş
+const RAM_FWD = 0.3, RAM_BACK = -0.62;
+function ramSwing(t) {
+  const sm = k => k * k * (3 - 2 * k);
+  if (t < 0.15) return lerp(RAM_FWD, -0.16, 1 - (1 - t / 0.15) ** 2);
+  if (t < 0.55) return lerp(-0.16, 0.06, sm((t - 0.15) / 0.4));
+  if (t < 0.9) return lerp(0.06, 0, sm((t - 0.55) / 0.35));
+  if (t < 1.65) return lerp(0, RAM_BACK, sm((t - 0.9) / 0.75));
+  if (t < 2.0) return lerp(RAM_BACK, RAM_FWD, ((t - 1.65) / 0.35) ** 2);
+  if (t < 2.3) return lerp(RAM_FWD, -0.1, sm((t - 2.0) / 0.3)); // beklenen vuruş gelmedi: yavaşça durulur
+  if (t < 2.9) return lerp(-0.1, 0, sm((t - 2.3) / 0.6));
+  return 0;
+}
+function animSiegeRam(dt) {
+  const g = siegeRamMesh, S = siegeState; if (!g || !g.visible) return;
+  const R = g.userData;
+  if (R.lz === undefined) R.lz = S.ramZ;
+  const dz = S.ramZ - R.lz; R.lz = S.ramZ;
+  if (Math.abs(dz) < 3) for (const w of R.wheels) w.rotation.x += dz / 0.55;
+  if (R.t !== undefined) { R.t += dt; if (R.t > 2.9) R.t = undefined; }
+  ramPose(g, R.t === undefined ? 0 : ramSwing(R.t));
+  if (siegeGateMesh && siegeGateMesh.visible) { // kapı darbede sarsılır
+    const k = R.t !== undefined && R.t < 0.3 ? Math.sin(R.t * 60) * (0.3 - R.t) * 0.12 : 0;
+    siegeGateMesh.position.z = SG.WZ + k; siegeGateMesh.rotation.x = k * 0.15;
+  }
+}
+// 1.36.6: mancınık (karşı ağırlıklı) — tekerlekli şasi, iki yanda A çatkı, demir mil, uzun kol ve sapan, menteşeli karşı ağırlık sandığı,
+// arkada kolu geri çeken vinç ve halat. Atış: ağırlık düşer, kol savrulur, sapan dolanıp taşı bırakır; kol salınıp durulur, vinçle yeniden kurulur.
+const SG_CAT = [12, -19], CAT_PH = 3.3, CAT_LA = 3.8, CAT_SA = 1.3, CAT_SL = 1.7, CAT_T0 = -0.65, CAT_T1 = 2.3, CAT_REL = 0.47;
+function buildSiegeCat() {
+  const g = new THREE.Group(), B = GB();
+  for (const sx of [-1, 1]) {
+    B.add('beam', BOX(0.32, 0.32, 5.6), sx * 1.15, 0.72, 0);                            // şasi kirişleri
+    const x = sx * 0.95, h = CAT_PH - 0.85, an = Math.atan2(1.7, h), len = Math.hypot(h, 1.7);
+    B.add('beam', BOX(0.26, len, 0.26), x, (0.85 + CAT_PH) / 2, -0.85, an, 0, 0);       // A çatkı: arka ayak
+    B.add('beam', BOX(0.26, len, 0.26), x, (0.85 + CAT_PH) / 2, 0.85, -an, 0, 0);       // ön ayak
+    B.add('beam', BOX(0.22, h, 0.22), x, (0.85 + CAT_PH) / 2, 0);                       // orta direk
+    B.add('beam', BOX(0.18, 0.18, 2.6), x, 1.75, 0);                                    // yatay kuşak
+    B.add('metal', BOX(0.32, 0.3, 0.42), x, CAT_PH, 0);                                 // mil yatağı
+    for (const z of [-1.9, 1.9]) B.add('metal', CYL(0.08, 0.08, 2.9, 6), 0, 0.5, z, 0, 0, Math.PI / 2); // dingiller
+    B.add('beam', BOX(0.18, 0.75, 0.18), sx * 0.85, 0.95, -2.35);                        // vinç ayakları
+  }
+  for (const z of [-2.6, -0.9, 0.9, 2.6]) B.add('beam', BOX(2.62, 0.28, 0.28), 0, 0.72, z); // traversler
+  for (const z of [-1.25, 1.25]) B.add('beam', BOX(1.9, 0.16, 0.16), 0, 1.2, z);         // A çatkılar arası bağ
+  B.add('metal', CYL(0.12, 0.12, 2.25, 8), 0, CAT_PH, 0, 0, 0, Math.PI / 2);               // mil
+  B.add('plank', BOX(0.7, 0.06, 2.3), 0, 0.89, -1.9);                                      // sapanın yattığı oluk
+  B.add('wood', CYL(0.2, 0.2, 1.55, 10), 0, 1.0, -2.35, 0, 0, Math.PI / 2);               // vinç tamburu
+  for (const sx of [-1, 1]) for (let k = 0; k < 4; k++) B.add('wood', BOX(0.07, 1.0, 0.07), sx * 0.82, 1.0, -2.35, k * Math.PI / 4, 0, 0); // vinç kolları
+  g.add(B.build('scat'));
+  for (const sx of [-1, 1]) for (const z of [-1.9, 1.9]) {
+    const W = GB();
+    W.add('plank', CYL(0.5, 0.5, 0.18, 14), 0, 0, 0, 0, 0, Math.PI / 2);
+    W.add('metal', CYL(0.52, 0.52, 0.1, 14), 0, 0, 0, 0, 0, Math.PI / 2);
+    W.add('dark', CYL(0.12, 0.12, 0.28, 8), 0, 0, 0, 0, 0, Math.PI / 2);
+    for (let k = 0; k < 2; k++) W.add('beam', BOX(0.06, 0.88, 0.1), sx * 0.1, 0, 0, k * Math.PI / 2, 0, 0);
+    const w = W.build('scatW' + sx); w.position.set(sx * 1.45, 0.5, z); g.add(w);
+  }
+  // Kol (mil çevresinde döner): uzun uç arkada (-z), kısa uç önde (+z)
+  const piv = new THREE.Group(); piv.position.set(0, CAT_PH, 0);
+  { const A = GB();
+    A.add('wood', BOX(0.3, 0.34, CAT_LA + CAT_SA), 0, 0, (CAT_SA - CAT_LA) / 2);
+    A.add('wood', BOX(0.22, 0.24, CAT_LA * 0.55), 0, 0.2, -CAT_LA * 0.45);             // uzun kolu güçlendiren üst kiriş
+    for (const z of [-CAT_LA + 0.3, -1.6, -0.35, 0.35, CAT_SA - 0.2]) A.add('metal', BOX(0.34, 0.38, 0.1), 0, 0, z); // demir kuşaklar
+    A.add('metal', BOX(0.06, 0.06, 0.35), 0, 0, -CAT_LA - 0.1);                         // sapan kancası
+    piv.add(A.build('scatArm')); }
+  const cw = new THREE.Group(); cw.position.set(0, 0, CAT_SA);
+  { const C = GB();
+    for (const sx of [-1, 1]) C.add('metal', BOX(0.06, 0.55, 0.06), sx * 0.42, -0.28, 0);  // asma demirleri
+    C.add('plank', BOX(1.1, 0.9, 1.0), 0, -1.0, 0);                                       // taş dolu sandık
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) C.add('beam', BOX(0.1, 0.94, 0.1), sx * 0.52, -1.0, sz * 0.47);
+    C.add('beam', BOX(1.16, 0.1, 1.06), 0, -0.56, 0); C.add('beam', BOX(1.16, 0.1, 1.06), 0, -1.44, 0);
+    for (let k = 0; k < 5; k++) C.add('stoneDark', ICO(1), (k % 3 - 1) * 0.3, -0.52, (k < 3 ? -0.2 : 0.22), k, k * 2, 0, 0.2, 0.15, 0.18); // üstten taşan taşlar
+    cw.add(C.build('scatCw')); }
+  piv.add(cw);
+  const sling = new THREE.Group(); sling.position.set(0, 0, -CAT_LA - 0.2);
+  for (const sx of [-1, 1]) { const r = mesh(BOX(0.03, 0.03, CAT_SL), mat.leather, sx * 0.09, 0, CAT_SL / 2); r.castShadow = false; sling.add(r); }
+  const pouch = mesh(BOX(0.42, 0.12, 0.42), mat.leather, 0, 0, CAT_SL); sling.add(pouch);
+  const stone = mesh(SPH(0.3), mat.stoneDark, 0, 0.2, CAT_SL); sling.add(stone);
+  piv.add(sling); g.add(piv);
+  const rope = mesh(BOX(0.05, 1, 0.05), mat.leather); rope.castShadow = false; g.add(rope); // vinçten kola halat
+  g.userData = { piv, cw, sling, stone, rope };
+  catPose(g, CAT_T0, 0.03, 1);
+  return g;
+}
+const _cq = new THREE.Vector3(), _cr = new THREE.Vector3(0, 1, 0);
+function catPose(g, th, psi, ropeOn) {
+  const C = g.userData;
+  C.piv.rotation.x = th; C.cw.rotation.x = -th;             // sandık hep dik asılı kalır
+  C.sling.rotation.x = -(psi + th);                         // psi: sapanın dünyadaki açısı (+z'den +y'ye)
+  C.rope.visible = !!ropeOn;
+  if (ropeOn) { // vinç tamburunun üstünden uzun kolun ucuna
+    const ty = CAT_PH + (CAT_LA + 0.1) * Math.sin(th), tz = -(CAT_LA + 0.1) * Math.cos(th), ay = 1.2, az = -2.35;
+    _cq.set(0, ty - ay, tz - az); const L = _cq.length();
+    C.rope.position.set(0, (ty + ay) / 2, (tz + az) / 2); C.rope.scale.set(1, L, 1);
+    C.rope.quaternion.setFromUnitVectors(_cr, _cq.normalize());
+  }
+}
+// Atış döngüsü (5 sn, host'un mancınık süresiyle aynı): t=0 tetik çekilir
+function catAnim(t) {
+  const sm = k => k * k * (3 - 2 * k), w0 = Math.PI / 2;
+  if (t < 0.5) { const k = t / 0.5; return [lerp(CAT_T0, CAT_T1, k * k), lerp(0.03, (Math.PI - CAT_T1) - TAU, k ** 3), 0]; }
+  if (t < 2.2) { const u = t - 0.5, th = w0 + (CAT_T1 - w0) * Math.cos(5 * u) * Math.exp(-2.2 * u); return [th, lerp((Math.PI - CAT_T1) - TAU, -Math.PI / 2 - TAU, sm(Math.min(1, u / 0.8))), 0]; }
+  const th2 = w0 + (CAT_T1 - w0) * Math.cos(5 * 1.7) * Math.exp(-2.2 * 1.7);
+  if (t < 4.4) { const k = sm((t - 2.2) / 2.2); return [lerp(th2, CAT_T0, k), t < 3.6 ? -Math.PI / 2 : lerp(-Math.PI / 2, 0.03, sm((t - 3.6) / 0.8)), 1]; }
+  return [CAT_T0, 0.03, 1];
+}
+function animSiegeCat(dt) {
+  const g = siegeCat; if (!g || !g.visible) return;
+  const C = g.userData;
+  if (C.t === undefined) { catPose(g, CAT_T0, 0.03, 1); C.stone.visible = true; return; }
+  C.t += dt;
+  const [th, psi, ro] = catAnim(C.t); catPose(g, th, psi, ro);
+  if (C.pend && C.t >= CAT_REL) { // taş sapandan çıkar: uçuşu sapanın ucundan başlar
+    C.stone.getWorldPosition(_cq);
+    const m = mesh(SPH(0.32), mat.stoneDark); m.position.copy(_cq); scene.add(m);
+    catStones.push({ m, t: 0, x0: _cq.x, y0: _cq.y, z0: _cq.z, x1: C.pend[0], z1: C.pend[1] });
+    C.pend = null; C.stone.visible = false;
+  }
+  if (C.t > 4.4) C.stone.visible = true;                    // yeni taş yüklendi
+  if (C.t > 5.5) C.t = undefined;
+}
+
+// 1.33: haritada Warband tarzı kale ve şehir (taş surlar, kare kuleler, donjon, evler); geometri bir kez kurulur, hepsi paylaşır
+// 1.34: her yerleşke kendi tohumundan (id) üretilir: biçim, kuleler, donjon, ev dizilişi farklı
+function gbRoundTower(B, x, z, r, h, roof) {
+  B.add('stoneTD', SCYL(r + 0.3, 1.0, 12), x, 0.3, z);
+  B.add('stoneT', SCYL(r, h, 12), x, h / 2, z);
+  B.add('stoneTD', SCYL(r + 0.25, 0.4, 12), x, h + 0.2, z);
+  const n = Math.max(6, Math.round(r * 5));
+  for (let i = 0; i < n; i++) { const a = i / n * TAU; if (i % 2) continue; B.add('stoneT', SBOX(0.55, 0.9, 0.4), x + Math.cos(a) * (r + 0.05), h + 0.85, z + Math.sin(a) * (r + 0.05), 0, -a + Math.PI / 2, 0); }
+  if (roof) B.add('roof', CONE(r + 0.35, r * 1.6 + 0.6, 12), x, h + 0.8 + r * 0.8 + 0.3, z);
+}
+function gbWindmill(B, x, z, hY) {
+  const y = hY(x, z);
+  B.add('stoneT', SCYL(1.0, 4.2, 10), x, y + 2.1, z);
+  B.add('roof', CONE(1.25, 1.4, 10), x, y + 4.9, z);
+  for (let i = 0; i < 2; i++) B.add('wood', BOX(0.22, 4.6, 0.08), x, y + 4.0, z + 1.15, 0, 0, 0.4 + i * Math.PI / 2);
+  for (let i = 0; i < 4; i++) { const a = 0.4 + i * Math.PI / 2; B.add('plaster', BOX(0.7, 1.7, 0.04), x - Math.sin(a) * 1.3 + Math.cos(a) * 0.38, y + 4.0 + Math.cos(a) * 1.3 + Math.sin(a) * 0.38, z + 1.2, 0, 0, a); }
+}
+// Bir alt yapıyı (ev, çit) verilen noktaya ve yüksekliğe taşıyarak ekler
+function gbAt(B, x, y, z, fn) { const Q = GB(); fn(Q); for (const mk in Q._P) for (const it of Q._P[mk]) { const [g, px = 0, py = 0, pz = 0, ...rest] = it; B.add(mk, g, px + x, py + y, pz + z, ...rest); } }
+function mapCastleGB(s, city) {
+  const r = rng(s.id * 7919 + (city ? 31 : 17)), B = GB();
+  const base = HW(s.x, s.z), hY = (x, z) => HW(s.x + x, s.z + z) - base;
+  const Rx = (city ? 11 : 7.2) * (0.92 + r() * 0.22), Rz = Rx * (0.78 + r() * 0.34), WH = (city ? 3.4 : 3.0) + r() * 0.6, T = 0.9;
+  const round = r() < 0.5, twH = WH + 2.0 + r() * 0.8;
+  B.add('stoneTD', SBOX(2 * Rx + 3, 2.4, 2 * Rz + 3), 0, -0.9, 0);
+  for (const [x0, z0, x1, z1] of [[-Rx, -Rz, Rx, -Rz], [-Rx, Rz, Rx, Rz], [-Rx, -Rz, -Rx, Rz], [Rx, -Rz, Rx, Rz]]) {
+    const L = Math.hypot(x1 - x0, z1 - z0), along = x0 === x1;
+    B.add('stoneT', along ? SBOX(T, WH, L) : SBOX(L, WH, T), (x0 + x1) / 2, WH / 2, (z0 + z1) / 2);
+    if (along) gbMerlonsZ(B, 'stoneT', z0 + 1.4, z1 - 1.4, WH, x0 + Math.sign(x0) * 0.3, 0.35, 1.5, 0.7, 0.7);
+    else gbMerlons(B, 'stoneT', x0 + 1.4, x1 - 1.4, WH, z0 + Math.sign(z0) * 0.3, 0.35, 1.5, 0.7, 0.7);
+  }
+  // 1.36.2: her yapı kapladığı daireyi bırakır; evler bunlara ve birbirine değmeden yerleşir
+  const occ = [], free = (x, z, rr) => !occ.some(o => Math.hypot(o[0] - x, o[1] - z) < o[2] + rr);
+  const tower = (x, z, w, h) => { occ.push([x, z, w * 0.75 + 0.4]); return round ? gbRoundTower(B, x, z, w * 0.55, h, true) : gbTower(B, x, z, w, w, h, true); };
+  for (const sx of [-Rx, Rx]) for (const sz of [-Rz, Rz]) tower(sx, sz, 2.8, twH);
+  const mids = city ? [[0, -Rz], [-Rx, 0], [Rx, 0]] : (r() < 0.5 ? [[-Rx, 0], [Rx, 0]] : []);
+  for (const [x, z] of mids) tower(x, z, 2.5, twH - 0.4);
+  if (city) for (const sx of [-Rx * 0.5, Rx * 0.5]) tower(sx, Rz, 2.4, twH - 0.4);
+  // kapı kulesi (güney)
+  for (const sx of [-1.6, 1.6]) gbTower(B, sx, Rz + 0.2, 1.6, 2.4, WH + 1.6, false);
+  B.add('dark', BOX(1.6, 2.2, 0.2), 0, 1.1, Rz + 0.5);
+  // donjon: yeri ve biçimi değişir; sancak tepesinde
+  const kh = city ? 9.5 : 7.6, kw = (city ? 5.0 : 4.0) + r() * 0.8;
+  const kx = (r() - 0.5) * Rx * 0.6, kz = -Rz * (0.15 + r() * 0.3);
+  occ.push([kx, kz, kw * 0.75 + 1.0], [0, Rz + 0.2, 2.6]);
+  if (r() < 0.35) { gbRoundTower(B, kx, kz, kw * 0.55, kh, false); }
+  else {
+    gbTower(B, kx, kz, kw, kw * (0.85 + r() * 0.3), kh, false);
+    if (r() < 0.6) { B.add('stoneT', SCYL(0.85, kh + 2.2, 10), kx + kw / 2, (kh + 2.2) / 2, kz - kw / 2); B.add('roof', CONE(1.2, 2.0, 10), kx + kw / 2, kh + 3.2, kz - kw / 2); }
+  }
+  if (city) { // büyük salon (çan kuleli) evlerden önce yer alır
+    const hx = -kx * 0.8, hz = Rz * 0.35;
+    if (free(hx, hz, 3.1) && free(hx, hz + 3.2, 1.3)) { occ.push([hx, hz, 3.1], [hx, hz + 3.2, 1.3]); gbHouse(B, hx, hz, 3.2, 5.5, 3.0, 0); B.add('stoneT', SBOX(1.6, 6.2, 1.6), hx, 3.1, hz + 3.2); B.add('roof', CONE(1.4, 2.4, 4), hx, 7.4, hz + 3.2, 0, Math.PI / 4, 0); }
+  }
+  // evler: donjondan, kulelerden, surdan ve kapı yolundan uzakta, birbirine girmeden (evin çapraz yarı boyu + 0.35 m pay)
+  const want = city ? 10 + Math.floor(r() * 5) : 4 + Math.floor(r() * 3);
+  for (let i = 0, n = 0; i < 200 && n < want; i++) {
+    const w = 1.9 + r() * 0.9, d = 1.7 + r() * 0.6, h = city && r() < 0.5 ? 2.5 : 1.8, ry = Math.round(r() * 3) * Math.PI / 2 + (r() - 0.5) * 0.3, rr = Math.hypot(w, d) / 2 + 0.35;
+    const x = (r() * 2 - 1) * (Rx - T - rr), z = (r() * 2 - 1) * (Rz - T - rr); // sura değmesin
+    if (Math.abs(x) < 1.8 + rr && z > 0) continue; // kapı yolu
+    if (!free(x, z, rr)) continue;
+    occ.push([x, z, rr]); gbHouse(B, x, z, w, d, h, ry); n++;
+  }
+  if (city) { // surun dışında mahalle ve değirmen
+    const sub = 5 + Math.floor(r() * 4);
+    for (let i = 0, n = 0; i < 90 && n < sub; i++) {
+      const a = (r() - 0.5) * 2.4, dist = Math.max(Rx, Rz) + 4 + r() * 6, x = Math.sin(a) * dist, z = Math.cos(a) * dist;
+      const w = 2 + r() * 0.8, dd = 1.8 + r() * 0.5, ry = r() * TAU, rr = Math.hypot(w, dd) / 2 + 0.4;
+      if (Math.abs(x) < 2.2 + rr || nearRiver(s.x + x, s.z + z, 2) || distRoad(s.x + x, s.z + z) < rr + 1.5) continue;
+      if (Math.abs(x) < Rx + 1.5 + rr && Math.abs(z) < Rz + 1.5 + rr) continue; // surun içine/üstüne düşmesin
+      if (!free(x, z, rr)) continue;
+      occ.push([x, z, rr]); gbAt(B, x, hY(x, z), z, Q => gbHouse(Q, 0, 0, w, dd, 1.7, ry)); n++;
+    }
+    for (let k = 0; k < 8; k++) {
+      const ma = r() * TAU, md = Math.max(Rx, Rz) + 9, mx = Math.cos(ma) * md, mz = Math.sin(ma) * md;
+      if (nearRiver(s.x + mx, s.z + mz, 3) || distRoad(s.x + mx, s.z + mz) < 4 || !free(mx, mz, 2.6)) continue;
+      occ.push([mx, mz, 2.6]); gbWindmill(B, mx, mz, hY); break;
+    }
+  }
+  B.flag = [kx, kh + 0.5, kz];
+  return B;
+}
+const mapCastleB = {};
+function makeCityMesh(roofMat, s) {
+  const B = mapCastleB[s.id] || (mapCastleB[s.id] = mapCastleGB(s, true));
+  const g = B.build('mapS' + s.id, k => k === 'roof' ? roofMat : mat[k]); g.userData.flag = B.flag; return g;
+}
+function makeCastleMesh(roofMat, s) {
+  const B = mapCastleB[s.id] || (mapCastleB[s.id] = mapCastleGB(s, false));
+  const g = B.build('mapS' + s.id, k => k === 'roof' ? roofMat : mat[k]); g.userData.flag = B.flag; return g;
+}
+// Köy: evler, tarlalar (araziye oturur), çitli ağıl, kuyu, saman yığınları, bazen değirmen ya da ambar
+function makeVillageMeshS(s) {
+  const r = rng(s.id * 4099 + 5), B = GB();
+  const base = HW(s.x, s.z), hY = (x, z) => HW(s.x + x, s.z + z) - base;
+  const bad = (x, z, m) => nearRiver(s.x + x, s.z + z, m) || distRoad(s.x + x, s.z + z) < m;
+  // 1.36.2: evler kendi boyutuna göre aralıklı (çapraz yarı boy + pay), kuyuya da değmez
+  const hs = [[0, 0, 1.3]], want = 5 + Math.floor(r() * 4);
+  for (let i = 0; i < 160 && hs.length - 1 < want; i++) {
+    const a = r() * TAU, dd = 2.0 + r() * 6.5, x = Math.cos(a) * dd, z = Math.sin(a) * dd;
+    const w = 2 + r() * 0.9, d = 1.7 + r() * 0.6, rr = Math.hypot(w, d) / 2 + 0.3;
+    if (hs.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + rr) || bad(x, z, rr + 0.6)) continue;
+    hs.push([x, z, rr, w, d]);
+  }
+  for (const [x, z, , w, d] of hs.slice(1)) {
+    const y = hY(x, z);
+    const B2 = GB(); gbHouse(B2, 0, 0, w, d, 1.6 + r() * 0.3, r() * TAU);
+    // yüksekliğe oturt: parçaları kaydırarak ekle
+    for (const mk in B2._P) for (const it of B2._P[mk]) { const [g, px = 0, py = 0, pz = 0, ...rest] = it; B.add(mk, g, px + x, py + y, pz + z, ...rest); }
+  }
+  // kuyu ve saman yığınları
+  B.add('stoneT', SCYL(0.7, 0.8, 10), 0, hY(0, 0) + 0.4, 0); B.add('roof', CONE(1.0, 0.7, 4), 0, hY(0, 0) + 1.9, 0, 0, Math.PI / 4, 0);
+  for (const sx of [-0.55, 0.55]) B.add('beam', BOX(0.1, 1.5, 0.1), sx, hY(0, 0) + 0.9, 0);
+  for (let i = 0; i < 3; i++) { const a = r() * TAU, d = 7 + r() * 2, x = Math.cos(a) * d, z = Math.sin(a) * d; if (!bad(x, z, 1) && !hs.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + 1.0)) B.add('thatch', CONE(0.9, 1.5, 8), x, hY(x, z) + 0.7, z); }
+  // tarlalar
+  const FC = ['fieldA', 'fieldB', 'fieldC'];
+  for (let i = 0, n = 0, want2 = 3 + Math.floor(r() * 3); i < 40 && n < want2; i++) {
+    const a = r() * TAU, d = 11 + r() * 6, x = Math.cos(a) * d, z = Math.sin(a) * d, fw = 4 + r() * 3, fd = 5 + r() * 4, ry = a + (r() - 0.5) * 0.4;
+    if (bad(x, z, Math.max(fw, fd) / 2 + 1) || hs.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + Math.hypot(fw, fd) / 2)) continue; // 1.36.2: tarla evin üstüne düşmez
+    const y = hY(x, z), c = FC[Math.floor(r() * 3)];
+    B.add(c, BOX(fw, 0.7, fd), x, y - 0.25, z, 0, ry, 0);
+    if (c !== 'fieldC') for (let k = 0; k < 5; k++) { const o = (k - 2) * fw / 5.5, ox = Math.cos(ry) * o, oz = -Math.sin(ry) * o; B.add('fieldR', BOX(0.25, 0.75, fd - 0.4), x + ox, y - 0.2, z + oz, 0, ry, 0); }
+    n++;
+  }
+  // çitli ağıl
+  { const a = r() * TAU, x = Math.cos(a) * 9, z = Math.sin(a) * 9; if (!bad(x, z, 3) && !hs.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + 2.6)) { const y = hY(x, z), P = [[-2, -1.6], [2, -1.6], [2, 1.6], [-2, 1.6]]; for (let i = 0; i < 4; i++) { const [a0, b0] = P[i], [a1, b1] = P[(i + 1) % 4]; const B3 = GB(); gbFence(B3, a0, b0, a1, b1); for (const mk in B3._P) for (const it of B3._P[mk]) { const [g, px = 0, py = 0, pz = 0, ...rest] = it; B.add(mk, g, px + x, py + y, pz + z, ...rest); } } } }
+  // bazen yel değirmeni ya da büyük ambar
+  const ex = r();
+  const clr = (x, z, rr) => !hs.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + rr);
+  if (ex < 0.35) { const a = r() * TAU, x = Math.cos(a) * 10, z = Math.sin(a) * 10; if (!bad(x, z, 2) && clr(x, z, 2.4)) gbWindmill(B, x, z, hY); }
+  else if (ex < 0.7) { const a = r() * TAU, x = Math.cos(a) * 8.5, z = Math.sin(a) * 8.5; if (!bad(x, z, 2.5) && clr(x, z, 3.0)) { const B2 = GB(); gbHouse(B2, 0, 0, 3.4, 4.6, 2.2, a); for (const mk in B2._P) for (const it of B2._P[mk]) { const [g, px = 0, py = 0, pz = 0, ...rest] = it; B.add(mk, g, px + x, py + hY(x, z), pz + z, ...rest); } } }
+  const roofK = r() < 0.6 ? 'thatch' : 'roofVillage';
+  return B.build('vil' + s.id, k => k === 'roof' ? mat[roofK] : mat[k]);
+}
+function makeCityMeshOld(roofMat) {
+  const g = new THREE.Group();
+  // Dış sur halkası ve büyük baş kule
+  g.add(mesh(CYL(4.6, 5.0, 2.2, 8), mat.stoneDark, 0, 1.1, 0));
+  const keep = mesh(BOX(4.8, 5.2, 4.8), mat.stone, 0, 2.6, 0); keep.receiveShadow = true; g.add(keep);
+  const roof = mesh(CONE(3.8, 3.0, 4), roofMat, 0, 6.7, 0); roof.rotation.y = Math.PI / 4; g.add(roof);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * TAU;
+    const tx = Math.cos(a) * 4.5, tz = Math.sin(a) * 4.5;
+    g.add(mesh(CYL(0.75, 0.9, 4.5, 6), mat.stone, tx, 2.25, tz));
+    g.add(mesh(CONE(1.05, 1.6, 6), roofMat, tx, 5.2, tz));
+  }
+  return g;
+}
+
+function makeCastleMeshV33(roofMat) {
+  const B = mapCastleB.c || (mapCastleB.c = mapCastleGB(false));
+  return B.build('mapC', k => k === 'roof' ? roofMat : mat[k]);
+}
+function makeCastleMeshOld(roofMat) {
+  const g = new THREE.Group();
+  const keep = mesh(BOX(4.0, 3.4, 4.0), mat.stone, 0, 1.7, 0); keep.receiveShadow = true; g.add(keep);
+  const roof = mesh(CONE(3.2, 2.2, 4), roofMat, 0, 4.5, 0); roof.rotation.y = Math.PI / 4; g.add(roof);
+  for (const [ox, oz] of [[-2.2, -2.2], [2.2, -2.2], [-2.2, 2.2], [2.2, 2.2]]) {
+    g.add(mesh(CYL(0.65, 0.8, 3.9, 6), mat.stone, ox, 1.95, oz));
+    g.add(mesh(CONE(0.95, 1.4, 6), roofMat, ox, 4.6, oz));
+  }
+  return g;
+}
+
+function makeVillageMesh() {
+  const g = new THREE.Group();
+  for (const [hx, hz, s] of [[-1.6, -1.0, 1.0], [1.7, -0.6, 0.85], [0.1, 1.6, 0.95]]) {
+    g.add(mesh(BOX(1.8 * s, 1.3 * s, 1.6 * s), mat.wood, hx, 0.65 * s, hz));
+    const r = mesh(CONE(1.5 * s, 1.2 * s, 4), mat.roofVillage, hx, 1.85 * s, hz);
+    r.rotation.y = Math.PI / 4;
+    g.add(r);
+  }
+  return g;
+}
+
+// 1.24: krallık sancakları: 0 Sancak (altın yıldız), 1 Kayra (Göktürk kurdu), 2 Safarid (Memlük hilali),
+// 3 Arion (çift başlı kartal), b haydut (kemikler), h kelle avcısı (hedef)
+let flagPat = null; // 1.32: önizlemede geçici desen
+const curPat = () => { try { return worldState.dyn.p | 0; } catch (e) { return 0; } };
+const FLAG_BG = { 0: '#2f5fa8', 1: '#1fa99a', 2: '#e9a02c', 3: '#7e1626', b: '#17171a', h: '#f1efe8' };
+function drawFlag(k, c) {
+  const g = c.getContext('2d'), W = c.width, H = c.height;
+  g.fillStyle = FLAG_BG[k] || '#555'; g.fillRect(0, 0, W, H);
+  g.save(); g.translate(W / 2, H / 2); g.scale(W / 128, H / 80);
+  const poly = (pts, col, mx = 1) => { g.fillStyle = col; g.beginPath(); g.moveTo(pts[0] * mx, pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i] * mx, pts[i + 1]); g.closePath(); g.fill(); };
+  const dot = (x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+  const k1 = String(k);
+  if (k1 === '1') {
+    const gold = '#f2c94c';
+    poly([-28, 2, -12, -6, -2, -12, 0, -14, 4, -32, 10, -16, 16, -30, 20, -12, 26, -2, 28, 26, 6, 26, -2, 14, -14, 10, -26, 8], gold);
+    dot(2, -4, 2.4, '#0f5f57');
+    g.strokeStyle = '#0f5f57'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-26, 6); g.lineTo(-13, 6); g.stroke();
+  } else if (k1 === '2') {
+    dot(0, 0, 21, '#fbf6e8'); dot(8, -4, 18, FLAG_BG[2]);
+    poly([-64, 30, 64, 30, 64, 36, -64, 36], '#9a2a1a'); poly([-64, -36, 64, -36, 64, -30, -64, -30], '#9a2a1a');
+  } else if (k1 === '3') {
+    const gold = '#e8c25a';
+    for (const m of [1, -1]) {
+      poly([-5, -2, -30, -22, -35, -9, -30, -4, -34, 4, -26, 6, -28, 14, -14, 10, -6, 10], gold, m);
+      poly([-3, -4, -12, -14, -8, -19, 2, -6], gold, m);
+      poly([-15, -17, -22, -15, -15, -13], gold, m);
+      poly([-14, -24, -8, -24, -8, -21, -14, -21], gold, m);
+    }
+    dot(-11, -16, 5, gold); dot(11, -16, 5, gold);
+    g.fillStyle = gold; g.beginPath(); g.ellipse(0, 4, 7, 12, 0, 0, TAU); g.fill();
+    poly([-6, 14, 6, 14, 10, 30, 0, 25, -10, 30], gold);
+  } else if (k1 === '0') {
+    drawPattern(g, (flagPat ?? curPat()) | 0, flagFg(FLAG_BG[0]), FLAG_BG[0]);
+  } else if (k1 === 'b') {
+    g.strokeStyle = '#8d8d8d'; g.lineWidth = 6; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-22, -18); g.lineTo(22, 22); g.moveTo(22, -18); g.lineTo(-22, 22); g.stroke();
+    dot(0, -4, 11, '#c9c9c9'); dot(-4, -5, 2.6, '#17171a'); dot(4, -5, 2.6, '#17171a');
+  } else if (k1 === 'h') {
+    g.strokeStyle = '#26221c'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, 20, 0, TAU); g.stroke();
+    g.beginPath(); g.arc(0, 0, 10, 0, TAU); g.stroke(); dot(0, 0, 3.5, '#a3271f');
+  }
+  g.restore();
+}
+const flagMats = {}, flagUrls = {};
+function flagMat(k) {
+  if (flagMats[k]) return flagMats[k];
+  const c = document.createElement('canvas'); c.width = 128; c.height = 80; drawFlag(k, c);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.85 }); m.userData.cv = c;
+  return (flagMats[k] = m);
+}
+function flagURL(k) {
+  if (flagUrls[k]) return flagUrls[k];
+  const c = document.createElement('canvas'); c.width = 64; c.height = 40; drawFlag(k, c);
+  return (flagUrls[k] = c.toDataURL());
+}
+const flagImg = k => `<img src="${flagURL(k)}" alt="" style="height:15px;width:24px;vertical-align:-2px;border-radius:2px;margin-right:6px;box-shadow:0 0 0 1px rgba(0,0,0,.5)">`;
+// Kale ve şehirlerin tepesinde sahibinin sancağı dalgalanır
+function addSettleFlag(s, model) {
+  const [fx, top, fz] = model.userData.flag || [0, s.type === 'city' ? 10.1 : 8.1, 0], L = 3.6; // 1.34: sancak donjonun tepesinde (yeri yerleşkeye göre)
+  model.add(mesh(CYL(0.07, 0.09, L, 6), mat.wood, fx, top + L / 2, fz));
+  model.add(mesh(CONE(0.14, 0.3, 6), mat.gold, fx, top + L + 0.15, fz));
+  const cg = new THREE.PlaneGeometry(2.6, 1.6, 10, 2); cg.translate(1.3, 0, 0);
+  const cloth = new THREE.Mesh(cg, flagMat(s.owner)); cloth.position.set(fx + 0.08, top + L - 0.85, fz); cloth.castShadow = true;
+  cloth.userData.base = Float32Array.from(cg.attributes.position.array);
+  model.add(cloth); flags.push(cloth); s.flag = cloth;
+}
+
+// 1.25: hanedan rengi — oyuncu askerleri, çatılar ve sancak bu renge boyanır; yol arkadaşı farklı renkte kalır
+const DYN_COL = { mavi: ['#6d9ae6', 0x2f5fa8, 0x1d3a6b, 'Mavi'], mor: ['#b794f4', 0x6b46c1, 0x43307a, 'Mor'], yesil: ['#68d391', 0x2f8f46, 0x1d5a2c, 'Yeşil'], lacivert: ['#8ea2ff', 0x24358a, 0x141f52, 'Lacivert'],
+  kahve: ['#d0a070', 0x7a4a24, 0x4a2c14, 'Kahverengi'], siyah: ['#b8b8c0', 0x2a2a2e, 0x151517, 'Siyah'], gumus: ['#d6dde4', 0x8d98a3, 0x58616b, 'Gümüş'], pembe: ['#f49ac1', 0xc2477f, 0x7a2550, 'Pembe'],
+  zeytin: ['#c2cf6e', 0x6b7a2a, 0x414b17, 'Zeytin'], beyaz: ['#f4f1ea', 0xe2ded2, 0x9c968a, 'Beyaz'] };
+// 1.32: sancak desenleri
+const FLAG_P = ['Yıldız', 'Hilal', 'Üç hilal', 'Haç', 'Çapraz şerit', 'Üç nokta', 'Kule', 'Kılıç', 'Güneş', 'Ok başı'];
+function drawPattern(g, p, fg, bg) {
+  const poly = pts => { g.fillStyle = fg; g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath(); g.fill(); };
+  const dot = (x, y, r, c = fg) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+  if (p === 1) { dot(-3, 0, 22); dot(5, -3, 18.5, bg); }
+  else if (p === 2) for (const [x, y] of [[-26, -14], [26, -14], [0, 16]]) { dot(x - 2, y, 11); dot(x + 2.5, y - 1.5, 9.2, bg); }
+  else if (p === 3) { poly([-64, -7, 64, -7, 64, 7, -64, 7]); poly([-18, -40, -4, -40, -4, 40, -18, 40]); }
+  else if (p === 4) { poly([-64, -40, -40, -40, 64, 24, 64, 40, 40, 40, -64, -24]); }
+  else if (p === 5) { dot(-22, -12, 9); dot(22, -12, 9); dot(0, 16, 9); }
+  else if (p === 6) { poly([-16, 30, -16, -12, 16, -12, 16, 30]); for (const x of [-16, -3, 10]) poly([x, -12, x, -22, x + 6, -22, x + 6, -12]); g.fillStyle = bg; g.fillRect(-5, 12, 10, 18); }
+  else if (p === 7) { poly([-3, -34, 3, -34, 3, 16, 0, 22, -3, 16]); poly([-16, 14, 16, 14, 16, 19, -16, 19]); poly([-3, 19, 3, 19, 3, 31, -3, 31]); dot(0, 34, 4); }
+  else if (p === 8) { dot(0, 0, 13); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, c = Math.cos(a), s = Math.sin(a); poly([c * 16 - s * 4, s * 16 + c * 4, c * 29, s * 29, c * 16 + s * 4, s * 16 - c * 4]); } }
+  else if (p === 9) { poly([-30, -6, 0, -30, 30, -6, 30, 6, 0, -18, -30, 6]); poly([-30, 16, 0, -8, 30, 16, 30, 28, 0, 4, -30, 28]); }
+  else { poly([-14, -14, 14, -14, 14, 14, -14, 14]); g.rotate(Math.PI / 4); poly([-14, -14, 14, -14, 14, 14, -14, 14]); }
+}
+// Açık zemin üstünde koyu, koyu zemin üstünde altın desen
+const flagFg = hex => { const n = parseInt(hex.slice(1), 16), l = ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255; return l > 0.62 ? '#2a2620' : '#f2c94c'; };
+// 1.32: komutanın görünüşü: f yüz (0-4), h saç rengi (0-2), b erkekte sakal / kadında uzun saç
+const cleanAp = a => ({ f: Math.max(0, Math.min(4, (a && a.f) | 0)), h: Math.max(0, Math.min(2, (a && a.h) | 0)), b: a && a.b === 0 ? 0 : 1 });
+let allyCol = '#b794f4', plG = ['m', 'm'], plA = [cleanAp(), cleanAp()], portraitBare = 0;
+function applyDyn() {
+  if (!worldState.dyn) worldState.dyn = { n: 'Sancak', c: 'mavi', p: 0 };
+  const C = DYN_COL[worldState.dyn.c] || DYN_COL.mavi, A = worldState.dyn.c === 'mor' ? DYN_COL.mavi : DYN_COL.mor;
+  KINGDOMS[0].c = C[0]; allyCol = A[0];
+  mat.team[0].color.setHex(C[1]); mat.teamDark[0].color.setHex(C[2]); mat.roofBlue.color.setHex(C[1]);
+  mat.ally2.color.setHex(A[1]); mat.ally2Dark.color.setHex(A[2]);
+  FLAG_BG[0] = '#' + C[1].toString(16).padStart(6, '0');
+  const fm = flagMat(0); drawFlag(0, fm.userData.cv); fm.map.needsUpdate = true; delete flagUrls[0];
+  syncRealmName();
+}
+const plTitle = sl => (PL(sl).ch && PL(sl).ch.g === 'f') ? 'Hatun' : 'Bey';
+const fullName = c => ((c.fn || '') + (c.ln ? ' ' + c.ln : '')).trim();
+// Ad kutularına yalnız harf, boşluk ve tire girer (başka oyuncunun ekranında kod çalışmasın)
+const cleanName = (v, n = 24) => String(v || '').replace(/[^\p{L}\p{M} \-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n);
+const chInfo = () => ({ dy: worldState.dyn, gn: [PL(0).ch.g || 'm', PL(1).ch.g || 'm'], ap: [cleanAp(PL(0).ch.ap), cleanAp(PL(1).ch.ap)] });
+function netCh(d) {
+  names = (d.names || names).map((x, i) => cleanName(x) || (i ? 'Müttefik' : 'Ev Sahibi'));
+  if (d.dy) worldState.dyn = { n: cleanName(d.dy.n, 14) || 'Sancak', c: DYN_COL[d.dy.c] ? d.dy.c : 'mavi', p: Math.max(0, Math.min(9, d.dy.p | 0)) };
+  if (d.gn) plG = [d.gn[0] === 'f' ? 'f' : 'm', d.gn[1] === 'f' ? 'f' : 'm'];
+  if (d.ap) plA = [cleanAp(d.ap[0]), cleanAp(d.ap[1])];
+  applyDyn();
+}
+
+function makeMapPawn(bannerMat, fMat) {
+  const g = new THREE.Group();
+  const horseBody = mesh(BOX(0.95, 0.9, 1.8), mat.horse[0], 0, 0.9, 0);
+  const horseHead = mesh(BOX(0.48, 0.75, 0.68), mat.horse[0], 0, 1.45, 0.9); horseHead.rotation.x = 0.3;
+  const rider = mesh(CYL(0.38, 0.46, 1.15, 7), bannerMat, 0, 1.85, 0);
+  const helm = mesh(SPH(0.34), mat.gold, 0, 2.6, 0);
+  const pole = mesh(CYL(0.05, 0.05, 3.4, 5), mat.wood, -0.58, 2.3, -0.2);
+  let flag;
+  if (fMat) { flag = new THREE.Mesh(geo('pawnFlag', () => new THREE.PlaneGeometry(1.4, 0.9)), fMat); flag.position.set(-0.58, 3.45, -0.9); flag.rotation.y = Math.PI / 2; }
+  else flag = mesh(BOX(0.08, 0.95, 1.2), bannerMat, -0.58, 3.35, -0.8);
+  g.add(horseBody, horseHead, rider, helm, pole, flag);
+  return g;
+}
+
+function animateFlags(t) {
+  for (const f of flags) {
+    const p = f.geometry.attributes.position, b = f.userData.base;
+    for (let i = 0; i < p.count; i++) {
+      const x = b[i * 3];
+      p.setZ(i, Math.sin(x * 2.2 - t * 4) * 0.22 * x / 2.2);
+      p.setY(i, b[i * 3 + 1] - x * 0.06);
+    }
+    p.needsUpdate = true; f.geometry.computeVertexNormals();
+  }
+  cloudGroup.rotation.y = t * 0.004; // 1.2.1: bulutlar yavaşça süzülür, kamerayla birlikte gelir
+  cloudGroup.position.set(camera.position.x, 0, camera.position.z);
+  if (skyDome) skyDome.position.set(camera.position.x, 0, camera.position.z); // 1.33: gök kubbesi kamerayla gelir (ufukta delik kalmaz)
+}
+

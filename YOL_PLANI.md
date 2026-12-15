@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 15 Aralık 2026 · Şu anki sürüm: 1.36.11 · Sıradaki: Aşama 2 — Diplomasi (1.37)*
+*Son güncelleme: 15 Aralık 2026 · Şu anki sürüm: 1.36.11 (kaynak src/ klasörüne bölündü) · Sıradaki: Aşama 2 — Diplomasi (1.37)*
 
 ## Temel kararlar
 
@@ -222,3 +222,10 @@ Not: Kapı sorununun asıl sebebi bekleme değildi. Askerler içeri giriyordu, a
 - **Telefon performansı** ve dokunmatik kontroller her sürümde ölçülecek.
 - **Co-op:** Yeni özellikler iki kişiyle de denenecek.
 - **Ses:** Şimdilik ertelendi; ileride gerçek ses kayıtlarıyla yapılacak.
+
+
+## 🗂️ Kaynak dosyalara bölündü (1.36.11 sonrası)
+- Oyun artık `src/` altında parçalı: `src/css/stil.css`, `src/sayfa/` (kafa, gövde, son), `src/js/01…23-*.js`.
+- `node build.js` parçaları birleştirip `index.html` üretir (GitHub Pages bunu yayınlar). `node build.js --kontrol` ikisi uyumlu mu diye bakar.
+- Kural: hep `src/` düzenlenir, sonra `node build.js`. `index.html`'e elle dokunulmaz. Sürüm artırma (`rel.js`) da src'yi günceller ve build'i çalıştırır.
+- Bölme davranışı değiştirmez: üretilen index.html eski dosyayla bayt bayt aynı doğrulandı. Parçalar tek modül kapsamında birleştiği için dosyalar arası ortak değişkenler eskisi gibi çalışır.

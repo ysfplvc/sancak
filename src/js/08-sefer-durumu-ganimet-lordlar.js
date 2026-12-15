@@ -1,0 +1,407 @@
+// ---------- DÜNYA HARİTASI, GÜÇ DENGELİ HAYDUT YAPAY ZEKÂSI & SEFER SİSTEMİ ----------
+let botMode = 'FOLLOW';
+let timeScale = 1; // 0.8: harita zamanını hızlandırma (1x / 2x / 4x)
+let botPatrolAng = 0;
+let worldZoom = 1.0;
+
+const BANDIT_TEMPLATES = [
+  { name: 'Çapulcu Çetesi', roster: { inf1: 5, rng1: 2 } },
+  { name: 'Orman Haydutları', roster: { inf1: 4, rng1: 4, rng2: 2 }, amb: 1 },
+  { name: 'Bozkır Akıncıları', roster: { inf2: 5, rng1: 3, cav1: 3, cav2: 1 } },
+  { name: 'Kara Sancak Kaçakları', roster: { inf3: 6, rng2: 4, cav3: 3 } },
+  { name: 'Demir Pençe Savaşçıları', roster: { inf4: 6, inf3: 4, rng3: 4, cav4: 3 } },
+  // 1.24: kelle avcıları — krallıksız, haydut avlar; oyuncu üstüne gitmedikçe dokunmaz
+  { name: 'Ak Kurtlar', roster: { inf3: 5, rng3: 4, cav3: 5 }, hunt: 1 },
+  { name: 'Ak Şahinler', roster: { rng3: 6, cav3: 4, cav4: 2 }, hunt: 1 },
+  { name: 'Ak Yeminliler', roster: { inf4: 6, rng2: 4, cav3: 3 }, hunt: 1 }
+];
+
+// ---------- OYUNCU BAŞINA DURUM (0.7: kişisel dinar, erzak, moral, XP, özellikler) ----------
+const TRAITS = [
+  { k: 'guc', name: 'Güç', desc: 'Yakın dövüş hasarı +%5' },
+  { k: 'bin', name: 'Binicilik', desc: 'At hızı +%3, çarpma hasarı +%8' },
+  { k: 'ok', name: 'Okçuluk', desc: 'Ok hasarı +%7' },
+  { k: 'lid', name: 'Liderlik', desc: 'Birlik kapasitesi +2' },
+  { k: 'tic', name: 'Ticaret', desc: 'Alım ve terfi fiyatları -%3' },
+  { k: 'tak', name: 'Taktik', desc: 'Yenilgide kaçma şansı +%6' }
+];
+const TRAIT_MAX = 10;
+// ---------- 1.10: SİLAH YETENEKLERİ ----------
+// Kullandıkça artar (0-100). Her puan saldırı hızını %0,4 (okçulukta %0,6), hasarı %0,2 artırır.
+const WSK = [
+  { k: 't1', n: 'Tek elli kılıç', ic: '🗡️', base: 1.35, d: 'Kılıç ve kalkan: dengeli; kalkanla itebilirsin.' },
+  { k: 't2', n: 'Çift elli kılıç', ic: '⚔️', base: 1.1, d: 'Kalkansız ve yavaş ama %35 daha ağır vurur.' },
+  { k: 'mz', n: 'Mızrak', ic: '🔱', base: 1.2, d: 'Yayayken uzun menzil; atlıya karşı çok güçlü.' },
+  { k: 'kg', n: 'Kargı', ic: '🏇', base: 1.2, d: 'Atlıyken mızrak: daha uzun menzil, hıza göre ağır hücum darbesi.' },
+  { k: 'ok', n: 'Okçuluk', ic: '🏹', base: 0.8, d: 'Yay çekme ve atış hızı, ok hasarı.' }
+];
+const WSEL = { w1: 'Kılıç + kalkan', w2: 'Çift elli kılıç', sp: 'Mızrak / kargı' };
+const wsOf = slot => { const p = PL(slot); return p.ws || (p.ws = { t1: 0, t2: 0, mz: 0, kg: 0, ok: 0 }); };
+const wsKind = u => u.rangedMode ? 'ok' : u.wk === 'w2' ? 't2' : u.wk === 'sp' ? (u.mounted ? 'kg' : 'mz') : 't1';
+const wsSpd = (k, v) => WSK.find(x => x.k === k).base * (1 + v * (k === 'ok' ? 0.006 : 0.004));
+// 1.10.1: yapay zekâ askerinin hızı seviyesine bağlı (acemi %86, muhafız %102); lordlar ve komutanlar %100
+const atkSpd = u => u.player >= 0 ? wsSpd(wsKind(u), wsOf(u.player)[wsKind(u)] || 0) : (u.boss ? 1 : 0.82 + (u.tier || 1) * 0.04);
+const wsDmg = u => 1 + (wsOf(u.player)[wsKind(u)] || 0) * 0.002;
+function gainWs(u, dmg) {
+  const ws = wsOf(u.player), k = wsKind(u), old = ws[k] || 0;
+  ws[k] = Math.min(100, old + dmg * 0.06 * (1 - old / 140));
+  if (Math.floor(ws[k] / 10) > Math.floor(old / 10)) ev(['k', `📈 ${names[u.player]}: ${WSK.find(x => x.k === k).n} ${Math.floor(ws[k])}`]);
+}
+const CAPTIVE_SHORT = 45, CAPTIVE_LONG = 150; // sn: bağımsız / krallığa bağlı
+const newPlayerState = () => ({
+  ch: { g: 'm', fn: '', ln: '' }, // 1.25: karakter (cinsiyet, ad, soyad)
+  gold: 260, food: 45, morale: 75,
+  xp: 0, lvl: 1, pts: 0, tr: { guc: 0, bin: 0, ok: 0, lid: 0, tic: 0, tak: 0 },
+  test: 0, ws: { t1: 0, t2: 0, mz: 0, kg: 0, ok: 0 }, wsel: 'w1', // 1.10: test modu, silah yetenekleri, seçili silah
+  sworn: 0, captive: 0, renown: 0,
+  merc: 0, mercT: 0, // 0.8: paralı askerlik (krallık no, kalan sn)
+  eq: { w: '', a: '', h: '', b: '' }, inv: [], // 0.8: ganimet teçhizatı
+  last: { loot: 0, xp: 0, mor: 0, out: '' },
+  inf: 0, wacc: 0, net: 0, army: null, ql: [] // 1.8: nüfuz, maaş birikimi, günlük net, ordu, biten görevler
+});
+const MERC_RENOWN = 10, MERC_TIME = 600; // 1.8: klan kademesi 1
+const mercWage = p => Math.round(3 + partyCount(p) * 0.3);
+// ---------- 1.8: KLAN, MAAŞ, TAKVİM ----------
+// İki oyuncu tek klanı paylaşır; klanın ünü en ünlü üyesinin ünüdür. Kademe kapasite verir ve kapıları açar.
+const TIER_REN = [0, 10, 40, 70, 120, 200];
+const TIER_N = ['Serseri bölük', 'Bölük', 'Hane', 'Soylu hane', 'Büyük hane', 'Hanedan'];
+const TIER_UNLOCK = ['', 'Paralı askerlik', 'Yemin ve köy tımarı', 'Kale tımarı ve krallık ilanı', '', ''];
+const clanRen = () => mode === 'solo' ? PL(0).renown : Math.max(PL(0).renown, PL(1).renown);
+const clanTier = () => { const r = clanRen(); let t = 0; while (t < 5 && r >= TIER_REN[t + 1]) t++; return t; };
+const clanName = () => dynName() + (worldState.realm ? ' Hanedanı' : ' Hanesi');
+// Asker başına günlük maaş (seviyeye göre). Bir sefer günü 6 sn.
+const WAGE = [0, 0.25, 0.4, 0.6, 0.9, 1.3];
+function wageOf(p) { let w = 0; for (const k of ALL_TROOP_KEYS) w += (p.roster[k] || 0) * WAGE[TROOP_TYPES[k].tier]; return w; }
+const SEASONS = ['İlkbahar', 'Yaz', 'Sonbahar', 'Kış'], SEASON_DAYS = 21, START_YEAR = 1250;
+function dateText(d) { d = d || 0; return `${SEASONS[Math.floor(d / SEASON_DAYS) % 4]} ${d % SEASON_DAYS + 1}, ${START_YEAR + Math.floor(d / (SEASON_DAYS * 4))}`; }
+const foodNeed = p => Math.max(1, Math.ceil(partyCount(p) / 7));
+const mapSpeed = p => 12 * moraleSpdOf(moraleOf(p.slot)) * terrainSpeed(p.x, p.z);
+// ---------- 1.8: NÜFUZ VE ORDU ----------
+// Yemin etmiş ya da krallık kurmuş oyuncu, nüfuz harcayarak krallığının lordlarını ordusuna çağırır
+const armyK = slot => PL(slot).sworn || (worldState.realm ? 0 : -1);
+const armyOk = slot => armyK(slot) >= 0 && !(mode === 'solo' && slot === 1);
+function armyLords(slot) { const a = PL(slot).army; return a ? a.l.map(id => lordById(id)).filter(L => L && !L.dead) : []; }
+const armyPow = slot => armyLords(slot).reduce((t, L) => t + (L.power || 0), 0);
+const inAnyArmy = id => [0, 1].some(sl => PL(sl).army && PL(sl).army.l.includes(id));
+function callCost(slot, L) { const p = worldState.parties[slot]; return Math.round(4 + (L.power || 0) / 50 + Math.hypot(L.x - p.x, L.z - p.z) / 60); }
+function callableLords(slot) {
+  const k = armyK(slot), p = worldState.parties[slot];
+  if (k < 0) return [];
+  return worldState.lords.filter(L => !L.dead && L.k === k && !inAnyArmy(L.id) && L.st !== 'siege' && L.st !== 'raid' && Math.hypot(L.x - p.x, L.z - p.z) < 630)
+    .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
+}
+const COH_COST = 10, COH_GAIN = 25;
+const armyNote = (slot, m) => { if (slot === mySlot()) showToast(m); else ev(['k', m]); };
+function disbandArmy(slot, why) {
+  const ps = PL(slot), a = ps.army; if (!a) return;
+  for (const id of a.l) { const L = lordById(id); if (L && L.army === slot + 1) { L.army = 0; L.st = 'idle'; L.think = 2; } }
+  ps.army = null;
+  if (why) wnews(`🚩 ${names[slot]}: ordu dağıldı (${why}).`, 1);
+}
+function armyAction(slot, a, id) {
+  const ps = PL(slot);
+  if (gameState !== 'world' || !armyOk(slot) || ps.captive > 0) return;
+  if (a === 'call') {
+    const L = callableLords(slot).find(x => x.id === id); if (!L) return;
+    const c = callCost(slot, L);
+    if (ps.inf < c) return armyNote(slot, `🔷 Nüfuz yetmiyor (${c} gerekir).`);
+    ps.inf -= c;
+    ps.army = ps.army || { l: [], coh: 100 };
+    ps.army.l.push(L.id);
+    if (L.st === 'siege' || L.st === 'raid') { const S = SETTLEMENTS.find(x => x.id === L.tgt); if (S && S.bs === L.id) S.bs = 0; }
+    L.army = slot + 1; L.st = 'army'; L.inS = 0;
+    wnews(`🚩 ${L.n}, ${names[slot]} ordusuna katılmak için yola çıktı.`, 1);
+  } else if (a === 'coh') {
+    if (!ps.army || ps.army.coh >= 100) return;
+    if (ps.inf < COH_COST) return armyNote(slot, `🔷 Nüfuz yetmiyor (${COH_COST} gerekir).`);
+    ps.inf -= COH_COST; ps.army.coh = Math.min(100, ps.army.coh + COH_GAIN);
+  } else if (a === 'kick') {
+    if (!ps.army) return;
+    const L = lordById(id); if (L && L.army === slot + 1) { L.army = 0; L.st = 'idle'; }
+    ps.army.l = ps.army.l.filter(x => x !== id);
+    if (!ps.army.l.length) ps.army = null;
+  } else if (a === 'end') disbandArmy(slot, 'komutan dağıttı');
+}
+function sendArmy(a, id = 0) { if (mode === 'client') send({ t: 'army', a, id }); else armyAction(0, a, id); setTimeout(renderArmy, 150); }
+
+// ---------- 0.8: GANİMET TEÇHİZATI ----------
+const ITEMS = {
+  w1: { s: 'w', n: 'Demir Kılıç', v: 0.08, p: 120 }, w2: { s: 'w', n: 'Çelik Kılıç', v: 0.16, p: 260 }, w3: { s: 'w', n: 'Usta İşi Kılıç', v: 0.26, p: 480 },
+  a1: { s: 'a', n: 'Gambeson', ar: 2, hp: 10, p: 100 }, a2: { s: 'a', n: 'Zincir Zırh', ar: 5, hp: 20, p: 240 }, a3: { s: 'a', n: 'Pul Zırh', ar: 9, hp: 30, p: 450 },
+  h1: { s: 'h', n: 'Bozkır Atı', sp: 0.05, ch: 0.05, p: 110 }, h2: { s: 'h', n: 'Savaş Atı', sp: 0.09, ch: 0.1, p: 260 }, h3: { s: 'h', n: 'Asil Küheylan', sp: 0.14, ch: 0.18, p: 480 },
+  b1: { s: 'b', n: 'Kompozit Yay', v: 0.1, p: 140 }, b2: { s: 'b', n: 'Uzun Yay', v: 0.2, p: 280 }, b3: { s: 'b', n: 'Hanedan Yayı', v: 0.3, p: 500 },
+  b4: { s: 'b', n: 'Ağır Arbalet', v: 0.48, xb: 1, hxb: 1, p: 620 } // 1.36.9: germe yok, tek basışta atar; 1,9 sn kurulur; zırh ve kalkan deler
+};
+const XB_RELOAD = 1.9;
+const isXbK = k => k === 'rng3' || k === 'hxb';
+const plXb = u => u.player >= 0 && !!eqv(u.player, 'b', 'hxb'); // oyuncu ağır arbalet kuşanmış mı
+const INV_MAX = 8;
+const SLOT_NAMES = { w: '⚔️ Silah', a: '🛡️ Zırh', h: '🐎 At', b: '🏹 Yay' };
+const itemDesc = it => it.s === 'w' ? `Yakın dövüş hasarı +%${Math.round(it.v * 100)}`
+  : it.s === 'a' ? `Zırh +${it.ar}, can +${it.hp}`
+  : it.s === 'h' ? `At hızı +%${Math.round(it.sp * 100)}, çarpma +%${Math.round(it.ch * 100)}`
+  : `Ok hasarı +%${Math.round(it.v * 100)}` + (it.hxb ? ` · zırh ve kalkan deler · kurma ${XB_RELOAD} sn` : '');
+const eqv = (slot, s, f) => { // 1.36.10: demirci geliştirmesi (+1..+3) eşyanın değerine eklenir
+  const ps = PL(slot) || {}, id = (ps.eq || {})[s], it = ITEMS[id]; if (!it) return 0;
+  const b = it[f] || 0, lv = (ps.upg || {})[id] || 0;
+  return !lv || !b || f === 'xb' || f === 'hxb' || f === 'p' ? b : f === 'ar' ? b + lv : f === 'hp' ? b + 5 * lv : +(b + 0.04 * lv).toFixed(3);
+};
+function rollLoot(kind, pow) {
+  const ch = kind === 'siege' ? 1 : (kind === 'lord' ? 0.75 : Math.min(0.7, 0.3 + pow / 800));
+  if (Math.random() > ch) return '';
+  const r = Math.random();
+  const tier = pow < 220 ? 1 : (pow < 450 ? (r < 0.6 ? 1 : 2) : (r < 0.55 ? 2 : 3));
+  const id = 'wahb'[Math.floor(Math.random() * 4)] + tier;
+  return id === 'b3' && Math.random() < 0.35 ? 'b4' : id; // 1.36.9: en iyi ganimetlerde ağır arbalet
+}
+function giveItem(slot, id) {
+  const ps = PL(slot); ps.inv = ps.inv || [];
+  if (!ITEMS[id]) return false;
+  if (ps.inv.length >= INV_MAX) { ps.gold += Math.round(ITEMS[id].p / 2); return false; }
+  ps.inv.push(id);
+  return true;
+}
+const xpNeed = lvl => 60 + lvl * 40;
+const PL = slot => worldState.pl[slot] || worldState.pl[0];
+const mySlot = () => mode === 'client' ? 1 : 0;
+const moraleOf = slot => PL(slot).morale;
+const moraleDmg = m => m >= 75 ? 1.15 : (m < 30 ? 0.8 : 1.0);
+const moraleSpdOf = m => m >= 75 ? 1.12 : (m < 30 ? 0.85 : 1.0);
+const priceMul = slot => 1 - 0.03 * PL(slot).tr.tic;
+const priceOf = (slot, base) => Math.max(1, Math.round(base * priceMul(slot)));
+const partyCap = slot => 30 + 2 * PL(slot).tr.lid + 5 * clanTier(); // 1.8: her klan kademesi +5
+const escapeChance = slot => Math.min(0.95, 0.35 + 0.06 * PL(slot).tr.tak);
+const wnews = (text, imp = 0) => ev(['wk', text, imp]);
+function gainCmdXp(slot, amt) {
+  const ps = PL(slot); amt = Math.round(amt); if (amt <= 0) return 0;
+  ps.xp += amt;
+  while (ps.xp >= xpNeed(ps.lvl)) {
+    ps.xp -= xpNeed(ps.lvl); ps.lvl++; ps.pts++;
+    ev(['k', `🎖️ ${names[slot]} seviye atladı! (Sv ${ps.lvl}) Özellik puanı kazandı.`]);
+  }
+  return amt;
+}
+
+let worldState = {
+  pl: [newPlayerState(), newPlayerState()],
+  foodTick: 0,
+  parties: [
+    { slot: 0, x: -51, z: 69, tx: -51, tz: 69, yaw: 0, roster: createEmptyRoster(), cap: 30, txp: {} },
+    { slot: 1, x: -42, z: 75, tx: -42, tz: 75, yaw: 0, roster: createEmptyRoster(), cap: 30, txp: {} }
+  ],
+  bandits: [],
+  activeEncounter: null,
+  allyReinforced: false,
+  quest: { step: 0, done: 0, cnt: 0 },
+  won: 0,
+  lords: [], war: [[0, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 1], [0, 0, 1, 0]], kw: [0, 0, 0, 0], warT: 0, garT: 0
+};
+
+// 1.36.7: çete kampı nehre/suya, yerleşke surlarına ya da harita kenarına düşmez; en yakın geçerli kara noktası seçilir
+function banditCampOk(x, z) {
+  const lim = WORLD_HALF - 30;
+  if (Math.abs(x) > lim || Math.abs(z) > lim || wet(x, z, 4)) return false;
+  for (const s of SETTLEMENTS) if (Math.hypot(s.x - x, s.z - z) < (s.type === 'village' ? 22 : 34)) return false;
+  return true;
+}
+function banditCamp(x, z) {
+  if (banditCampOk(x, z)) return [x, z];
+  for (let r = 4; r < 120; r += 4) for (let a = 0; a < 16; a++) {
+    const px = x + Math.cos(a * TAU / 16 + r * 0.1) * r, pz = z + Math.sin(a * TAU / 16 + r * 0.1) * r;
+    if (banditCampOk(px, pz)) return [px, pz];
+  }
+  return dryPt(x, z);
+}
+function spawnBanditGroup(id, ox, oz, tplIdx) {
+  const tpl = BANDIT_TEMPLATES[tplIdx % BANDIT_TEMPLATES.length];
+  const roster = createEmptyRoster();
+  for (const [k, v] of Object.entries(tpl.roster)) roster[k] = v;
+  [ox, oz] = banditCamp(ox, oz);
+  // Pusu noktası: kampa yakın, yol kenarında, mümkünse ormanlık bir yer
+  let ax = ox, az = oz;
+  if (tpl.amb) {
+    let bs = -1e9;
+    for (let i = 0; i < 48; i++) {
+      const a = i * 2.4, r = 6 + (i % 8) * 6;
+      const x = ox + Math.cos(a) * r, z = oz + Math.sin(a) * r, dr = distRoad(x, z);
+      const sc = (dr > 4 && dr < 10 ? 10 : -dr) + forestN(x, z) * 4 - (wet(x, z, 4) ? 100 : 0);
+      if (sc > bs) { bs = sc; ax = x; az = z; }
+    }
+  }
+  return {
+    id,
+    name: tpl.name,
+    tplIdx, hunt: tpl.hunt ? 1 : 0,
+    x: ox, z: oz, ox, oz, ax, az,
+    roster,
+    power: calcRosterPower(roster, 70),
+    aiState: 'PATROL', // PATROL | CHASE | FLEE | RAID | HOME | AMBUSH
+    ang: Math.random() * TAU,
+    dead: 0,
+    respawn: 0,
+    fear: 0, hid: 0, heal: 0, raidCd: 60 + Math.random() * 90, tgt: -1
+  };
+}
+
+// ---------- 0.8: KRALLIKLAR VE HARİTADA DOLAŞAN LORD ORDULARI ----------
+const LORD_DEFS = [
+  { id: 1, k: 1, n: 'Batur Bey' }, { id: 2, k: 1, n: 'Mengü Bey' }, { id: 3, k: 1, n: 'Konur Bey' },
+  { id: 4, k: 2, n: 'Emir Sungur' }, { id: 5, k: 2, n: 'Emir Aybek' }, { id: 6, k: 2, n: 'Emir Kutuz' },
+  { id: 7, k: 3, n: 'Dük Niketas' }, { id: 8, k: 3, n: 'Dük Laskaris' }, { id: 9, k: 3, n: 'Dük Palas' }
+];
+const KARA_BEY = 9; // 1.24: hikayenin kötüsü artık Arion'un dükü Dük Palas
+// 1.0: oyuncuların atadığı vasal lordların tanımı kayıttan gelir
+const lordDef = L => LORD_DEFS.find(d => d.id === L.id) || { id: L.id, k: L.k, n: L.n };
+const VASSAL_NAMES = ['Bora Bey', 'Çağrı Bey', 'Kaya Bey', 'Selin Hatun', 'Toygar Bey', 'Aybike Hatun', 'Ertuğ Bey', 'Umay Hatun', 'Atlas Bey', 'Gökçe Hatun', 'Tolga Bey', 'Alara Hatun'];
+const LORD_MAX = 36;
+const LORD_MIX = { 1: [0.3, 0.35], 2: [0.4, 0.25], 3: [0.55, 0.25] }; // [piyade, okçu] oranı; kalanı atlı (Kayra atlı okçu, Safarid ağır atlı, Arion piyade)
+const BRANCH_MAX = { inf: 5, rng: 3, cav: 5 };
+const SPEAR_SHARE = { 1: 0.3, 2: 0.35, 3: 0.55 }; // 1.1: 3. seviye ve üstü piyadenin mızrakçı payı
+function lordTroop(k) {
+  const m = LORD_MIX[k] || LORD_MIX[1], r = Math.random();
+  const br = r < m[0] ? 'inf' : (r < m[0] + m[1] ? 'rng' : 'cav');
+  const tier = Math.min(BRANCH_MAX[br], 2 + Math.floor(Math.random() * 2.4));
+  if (br === 'inf' && tier >= 3 && Math.random() < (SPEAR_SHARE[k] || 0.35)) return 'spr' + tier;
+  if (br === 'rng' && tier === 3 && Math.random() < 0.45) return 'hxb'; // 1.36.9: ağır arbaletçi
+  return br + tier;
+}
+function makeLordRoster(k, n) { const r = createEmptyRoster(); for (let i = 0; i < n; i++) r[lordTroop(k)]++; return r; }
+const kingdomSeats = k => SETTLEMENTS.filter(s => s.type !== 'village' && s.owner === k);
+function nearestSeat(k, x, z) {
+  let best = null, bd = 1e9;
+  for (const s of kingdomSeats(k)) { const d = Math.hypot(s.x - x, s.z - z); if (d < bd) { bd = d; best = s; } }
+  return best;
+}
+function spawnLord(def, n = 16) {
+  const seats = kingdomSeats(def.k);
+  const home = seats.length ? seats[(def.id * 7) % seats.length] : null;
+  const roster = makeLordRoster(def.k, n);
+  return {
+    id: def.id, k: def.k, n: def.n, x: home ? home.x + 6 : 0, z: home ? home.z + 6 : 0, home: home ? home.id : -1,
+    roster, power: calcRosterPower(roster, 75), st: 'idle', tgt: -1, tgtL: 0, t: 0, think: Math.random() * 2, rt: 6,
+    dead: home ? 0 : 1, respawn: home ? 0 : 60, ang: 0
+  };
+}
+const rosterTotal = r => { let n = 0; for (const k in r) n += r[k] || 0; return n; };
+const garPow = s => calcRosterPower(s.gar || {}, 70);
+function gdefOf(s) {
+  if (s.owner === 0) return s.type === 'city' ? { inf3: 8, rng2: 6, cav2: 3 } : { inf2: 6, rng2: 4, inf3: 2 };
+  return s.garrison || { inf2: 8, rng2: 4 };
+}
+function shrinkRoster(r, frac) {
+  let lose = Math.round(rosterTotal(r) * clamp(frac, 0, 1));
+  const keys = Object.keys(r).filter(k => r[k] > 0);
+  while (lose > 0 && keys.length) {
+    const i = Math.floor(Math.random() * keys.length), k = keys[i];
+    r[k]--; lose--;
+    if (r[k] <= 0) keys.splice(i, 1);
+  }
+  return r;
+}
+function capRoster(r, max) {
+  const n = rosterTotal(r);
+  if (n <= max) return { ...r };
+  const out = {};
+  for (const k in r) out[k] = Math.floor((r[k] || 0) * max / n);
+  return out;
+}
+// Haritada otomatik savaş: güçlerin 1.5. kuvvetine göre olasılık; kazanan da kayıp verir
+function autoResolve(powA, powB) {
+  const a = Math.pow(Math.max(1, powA), 1.5), b = Math.pow(Math.max(1, powB), 1.5);
+  const aWins = Math.random() < a / (a + b);
+  const ratio = aWins ? powB / Math.max(1, powA) : powA / Math.max(1, powB);
+  return { aWins, winLoss: clamp(ratio * 0.45, 0.05, 0.7), loseLoss: 0.6 + Math.random() * 0.4 };
+}
+// 1.0: Sancak (0) da bir krallık: krallıklarla savaşı kw ile tutulur
+const atWar = (a, b) => a !== b && (a === 0 ? b > 0 && !!worldState.kw[b]
+  : b === 0 ? a > 0 && !!worldState.kw[a]
+  : a > 0 && b > 0 && !!(worldState.war[a] && worldState.war[a][b]));
+// Krallık k, oyuncu slot'una düşman mı? (oyuncular ona saldırdıysa ya da oyuncu düşmanının paralı askeriyse)
+function hostileToPlayer(k, slot) {
+  if (!k) return false;
+  if (worldState.kw[k]) return true;
+  const m = PL(slot).sworn || PL(slot).merc; // 0.9: vasal, hükümdarının düşmanlarına düşmandır
+  return !!(m && m !== k && atWar(m, k));
+}
+// Lord k, yerleşke s'ye saldırabilir mi? (oyuncuların yerlerine ancak oyuncular ona saldırdıysa)
+const lordCanAttack = (k, s) => s.owner !== k && (s.owner === 0 ? !!worldState.kw[k] : atWar(k, s.owner));
+// Oyuncu, krallık k'nin kalesini kuşatabilir mi? (sözleşmeliyse yalnızca işvereninin düşmanlarını)
+function playerCanSiege(slot, k) {
+  if (!k) return false;
+  const m = PL(slot).sworn || PL(slot).merc;
+  return !m || (m !== k && atWar(m, k));
+}
+function linkVillages() {
+  const seats = SETTLEMENTS.filter(s => s.type !== 'village');
+  for (const v of SETTLEMENTS) {
+    if (v.type !== 'village') continue;
+    let best = null, bd = 1e9;
+    for (const s of seats) { const d = Math.hypot(s.x - v.x, s.z - v.z); if (d < bd) { bd = d; best = s; } }
+    if (best) v.owner = best.owner;
+  }
+}
+// 1.35: köyün bağlı olduğu kale ya da şehir (en yakın yerleşke; yerler değişmediği için bir kez bulunur)
+function vilSeat(v) {
+  if (v._seat === undefined) {
+    let best = null, bd = 1e9;
+    for (const s of SETTLEMENTS) if (s.type !== 'village') { const d = Math.hypot(s.x - v.x, s.z - v.z); if (d < bd) { bd = d; best = s; } }
+    v._seat = best;
+  }
+  return v._seat;
+}
+function setOwner(s, owner) {
+  const prev = s.owner;
+  const wv = s.type === 'city' ? 30 : s.type === 'castle' ? 20 : 4;
+  if (owner === 0 && prev > 0) warNote(prev, 'tk', wv);
+  if (prev === 0 && owner > 0) warNote(owner, 'ls', wv);
+  s.owner = owner;
+  s.gar = shrinkRoster({ ...gdefOf(s) }, 0.5);
+  s.bs = 0;
+  if (s.fief) { wnews(`🏚️ ${names[s.fief - 1]}: tımarın ${s.name} düştü!`, 1); s.fief = 0; }
+  linkVillages();
+  updateCastleColors();
+  return prev;
+}
+// 1.34: savaş takibi — her düşman krallık için hedef, başlangıç ve olaylar (kazanılan/kaybedilen savaş, alınan/kaybedilen yer, yağma)
+const WAR_GOALS = {
+  land: ['🏰 Toprak', 'Bir kale ya da şehrini almak. Hedef alınınca barışta onlardan haraç da istenebilir.'],
+  gold: ['💰 Haraç', 'Onları yenip haraca bağlamak. Kazandıkça ödeyecekleri haraç büyür.'],
+  brk: ['⚔️ Gücünü kır', 'Ordularını sahada dağıtmak. Kazanılan her meydan savaşı iki kat sayılır.'],
+  def: ['🛡️ Savunma', 'Onlar saldırdı: topraklarını korumak.']
+};
+function warRec(k) {
+  const W = worldState; W.wars = W.wars || [0, 0, 0, 0];
+  if (!(k >= 1 && k <= 3)) return null;
+  if (!W.kw[k]) { W.wars[k] = 0; return null; }
+  if (!W.wars[k]) W.wars[k] = { g: 'brk', tg: 0, d0: W.day || 0, t: 0, won: 0, lost: 0, tk: 0, ls: 0, rr: 0 };
+  return W.wars[k];
+}
+function warNote(k, f, n = 1) { const w = warRec(k); if (w) w[f] += n; }
+// Savaş durumu: -100 (yeniliyoruz) .. +100 (kazanıyoruz)
+function warScore(k) {
+  const w = warRec(k); if (!w) return 0;
+  let v = w.won * (w.g === 'brk' ? 12 : 7) - w.lost * 7 + w.tk - w.ls - w.rr * 3;
+  if (w.g === 'land' && w.tg) { const t = SETTLEMENTS.find(x => x.id === w.tg); if (t && t.owner === 0) v += 25; }
+  const r = realmPower() / Math.max(1, kingdomPower(k));
+  v += clamp((r - 1) * 18, -25, 25);
+  return Math.round(clamp(v, -100, 100));
+}
+const warAge = k => { const w = warRec(k); return w ? w.t : 0; };
+// Barış şartları: savaşın gidişatına ve hedefe göre
+function peaceTerms(k) {
+  const sc = warScore(k), w = warRec(k), age = warAge(k), out = [];
+  if (!w) return out;
+  const tg = w.g === 'land' && w.tg ? SETTLEMENTS.find(x => x.id === w.tg) : null;
+  if (tg && tg.owner === k && sc >= 55) out.push({ id: 'cede', txt: `🏰 Zafer barışı: ${tg.name} bize bırakılır`, ok: true });
+  const pay = Math.round((sc - 15) * (w.g === 'gold' ? 14 : 8) / 50) * 50;
+  if (sc >= 30 && pay > 0) out.push({ id: 'pay', txt: `💰 Zafer barışı: onlar ${pay}🪙 haraç öder`, ok: true, g: pay });
+  const wOk = sc >= 10 || (sc >= -10 && age > 300);
+  out.push({ id: 'white', txt: '🕊️ Beyaz barış: kimse bir şey vermez', ok: wOk, why: wOk ? '' : (sc >= -10 ? 'Savaş daha yeni; biraz daha sürmeli.' : 'Savaşta gerideyiz; bunu kabul etmezler.') });
+  if (sc < 10) {
+    const cost = Math.max(100, Math.round((150 + Math.max(0, -sc) * 9) / 50) * 50);
+    out.push({ id: 'trib', txt: `💰 Haraçla barış: biz ${cost}🪙 öderiz`, ok: true, g: -cost });
+  }
+  return out;
+}
+function killLord(L) { L.dead = 1; L.respawn = 120; L.st = 'idle'; L.inS = 0; for (const s of SETTLEMENTS) if (s.bs === L.id) s.bs = 0; }
+

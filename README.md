@@ -7,7 +7,9 @@ Browser-based medieval strategy and battle game: gather troops on the world map,
 **Play:** https://ysfplvc.github.io/sancak/
 
 ## Folders and files
-- `index.html` — the game (single file).
+- `src/` — the game's source, split into parts: `src/css/stil.css` (styles), `src/sayfa/` (page head, body markup, tail), `src/js/NN-*.js` (23 code parts, joined in number order).
+- `build.js` — joins `src/` into `index.html` (`node build.js`; `node build.js --kontrol` checks they match). **Edit `src/`, never `index.html` directly.**
+- `index.html` — the built game (single file, generated from `src/`; this is what GitHub Pages serves).
 - `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png` — let the game be installed on the phone home screen and opened offline.
 - `firebase-kurallari.json` — security rules to paste into Firebase Realtime Database.
 - `sunucu.js` — local test server (`node sunucu.js`).
