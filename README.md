@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.36.10**
+**Version: 1.36.11**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,13 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.36.11
+- Smith's hammer and anvil sound now only plays within a few metres of the anvil and fades out smoothly by about 9 m; a soft crowd murmur plays while walking in a settlement (a little louder near crowds) and fades out when you leave or a battle starts
+- Arena: fighters use wooden training swords/staves and wooden shields (your real gear stays put and is hidden during the match); hits raise dust with a wooden knock instead of blood; the HUD shows "Arena Dövüşü", your health bar and the fight buttons (it no longer stays in passive Walk mode)
+- Arena: a fighter whose health runs out faints, lies on the ground for a few seconds, then gets up and walks out through the arena gate (AI fighters leave the arena, a player gets control back outside and cannot walk back in until the match ends)
+- Arena ÇEKİL now only ends the match: you stay in the settlement, are placed right in front of the arena entrance in Walk mode with your normal gear, no prize
+- Touch buttons on the right use one layout everywhere: Eylem, İT, AT, YAY on the top row and BLOK and SALDIR right below them (AT and YAY are dimmed in the arena)
 
 ### 1.36.10
 - Walk mode venues placed in free courtyard corners (clear of paths, stair exits, wells and houses): city has market, smithy, tavern, guild and arena; castle has smithy, market, tavern and training arena; solid to walk into, only shown while walking

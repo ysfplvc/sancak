@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 15 Aralık 2026 · Şu anki sürüm: 1.36.10 · Sıradaki: Aşama 2 — Diplomasi (1.37)*
+*Son güncelleme: 15 Aralık 2026 · Şu anki sürüm: 1.36.11 · Sıradaki: Aşama 2 — Diplomasi (1.37)*
 
 ## Temel kararlar
 
@@ -11,6 +11,14 @@
   - Başka bir krallıksa yenilgi olur.
 
 ---
+
+## 🧪 Arena ve ses düzeni — 1.36.11 (hazır, yayınlanmadı)
+
+- Demirci sesi yalnız tezgâhın birkaç metre yakınında duyulur, ~9 m'de tamamen kesilir. Gezintide hafif insan uğultusu çalar (kalabalığa yaklaşınca biraz artar); gezintiden çıkınca kapanır.
+- Arena: herkes tahta talim kılıcı/sopası ve tahta kalkanla dövüşür; gerçek teçhizat gizlenir, maç bitince aynen görünür. Vuruşta kan yok, toz ve tahta sesi var. Durum yazısı "Arena Dövüşü" olur, can kutusu ve dövüş düğmeleri açılır.
+- Canı biten bayılır, ~3,4 sn yerde yatar, kalkıp kapıdan arena önüne yürür. Yapay zekâ dövüşçüler oradan ayrılır; oyuncu kontrolü geri alır ama maç bitene dek içeri giremez.
+- Arenada ÇEKİL yalnız maçı bitirir: oyuncu arena girişinin önünde gezintiye döner, ödül yok.
+- Sağ dokunmatik düğmeler her yerde aynı düzende: üstte Eylem · İT · AT · YAY, hemen altında BLOK ve SALDIR.
 
 ## 🧪 Yaşayan şehir — 1.36.10 (hazır, yayınlanmadı)
 

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.36.10">
-<title>Sancak v1.36.10 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.36.11">
+<title>Sancak v1.36.11 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -304,6 +304,10 @@ body.mm-off #minimap{display:none}
 #hud.walkMode #topbar,#hud.walkMode #siegeBar,#hud.walkMode #help,#hud.walkMode #me,#hud.walkMode .grp-btn,#hud.walkMode .cmd-btn:not(.wd){display:none!important}
 #touch.walkMode #bAtk,#touch.walkMode #bBlk,#touch.walkMode #bMnt,#touch.walkMode #bWpn,#touch.walkMode #bBash{display:none!important}
 #hud.walkMode .cmd-btn.wd{flex:none!important;width:auto!important;min-width:120px;max-width:180px;margin:0 auto}
+/* 1.36.11: arena dövüşünde can kutusu ve dövüş düğmeleri açılır (AT ve YAY arenada işlemez, soluk kalır) */
+#hud.walkMode.arena #me{display:block!important}
+#touch.walkMode.arena #bAtk,#touch.walkMode.arena #bBlk,#touch.walkMode.arena #bBash{display:flex!important}
+#touch.walkMode.arena #bMnt,#touch.walkMode.arena #bWpn{display:flex!important;opacity:.28!important;pointer-events:none}
 #gateHpOuter{height:8px;background:rgba(0,0,0,.6);border-radius:4px;overflow:hidden;margin-top:4px;border:1px solid var(--line)}
 #gateHpFill{height:100%;width:100%;background:linear-gradient(90deg,#c53030,#ecc94b);transition:width .15s}
 
@@ -340,11 +344,12 @@ body.is-touch .cmd-btn .kn{display:none}
 /* 1.28: sağdaki bakış alanı alt emir şeridini örtmesin (yoksa emirlere dokunuş kameraya gidiyordu) */
 body.ph-fight #lookZone{bottom:calc(46px + env(safe-area-inset-bottom))}
 /* Savaşta alt şerit için dokunmatik düğmeler ve can kutusu yukarı kayar */
+/* 1.36.11: tek tutarlı düzen — üst sıra: Eylem · İT · YAY · AT; hemen altı: BLOK · SALDIR (hiçbiri üst üste binmez) */
 body.ph-fight #bAtk{bottom:calc(68px + env(safe-area-inset-bottom))}
 body.ph-fight #bBlk{bottom:calc(64px + env(safe-area-inset-bottom))}
-body.ph-fight #bMnt{bottom:calc(176px + env(safe-area-inset-bottom))}
-body.ph-fight #bWpn{bottom:calc(146px + env(safe-area-inset-bottom))}
-body.ph-fight #bBash{bottom:calc(140px + env(safe-area-inset-bottom))}
+body.ph-fight #bMnt{right:calc(18px + env(safe-area-inset-right));bottom:calc(176px + env(safe-area-inset-bottom))}
+body.ph-fight #bWpn{right:calc(80px + env(safe-area-inset-right));bottom:calc(176px + env(safe-area-inset-bottom))}
+body.ph-fight #bBash{right:calc(142px + env(safe-area-inset-right));bottom:calc(178px + env(safe-area-inset-bottom))}
 body.ph-fight #joyZone{bottom:44px}
 body.ph-fight #me{bottom:calc(190px + env(safe-area-inset-bottom))}
 body.ph-fight #help{bottom:52px}
@@ -385,7 +390,7 @@ body.ph-deploy #bmap{
 /* 1.36.4: bağlama duyarlı Eylem düğmesi — hep İT'in solunda; yalnız yapılacak bir iş varken görünür */
 #bAct{width:auto;min-width:66px;height:46px;padding:0 12px;border-radius:23px;right:calc(208px + env(safe-area-inset-right));bottom:calc(98px + env(safe-area-inset-bottom));font-size:11px;white-space:nowrap;display:none;background:rgba(216,178,90,.72);color:#1b140b;border-color:#f0d58a}
 #bAct.show{display:flex}
-body.ph-fight #bAct{bottom:calc(142px + env(safe-area-inset-bottom))}
+body.ph-fight #bAct{right:calc(198px + env(safe-area-inset-right));bottom:calc(180px + env(safe-area-inset-bottom))}
 #actHint{position:absolute;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(24,20,16,.8);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;color:var(--ink);display:none;pointer-events:none}
 #actHint.show{display:block}
 body.is-touch #actHint{display:none!important}
@@ -396,17 +401,13 @@ body.is-touch #actHint{display:none!important}
 #bCtl{left:calc(56px + env(safe-area-inset-left))}
 /* 1.9: İki parmak şeması — sol çubuk yürür, sağ taraf bakar, saldırı düğmeleri sağ üstte */
 body.ctl-dual #lookZone{top:40px}
-body.ctl-dual.ph-fight #bAtk{top:calc(52px + env(safe-area-inset-top));bottom:auto;width:84px;height:84px}
-body.ctl-dual.ph-fight #bBlk{top:calc(62px + env(safe-area-inset-top));bottom:auto;right:calc(108px + env(safe-area-inset-right))}
-body.ctl-dual.ph-fight #bWpn{top:calc(146px + env(safe-area-inset-top));bottom:auto;right:calc(16px + env(safe-area-inset-right));width:48px;height:48px}
-body.ctl-dual.ph-fight #bMnt{top:calc(152px + env(safe-area-inset-top));bottom:auto;right:calc(72px + env(safe-area-inset-right));width:48px;height:48px}
-body.ctl-dual.ph-fight #bBash{top:calc(134px + env(safe-area-inset-top));bottom:auto;right:calc(128px + env(safe-area-inset-right));width:46px;height:46px}
-body.ctl-dual.ph-fight #bAct{top:calc(134px + env(safe-area-inset-top));bottom:auto;right:calc(182px + env(safe-area-inset-right))}
-/* 1.36.4: burcun tepesinde İT/AT/YAY (ve Eylem) BLOK ile SALDIR'ın üstüne çıkar; aşağı bakarken görüş açılır */
-body.ctl-dual.ph-fight.ontw #bWpn,body.ctl-dual.ph-fight.ontw #bMnt{top:calc(48px + env(safe-area-inset-top))}
-body.ctl-dual.ph-fight.ontw #bBash,body.ctl-dual.ph-fight.ontw #bAct{top:calc(49px + env(safe-area-inset-top))}
-body.ctl-dual.ph-fight.ontw #bAtk{top:calc(106px + env(safe-area-inset-top))}
-body.ctl-dual.ph-fight.ontw #bBlk{top:calc(116px + env(safe-area-inset-top))}
+/* 1.36.11: her yerde aynı düzen (eskiden yalnız burç tepesinde): üst sıra Eylem · İT · AT · YAY, hemen altında BLOK ve SALDIR */
+body.ctl-dual.ph-fight #bWpn{top:calc(48px + env(safe-area-inset-top));bottom:auto;right:calc(16px + env(safe-area-inset-right));width:48px;height:48px}
+body.ctl-dual.ph-fight #bMnt{top:calc(48px + env(safe-area-inset-top));bottom:auto;right:calc(72px + env(safe-area-inset-right));width:48px;height:48px}
+body.ctl-dual.ph-fight #bBash{top:calc(49px + env(safe-area-inset-top));bottom:auto;right:calc(128px + env(safe-area-inset-right));width:46px;height:46px}
+body.ctl-dual.ph-fight #bAct{top:calc(49px + env(safe-area-inset-top));bottom:auto;right:calc(182px + env(safe-area-inset-right))}
+body.ctl-dual.ph-fight #bAtk{top:calc(106px + env(safe-area-inset-top));bottom:auto;width:84px;height:84px}
+body.ctl-dual.ph-fight #bBlk{top:calc(116px + env(safe-area-inset-top));bottom:auto;right:calc(108px + env(safe-area-inset-right))}
 body.ctl-dual.ph-fight #bmap,body.ctl-follow.ph-fight #bmap{right:auto;left:calc(10px + env(safe-area-inset-left));top:calc(92px + env(safe-area-inset-top));width:92px;height:92px}
 body.ctl-dual.ph-fight #me,body.ctl-follow.ph-fight #me{left:50%;transform:translateX(-50%);bottom:calc(48px + env(safe-area-inset-bottom));width:min(220px,34vw);pointer-events:none}
 #lookHint{position:absolute;right:16%;bottom:70px;font-size:11px;opacity:.45;pointer-events:none;display:none;
@@ -961,7 +962,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.36.10';
+const VERSION = '1.36.11';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -983,7 +984,7 @@ function rng(seed) {
   };
 }
 
-let toastTimer = null, walkUI = false;
+let toastTimer = null, walkUI = false, arenaUI = false;
 function showToast(msg, ms = 3200) {
   const el = $('toast');
   el.textContent = msg;
@@ -3551,6 +3552,14 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
     delete P.add;
     addParts(swordGroup, 'wpn' + (isSpear ? 's' : two ? '2' : 'w') + tier, P, R);
   }
+  // 1.36.11: arena talim silahı — silahla aynı boyda ve duruşta tahta kılıç / sopa; yalnız arenada görünür (gerçek silah arenada gizlenir)
+  const trainG = new THREE.Group(); trainG.visible = false;
+  if (isSpear) trainG.add(mesh(CYL(0.032, 0.032, 2.7, 6), mat.plank, 0, -1.2, 0));
+  else {
+    const tbl = two ? 1.32 : 0.86 + tier * 0.03;
+    trainG.add(mesh(CYL(0.026, 0.026, two ? 0.32 : 0.2, 6), mat.leather, 0, two ? -0.62 : -0.66, 0), mesh(BOX(two ? 0.34 : 0.22, 0.04, 0.06), mat.wood, 0, -0.78, 0), mesh(BOX(0.085, tbl, 0.034), mat.plank, 0, -0.8 - tbl / 2, 0));
+  }
+  swordGroup.add(trainG);
   swordGroup.position.y = 0.64; wristR.add(swordGroup);
   let hammer = null;
   if (troopKey === 'civs') { // 1.36.10: demirci çekici (sap + baş)
@@ -3582,6 +3591,9 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
     delete P.add;
     addParts(sh, 'sh' + Math.min(tier, 4) + (tier >= 4 ? '' : tier), P, R);
   }
+  const trainSh = new THREE.Group(); trainSh.visible = false; // 1.36.11: tahta talim kalkanı
+  { const d = mesh(CYL(0.4, 0.4, 0.06, 14), mat.plank); d.rotation.x = Math.PI / 2; const bs = mesh(SPH(0.075), mat.wood, 0, 0, 0.05); bs.scale.z = 0.6; const bar = mesh(BOX(0.7, 0.07, 0.02), mat.wood, 0, 0, 0.035); trainSh.add(d, bs, bar); }
+  sh.add(trainSh);
   foreL.add(sh);
 
   const bowGroup = new THREE.Group(); bowGroup.position.set(0, -0.32, 0); // 1.17: yay elin içinde; yönü her karede ayarlanır
@@ -3621,7 +3633,7 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   }
 
   const bTip = isSpear ? -2.9 : -0.8 - (two ? 1.32 : 0.86 + tier * 0.03) - 0.1, bMid = isSpear ? -2.2 : -0.95;
-  root.userData = { body, upper, head, legL, legR, shinL, shinR, armR, armL, foreR, foreL, wristR, wristL, swordGroup, sh, bowGroup, hasSh, civ, smith: troopKey === 'civs', hammer, spear: isSpear, two, skel, bTip, bMid, walk: 0, spd: 0, lx: null, lz: 0 };
+  root.userData = { body, upper, head, legL, legR, shinL, shinR, armR, armL, foreR, foreL, wristR, wristL, swordGroup, sh, trainG, trainSh, bowGroup, hasSh, civ, smith: troopKey === 'civs', hammer, spear: isSpear, two, skel, bTip, bMid, walk: 0, spd: 0, lx: null, lz: 0 };
   return root;
 }
 
@@ -3808,6 +3820,25 @@ function battleAmb(n) {
   }
   const v = Math.min(0.11, n * 0.007);
   amb.g.gain.setTargetAtTime(v, a.currentTime, 0.6); amb.lg.gain.setTargetAtTime(v * 0.3, a.currentTime, 0.6);
+}
+// 1.36.11: yerleşke uğultusu — uzaktan gelen kalabalık mırıltısı (gürültü + iki ses süzgeci + yavaş dalgalanma); gezintide açılır, çıkınca yumuşakça kapanır
+let humA = null;
+function walkHum(v) {
+  const a = actx; if (!a) return;
+  if (!humA) {
+    if (!v) return;
+    const len = a.sampleRate * 3, b = a.createBuffer(1, len, a.sampleRate), d = b.getChannelData(0);
+    let l1 = 0, l2 = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; l1 = l1 * 0.97 + w * 0.03; l2 = l2 * 0.82 + w * 0.18; d[i] = l1 * 5 + l2 * 0.7; }
+    const src = a.createBufferSource(); src.buffer = b; src.loop = true;
+    const f1 = a.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.value = 330; f1.Q.value = 1.1;
+    const f2 = a.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.value = 820; f2.Q.value = 1.7; const g2 = a.createGain(); g2.gain.value = 0.45;
+    const g = a.createGain(); g.gain.value = 0;
+    const l1o = a.createOscillator(), l1g = a.createGain(), l2o = a.createOscillator(), l2g = a.createGain();
+    l1o.frequency.value = 0.23; l1o.connect(l1g); l1g.connect(g.gain); l2o.frequency.value = 3.1; l2o.connect(l2g); l2g.connect(g.gain); l1o.start(); l2o.start();
+    src.connect(f1); f1.connect(g); src.connect(f2); f2.connect(g2); g2.connect(g); g.connect(a.destination); src.start();
+    humA = { g, l1g, l2g };
+  }
+  humA.g.gain.setTargetAtTime(v, a.currentTime, 0.5); humA.l1g.gain.setTargetAtTime(v * 0.35, a.currentTime, 0.5); humA.l2g.gain.setTargetAtTime(v * 0.12, a.currentTime, 0.5);
 }
 function sfx(type, x, z, vm = 1) {
   const a = actx; if (!a) return;
@@ -5450,7 +5481,13 @@ function animWalkLife(dt, ulist) {
     const ph = smithPhase(u), hit = ph >= 0.7 && ph < 0.85;
     if (hit && !u._sp) {
       const an = L.anvils.find(a => Math.hypot(a.x - u.x, a.z - u.z * siegeState.sw) < 2);
-      if (an) { burst('c', an.x, 0.78, an.z * siegeState.sw, 6); sfx('c', an.x, an.z * siegeState.sw, 0.22); }
+      if (an) {
+        burst('c', an.x, 0.78, an.z * siegeState.sw, 6);
+        // 1.36.11: ses yalnız demirci tezgâhının birkaç metre yakınında duyulur; uzaklaştıkça yumuşakça azalır, ~9 m'de tamamen kesilir
+        const me = myUnitNow(), d = me ? Math.hypot(me.x - an.x, me.z - an.z * siegeState.sw) : 99;
+        const k = clamp(1 - (d - 2.5) / 6.5, 0, 1), vm = 0.3 * k * k;
+        if (vm > 0.02) sfx('c', camera.position.x, camera.position.z, vm); // yön/uzaklık payı zaten oyuncuya göre hesaplandı (kamera konumu = tam ses)
+      }
     }
     u._sp = hit;
   }
@@ -5551,7 +5588,7 @@ function renderVenue() {
     h += row('🏅 Lonca kasasına bağış (+5 ün)', 'Şehirdeki nüfuzunu artırır.', bt(`Bağış (${priceOf(sl, 150)}🪙)`, 'donate', 1, 'btn xs'));
   } else if (v.id === 'arena') {
     const pp = walkPlayersIn(), coop = mode !== 'solo' && !!(pp[0] && pp[1]) && isCoopConnected();
-    sub = 'Gerçek silahlarla talim. Canı biten yenilir ama ölmez, kimse yaralanmaz. Kazanan altın ve silah ustalığı alır.';
+    sub = 'Tahta talim silahlarıyla dövüş. Canı biten bayılır, kalkıp arenadan çıkar; kimse ölmez. Kazanan altın ve silah ustalığı alır. Gerçek teçhizatın yerinde kalır.';
     h += row('🤺 Düello (1’e 1)', `Arena şampiyonuna karşı. Ödül: ${ARENA_PRIZE.solo1}🪙 + silah ustalığı`, bt('Başla', 'arena', 'solo1'));
     h += row('🛡️ Grup talimi (sen + 2 muhafız, 3 gladyatöre karşı)', `Ödül: ${ARENA_PRIZE.solo3}🪙 + silah ustalığı`, bt('Başla', 'arena', 'solo3'));
     h += row(`🤝 Co-op düello: ${names[0]} ↔ ${names[1] || 'Müttefik'}`, `İki oyuncu karşı karşıya. Kazanana ${ARENA_PRIZE.coopPvp}🪙`, bt(coop ? 'Düelloyu başlat' : '2P co-op gerekir', 'arena', 'coopPvp', 'btn xs info', !coop));
@@ -5633,7 +5670,7 @@ function startArenaMatch(sub, slot) {
   if (sub === 'coopPvp') { put(pp[0], 0, 1, 0); put(pp[1], 1, -1, 0); msg = `⚔️ Arena düellosu: ${names[0]} ↔ ${names[1]}!`; }
   else if (sub === 'coopTeam') {
     put(pp[0], 0, 1, -1.2); put(pp[1], 0, 1, 1.2);
-    ['inf4', 'spr4', 'inf4', 'inf3'].forEach((k, i) => npc(1, -1, (i - 1.5) * 1.3, k, 1.15));
+    ['inf4', 'inf4', 'inf4', 'inf3'].forEach((k, i) => npc(1, -1, (i - 1.5) * 1.3, k, 1.15));
     msg = '👑 Co-op turnuva: 4 arena şampiyonunu yenin!';
   } else if (sub === 'solo3') {
     put(who[0], 0, 1, 0); npc(0, 1, -1.5, 'inf3'); npc(0, 1, 1.5, 'inf3');
@@ -5645,14 +5682,31 @@ function startArenaMatch(sub, slot) {
 function stepArena(dt) {
   const A = siegeState.arena; if (!A) return;
   A.t += dt;
+  if (units.some(u => u.aGone)) units = units.filter(u => !u.aGone); // kapıdan çıkan yenik arena dövüşçüleri sahneden ayrılır
   const live = k => units.some(u => u.arena && !u.dead && !u.aOut && u.team === k);
   const a0 = live(0), a1 = live(1);
   if (a0 && a1 && A.t < 150) return;
   endArenaMatch(a0 && !a1 ? 0 : !a0 && a1 ? 1 : -1);
 }
 function arenaClamp(u) {
-  const S = siegeState, A = S.arena; if (!A || !u.arena || u.dead) return;
+  const S = siegeState, A = S.arena; if (!A || !u.arena || u.dead || u.aOut > 1) return; // kapıya yürüyen / dışarı çıkmış yenikler sınırlandırılmaz
   const lz = clamp(u.z * S.sw, A.z - A.hz, A.z + A.hz); u.x = clamp(u.x, A.x - A.hx, A.x + A.hx); u.z = lz * S.sw; u.plz = lz;
+}
+// 1.36.11: yenilen (bayılan) dövüşçü: önce ~3,4 sn yerde yatar (kdT), sonra kalkıp kapıdan arena önüne yürür; AI'lar orada sahneden çıkar, oyuncu kontrolünü geri alır
+function stepArenaOut(u, dt) {
+  const S = siegeState, A = S.arena, v = walkVenues.find(q => q.id === 'arena');
+  if (!A || !v) { u.aOut = 0; return; }
+  if (u.aOut === 1) { u.aOut = 2; u.aS = 0; u.hp = Math.max(1, u.hp); }
+  u.atk = 0; u.block = 0; u.tgt = null; u.qAtk = 0;
+  if (u.aOut === 3) { // dışarıda
+    if (u.player < 0) { u.vx = u.vz = 0; u.aGone = 1; }
+    return;
+  }
+  const inx = v.x + v.gs * (v.hx - 1.0), lz = u.z * S.sw;
+  if (!u.aS && Math.hypot(inx - u.x, v.z - lz) < 0.9) u.aS = 1; // kapının içine geldi: şimdi dışarı
+  const tx = u.aS ? v.ex : inx, tz = u.aS ? v.ez : v.z;
+  siegeMove(u, tx, tz, dt, 2.1);
+  if (u.aS && Math.hypot(v.ex - u.x, v.ez - lz) < 0.9) { u.aOut = 3; u.vx = u.vz = 0; }
 }
 function endArenaMatch(win) {
   const S = siegeState, A = S.arena, v = walkVenues.find(q => q.id === 'arena'); S.arena = null;
@@ -5661,10 +5715,11 @@ function endArenaMatch(win) {
   for (const [id, tm] of A.home) {
     const u = units.find(q => q.id === id); if (!u) continue;
     const wonIt = A.sub === 'coopPvp' ? u.team === win : win === 0;
-    Object.assign(u, { team: tm, arena: 0, aOut: 0, dead: 0, hp: u.max, sta: 100, atk: 0, block: 0, stagger: 0, kdT: 0, vx: 0, vz: 0 });
-    if (v) { u.x = v.ex + (u.player ? 0.7 : -0.7) * (v.gs ? 0 : 1); const z = v.ez + (u.player ? 0.8 : -0.8); u.z = z * S.sw; u.plz = z; }
+    Object.assign(u, { team: tm, arena: 0, aOut: 0, aS: 0, dead: 0, hp: u.max, sta: 100, atk: 0, block: 0, stagger: 0, kdT: 0, vx: 0, vz: 0, qAtk: 0 });
+    if (v) { u.x = v.ex + v.gs * 0.3; const z = v.ez + (u.player ? 0.8 : -0.8); u.z = z * S.sw; u.plz = z; u.yaw = u.aim = Math.atan2(-v.gs, 0); } // arena girişinin hemen önü, arenaya bakar
     pl.push([u, wonIt]);
   }
+  if (win === -2) { ev(['k', '🏃 Arenadan çekildin; ödül yok, silah ve kıyafetlerin yerinde.']); return; }
   if (win < 0) { ev(['k', '⚔️ Arena dövüşü berabere bitti.']); return; }
   for (const [u, w] of pl) {
     const prize = w ? ARENA_PRIZE[A.sub] : 0;
@@ -6743,7 +6798,7 @@ function testKillAll(slot) {
 }
 function kill(t, by) {
   if (t.arena && siegeState.arena) { // 1.36.10: arenada ölüm yok — canı biten yenilir, yere düşer, dövüşten çıkar
-    Object.assign(t, { hp: 1, aOut: 1, atk: 0, block: 0, kdT: 1.6, stagger: 1 });
+    Object.assign(t, { hp: 1, aOut: 1, atk: 0, block: 0, kdT: 3.4, stagger: 1, vx: 0, vz: 0, qAtk: 0, rangedMode: 0, drawing: 0 }); // bayılır: ~3,4 sn yerde yatar (stepArenaOut kalkıp çıkışa yürütür)
     ev(['k', t.player >= 0 ? `🏳️ ${names[t.player]} arenada yenildi` : '🏳️ Bir arena dövüşçüsü yenildi']);
     return;
   }
@@ -7335,7 +7390,7 @@ function fleeField(u) {
 }
 // 1.3: oyuncu savaştan çekilir — askerler geri kaçar, birkaç saniye sonra savaş biter
 function startWithdraw() {
-  if (gameState === 'battle' && siegeState.walk) return endWalk();
+  if (gameState === 'battle' && siegeState.walk) { if (siegeState.arena) return endArenaMatch(-2); return endWalk(); } // 1.36.11: arenada ÇEKİL yalnız maçı bitirir; oyuncu arena önünde gezintiye döner
   if (gameState !== 'battle' || deployT > 0 || wdT > 0) return;
   wdT = 6;
   for (const u of units) if (u.team === 0 && u.player < 0 && !u.dead) { u.rout = 1; u.wd = 1; u.routT = 0; u.tgt = null; }
@@ -8574,7 +8629,8 @@ function enforceSiegeCollision(u, dt = 0.05) {
     else { lz = cz + (dz < 0 ? -hz : hz); u.x += (dx < 0 ? -0.07 : 0.07); }
   }
   if (lz > W.WZ && S.walk && W.vob && !u.vw) for (const o of W.vob) { // 1.36.10: gezinti mekânları
-    if (o[4] === 'A' ? !(S.arena && !u.arena) : (o[4] === 'f' && S.arena && u.arena)) continue;
+    const inA = u.arena && u.aOut < 3; // arenanın içindekiler (kapıdan çıkıp dışarı varan yenikler dışarıdan sayılır)
+    if (o[4] === 'A' ? !(S.arena && !inA) : (o[4] === 'f' && S.arena && inA)) continue;
     const cx = o[0], cz = o[1], hx = o[2] + 0.3, hz = o[3] + 0.3, dx = u.x - cx, dz = lz - cz;
     if (Math.abs(dx) >= hx || Math.abs(dz) >= hz) continue;
     if (hx - Math.abs(dx) < hz - Math.abs(dz)) { u.x = cx + (dx < 0 ? -hx : hx); if (u.player < 0) lz += (dz < 0 ? -0.07 : 0.07); }
@@ -8605,6 +8661,7 @@ function stepBattle(dt) {
     if (u.dead) { u.deadT += dt; continue; }
     u.stagger -= dt; u.cd -= dt; u.bumpCd -= dt;
     if (u.kdT > 0) { u.kdT -= dt; u.atk = 0; u.block = 0; u.stagger = Math.max(u.stagger, 0.3); continue; } // 1.16: yerde yatan asker bir şey yapamaz
+    if (u.aOut) { stepArenaOut(u, dt); if (u.aOut < 3 || u.player < 0) continue; } // 1.36.11: yenilen arenadan yürüyerek çıkar; dışarı varınca oyuncu kontrolü geri alır
     if (u.atk) {
       const pin = u.player >= 0 ? inputs[u.player] : null;
       if (pin && pin.hold && (u.atk <= 4 || u.atk >= 7) && !u.rangedMode && !u.swung && u.atkT >= ATK_WIND * 0.9 && (u.holdT || 0) < 3) {
@@ -8859,11 +8916,13 @@ function fx(e) {
   if (type === 'jc') { showToast(e[1] ? '🤝 Ortak komuta: bir grubun son emri iki birliğe de geçer.' : '🧭 Ayrı komuta: herkes kendi askerine emir verir.'); refreshCmdUI(); return; }
   if (type === 'h') {
     const y = H(e[1], e[2]) + e[3], heavy = !!e[6];
-    burst('h', e[1], y, e[2], heavy ? 18 : 10); sfx(heavy ? 'hv' : 'h', e[1], e[2]);
+    const au = e[4] && unitById(e[4]), arn = !!(au && au.arena); // 1.36.11: arenada tahta silahla vurulur: toz ve tahta sesi, kan ve zırh şıngırtısı yok
+    if (arn) { burst('d', e[1], y, e[2], heavy ? 10 : 6); sfx('thw', e[1], e[2], 1.4); }
+    else { burst('h', e[1], y, e[2], heavy ? 18 : 10); sfx(heavy ? 'hv' : 'h', e[1], e[2]); }
     if (e[4]) {
       hitReact(e[4], e[5], e[1], e[2], heavy); // 1.11
       // 1.15: zırha göre ses ve ara sıra inilti; vurulanın dibine kan damlar
-      const tu = unitById(e[4]);
+      const tu = arn ? null : unitById(e[4]);
       if (tu) {
         const tier = tu.player >= 0 ? 5 : (TROOP_TYPES[tu.troopKey] || {}).tier || 1;
         if (tier >= 4) sfx('hp', e[1], e[2]); else if (tier === 3) sfx('hm', e[1], e[2]);
@@ -9509,6 +9568,8 @@ function poseSoldier(v, u, dt, yaw) {
   v.bowGroup.visible = !v.civ && (rngOn || u.role === 'rng');
   v.swordGroup.visible = !v.civ;
   v.sh.visible = v.hasSh && !v.shDrop && !v.civ;
+  { const tr = !!u.arena && !v.civ; // 1.36.11: arenada gerçek silah/kalkan gizlenir, tahta talim silahı ve kalkanı görünür
+    if (!!v.tr !== tr) { v.tr = tr; for (const c of v.swordGroup.children) c.visible = c === v.trainG ? tr : !tr; for (const c of v.sh.children) c.visible = c === v.trainSh ? tr : !tr; } }
   if (u.rout && !u.dead && v.hasSh && !v.shDrop && !rngOn) dropShield(v); // 1.20: kaçan asker kalkanını atar
 
   if (u.dead) { poseDeath(v, u, dt); return; }
@@ -9865,6 +9926,7 @@ function renderMinimap() {
 
 function renderWorldMap(elapsed) {
   if (amb) battleAmb(0); // 1.15
+  if (humA) walkHum(0); // 1.36.11
   battleDecorGroup.visible = false;
   siegeDecorGroup.visible = false;
   worldDecorGroup.visible = true;
@@ -10108,6 +10170,15 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
 
   trailsFade();
   { let n = 0; for (const u of ulist) if (!u.dead && (u.atk || u.block) && Math.abs(u.x - camera.position.x) + Math.abs(u.z - camera.position.z) < 40) n++; battleAmb(n); } // 1.15
+  { // 1.36.11: gezintide hafif insan uğultusu (yakındaki halk sayısına göre biraz artar); gezinti dışında kapanır
+    let hv = 0;
+    if (siegeState.walk && siegeState.active) {
+      const mu = ulist.find(u => u.id === myId); let c = 0;
+      for (const u of ulist) if (!u.dead && (u.troopKey || '').startsWith('civ') && (!mu || Math.abs(u.x - mu.x) + Math.abs(u.z - mu.z) < 24)) c++;
+      hv = (SG.CW > 40 ? 0.032 : 0.02) + Math.min(0.026, c * 0.004);
+    }
+    if (hv || humA) walkHum(hv);
+  }
   for (const ar of arlist) {
     const key = 'ar' + ar.id; seen.add(key);
     const m = getView(key, () => { const g = makeArrowMesh(); if (ar.bolt) g.scale.set(2.6, 2.6, 2.1); return g; }); // 1.36.9: balista cıriti
@@ -12763,8 +12834,15 @@ function updateTopHud() {
     walkUI = walkOn; $('hud').classList.toggle('walkMode', walkOn); $('touch').classList.toggle('walkMode', walkOn);
     if (walkOn) showToast('🚶 Çıkmak için 🏃 ÇEKİL butonuna basınız', 5000);
   }
+  { // 1.36.11: arena dövüşünde can kutusu ve dövüş düğmeleri açılır, durum "Arena Dövüşü" olur
+    const mu = walkOn && siegeState.arena ? myUnitNow() : null, af = !!(mu && mu.arena);
+    if (af !== arenaUI) {
+      arenaUI = af; $('hud').classList.toggle('arena', af); $('touch').classList.toggle('arena', af);
+      if (af) showToast('🤺 Arena: tahta talim silahıyla dövüş, kimse ölmez. Çıkmak için 🏃 ÇEKİL (arena önüne döner)', 4500);
+    }
+  }
   if (bfOn) {
-    const t = `${isSiegeMode ? (siegeState.walk ? '🚶 Gezinti' : '🏰 Kuşatma') : BF_N[BF.k]} · ${WX_N[BF.w]}` + (waveInfo[0] || waveInfo[1] ? ` · Yedek 🟦${waveInfo[0]} 🟥${waveInfo[1]}` : '');
+    const t = `${isSiegeMode ? (siegeState.walk ? (arenaUI ? '🤺 Arena Dövüşü' : '🚶 Gezinti') : '🏰 Kuşatma') : BF_N[BF.k]} · ${WX_N[BF.w]}` + (waveInfo[0] || waveInfo[1] ? ` · Yedek 🟦${waveInfo[0]} 🟥${waveInfo[1]}` : '');
     if (bfEl.textContent !== t) bfEl.textContent = t;
   }
   const me = PL(mySlot());
@@ -12965,12 +13043,13 @@ function frame(now) {
     const mine = ulist.find(u => u.id === myId);
     if (mine) {
       $('hpfill').style.width = Math.max(0, mine.hp / mine.max * 100) + '%';
-      const wsl = PL(mySlot()).wsel, wpnTxt = mine.onBal ? '🎯 Balista' : mine.rangedMode ? (((PL(mySlot()).eq || {}).b === 'b4') ? '🎯 Ağır Arbalet' : '🏹 Yay') : wsl === 'w2' ? '⚔️ Çift elli kılıç' : wsl === 'sp' ? (mine.mounted ? '🏇 Kargı' : '🔱 Mızrak') : '🗡️ Kılıç'; // 1.10
+      const wsl = PL(mySlot()).wsel, wpnTxt = mine.arena ? (wsl === 'sp' ? '🪵 Talim sopası' : '🪵 Talim kılıcı') : mine.onBal ? '🎯 Balista' : mine.rangedMode ? (((PL(mySlot()).eq || {}).b === 'b4') ? '🎯 Ağır Arbalet' : '🏹 Yay') : wsl === 'w2' ? '⚔️ Çift elli kılıç' : wsl === 'sp' ? (mine.mounted ? '🏇 Kargı' : '🔱 Mızrak') : '🗡️ Kılıç'; // 1.10
       const sta = mine.sta ?? 100;
       $('stafill').style.width = Math.max(0, sta) + '%';
       $('stafill').classList.toggle('low', sta < STA_ATK);
       $('meinfo').textContent = mine.dead
         ? 'Yaralandın, savaşı izliyorsun'
+        : mine.arena ? `${wpnTxt} · ${mine.kd || mine.kdT > 0 ? 'Bayıldın!' : 'Hasar bayıltır, ölüm yok'}`
         : `${wpnTxt} · ${mine.mounted ? 'Atlı' : 'Yaya'} · 🏹 ${mine.ammo ?? 0} ok`;
       $('bMnt').textContent = mine.mounted ? 'İN' : 'AT';
       $('bWpn').textContent = mine.rangedMode ? 'KILIÇ' : 'YAY';
