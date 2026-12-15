@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 15 Aralık 2026 · Şu anki sürüm: 1.36.7 · Sıradaki: Aşama 2 — Diplomasi (1.37)*
+*Son güncelleme: 15 Aralık 2026 · Şu anki sürüm: 1.36.8 · Sıradaki: Aşama 2 — Diplomasi (1.37)*
 
 ## Temel kararlar
 
@@ -11,6 +11,15 @@
   - Başka bir krallıksa yenilgi olur.
 
 ---
+
+## 🧪 Görsel yükseltme — 1.36.8 (hazır, yayınlanmadı)
+
+- Zırh, miğfer ve kılıçlar gökyüzünü yansıtarak parlıyor (yalnız metaller; toprak ve duvar ışığı aynı). Yağmurda, siste ve gecede parlama azalır.
+- Taş sur, kiremit, saman çatı, sıva, tahta, arnavut kaldırımı ve avlu toprağında hafif kabartma var.
+- Kameraya yakın asker ve atların altında yumuşak temas gölgesi var (tek çizim; co-op misafirde de).
+- Asker detayları: kemer kesesi, etek ucu şeridi; ağır zırhlıda göğüs plakası sırtı, kalça plakaları ve omuzluk perçinleri.
+- Daha ayrıntılı ağır arbalet modeli: dipçik, çelik yay kolu, kurma üzengisi, takılı ok ve tetik.
+- Sıradaki: savunma balistası, kızgın yağ kazanı ve ağır arbalet birimi (oyuncu + yapay zekâ).
 
 ## ✅ Ara düzeltme — 1.36.7 (yayınlandı)
 

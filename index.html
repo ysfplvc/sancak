@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.36.7">
-<title>Sancak v1.36.7 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.36.8">
+<title>Sancak v1.36.8 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -961,7 +961,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.36.7';
+const VERSION = '1.36.8';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -1148,10 +1148,10 @@ scene.add(sun, sun.target);
 let skyDome = null;
 // 1.36.5: gc: yer (sekme) ışığı rengi, fi: dolgu ışığı, ex: pozlama. Gölgeler ve sisli günler artık boğuk/karanlık değil
 const WX_LOOK = {
-  acik: { bg: 0xd4e2e8, hc: 0xe2ecfa, gc: 0x8a8068, hi: 1.05, sc: 0xffe6c4, si: 2.35, fi: 0.5, ex: 1.12, dome: 0xffffff, n: 110, f: 460 },
-  yagmur: { bg: 0x9aa5ad, hc: 0xc4ced8, gc: 0x77746a, hi: 1.0, sc: 0xd0d8e0, si: 1.2, fi: 0.45, ex: 1.2, dome: 0x8e99a2, n: 30, f: 230 },
-  sis: { bg: 0xc9d0d2, hc: 0xe4eaee, gc: 0x8c8a80, hi: 1.25, sc: 0xf2f2ee, si: 1.25, fi: 0.5, ex: 1.2, dome: 0xc9d0d2, n: 12, f: 100 },
-  gece: { bg: 0x1b2336, hc: 0x7083b4, gc: 0x3a3a46, hi: 0.85, sc: 0xa8b9ff, si: 0.9, fi: 0.3, ex: 1.15, dome: 0x1c2540, n: 18, f: 150 }
+  acik: { bg: 0xd4e2e8, hc: 0xe2ecfa, gc: 0x8a8068, hi: 1.05, sc: 0xffe6c4, si: 2.35, fi: 0.5, ex: 1.12, ev: 0.6, dome: 0xffffff, n: 110, f: 460 },
+  yagmur: { bg: 0x9aa5ad, hc: 0xc4ced8, gc: 0x77746a, hi: 1.0, sc: 0xd0d8e0, si: 1.2, fi: 0.45, ex: 1.2, ev: 0.4, dome: 0x8e99a2, n: 30, f: 230 },
+  sis: { bg: 0xc9d0d2, hc: 0xe4eaee, gc: 0x8c8a80, hi: 1.25, sc: 0xf2f2ee, si: 1.25, fi: 0.5, ex: 1.2, ev: 0.45, dome: 0xc9d0d2, n: 12, f: 100 },
+  gece: { bg: 0x1b2336, hc: 0x7083b4, gc: 0x3a3a46, hi: 0.85, sc: 0xa8b9ff, si: 0.9, fi: 0.3, ex: 1.15, ev: 0.18, dome: 0x1c2540, n: 18, f: 150 }
 };
 const RAIN_N = isTouch ? 500 : 900;
 const rainGeo = new THREE.BufferGeometry(), rainPos = new Float32Array(RAIN_N * 6), rainSeed = [];
@@ -1176,6 +1176,7 @@ function applyWeatherLook(world) {
   scene.background.setHex(L.bg); scene.fog.color.setHex(L.bg);
   hemi.color.setHex(L.hc); hemi.groundColor.setHex(L.gc); hemi.intensity = L.hi; sun.color.setHex(L.sc); sun.intensity = L.si;
   fillL.intensity = L.fi; renderer.toneMappingExposure = L.ex;
+  for (const m of METALS) m.envMapIntensity = L.ev; // 1.36.8: gece/yağmurda metal daha az parlar
   if (skyDome) skyDome.material.color.setHex(L.dome);
   if (!world) { scene.fog.near = L.n; scene.fog.far = L.f; }
   rainLines.visible = !world && BF.w === 'yagmur';
@@ -1203,6 +1204,23 @@ const mat = {
   mail: M(0x7f868f, { r: 0.55, m: 0.6 }), cloth: M(0x9a8763), eye: M(0x18120d), lip: M(0xa86b55),
   hair: [M(0x2a1d14), M(0x4a3020), M(0x15110e), M(0x7a5a33)], hoof: M(0x2b2420)
 };
+// 1.36.8: metal parlaması — küçük bir gökyüzü/ufuk yansıma haritası yalnız metal malzemelere verilir
+// (sahnenin tamamına değil: toprak, duvar ve çatıların ışığı değişmez). Hava ve geceye göre yansıma kısılır.
+const METALS = [mat.metal, mat.steelDark, mat.gold, mat.mail];
+(function initMetalEnv() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 128);
+  gr.addColorStop(0, '#4b7ec2'); gr.addColorStop(0.45, '#d8e6f2'); gr.addColorStop(0.52, '#a89f86'); gr.addColorStop(1, '#4a4632');
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 128);
+  const sg = g.createRadialGradient(180, 32, 2, 180, 32, 30);
+  sg.addColorStop(0, 'rgba(255,244,214,0.95)'); sg.addColorStop(1, 'rgba(255,244,214,0)');
+  g.fillStyle = sg; g.fillRect(140, 0, 80, 70);
+  const tex = new THREE.CanvasTexture(c);
+  tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace;
+  const pm = new THREE.PMREMGenerator(renderer), env = pm.fromEquirectangular(tex).texture;
+  tex.dispose(); pm.dispose();
+  for (const m of METALS) { m.envMap = env; m.envMapIntensity = 0.6; m.needsUpdate = true; }
+})();
 // Sahibine göre çatı rengi: 0 Sancak (oyuncular), 1 Kayra (turkuaz), 2 Safarid (sarı-turuncu), 3 Arion (koyu kırmızı)
 const CIV_TM = [M(0x8a6d4a), M(0x6b7a4a), M(0x8a4a3a), M(0x5a6a7a), M(0xa08a60), M(0x7a5a7a)], CIV_TD = [M(0x4a3a2a), M(0x3a4a3a), M(0x5a3a30), M(0x3a3f4a)];
 mat.roofK = [mat.roofBlue, M(0x1fa99a), M(0xe0901a), M(0x8a1c2c)];
@@ -1306,8 +1324,10 @@ function stoneTex(base, seed) {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
-mat.stoneT = new THREE.MeshStandardMaterial({ map: stoneTex([150, 143, 128], 7), roughness: 0.95 });
-mat.stoneTD = new THREE.MeshStandardMaterial({ map: stoneTex([118, 112, 100], 11), roughness: 0.95 });
+// 1.36.8: taş dokuları kabartmalı (bumpMap: dokunun kendisi) — derz ve taş yüzleri ışıkta derinlik kazanır
+const _stMap1 = stoneTex([150, 143, 128], 7), _stMap2 = stoneTex([118, 112, 100], 11);
+mat.stoneT = new THREE.MeshStandardMaterial({ map: _stMap1, bumpMap: _stMap1, bumpScale: 0.045, roughness: 0.92 });
+mat.stoneTD = new THREE.MeshStandardMaterial({ map: _stMap2, bumpMap: _stMap2, bumpScale: 0.045, roughness: 0.94 });
 // 1.35: çizimle üretilen dokular — sıva, kiremit, saman, tahta, arnavut kaldırımı, sıkışmış toprak
 function canvasTex(size, draw, rx = 1, ry = 1, seed = 3) {
   const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d');
@@ -1358,10 +1378,10 @@ const dirtTex = (seed, base = [124, 102, 70]) => canvasTex(256, (g, rnd, S) => {
   for (let i = 0; i < 40; i++) { g.strokeStyle = 'rgba(80,110,40,.5)'; const x = rnd() * S, y = rnd() * S; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 3, y - 4 - rnd() * 4); g.stroke(); } // ot
   speck(g, rnd, S, 1500, 0.09);
 }, 1, 1, seed);
-const TM = (map, o = {}) => new THREE.MeshStandardMaterial({ map, roughness: o.r ?? 0.95, color: o.c ?? 0xffffff, polygonOffset: !!o.po, polygonOffsetFactor: o.po ? -2 : 0, polygonOffsetUnits: o.po ? -2 : 0 });
-mat.plaster = TM(plasterTex('#ddd3bc', 5)); mat.plasterB = TM(plasterTex('#e6dcc2', 9)); mat.plasterC = TM(plasterTex('#cdb48c', 13)); mat.beam = M(0x4a3524);
-mat.roofH = TM(tileTex(), { r: 0.85 }); mat.thatchH = TM(thatchTex()); mat.plank = TM(plankTex());
-mat.cobble = TM(cobbleTex(51), { po: 1 }); mat.yard = TM(dirtTex(61), { po: 1 }); mat.mud = TM(dirtTex(71, [96, 78, 54]), { po: 1 });
+const TM = (map, o = {}) => new THREE.MeshStandardMaterial({ map, bumpMap: o.b ? map : null, bumpScale: o.b || 0, roughness: o.r ?? 0.95, color: o.c ?? 0xffffff, polygonOffset: !!o.po, polygonOffsetFactor: o.po ? -2 : 0, polygonOffsetUnits: o.po ? -2 : 0 });
+mat.plaster = TM(plasterTex('#ddd3bc', 5), { b: 0.015 }); mat.plasterB = TM(plasterTex('#e6dcc2', 9), { b: 0.015 }); mat.plasterC = TM(plasterTex('#cdb48c', 13), { b: 0.015 }); // 1.36.8: o.b = kabartma mat.beam = M(0x4a3524);
+mat.roofH = TM(tileTex(), { r: 0.82, b: 0.045 }); mat.thatchH = TM(thatchTex(), { b: 0.035 }); mat.plank = TM(plankTex(), { b: 0.03 });
+mat.cobble = TM(cobbleTex(51), { po: 1, b: 0.04 }); mat.yard = TM(dirtTex(61), { po: 1, b: 0.025 }); mat.mud = TM(dirtTex(71, [96, 78, 54]), { po: 1, b: 0.025 });
 mat.cobble.polygonOffsetUnits = -8; mat.cobble.polygonOffsetFactor = -3; mat.thatch = M(0x8a6a3a); mat.win = M(0x221c17); mat.fieldA = M(0xc8b04e); mat.fieldB = M(0x6f9a3a); mat.fieldC = M(0x7c5c3c); mat.fieldR = M(0x8f7a34); // 1.36.6: taş yol toprağın hep üstünde (telefonun düşük derinlik hassasiyetinde de titremez)
 // Doku ölçüsü korunarak kutu / silindir (UV'ler boyuta göre)
 // 1.35: yere serilen düzlem; doku her 'tile' metrede bir tekrar eder
@@ -3395,6 +3415,16 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
     if (heavy) P.add('metal', CYL(0.25, 0.3, 0.4, 12), 0, 1.37, 0.012, 0, 0, 0, 1, 1, 0.82);  // göğüs plakası
     B0('leather', CYL(0.302, 0.302, 0.08, 12), 0, 0.98, 0, 0, 0, 0, 1, 1, 0.85);               // kemer
     B0(trim, BOX(0.08, 0.07, 0.03), 0, 0.98, 0.262);                                           // toka
+    // 1.36.8: kemer kesesi, etek ucunda şerit; ağır zırhlıda göğüs plakası sırtı, kalça plakaları ve omuzluk perçinleri
+    if (!civ) B0('leather', BOX(0.11, 0.12, 0.07), -0.3, 0.9, 0.1, 0, 0.35, 0);                 // yan kese
+    if (tier >= 2 && !civ) B0(trim, CYL(0.394, 0.394, 0.035, 12), 0, 0.555, 0, 0, 0, 0, 1, 1, 0.86); // etek ucu şeridi
+    if (heavy) {
+      P.add(trim, BOX(0.045, 0.36, 0.035), 0, 1.37, 0.262);                                    // göğüs plakası orta sırtı
+      for (const sx of [-1, 1]) {
+        B0('steelDark', BOX(0.16, 0.22, 0.035), 0.15 * sx, 0.8, 0.3, -0.2, 0, 0.08 * sx);        // kalça plakası (tasset)
+        P.add(trim, SPH(0.03), 0.33 * sx, 1.635, 0.07);                                         // omuzluk perçini
+      }
+    }
     P.add('skin', CYL(0.075, 0.085, 0.14, 8), 0, 1.63, 0);                                     // boyun
     for (const sx of [1, -1]) {
       if (tier >= 3) P.add(hm === 'leather' ? 'metal' : hm, SPH(0.14), 0.33 * sx, 1.55, 0, 0, 0, -0.3 * sx, 1.1, 0.75, 1.05); // omuzluk
@@ -3544,11 +3574,14 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   const bowGroup = new THREE.Group(); bowGroup.position.set(0, -0.32, 0); // 1.17: yay elin içinde; yönü her karede ayarlanır
   {
     const P = partList();
-    if (troopKey === 'rng3') {
-      P.add('wood', BOX(0.08, 0.09, 0.85), 0, 0, 0.1);
-      P.add('metal', BOX(0.88, 0.05, 0.06), 0, 0.02, 0.45);
-      P.add('feather', BOX(0.86, 0.012, 0.012), 0, 0.03, 0.3);
-      P.add('metal', CYL(0.06, 0.06, 0.02, 8), 0, 0.02, 0.55, Math.PI / 2);
+    if (troopKey === 'rng3') { // 1.36.8: ağır arbalet — dipçikli kundak, çelik yay kolu, kurma üzengisi, takılı ok ve tetik
+      P.add('wood', BOX(0.09, 0.1, 0.96), 0, 0, 0.08);                                         // kundak
+      P.add('wood', BOX(0.07, 0.15, 0.28), 0, -0.04, -0.44, 0.18, 0, 0);                       // omuz dipçiği
+      P.add('steelDark', BOX(0.98, 0.055, 0.065), 0, 0.025, 0.46);                             // çelik yay kolu
+      P.add('metal', BOX(0.18, 0.03, 0.16), 0, 0.025, 0.62);                                   // kurma üzengisi
+      P.add('feather', BOX(0.94, 0.014, 0.014), 0, 0.035, 0.26);                               // gerili kiriş
+      P.add('metal', BOX(0.03, 0.03, 0.44), 0, 0.065, 0.34);                                   // takılı ok
+      P.add('gold', CYL(0.035, 0.035, 0.09, 6), 0, -0.02, 0.14, 0, 0, Math.PI / 2);            // tetik mandalı
     } else {
       P.add('wood', CYL(0.026, 0.02, 0.68, 6), 0, 0.31, -0.04, -0.28, 0, 0);
       P.add('wood', CYL(0.02, 0.026, 0.68, 6), 0, -0.31, -0.04, 0.28, 0, 0);
@@ -3675,6 +3708,40 @@ function bloodAt(x, z, size) {
   bloodIM.count = Math.min(BLOOD_N, bloodI); bloodIM.instanceMatrix.needsUpdate = true; bloodIM.instanceColor.needsUpdate = true;
 }
 function fxReset() { if (!bloodIM) return; bloodI = 0; bloodIM.count = 0; dust.length = 0; dustIM.count = 0; }
+// 1.36.8: asker ve atların ayağının altında yumuşak temas gölgesi — hepsi tek çizim (InstancedMesh).
+// Yalnız kameraya yakın (70 m) birimler; merdivende tırmanan, kaçıp sahneden çıkan ve ölenlerde yok. Co-op misafirde de çalışır (ulist/hmap).
+const CSHAD_MAX = 240, _cshO = new THREE.Object3D();
+let cshadIM = null;
+function initContactShadows() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 4, 32, 32, 30);
+  gr.addColorStop(0, 'rgba(0,0,0,0.48)'); gr.addColorStop(0.55, 'rgba(0,0,0,0.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  const gs = new THREE.PlaneGeometry(1, 1); gs.rotateX(-Math.PI / 2);
+  const ms = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -12 }); // taş yolun (-3/-8) da üstünde
+  cshadIM = new THREE.InstancedMesh(gs, ms, CSHAD_MAX);
+  cshadIM.frustumCulled = false; cshadIM.renderOrder = 2; cshadIM.count = 0;
+  scene.add(cshadIM);
+}
+function updateContactShadows(ulist, hmap) {
+  if (!cshadIM) initContactShadows();
+  if (!ulist) { cshadIM.visible = false; return; }
+  cshadIM.visible = true;
+  const cx = camera.position.x, cz = camera.position.z, R2 = 70 * 70;
+  let n = 0;
+  const put = (x, y, z, yaw, sx, sz) => { _cshO.position.set(x, y, z); _cshO.rotation.set(0, yaw, 0); _cshO.scale.set(sx, 1, sz); _cshO.updateMatrix(); cshadIM.setMatrixAt(n++, _cshO.matrix); };
+  for (const u of ulist) {
+    if (n >= CSHAD_MAX) break;
+    if (u.dead || u.mounted || u.fled || u.climb > 0 || (u.x - cx) ** 2 + (u.z - cz) ** 2 > R2) continue;
+    put(u.x, H(u.x, u.z) + (u.yOffset || 0) + 0.035, u.z, 0, 1.05, 1.05);
+  }
+  for (const h of hmap.values()) {
+    if (n >= CSHAD_MAX) break;
+    if (h.dead || (h.x - cx) ** 2 + (h.z - cz) ** 2 > R2) continue;
+    put(h.x, H(h.x, h.z) + 0.035, h.z, h.yaw || 0, 1.35, 2.35);
+  }
+  cshadIM.count = n; cshadIM.instanceMatrix.needsUpdate = true;
+}
 function dustAt(x, z) {
   fxInit(); if (dust.length >= DUST_N) return;
   dust.push({ x: x + (Math.random() - 0.5) * 0.5, y: H(x, z) + 0.15, z: z + (Math.random() - 0.5) * 0.5, t: 0, L: 0.8 + Math.random() * 0.5, s: 0.25 + Math.random() * 0.2 });
@@ -12074,13 +12141,14 @@ function frame(now) {
       const lift = ic ? -dist * 0.2 : Math.max(0, 0.62 - tilt) * dist * 0.75;
       camera.lookAt(tx, ty + lift, tz); // hikayede manzara kartın üstünde kalsın
     }
-    sun.position.set(tx + 35, ty + 65, tz + 22);
+    sun.position.set(tx + 35, ty + 65, tz + 22); if (cshadIM) cshadIM.visible = false;
     sun.target.position.set(tx, ty, tz); fillL.position.set(tx - 35, ty + 40, tz - 22); fillL.target.position.set(tx, ty, tz);
   } else if (inBattle()) {
     const ulist = mode !== 'client' ? units : [...cUnits.values()];
     const hmap = mode !== 'client' ? new Map(horses.map(h => [h.id, h])) : cHorses;
     const arlist = mode !== 'client' ? arrows : [...cArrows.values()];
     renderBattlefield(ulist, hmap, arlist, dt);
+    updateContactShadows(ulist, hmap); // 1.36.8
 
     let me = ulist.find(u => u.id === myId);
     let tx = 0, tz = -32, ty = 2;
@@ -12218,6 +12286,7 @@ function frame(now) {
     // Menü arka plan kamerası
     const a = clock * 0.08;
     const tx = Math.sin(a) * 45, tz = Math.cos(a) * 45, ty = H(tx, tz) + 26;
+    if (cshadIM) cshadIM.visible = false;
     camera.position.set(tx, ty, tz);
     camera.lookAt(0, 2, 0);
   }

@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.36.7**
+**Version: 1.36.8**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,13 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.36.8
+- Metal armour, helmets and blades now reflect a small sky/horizon environment map (only metal materials; terrain and walls keep their lighting). Reflection is dimmer in rain, fog and at night.
+- Stone walls, roof tiles, thatch, plaster, planks, cobbles and yard dirt get subtle bump relief from their own textures.
+- Soft contact shadows under soldiers and horses near the camera, drawn in a single instanced call; works for the co-op guest too.
+- Soldier detail: belt pouch, skirt hem trim, and for heavy armour a breastplate ridge, hip plates (tassets) and shoulder rivets.
+- More detailed heavy crossbow model: shoulder stock, steel prod, spanning stirrup, loaded bolt and trigger.
 
 ### 1.36.7
 - World map vision radius is 50% larger (70 → 105), on the map and the minimap.
