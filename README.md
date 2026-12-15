@@ -60,6 +60,7 @@ These config values aren't secret; the data is protected by the database rules: 
 - Arena: solo duel against a champion, group drill (you + 2 guards vs 3 gladiators), 2P co-op duel (1v1) and co-op tournament (2 players vs 4 champions); nobody dies — a fighter whose health runs out yields and drops; only arena fighters can hit each other; the winner gets gold and weapon skill and everyone returns to the walk
 - Living city: torch flames with embers, chimney smoke from the smithy and tavern, a smith hammering the anvil with sparks, merchants and customers at the stalls, people chatting at the tavern door and porters carrying sacks
 - Co-op: guest venue actions run on the host (gold and save update there); arena and porter state synced to the guest
+- Test mode: a ☠️ Düşmanı öldür button in the battle HUD (only while test mode is on) defeats every enemy at once to skip battles quickly; works for the co-op guest too
 
 ### 1.36.9
 - Defense ballistas on the front corner tower roofs of castles and cities: AI crew aims at ram/tower pushers first; a defending player takes over with Eylem ("Balistayı kullan"), aims with the crosshair, fires with attack, releases with Eylem; bolts break shields (75% through), knock soldiers down and splinter the ram or siege tower

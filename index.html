@@ -510,7 +510,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 
 <!-- ÜST ORTAK DURUM ÇUBUĞU -->
 <div id="topHud" class="hidden">
-  <div class="pill-group" id="hudBfWrap"><div id="hudBf"></div></div>
+  <div class="pill-group" id="hudBfWrap"><div id="hudBf"></div><button class="btn xs danger hidden" id="bKillAll" style="padding:3px 8px;font-size:11px">☠️ Düşmanı öldür</button></div>
 </div>
 <!-- 1.8: BANNERLORD TARZI ALT BAR (dünya haritası; açılır-kapanır) -->
 <div id="statBar" class="hidden">
@@ -6719,6 +6719,13 @@ function startAtk(u, dir) {
   if (u.player >= 0) { u.tired = u.sta < STA_ATK ? 1 : 0; u.sta = Math.max(0, u.sta - STA_ATK); }
 }
 
+// Test modu: savaştaki bütün düşman askerlerini bir anda indirir (yalnız test modu açık oyuncu kullanabilir)
+function testKillAll(slot) {
+  if (!PL(slot).test || gameState !== 'battle' || siegeState.walk) return;
+  const me = units.find(u => u.player === slot), team = me ? me.team : 0;
+  let n = 0; for (const u of units) if (!u.dead && u.team !== team) { kill(u, null); n++; }
+  deployT = 0; ev(['k', `🧪 Test modu: ${n} düşman askeri indirildi`]);
+}
 function kill(t, by) {
   if (t.arena && siegeState.arena) { // 1.36.10: arenada ölüm yok — canı biten yenilir, yere düşer, dövüşten çıkar
     Object.assign(t, { hp: 1, aOut: 1, atk: 0, block: 0, kdT: 1.6, stagger: 1 });
@@ -10612,6 +10619,7 @@ function handlePartyManage(slot, act) {
   if (!p) return;
   const ps = PL(slot);
   p.txp = p.txp || {};
+  if (act === 'killall') return testKillAll(slot); // test modu: savaşı hızlı geçmek için
   if (act === 'test') { ps.test = ps.test ? 0 : 1; ev(['k', `🧪 ${names[slot]}: test modu ${ps.test ? 'açık (sınırsız para, ölümsüz komutan)' : 'kapalı'}`]); return; }
   if (act.startsWith('wsel_')) { const k = act.slice(5); if (WSEL[k]) ps.wsel = k; return; }
   if (act.startsWith('tr_')) {
@@ -12456,6 +12464,7 @@ $('btnTest').onclick = () => {
   if (mode === 'client') send({ t: 'partyAct', act: 'test' }); else handlePartyManage(0, 'test');
   if (mode === 'client') setTimeout(testLabel, 400); else testLabel();
 };
+$('bKillAll').onclick = () => { if (mode === 'client') send({ t: 'partyAct', act: 'killall' }); else handlePartyManage(0, 'killall'); };
 $('btnGmResume').onclick = () => $('gameMenu').classList.add('hidden');
 $('btnGmExit').onclick = () => { $('btnGmExit').disabled = true; exitToMenu(); };
 
@@ -12712,6 +12721,7 @@ function updateTopHud() {
   // 1.7: meydan, hava ve yedekler (yalnız savaşta, sol üstte)
   const bfOn = inBattle(), bfEl = $('hudBf');
   $('topHud').classList.toggle('hidden', !bfOn);
+  $('bKillAll').classList.toggle('hidden', !(bfOn && gameState === 'battle' && PL(mySlot()).test && !siegeState.walk)); // test modu butonu
   const walkOn = bfOn && isSiegeMode && !!siegeState.walk; // 1.36: gezinti arayüzü
   if (walkOn !== walkUI) {
     walkUI = walkOn; $('hud').classList.toggle('walkMode', walkOn); $('touch').classList.toggle('walkMode', walkOn);
