@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.36.9**
+**Version: 1.36.10**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -53,6 +53,13 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.36.10
+- Walk mode venues placed in free courtyard corners (clear of paths, stair exits, wells and houses): city has market, smithy, tavern, guild and arena; castle has smithy, market, tavern and training arena; solid to walk into, only shown while walking
+- Eylem opens each venue's window: smithy upgrades the equipped weapon/armour/horse/bow up to +3 (bonus stored per item and saved) and sells crafted gear including the heavy crossbow; market buys/sells food and hires a rider; tavern feast (+15 morale), two veteran mercenaries and war rumours; city guild gives a contract and takes donations (+5 renown)
+- Arena: solo duel against a champion, group drill (you + 2 guards vs 3 gladiators), 2P co-op duel (1v1) and co-op tournament (2 players vs 4 champions); nobody dies — a fighter whose health runs out yields and drops; only arena fighters can hit each other; the winner gets gold and weapon skill and everyone returns to the walk
+- Living city: torch flames with embers, chimney smoke from the smithy and tavern, a smith hammering the anvil with sparks, merchants and customers at the stalls, people chatting at the tavern door and porters carrying sacks
+- Co-op: guest venue actions run on the host (gold and save update there); arena and porter state synced to the guest
 
 ### 1.36.9
 - Defense ballistas on the front corner tower roofs of castles and cities: AI crew aims at ram/tower pushers first; a defending player takes over with Eylem ("Balistayı kullan"), aims with the crosshair, fires with attack, releases with Eylem; bolts break shields (75% through), knock soldiers down and splinter the ram or siege tower

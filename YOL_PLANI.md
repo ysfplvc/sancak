@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 15 Aralık 2026 · Şu anki sürüm: 1.36.9 · Sıradaki: Aşama 2 — Diplomasi (1.37)*
+*Son güncelleme: 15 Aralık 2026 · Şu anki sürüm: 1.36.10 · Sıradaki: Aşama 2 — Diplomasi (1.37)*
 
 ## Temel kararlar
 
@@ -12,6 +12,16 @@
 
 ---
 
+## 🧪 Yaşayan şehir — 1.36.10 (hazır, yayınlanmadı)
+
+- Gezintide avlunun boş köşelerinde mekânlar var: şehirde Pazar, Demirci, Han, Lonca ve Arena; kalede Demirci, Pazar, Han ve Talim Arenası. Girişte Eylem ile penceresi açılır.
+- Demirci: kuşanılan silah, zırh, at ve yayı +3'e kadar geliştirir (kalıcı, kayda girer); usta işi teçhizat satar.
+- Pazar: erzak al/sat, atlı kirala. Han: ziyafet (+15 moral), 2 Kıdemli Piyade, savaş söylentileri. Lonca (şehir): kontrat ve bağış (+5 ün).
+- Arena: tek kişilik düello ve grup talimi; 2P co-op düello ve ortak turnuva. Kimse ölmez, canı biten yenilir. Kazanan altın ve silah ustalığı alır.
+- Canlı şehir: meşaleler, baca dumanı, örse vuran demirci ve kıvılcım, tezgâhta satıcı-müşteri, han önünde sohbet, çuval taşıyan hamallar.
+- Bilinen eksik: arenada sınırsız tekrar edilebildiği için altın kasılabilir (bekleme süresi yok).
+- Sıradaki: Aşama 4 — 2 kat büyük dünya, yeni krallıklar, haydut sığınakları, kervanlar.
+
 ## 🧪 Kuşatma silahları — 1.36.9 (hazır, yayınlanmadı)
 
 - Kale ve şehirlerin ön köşe burçlarının tepesinde savunma balistası var. Yapay zekâ önce koçbaşını/kuleyi iteni hedefler. Savunan oyuncu burç tepesinde Eylem ile balistaya geçer, nişangâhla döndürür, saldırı tuşuyla atar, Eylem ile bırakır.
@@ -21,7 +31,6 @@
 - Yeni eşya: Ağır Arbalet — germe yok, 1,9 sn kurulur, zırh ve kalkan deler.
 - Denge: yapay zekâ balistası 10 sn'de bir ve biraz sapmalı atar (şehir koçbaşı saldırısı fazla zorlaşmasın diye).
 - Bilinen eksik: oyuncunun elindeki model Ağır Arbalet kuşanınca da yay görünür.
-- Sıradaki: Aşama 3 — gezinti modu binaları, arena, canlı şehir.
 
 ## 🧪 Görsel yükseltme — 1.36.8 (hazır, yayınlanmadı)
 
