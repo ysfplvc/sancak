@@ -1626,55 +1626,57 @@ const mkS = (id, type, name, k, x, z, garrison0, garrison = splitXb(garrison0)) 
   regenCd: 0, regenTime: type === 'city' ? 35 : (type === 'castle' ? 30 : 22), pool: [],
   garrison, gar: garrison ? { ...garrison } : {}, raid: 0, bs: 0, mesh: null
 });
-const mkCity = (id, name, k, x, z, gar) => mkS(id, 'city', name, k, x, z, gar);
-const mkCast = (id, name, k, x, z, gar) => mkS(id, 'castle', name, k, x, z, gar);
-// Konumlar krallık biriminde (dünyada × WS)
+// 1.38.1: şehir ve kale konumları dünya metresidir (kullanıcının çizdiği sınırlara göre); mkS × WS yaptığı için burada bölünür
+const mkCity = (id, name, k, x, z, gar) => mkS(id, 'city', name, k, x / WS, z / WS, gar);
+const mkCast = (id, name, k, x, z, gar) => mkS(id, 'castle', name, k, x / WS, z / WS, gar);
+// Bölgeler: Valen kuzeybatı (x < -115, z < -400) · Severia kuzeydoğu (x > -115, z < -500…-700) · Arion batı-orta (z -400…806, Doğu ve Güney Çayı'nın batısı)
+// Kayra doğu (çayın doğusu, güneydoğu köşesi dahil) · Safarid güney (z > 806, x < 950)
 const CORE_SETTLEMENTS = [
   // 1: KAYRA BEYLİĞİ — DOĞU
-  mkCity(0, 'Kayıbalık', 1, 560, 40, { inf3: 9, rng3: 7, cav4: 6 }),
-  mkCity(31, 'Akşehir', 1, 840, -140, { inf3: 8, rng3: 7, cav3: 5 }),
-  mkCity(32, 'Tonyuk', 1, 780, 260, { inf3: 8, rng3: 7, cav4: 5 }),
-  mkCast(3, 'Akhisar', 1, 440, -110, { inf2: 8, rng2: 5, cav2: 2 }),
-  mkCast(18, 'Kurtkale', 1, 660, -240, { inf2: 8, rng2: 5, cav2: 2 }),
-  mkCast(20, 'Taşlıbel', 1, 940, 70, { inf2: 8, rng2: 5, cav2: 2 }),
-  mkCast(33, 'Karataş', 1, 610, 340, { inf2: 8, rng2: 5, cav2: 2 }),
-  mkCast(34, 'Bozhisar', 1, 910, 360, { inf3: 8, rng2: 5, cav2: 2 }),
+  mkCity(0, 'Kayıbalık', 1, 750, 250, { inf3: 9, rng3: 7, cav4: 6 }),
+  mkCity(31, 'Akşehir', 1, 1100, -50, { inf3: 8, rng3: 7, cav3: 5 }),
+  mkCity(32, 'Tonyuk', 1, 900, 700, { inf3: 8, rng3: 7, cav4: 5 }),
+  mkCast(3, 'Akhisar', 1, 500, 0, { inf2: 8, rng2: 5, cav2: 2 }),
+  mkCast(18, 'Kurtkale', 1, 850, -480, { inf2: 8, rng2: 5, cav2: 2 }),
+  mkCast(20, 'Taşlıbel', 1, 1200, 400, { inf2: 8, rng2: 5, cav2: 2 }),
+  mkCast(33, 'Karataş', 1, 600, 550, { inf2: 8, rng2: 5, cav2: 2 }),
+  mkCast(34, 'Bozhisar', 1, 1150, 1100, { inf3: 8, rng2: 5, cav2: 2 }),
   // 2: SAFARİD SULTANLIĞI — GÜNEY
-  mkCity(1, 'Kızılkale', 2, -40, 680, { inf4: 10, rng3: 6, cav4: 5 }),
-  mkCity(35, 'Akbelde', 2, 240, 860, { inf4: 9, rng3: 6, cav4: 5 }),
-  mkCity(36, 'Kumkent', 2, -320, 890, { inf3: 9, rng3: 6, cav4: 5 }),
-  mkCast(4, 'Burçkale', 2, 80, 520, { inf3: 9, rng2: 5, cav2: 2 }),
-  mkCast(19, 'Sancakburç', 2, -190, 610, { inf3: 9, rng2: 5, cav2: 2 }),
-  mkCast(17, 'Kumhisar', 2, 460, 740, { inf3: 9, rng3: 5, cav2: 2 }),
-  mkCast(37, 'Kızılburç', 2, 60, 940, { inf3: 9, rng2: 5, cav2: 2 }),
-  mkCast(38, 'Kalavun', 2, -480, 760, { inf3: 9, rng3: 5, cav2: 2 }),
+  mkCity(1, 'Kızılkale', 2, -100, 1050, { inf4: 10, rng3: 6, cav4: 5 }),
+  mkCity(35, 'Akbelde', 2, 650, 1050, { inf4: 9, rng3: 6, cav4: 5 }),
+  mkCity(36, 'Kumkent', 2, -850, 1100, { inf3: 9, rng3: 6, cav4: 5 }),
+  mkCast(4, 'Burçkale', 2, -480, 950, { inf3: 9, rng2: 5, cav2: 2 }),
+  mkCast(19, 'Sancakburç', 2, -1220, 1000, { inf3: 9, rng2: 5, cav2: 2 }),
+  mkCast(17, 'Kumhisar', 2, 450, 950, { inf3: 9, rng3: 5, cav2: 2 }),
+  mkCast(37, 'Kızılburç', 2, 100, 1230, { inf3: 9, rng2: 5, cav2: 2 }),
+  mkCast(38, 'Kalavun', 2, -500, 1230, { inf3: 9, rng3: 5, cav2: 2 }),
   // 3: ARİON KRALLIĞI — BATI
-  mkCity(2, 'Arkadya', 3, -680, 60, { inf4: 12, rng3: 6, cav3: 3 }),
-  mkCity(39, 'Vespera', 3, -880, -140, { inf4: 11, rng3: 6, cav3: 3 }),
-  mkCity(58, 'Aetolya', 3, -840, 290, { inf4: 11, rng3: 6, cav3: 3 }),
-  mkCast(5, 'Kastron', 3, -520, -80, { inf3: 9, rng2: 5 }),
-  mkCast(6, 'Sideron', 3, -560, 240, { inf4: 10, rng3: 6 }),
-  mkCast(30, 'Mermerhisar', 3, -950, 80, { inf3: 9, rng2: 5 }),
-  mkCast(59, 'Heliopol', 3, -720, -260, { inf3: 10, rng3: 5 }),
-  mkCast(60, 'Korint', 3, -760, 440, { inf3: 10, rng2: 6 }),
+  mkCity(2, 'Arkadya', 3, -800, 150, { inf4: 12, rng3: 6, cav3: 3 }),
+  mkCity(39, 'Vespera', 3, -1150, -150, { inf4: 11, rng3: 6, cav3: 3 }),
+  mkCity(58, 'Aetolya', 3, -200, 450, { inf4: 11, rng3: 6, cav3: 3 }),
+  mkCast(5, 'Kastron', 3, -650, -250, { inf3: 9, rng2: 5 }),
+  mkCast(6, 'Sideron', 3, -50, -150, { inf4: 10, rng3: 6 }),
+  mkCast(30, 'Mermerhisar', 3, -1200, 450, { inf3: 9, rng2: 5 }),
+  mkCast(59, 'Heliopol', 3, -700, 400, { inf3: 10, rng3: 5 }),
+  mkCast(60, 'Korint', 3, 100, 550, { inf3: 10, rng2: 6 }),
   // 4: SEVERİA KNEZLİĞİ — KUZEYDOĞU
-  mkCity(40, 'Severgrad', 4, 480, -680, { inf4: 10, rng3: 5, cav4: 6 }),
-  mkCity(41, 'Ladograd', 4, 820, -620, { inf3: 10, rng2: 6, cav3: 5 }),
-  mkCity(42, 'Tver', 4, 660, -890, { inf3: 9, rng3: 5, cav3: 5 }),
-  mkCast(44, 'Akorman', 4, 340, -540, { inf3: 9, rng2: 5, cav2: 3 }),
-  mkCast(45, 'Ayazkale', 4, 420, -880, { inf3: 8, rng2: 5, cav2: 3 }),
-  mkCast(46, 'Çamhisar', 4, 920, -460, { inf3: 8, rng2: 5, cav2: 3 }),
-  mkCast(47, 'Buzkale', 4, 910, -840, { inf3: 9, rng2: 5, cav2: 2 }),
-  mkCast(48, 'Kurtburcu', 4, 640, -520, { inf3: 9, rng2: 5, cav2: 3 }),
+  mkCity(40, 'Severgrad', 4, 650, -950, { inf4: 10, rng3: 5, cav4: 6 }),
+  mkCity(41, 'Ladograd', 4, 1100, -1100, { inf3: 10, rng2: 6, cav3: 5 }),
+  mkCity(42, 'Tver', 4, 420, -760, { inf3: 9, rng3: 5, cav3: 5 }),
+  mkCast(44, 'Akorman', 4, 900, -760, { inf3: 9, rng2: 5, cav2: 3 }),
+  mkCast(45, 'Ayazkale', 4, 1230, -830, { inf3: 8, rng2: 5, cav2: 3 }),
+  mkCast(46, 'Çamhisar', 4, 850, -1240, { inf3: 8, rng2: 5, cav2: 3 }),
+  mkCast(47, 'Buzkale', 4, 420, -1200, { inf3: 9, rng2: 5, cav2: 2 }),
+  mkCast(48, 'Kurtburcu', 4, 0, -1000, { inf3: 9, rng2: 5, cav2: 3 }),
   // 5: VALEN KRALLIĞI — KUZEYBATI
-  mkCity(49, 'Valenburg', 5, -520, -680, { inf4: 11, hxb: 6, cav4: 4 }),
-  mkCity(50, 'Eisenstad', 5, -840, -620, { inf4: 10, hxb: 6, cav3: 4 }),
-  mkCity(51, 'Ostarad', 5, -660, -890, { inf3: 10, hxb: 5, cav3: 4 }),
-  mkCast(53, 'Demirhisar', 5, -360, -560, { inf3: 9, hxb: 5, cav2: 2 }),
-  mkCast(54, 'Aslanburcu', 5, -420, -880, { inf3: 9, hxb: 5, cav2: 2 }),
-  mkCast(55, 'Taşköprü', 5, -930, -450, { inf3: 9, hxb: 4, cav2: 2 }),
-  mkCast(56, 'Şahinkaya', 5, -910, -840, { inf3: 9, hxb: 5, cav2: 2 }),
-  mkCast(57, 'Kızılsancak', 5, -640, -500, { inf3: 9, hxb: 5, cav2: 2 })
+  mkCity(49, 'Valenburg', 5, -700, -950, { inf4: 11, hxb: 6, cav4: 4 }),
+  mkCity(50, 'Eisenstad', 5, -1150, -1150, { inf4: 10, hxb: 6, cav3: 4 }),
+  mkCity(51, 'Ostarad', 5, -350, -700, { inf3: 10, hxb: 5, cav3: 4 }),
+  mkCast(53, 'Demirhisar', 5, -1000, -600, { inf3: 9, hxb: 5, cav2: 2 }),
+  mkCast(54, 'Aslanburcu', 5, -450, -1150, { inf3: 9, hxb: 5, cav2: 2 }),
+  mkCast(55, 'Taşköprü', 5, -900, -1220, { inf3: 9, hxb: 4, cav2: 2 }),
+  mkCast(56, 'Şahinkaya', 5, -250, -950, { inf3: 9, hxb: 5, cav2: 2 }),
+  mkCast(57, 'Kızılsancak', 5, -1250, -700, { inf3: 9, hxb: 5, cav2: 2 })
 ];
 // Her krallığa 9 köy (toplam 45): başkente 2, diğer iki şehre 1'er, beş kaleye 1'er köy
 const VILLAGE_NAMES_BY_K = {

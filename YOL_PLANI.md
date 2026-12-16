@@ -16,7 +16,7 @@
 
 - **Harita kenarı %50 uzadı:** 2880 x 2880 m (kenar dağları ±1350'den sonra). Arazi, ırmak ve yol bulma ızgaraları, kamera ve mini harita yeni boyuta göre.
 - **Krallıklar bölgelere yerleşti:** Kayra doğuda, Safarid güneyde, Arion batıda, Severia kuzeydoğuda, Valen kuzeybatıda. Her krallıkta tam 3 şehir, 5 kale, 9 köy (toplam 85 yerleşke). Başkente 2, diğer şehirlere ve her kaleye 1 köy bağlı; köy her zaman bağlı olduğu kalenin/şehrin sahibini alır.
-- Tablo krallık biriminde; dünyaya 1,35 ile çarpılarak yerleşir (1,5 ile çarpınca en uçtaki kaleler kenar dağlarının içine düşüyordu). Irmağa denk gelen 5 yerleşke birkaç metre kuruya kaydı.
+- Şehir ve kaleler kullanıcının mini haritada çizdiği sınırlara göre yerleşti (dünya metresiyle): Valen kuzeybatı, Severia kuzeydoğu (Kuzey Buzçay iki yakasında), Arion batı-orta (Doğu ve Güney Çayı'nın batısı), Kayra doğu (güneydoğu köşesi dahil), Safarid güney şerit. Hiçbir yerleşke suya düşmedi, kaydırma gerekmedi.
 - Oyun Yeşilova Köyü'nün (Kayıbalık'a bağlı, doğu) yanında başlar. Zayıf çeteler başlangıç çevresinde, güçlüler uzakta. Başlangıçta komşu krallıklar savaşta: Kayra–Safarid, Safarid–Arion, Severia–Valen, Arion–Valen.
 - **Irmaklar:** 3 ana hat (Batı Ulu Irmak, Kuzey Buzçay, Doğu ve Güney Çayı). Kol ırmak ana ırmağın tam ortasında biter, suyu son 160 m'de ana ırmağın seviyesine iner, ağzı ana ırmaktan geniş olmaz; buluşma yerinde iki yatak birlikte oyulur, su taşmaz.
 - **Köprüler kıyıya dik ve kısa** (22–37 m); aynı ırmakta 120 m içinde tek köprü. Yollar köprü ağzına yönlenir; ırmak kıvrımını kesen ya da kıyıya paralel giden yollar kıvrımın dışından dolaşır (hiçbir yol suya girmez). 5 köprü, 5 sığ geçit.
