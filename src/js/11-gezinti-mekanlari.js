@@ -218,10 +218,25 @@ function renderVenue() {
     h += `<div class="sec-h">Usta işi teçhizat</div>`;
     for (const id of SMITH_STOCK[city ? 't' : 'c']) { const it = ITEMS[id]; h += row(it.n, itemDesc(it), bt(`Satın al (${priceOf(sl, it.p)}🪙)`, 'buy', id, 'btn xs')); }
   } else if (v.id === 'market') {
+    const enc = worldState.activeEncounter || {}, st = SETTLEMENTS.find(x => x.id === enc.targetId);
     sub += ` · Erzak: ${ps.food} · Birlik: ${partyCount(p)}/${partyCap(sl)}`;
     h += row(`🍖 Sefer erzağı (+${FOOD_PACK})`, 'Ordunun iaşesi; erzak bitince moral düşer.', bt(`Al (${foodBuyP(sl)}🪙)`, 'food', 1));
     h += row(`📦 Fazla erzağı sat (−${FOOD_PACK})`, 'Kilerdeki fazlayı tüccarlara sat.', bt(`Sat (+${foodSellP(sl)}🪙)`, 'sell', 1, 'btn xs', ps.food < FOOD_PACK));
     h += row('🐎 At tüccarı (+1 Acemi Atlı)', 'Pazardaki at tüccarından binekli nefer kirala.', bt(`Kirala (${priceOf(sl, 65)}🪙)`, 'cav', 1, 'btn xs'));
+    if (st && st.type === 'city' && canEnter(sl, st) && !st.bs) {
+      const g = plGoods(ps), used = goodsTotal(ps), cap = goodsCap(sl);
+      h += `<div class="sec-h">Ticaret Malları · Yük: ${used}/${cap}</div>`;
+      for (const tg of TRADE_GOODS) {
+        const bp = goodBuyPrice(sl, st, tg.k), sp = goodSellPrice(sl, st, tg.k), hv = g[tg.k] || 0;
+        const noBuy = used >= cap || ps.gold < bp, noSell = hv <= 0;
+        const btns = `<span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">`
+          + bt('+1', 'tbuy', `${tg.k}:1`, 'btn xs primary', noBuy)
+          + bt('+10', 'tbuy', `${tg.k}:10`, 'btn xs primary', noBuy)
+          + bt('−1', 'tsell', `${tg.k}:1`, 'btn xs', noSell)
+          + bt('−10', 'tsell', `${tg.k}:10`, 'btn xs', noSell) + `</span>`;
+        h += row(`${tg.ic} ${tg.n} (${hv})`, `Alış ${bp}🪙 · Satış ${sp}🪙`, btns);
+      }
+    }
   } else if (v.id === 'tavern') {
     sub += ` · Moral: %${Math.round(ps.morale)} · Ün: ${Math.round(ps.renown || 0)}`;
     const wars = [];
@@ -259,6 +274,11 @@ function venueAct(slot, act, arg) {
   const say = m => { if (local) showToast(m); else ev(['k', m]); };
   const pay = c => { if (ps.gold < c) { say('🪙 Altın yetmiyor.'); return false; } ps.gold -= c; return true; };
   const me = units.find(u => u.player === slot), city = s.type === 'city';
+  if (act === 'tbuy' || act === 'tsell') {
+    const [gk, q] = String(arg || '').split(':');
+    tradeGood(slot, s, gk, +q || 1, act === 'tbuy', say);
+    return;
+  }
   if (act === 'upg') {
     const id = (ps.eq || {})[arg], it = ITEMS[id]; ps.upg = ps.upg || {};
     const lv = ps.upg[id] || 0; if (!it || lv >= 3) return;
@@ -495,6 +515,7 @@ function resolveDefeat(slot, pre) {
     return 'escape';
   }
   const r = createEmptyRoster(); r.inf1 = 2; p.roster = r; p.txp = {};
+  ps.goods = { tahil: 0, demir: 0, kumas: 0 };
   if (Math.random() < 0.5) { placeAtFriendly(p); return 'lost'; }
   ps.captive = (ps.sworn || ps.merc) ? CAPTIVE_LONG : CAPTIVE_SHORT;
   return 'captive';

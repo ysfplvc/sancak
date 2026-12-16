@@ -30,6 +30,8 @@ function renderEncounter() {
   $('encTitle').textContent = pd.att ? '⚔️ SALDIRI FIRSATI' : '⚠️ SALDIRIYA UĞRADIN';
   let txt = `${pd.name}\n${pd.eCount} asker · ⚡${pd.ePow}  —  sizin gücünüz ⚡${pd.myPow}\n`
     + (pd.att ? 'Seni henüz fark etmediler ya da kaçıyorlar.' : 'Seni kovalıyorlar ve yetiştiler.');
+  const dcv = (worldState.caravans || []).find(c => c.owner === ms && c.atk && (c.atk === 1 || (c.atk.kind === pd.kind && c.atk.id === pd.id)));
+  if (dcv) txt += `\n🐫 ${dcv.name} saldırı altında! Vazgeçer ya da kaçarsan kervan soyulur.`; // 1.41
   const box = $('encBtns'); box.innerHTML = '';
   if (pd.dec !== ms) {
     txt += `\n\n⏳ ${names[pd.dec]} karar veriyor…`;

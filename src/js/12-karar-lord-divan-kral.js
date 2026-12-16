@@ -48,14 +48,18 @@ function resolveEncounter(choice) {
   const canBattle = slots.includes(0);
   if (choice === 'battle' && canBattle) { beginCombatEncounter(pd.kind, target, pd.together === 1); return; }
   if (choice === 'auto' || (choice === 'battle' && !canBattle)) { autoBattle(pd, target, slots); return; }
+  const dropAtkCv = () => {
+    const cv = (W.caravans || []).find(c => c.owner >= 0 && c.atk && c.atk.kind === pd.kind && c.atk.id === pd.id);
+    if (cv) robPlayerCaravan(cv, target.n || target.name);
+  };
   if (choice === 'retreat') {
-    calm(10);
+    calm(10); dropAtkCv();
     ev(['k', `↩️ ${who}, ${pd.name} ile savaşmaktan vazgeçti.`]);
     return;
   }
   if (choice === 'flee') {
     if (Math.random() < pd.chance / 100) {
-      calm(12); pushAway();
+      calm(12); pushAway(); dropAtkCv();
       ev(['encres', `🏃 Kaçış başarılı! ${pd.name} geride kaldı.`, slots]);
       return;
     }
@@ -73,7 +77,7 @@ function resolveEncounter(choice) {
       const lose = Math.max(1, Math.ceil(n * 0.3));
       shrinkRoster(p.roster, lose / n); pruneTxp(p); lost += n - partyCount(p);
     }
-    calm(18); pushAway();
+    calm(18); pushAway(); dropAtkCv();
     ev(['encres', `🩸 ${lost} askerin geride kalıp ${pd.name} ordusunu oyaladı; birliğin kurtuldu.`, slots]);
   }
 }
@@ -399,7 +403,7 @@ function handleTalk(slot, kd, id, a) {
 function talkKing(slot, k, a, say) {
   const ps = PL(slot), p = worldState.parties[slot], seat = kingSeat(k), K = KINGS[k];
   if (!seat || !K) return;
-  if (Math.hypot(p.x - seat.x, p.z - seat.z) > 14 && p.inS !== seat.id + 1) return say(`Kralın huzuruna çıkmak için ${seat.name} yerine gitmelisin.`);
+  if (Math.hypot(p.x - seat.x, p.z - seat.z) > 20 && p.inS !== seat.id + 1) return say(`Kralın huzuruna çıkmak için ${seat.name} yerine gitmelisin.`);
   if (hostileToPlayer(k, slot)) return say(`${K.n} seni kabul etmiyor: krallığı seninle savaşta.`);
   const op = kingOpinion(slot, k);
   if (a === 'chat') {
@@ -693,6 +697,13 @@ function finalizeBattleRewards(win, retreat) {
       }
       moralDelta = 8;
     } else if (b) { b.roster = encSurvivors(enc); b.aiState = 'HOME'; }
+  }
+  if (enc) {
+    const atkCv = (worldState.caravans || []).find(c => c.owner >= 0 && c.atk && c.atk.kind === enc.kind && c.atk.id === enc.targetId);
+    if (atkCv) {
+      if (win) { atkCv.atk = null; atkCv.calm = 15; wnews(`🛡️ ${atkCv.name} kurtarıldı!`, 1); }
+      else robPlayerCaravan(atkCv, enc.name);
+    }
   }
   if (!win) moralDelta = retreat ? -5 : -12;
   if (!win && !retreat) srelAround(slots, 150, -10); // 1.38.5: yakında kaybedilen savaş

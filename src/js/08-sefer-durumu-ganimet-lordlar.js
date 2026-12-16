@@ -57,8 +57,83 @@ const newPlayerState = () => ({
   merc: 0, mercT: 0, // 0.8: paralı askerlik (krallık no, kalan sn)
   eq: { w: '', a: '', h: '', b: '' }, inv: [], // 0.8: ganimet teçhizatı
   last: { loot: 0, xp: 0, mor: 0, out: '' },
-  inf: 0, wacc: 0, net: 0, army: null, ql: [] // 1.8: nüfuz, maaş birikimi, günlük net, ordu, biten görevler
+  inf: 0, wacc: 0, net: 0, army: null, ql: [], // 1.8: nüfuz, maaş birikimi, günlük net, ordu, biten görevler
+  goods: { tahil: 0, demir: 0, kumas: 0 }
 });
+
+const TRADE_GOODS = [
+  { k: 'tahil', n: 'Tahıl', ic: '🌾', base: 12 },
+  { k: 'demir', n: 'Demir', ic: '⛏️', base: 50 },
+  { k: 'kumas', n: 'Kumaş', ic: '🧵', base: 120 }
+];
+const REGION_TRADE = {
+  1: { demir: 0.7, kumas: 1.35 },
+  2: { kumas: 0.7, tahil: 1.35 },
+  3: { tahil: 0.7, demir: 1.35 },
+  4: { demir: 0.7, tahil: 1.35 },
+  5: { kumas: 0.7, demir: 1.35 }
+};
+function plGoods(ps) {
+  if (!ps.goods) ps.goods = { tahil: 0, demir: 0, kumas: 0 };
+  return ps.goods;
+}
+function goodsTotal(ps) {
+  const g = plGoods(ps);
+  return (g.tahil || 0) + (g.demir || 0) + (g.kumas || 0);
+}
+function goodsCap(slot) {
+  return partyCount(worldState.parties[slot]) * 2;
+}
+function goodShift(cityId, gk) {
+  const m = worldState.mkt && worldState.mkt[cityId];
+  return m && m[gk] ? m[gk] : 0;
+}
+function goodBuyPrice(slot, s, gk) {
+  const gi = TRADE_GOODS.findIndex(x => x.k === gk);
+  if (gi < 0) return 1;
+  const base = TRADE_GOODS[gi].base;
+  const regMul = (REGION_TRADE[s.k] && REGION_TRADE[s.k][gk]) || 1.0;
+  const varOff = (((s.id * 7 + gi * 3) % 17) / 16 - 0.5) * 0.16;
+  const shift = clamp(goodShift(s.id, gk), -0.4, 0.4);
+  return Math.max(1, Math.round(base * (regMul + varOff) * (1 + shift)));
+}
+function goodSellPrice(slot, s, gk) {
+  return Math.max(1, Math.round(goodBuyPrice(slot, s, gk) * 0.85));
+}
+function tradeGood(slot, s, gk, qty, isBuy, notify) {
+  if (!s || s.type !== 'city') return;
+  if (!canEnter(slot, s) || s.bs) return notify && notify('🚫 Kapılar sana kapalı.');
+  const ps = PL(slot), g = plGoods(ps);
+  if (!TRADE_GOODS.some(x => x.k === gk) || !(qty > 0)) return;
+  worldState.mkt = worldState.mkt || {};
+  const m = worldState.mkt[s.id] || (worldState.mkt[s.id] = { tahil: 0, demir: 0, kumas: 0 });
+  if (isBuy) {
+    const free = goodsCap(slot) - goodsTotal(ps);
+    if (free <= 0) return notify && notify('⚠️ Yük sınırı dolu.');
+    const n = Math.min(qty, free);
+    let bought = 0, spent = 0;
+    for (let i = 0; i < n; i++) {
+      const p = goodBuyPrice(slot, s, gk);
+      if (ps.gold < p) break;
+      ps.gold -= p; spent += p; g[gk] = (g[gk] || 0) + 1; bought++;
+      m[gk] = clamp(Math.round(((m[gk] || 0) + 0.01) * 1000) / 1000, -0.4, 0.4);
+    }
+    if (!bought) return notify && notify('🪙 Yetersiz Dinar!');
+    notify && notify(`📦 +${bought} ${TRADE_GOODS.find(x => x.k === gk).n} alındı (−${spent}🪙).`);
+  } else {
+    const have = g[gk] || 0;
+    if (have <= 0) return notify && notify('Elinde bu maldan yok.');
+    const n = Math.min(qty, have);
+    let gained = 0;
+    for (let i = 0; i < n; i++) {
+      const p = goodSellPrice(slot, s, gk);
+      ps.gold += p; gained += p; g[gk]--;
+      m[gk] = clamp(Math.round(((m[gk] || 0) - 0.01) * 1000) / 1000, -0.4, 0.4);
+    }
+    notify && notify(`💰 ${n} ${TRADE_GOODS.find(x => x.k === gk).n} satıldı (+${gained}🪙).`);
+  }
+  lastRenderedSettleKey = '';
+}
 const MERC_RENOWN = 10, MERC_TIME = 600; // 1.8: klan kademesi 1
 const mercWage = p => Math.round(3 + partyCount(p) * 0.3);
 // ---------- 1.8: KLAN, MAAŞ, TAKVİM ----------

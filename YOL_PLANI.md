@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 16 Aralık 2026 · Şu anki sürüm: 1.38.9 (ittifak; yayınlandı) · Sıradaki: Aşama 7 — Ekonomi (yapılacaklar listesi)*
+*Son güncelleme: 16 Aralık 2026 · Şu anki sürüm: 1.41.0 (kendi kervanın; yayınlanmadı) · Sıradaki: Aşama 7 — Ekonomi (yapılacaklar listesi)*
 
 ## Temel kararlar
 
@@ -31,7 +31,7 @@
 ### Yapılmayanlar
 - ✅ **Yenilgi sonu** (1.38.3).
 - ✅ **Aşama 2 — Diplomasi:** saldırmazlık paktı, ittifak, güven puanı, kral kişilikleri (1.38.7 – 1.38.9).
-- 🟡 **Aşama 4 — Ekonomi:** kervanlar var. Kendi kervanın, kervan koruma, mal ticareti (tahıl, demir, kumaş; şehre göre fiyat) ve işletmeler yok.
+- 🟡 **Aşama 4 — Ekonomi:** kervanlar var. Mal ticareti eklendi (1.39.0). Kendi kervanın, kervan koruma ve işletmeler yok.
 - ✅ **Aşama 5 — Yerleşke ilişkisi** (1.38.5).
 - ❌ **Aşama 6 — NPC ve lord havuzu:** tüccar, doktor, mühendis, soylu NPC'ler ve lordları kendi tarafına çekme yok.
 - 🟡 **Aşama 7 — Yaşayan şehirler:** pazar, han, meşaleler var. NPC sohbeti ve gece ışıklı pencereler yok.
@@ -51,6 +51,24 @@
 - Kullanıcı boş haritaya şehir, kale ve köy yerlerini çizecek; çizim oyuna işlenecek.
 
 ---
+
+## ✅ Kendi kervanın — 1.41.0 (yayınlanmadı)
+
+- Dost ya da tarafsız şehirde 800 altına kurulur (200'ü sermaye). Varış şehri seçilir; her seçenekte o anki fiyatlarla tahmini kâr görünür.
+- Sabit gelir yok: kervan en kârlı malı alıp öbür şehirde pazar fiyatıyla satar, fiyatları da kaydırır. Kârın %80'i oyuncuya, %20'si kervanın sermayesine; zarar sermayeden düşer.
+- Düşman lord ya da haydut durdurursa 20 saniye içinde yetişip savaşabilirsin; yetişemezsen sonuç hesaplanır. Soyulan kervan malını ve sermayesini kaybeder.
+- Şehirde dağıtılırsa 300 altın ve sermaye geri döner. Kayda girer, co-op ortağına görünür.
+
+## ✅ Yerleşkeye dokunma ve yeni pencere — 1.40.0 (yayınlanmadı)
+
+- Her yerleşkeye dokunulur; birlik girişine yürür (kale ve şehirde güney kapısı, köyde her yön) ve pencere varınca açılır. Yanından geçmek artık pencere açmaz.
+- Üç sütunlu yeni pencere: ilişki ve garnizon çubukları, başlıkta yerleşkenin o anki görüntüsü.
+
+## ✅ Ticaret malları — 1.39.0 (yayınlanmadı)
+
+- Tahıl 12, demir 50, kumaş 120 (taban). Yalnız 15 şehirde; her bölgede bir mal ucuz, biri pahalı. Satış alışın %85'i.
+- Alınan her birim fiyatı %1 artırır, satılan düşürür (en çok ±%40); her 10 günde kayma yarıya iner.
+- Yük sınırı asker sayısı × 2; yenilip ordu dağılınca ya da esir düşünce mallar kaybolur. Kodu Gemini yazdı (Adım 7A).
 
 ## ✅ İttifak — 1.38.9
 

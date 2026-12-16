@@ -157,15 +157,15 @@ Not: Diplomasi ancak **kendi krallığını kurunca** yapılabiliyor (şimdiki k
 
 ## Adım 7 — Ekonomi
 
-### 7A. Mallar ve fiyatlar
+### 7A. Mallar ve fiyatlar ✅ (1.39.0)
 - 3 mal: **tahıl, demir, kumaş**. Her şehrin kendi fiyatı; ucuz satan ve pahalı alan şehirler belli. Alınıp satıldıkça fiyat kayar, zamanla geri döner.
 - Taşıma sınırı: birlik sayısı × 2.
 - Gezintideki **Pazar**da ve yerleşke panelinde alım satım.
 - **Dosyalar:** `04-…` (yerleşkeler), `11-…` (pazar), `19-…`, `22-…`, `16-…`
 - **Gemini'ye istek:** "Yukarıdaki kurallarla 3 mallı ticaret ekle. Başlangıç fiyatları her yeni oyunda aynı olsun. Ev sahibi hesaplasın."
 
-### 7B. Kendi kervanın
-- 800 altına kurulur, iki şehir arasında gidip gelir, her varışta kâr getirir. Haydutlar ve düşman lordlar soyabilir; yakınındaysan **savunursun**.
+### 7B. Kendi kervanın ✅ (1.41.0)
+- 800 altına kurulur (200 sermaye), iki şehir arasında gidip gelir, mal alıp satarak kâr getirir (%80 oyuncuya, %20 sermayeye). Haydutlar ve düşman lordlar soyabilir; yakınındaysan **savunursun**.
 - **Dosyalar:** `09a-kervan.js` (tamamı), `12-…`, `22-…`
 - **Gemini'ye istek:** "09a-kervan.js'i temel alıp oyuncuya ait kervan ekle. Bu kervan kayda girsin."
 

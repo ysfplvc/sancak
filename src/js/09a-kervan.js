@@ -2,6 +2,113 @@
 // Kervan yalnızca şehirden şehre, yol ağı üzerinden yürür; atlı ağırlıklı muhafızı vardır.
 // Düşman lordlar ve güçlü çeteler yağmalayabilir; oyuncu dost/tarafsız kervandan erzak alır ya da pusu kurup yağmalar.
 const CARAVAN_N = 10;
+const PCARAVAN_COST = 800, PCARAVAN_CAP = 200, PCARAVAN_REFUND = 300, PCARAVAN_MAX_QTY = 30;
+const playerCaravan = slot => (worldState.caravans || []).find(c => !c.dead && c.owner === slot) || null;
+function simGoodPrice(s, gk, shift) {
+  const gi = TRADE_GOODS.findIndex(x => x.k === gk);
+  if (gi < 0) return 1;
+  const regMul = (REGION_TRADE[s.k] && REGION_TRADE[s.k][gk]) || 1.0;
+  const varOff = (((s.id * 7 + gi * 3) % 17) / 16 - 0.5) * 0.16;
+  return Math.max(1, Math.round(TRADE_GOODS[gi].base * (regMul + varOff) * (1 + clamp(shift, -0.4, 0.4))));
+}
+function estimateCaravanTrade(from, to, cap) {
+  let best = { gk: '', qty: 0, cost: 0, profit: 0 };
+  for (const tg of TRADE_GOODS) {
+    let shB = goodShift(from.id, tg.k), shS = goodShift(to.id, tg.k);
+    let spent = 0, rev = 0, qty = 0;
+    for (let i = 0; i < PCARAVAN_MAX_QTY; i++) {
+      const bp = simGoodPrice(from, tg.k, shB);
+      const sp = Math.max(1, Math.round(simGoodPrice(to, tg.k, shS) * 0.85));
+      if (spent + bp > cap || sp <= bp) break;
+      spent += bp; rev += sp; qty++;
+      shB = clamp(Math.round((shB + 0.01) * 1000) / 1000, -0.4, 0.4);
+      shS = clamp(Math.round((shS - 0.01) * 1000) / 1000, -0.4, 0.4);
+    }
+    const profit = rev - spent;
+    if (qty > 0 && profit > best.profit) best = { gk: tg.k, qty, cost: spent, profit };
+  }
+  return best;
+}
+function loadPlayerCaravan(cv, from, to) {
+  const est = estimateCaravanTrade(from, to, cv.cap || 0);
+  cv.cargo = { gk: '', qty: 0, cost: 0 };
+  if (!est.gk) return;
+  worldState.mkt = worldState.mkt || {};
+  const m = worldState.mkt[from.id] || (worldState.mkt[from.id] = { tahil: 0, demir: 0, kumas: 0 });
+  let shS = goodShift(to.id, est.gk), qty = 0, spent = 0;
+  for (let i = 0; i < PCARAVAN_MAX_QTY; i++) {
+    const bp = goodBuyPrice(cv.owner, from, est.gk);
+    const sp = Math.max(1, Math.round(simGoodPrice(to, est.gk, shS) * 0.85));
+    if (cv.cap < bp || sp <= bp) break;
+    cv.cap -= bp; spent += bp; qty++;
+    m[est.gk] = clamp(Math.round(((m[est.gk] || 0) + 0.01) * 1000) / 1000, -0.4, 0.4);
+    shS = clamp(Math.round((shS - 0.01) * 1000) / 1000, -0.4, 0.4);
+  }
+  if (qty > 0) cv.cargo = { gk: est.gk, qty, cost: spent };
+}
+function sellPlayerCaravan(cv, dest) {
+  const c = cv.cargo;
+  if (!c || !c.gk || c.qty <= 0) {
+    wnews(`🐫 ${cv.name}, ${dest.name} şehrine boş ulaştı · sermaye ${cv.cap}🪙.`, 1);
+    return;
+  }
+  worldState.mkt = worldState.mkt || {};
+  const m = worldState.mkt[dest.id] || (worldState.mkt[dest.id] = { tahil: 0, demir: 0, kumas: 0 });
+  let rev = 0;
+  for (let i = 0; i < c.qty; i++) {
+    rev += goodSellPrice(cv.owner, dest, c.gk);
+    m[c.gk] = clamp(Math.round(((m[c.gk] || 0) - 0.01) * 1000) / 1000, -0.4, 0.4);
+  }
+  const prof = rev - c.cost;
+  const gName = (TRADE_GOODS.find(x => x.k === c.gk) || {}).n || c.gk;
+  if (prof > 0) {
+    const ownerShare = Math.round(prof * 0.8);
+    PL(cv.owner).gold += ownerShare;
+    cv.cap += rev - ownerShare;
+    wnews(`🐫 ${cv.name} (${dest.name}): ${c.qty} ${gName} sattı · +${prof}🪙 kâr (sana +${ownerShare}🪙) · sermaye ${cv.cap}🪙.`, 1);
+  } else {
+    cv.cap += rev;
+    wnews(`🐫 ${cv.name} (${dest.name}): ${c.qty} ${gName} sattı · ${prof}🪙 zarar · sermaye ${cv.cap}🪙.`, 1);
+  }
+  cv.cargo = { gk: '', qty: 0, cost: 0 };
+}
+function createPlayerCaravan(slot, from, to) {
+  const roster = caravanRoster();
+  const [x, z] = dryPt(from.x + 6, from.z + 6);
+  const cv = {
+    id: 101 + slot, owner: slot, name: `${names[slot]} Kervanı`, k: 0,
+    cityA: from.id, cityB: to.id, fromId: from.id, toId: to.id,
+    route: roadRoute(from.id, to.id), ri: 0, x, z, yaw: 0, nv: null,
+    roster, power: calcRosterPower(roster, 75),
+    cap: PCARAVAN_CAP, cargo: { gk: '', qty: 0, cost: 0 },
+    goods: 0, food: 25, dead: 0, respawn: 0, calm: 0, atk: null, wait: 0
+  };
+  loadPlayerCaravan(cv, from, to);
+  worldState.caravans = (worldState.caravans || []).filter(c => c.owner !== slot);
+  worldState.caravans.push(cv);
+  return cv;
+}
+function disbandPlayerCaravan(slot, reason = '') {
+  const cv = playerCaravan(slot);
+  if (!cv) return 0;
+  const back = PCARAVAN_REFUND + (cv.cap || 0) + (cv.cargo ? cv.cargo.cost || 0 : 0);
+  PL(slot).gold += back;
+  worldState.caravans = worldState.caravans.filter(c => c !== cv);
+  wnews(`🐫 ${cv.name} dağıtıldı${reason ? ` (${reason})` : ''}: +${back}🪙 iade edildi.`, 1);
+  lastRenderedSettleKey = '';
+  return back;
+}
+function robPlayerCaravan(cv, byName = '') {
+  if (!cv) return;
+  worldState.caravans = (worldState.caravans || []).filter(c => c !== cv);
+  wnews(`💀 ${cv.name}${byName ? ` (${byName} tarafından)` : ''} soyuldu! Mal ve sermaye kaybedildi.`, 1);
+  lastRenderedSettleKey = '';
+}
+function caravanCargoText(cv) {
+  if (!cv || !cv.cargo || !cv.cargo.qty) return 'boş';
+  const g = TRADE_GOODS.find(x => x.k === cv.cargo.gk);
+  return `${cv.cargo.qty} ${g ? g.n : cv.cargo.gk}`;
+}
 // Kilitlenilen hedef: L lord, b çete, cv kervan, ho sığınak
 function followTarget(f) {
   const W = worldState;
@@ -75,16 +182,62 @@ function makeCaravanPawn(k) {
 function stepCaravans(dt) {
   const W = worldState;
   W.caravans = W.caravans || [];
-  while (W.caravans.length < CARAVAN_N) W.caravans.push(spawnCaravan(W.caravans.length + 1));
-  for (const cv of W.caravans) {
+  let npcCount = W.caravans.filter(c => !(c.owner >= 0)).length;
+  for (let id = 1; npcCount < CARAVAN_N; id++) {
+    if (!W.caravans.some(c => c.id === id)) { W.caravans.push(spawnCaravan(id)); npcCount++; }
+  }
+  for (const cv of [...W.caravans]) {
+    const isPl = cv.owner >= 0;
     if (cv.dead) {
+      if (isPl) continue;
       cv.respawn -= dt;
       if (cv.respawn <= 0) Object.assign(cv, spawnCaravan(cv.id));
       continue;
     }
     cv.calm = Math.max(0, (cv.calm || 0) - dt);
+    if (isPl) {
+      const cA = SETTLEMENTS.find(s => s.id === cv.cityA), cB = SETTLEMENTS.find(s => s.id === cv.cityB);
+      const hA = !cA || hostileToPlayer(cA.owner, cv.owner), hB = !cB || hostileToPlayer(cB.owner, cv.owner);
+      if (hA && hB) { disbandPlayerCaravan(cv.owner, 'iki şehir de düşman'); continue; }
+      if (cv.atk) {
+        const att = encTarget(cv.atk.kind, cv.atk.id);
+        if (!att || att.dead) { cv.atk = null; cv.calm = 12; continue; }
+        const op = W.parties[cv.owner];
+        if (op && PL(cv.owner).captive <= 0 && !op.inS && (Math.hypot(op.x - cv.x, op.z - cv.z) < 30 || Math.hypot(op.x - att.x, op.z - att.z) < 30)) {
+          const d0 = Math.hypot(W.parties[0].x - att.x, W.parties[0].z - att.z);
+          const d1 = Math.hypot(W.parties[1].x - att.x, W.parties[1].z - att.z);
+          offerEncounter(cv.atk.kind, att, encTogether(), cv.owner === 0 ? d0 : 1e9, cv.owner === 1 ? d1 : 1e9);
+          return true;
+        }
+        // saldırgan kervanın başında kalır
+        att.x = cv.x + 2; att.z = cv.z + 2;
+        cv.atk.t -= dt;
+        if (cv.atk.t <= 0) {
+          const res = autoResolve(att.power, cv.power), lordAtk = cv.atk.kind === 'lord';
+          cv.atk = null;
+          if (res.aWins) {
+            shrinkRoster(att.roster, res.winLoss * 0.65); att.power = calcRosterPower(att.roster, 72);
+            robPlayerCaravan(cv, att.n || att.name);
+          } else {
+            shrinkRoster(cv.roster, res.winLoss); cv.power = calcRosterPower(cv.roster, 75);
+            if (lordAtk) { shrinkRoster(att.roster, res.loseLoss * 0.5); att.power = calcRosterPower(att.roster, 75); att.calm = 20; att.st = 'idle'; if (partyCount(att) < 4) killLord(att); }
+            else { att.dead = 1; att.respawn = 45; }
+            cv.calm = 15;
+            wnews(`🛡️ ${cv.name} muhafızları ${att.n || att.name} saldırısını püskürttü!`, 1);
+          }
+        }
+        continue;
+      }
+      if (cv.wait) {
+        const cur = SETTLEMENTS.find(s => s.id === cv.fromId), nxt = SETTLEMENTS.find(s => s.id === (cv.fromId === cv.cityA ? cv.cityB : cv.cityA));
+        if (cur && nxt && !hostileToPlayer(nxt.owner, cv.owner)) {
+          cv.wait = 0; cv.toId = nxt.id; cv.route = roadRoute(cur.id, nxt.id); cv.ri = 0; cv.nv = null;
+          loadPlayerCaravan(cv, cur, nxt);
+        } else continue;
+      }
+    }
     const dest = SETTLEMENTS.find(s => s.id === cv.toId);
-    if (!dest) { cv.dead = 1; cv.respawn = 10; continue; }
+    if (!dest) { if (isPl) disbandPlayerCaravan(cv.owner); else { cv.dead = 1; cv.respawn = 10; } continue; }
     if (!cv.route || !cv.route.length) { cv.route = roadRoute(cv.fromId, cv.toId); cv.ri = 0; }
     // Yol ağında sıradaki yerleşkeye doğru (ırmağı köprüden geçer)
     let wp = SETTLEMENTS.find(s => s.id === cv.route[Math.min(cv.ri, cv.route.length - 1)]) || dest;
@@ -94,22 +247,42 @@ function stepCaravans(dt) {
     const ox = cv.x, oz = cv.z;
     navStep(cv, wx, wz, sp * dt);
     if (Math.hypot(cv.x - ox, cv.z - oz) > 1e-3) cv.yaw = turnTo(cv.yaw || 0, Math.atan2(cv.x - ox, cv.z - oz), 7 * dt);
-    // Hedef şehre ulaştı: mallarını sattı, yeni bir dost/tarafsız şehir seçer
+    // Hedef şehre ulaştı: mallarını sattı, yeni yöne döner
     if (Math.hypot(dest.x - cv.x, dest.z - cv.z) < 7) {
-      cv.fromId = dest.id; cv.k = dest.owner; cv.name = `${dest.name} Kervanı`;
-      const nx = pickCaravanDest(dest);
-      cv.toId = nx.id; cv.route = roadRoute(dest.id, nx.id); cv.ri = 0;
-      cv.goods = 140 + Math.floor(Math.random() * 140); cv.food = 25; cv.nv = null;
-      // Yol boyunca eriyen muhafız şehirde tamamlanır
       const full = caravanRoster();
       for (const k in full) cv.roster[k] = Math.max(cv.roster[k] || 0, full[k]);
       cv.power = calcRosterPower(cv.roster, 75);
+      cv.nv = null;
+      if (isPl) {
+        sellPlayerCaravan(cv, dest);
+        cv.fromId = dest.id;
+        const otherId = dest.id === cv.cityA ? cv.cityB : cv.cityA;
+        const nxt = SETTLEMENTS.find(s => s.id === otherId);
+        if (!nxt || hostileToPlayer(nxt.owner, cv.owner)) {
+          cv.wait = 1;
+          wnews(`⏳ ${cv.name}, ${nxt ? nxt.name : 'varış şehri'} düşman olduğu için ${dest.name} şehrinde bekliyor.`, 1);
+        } else {
+          cv.toId = nxt.id; cv.route = roadRoute(dest.id, nxt.id); cv.ri = 0;
+          loadPlayerCaravan(cv, dest, nxt);
+        }
+        lastRenderedSettleKey = '';
+      } else {
+        cv.fromId = dest.id; cv.k = dest.owner; cv.name = `${dest.name} Kervanı`;
+        const nx = pickCaravanDest(dest);
+        cv.toId = nx.id; cv.route = roadRoute(dest.id, nx.id); cv.ri = 0;
+        cv.goods = 140 + Math.floor(Math.random() * 140); cv.food = 25;
+      }
       continue;
     }
     // Düşman lordlar kervana saldırabilir
     for (const L of W.lords) {
-      if (L.dead || L.inS || L.army || !atWar(L.k, cv.k)) continue;
-      if (Math.hypot(L.x - cv.x, L.z - cv.z) < 4.2) {
+      if (L.dead || L.inS || L.army || (isPl ? !hostileToPlayer(L.k, cv.owner) : !atWar(L.k, cv.k))) continue;
+      if (Math.hypot(L.x - cv.x, L.z - cv.z) < 4.2 && cv.calm <= 0) {
+        if (isPl) {
+          cv.atk = { kind: 'lord', id: L.id, t: 20 };
+          wnews(`⚠️ ${cv.name} saldırı altında! ${L.n} (${KINGDOMS[L.k].n}) yolunu kesti — 20 sn içinde yetiş!`, 1);
+          break;
+        }
         const res = autoResolve(L.power, cv.power);
         if (res.aWins) {
           shrinkRoster(L.roster, res.winLoss * 0.6); L.power = calcRosterPower(L.roster, 75);
@@ -124,11 +297,16 @@ function stepCaravans(dt) {
         break;
       }
     }
-    if (cv.dead) continue;
+    if (cv.dead || cv.atk) continue;
     // Güçlü haydut çeteleri kervana saldırabilir
     for (const b of W.bandits) {
       if (b.dead || b.hunt || b.hid) continue;
-      if (Math.hypot(b.x - cv.x, b.z - cv.z) < 4.2 && b.power >= cv.power * 0.85) {
+      if (Math.hypot(b.x - cv.x, b.z - cv.z) < 4.2 && b.power >= cv.power * 0.85 && cv.calm <= 0) {
+        if (isPl) {
+          cv.atk = { kind: 'field', id: b.id, t: 20 };
+          wnews(`⚠️ ${cv.name} saldırı altında! ${b.name} yolunu kesti — 20 sn içinde yetiş!`, 1);
+          break;
+        }
         const res = autoResolve(b.power, cv.power);
         if (res.aWins) {
           shrinkRoster(b.roster, res.winLoss * 0.7); b.power = calcRosterPower(b.roster, 70);
@@ -142,7 +320,7 @@ function stepCaravans(dt) {
         break;
       }
     }
-    if (cv.dead || cv.calm > 0) continue;
+    if (cv.dead || cv.atk || cv.calm > 0 || isPl) continue;
     // Düşman kervana kilitlenip yetişen oyuncu: saldırı kararı (dost kervanda konuşma penceresi oyuncunun ekranında açılır)
     for (const sl of mode === 'solo' ? [0] : [0, 1]) {
       const p = W.parties[sl];

@@ -359,15 +359,24 @@ function worldTap(cx, cy) {
   // 1.37: kervana dokununca yakınsa kervanbaşıyla konuşma açılır, uzaksa peşinden gider
   if (pk && pk.k === 'cv') {
     const cv = (worldState.caravans || []).find(c => c.id === pk.id), me = worldState.parties[mySlot()];
+    if (cv && cv.owner === mySlot()) {
+      const dest = SETTLEMENTS.find(s => s.id === cv.toId);
+      const st = cv.atk ? '⚠️ Saldırı altında!' : cv.wait ? '⏳ Düşman yüzünden bekliyor' : `➡️ ${dest ? dest.name : ''} yönüne gidiyor`;
+      showToast(`🐫 ${cv.name}: ${st} · ${caravanCargoText(cv)} · sermaye ${cv.cap || 0}🪙`);
+      return;
+    }
     if (cv && me && Math.hypot(cv.x - me.x, cv.z - me.z) < 14) return openTalk('C', cv.id);
     talkWantC = pk.id;
   }
   if (pk) return requestFollow(pk.k, pk.id, pk.name);
   const hits = raycaster.intersectObjects(worldChunks.filter(c => c.g.visible).map(c => c.t), false);
+  const st = pickSettlement(cx, cy, hits.length ? hits[0].point : null); // 1.40: yerleşkeye dokununca girişine yürür
+  if (st) return goSettle(st);
   if (!hits.length) return;
   walkTo(clamp(hits[0].point.x, -WORLD_HALF, WORLD_HALF), clamp(hits[0].point.z, -WORLD_HALF, WORLD_HALF));
 }
-function walkTo(gx, gz) {
+function walkTo(gx, gz, leg) {
+  if (!leg) { settleGo = null; if (uiSettle) closeSettle(); }
   [gx, gz] = dryPt(gx, gz); // 1.21: ırmağa tıklanırsa en yakın kıyıya gider
   if (mode === 'client') {
     worldState.parties[1].goalX = gx;
@@ -380,6 +389,7 @@ function walkTo(gx, gz) {
     P0.tx = gx;
     P0.tz = gz;
   }
+  return [mode === 'client' ? r2(gx) : gx, mode === 'client' ? r2(gz) : gz];
 }
 // 1.4: Bekle (boşluk tuşu) ve birliğe kilitlenme
 function toggleWait() {
@@ -398,6 +408,7 @@ function requestTime(m) {
   if (mode === 'client') send({ t: 'tm', m }); else setTimeMode(0, m);
 }
 function requestFollow(k, id, name) {
+  settleGo = null; if (uiSettle) closeSettle();
   if (mode === 'client') send({ t: 'fol', k, id }); else setFollow(0, k, id);
   showToast(k === 'ho' ? `🔥 ${name}: sığınağa gidiyorsun. Varınca baskın kararı açılır.`
     : `🎯 ${name} hedeflendi: peşinden gidiyorsun.${k === 'L' ? ' Yanına varınca konuşursun.' : k === 'cv' ? ' Yanına varınca kervanbaşıyla konuşursun.' : ''}`);

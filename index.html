@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.38.9">
-<title>Sancak v1.38.9 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.41.0">
+<title>Sancak v1.41.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -241,17 +241,61 @@ body.mm-off #minimap{display:none}
   width:min(660px,96vw);display:flex;flex-direction:column;gap:8px;pointer-events:auto
 }
 .settlement-panel{
-  background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:11px 13px;
-  display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 30px rgba(0,0,0,.75)
+  position:absolute;z-index:30;left:50%;transform:translateX(-50%);transform-origin:bottom center;
+  bottom:calc(var(--sbh,48px) + 8px + env(safe-area-inset-bottom));
+  width:min(960px,calc(100vw - 12px));max-height:calc(100% - var(--sbh,48px) - 14px - env(safe-area-inset-bottom));
+  overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;box-sizing:border-box;
+  background:linear-gradient(rgba(24,20,15,.94),rgba(24,20,15,.97));border:2px solid var(--gold);border-radius:14px;
+  padding:0 8px 8px;display:flex;flex-direction:column;gap:7px;box-shadow:0 10px 34px rgba(0,0,0,.8)
 }
-.settlement-header{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.settlement-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px}
+.settlement-panel>*{flex:none}
+.settlement-panel.hidden{display:none}
+.settlement-header{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 -8px;padding:5px 12px;min-height:50px;
+  background:linear-gradient(90deg,rgba(20,16,12,.92) 0%,rgba(20,16,12,.55) 45%,rgba(20,16,12,.05) 100%),var(--shot,none) center/cover;
+  border-bottom:1px solid var(--gold);text-shadow:0 1px 3px #000,0 0 8px #000
+}
+#settleTitle{font-family:Cinzel,serif;font-size:24px;font-weight:800;color:var(--gold);line-height:1.1;text-transform:uppercase}
+#settleType{font-size:11px;font-weight:700;margin-top:2px}
+#settleSub{font-size:11px;opacity:.95;max-width:640px}
+#settleSub:empty{display:none}
+#settleTimer{font-size:11px;color:var(--gold);font-weight:700;text-align:right}
+.settle-right{display:flex;flex-direction:row-reverse;align-items:center;gap:8px;flex:none}
+#settleTimer{border:1px solid var(--line);border-radius:8px;background:rgba(16,14,11,.75);padding:5px 10px}
+.sp-flag{height:18px;margin-left:8px;vertical-align:1px;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
+#settleRecruit::before{content:'BİRLİK ALIMI';grid-column:1/-1;font-size:10.5px;font-weight:800;opacity:.65}
+@media (max-height:600px){body:has(#settlementPanel:not(.hidden)) #perfHud{display:none}}
+.sp-top{display:flex;gap:6px}
+.sp-top .btn{margin:0;padding:5px 11px;font-size:13px;width:auto}
+.sp-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;align-items:start}
+.sp-cols section{border:1px solid var(--line);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:5px;background:rgba(255,255,255,.02)}
+.sp-cols h4{margin:0;text-align:center;font-family:Cinzel,serif;font-size:11.5px;color:var(--gold);text-transform:uppercase}
+.sp-card{border:1px solid var(--line);border-radius:8px;padding:5px 7px;background:rgba(0,0,0,.25)}
+.sp-big{font-size:13.5px;font-weight:800;color:var(--gold)}
+.sp-big small{font-weight:600;opacity:.8}
+.sp-row{font-size:11.5px;opacity:.88;margin-top:3px}
+.sp-bar{height:6px;border-radius:4px;background:rgba(255,255,255,.12);margin-top:3px;overflow:hidden}
+.sp-bar i{display:block;height:100%}
+.sp-bar.rel i{background:linear-gradient(90deg,#c53030,#c9b37a 55%,#48bb78)}
+.sp-bar.gar i{background:var(--gold)}
+.settlement-actions{display:flex;flex-direction:column;gap:5px}
 .settlement-actions:empty{display:none}
-#settleRecruit{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-top:1px solid var(--line);padding-top:7px}
+.settlement-actions .btn{margin:0;width:100%}
+.settlement-panel .sp-btn{display:flex;align-items:center;justify-content:flex-start;gap:8px;text-align:left;padding:3px 8px;min-height:36px}
+.sp-ic{font-size:17px;flex:none}
+.sp-tx{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.sp-t{font-size:13.5px;font-weight:700}
+.sp-s{font-size:11.5px;font-weight:500;opacity:.8}
+#settleRecruit{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:5px}
 #settleRecruit.hidden{display:none}
-#settleRecruit .btn{margin:0}
-.settle-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:none}
-#settleExit{margin:0;padding:5px 11px;font-size:12px;width:auto}
+#settleRecruit .btn{margin:0;width:100%}
+#spTrade:empty{display:none}
+#spTrade>.sp-cvpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:5px;margin-bottom:5px}
+.sp-cvpick>b{grid-column:1/-1;font-size:12px;color:var(--gold)}
+.sp-cvpick .btn{width:100%!important}
+#spTrade>div{border:1px solid var(--line);border-radius:10px;padding:6px}
+#spTrade .btn{margin:0;width:auto;min-width:38px}
+@media (max-width:560px){.sp-cols{grid-template-columns:1fr}}
 .world-hint{
   background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px;
   font-size:11px;text-align:center;opacity:.92
@@ -572,23 +616,29 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
     <canvas id="minimap" width="128" height="128"></canvas>
   </div>
   <div id="newsBox" class="hidden"></div>
-  <div id="worldBottom">
-    <div id="settlementPanel" class="settlement-panel hidden">
-      <div class="settlement-header">
-        <div>
-          <div id="settleType" style="font-size:10px;color:var(--gold);font-weight:700">KÖY YERLEŞKESİ</div>
-          <div id="settleTitle" style="font-family:Cinzel,serif;font-size:17px;font-weight:800">Yeşilova Köyü</div>
-          <div id="settleSub" style="font-size:11px;opacity:.82">1. Seviye gönüllü topla veya erzak al.</div>
-        </div>
-        <div class="settle-right">
-          <button class="btn sm hidden" id="settleExit">🚪 Çık</button>
-          <div id="settleTimer" style="font-size:11px;color:var(--gold);font-weight:700;text-align:right"></div>
-        </div>
+  <div id="settlementPanel" class="settlement-panel hidden">
+    <div class="settlement-header">
+      <div>
+        <div id="settleTitle">Yeşilova Köyü</div>
+        <div id="settleType">KÖY YERLEŞKESİ</div>
+        <div id="settleSub"></div>
       </div>
-      <div id="settleActions" class="settlement-actions"></div>
-      <div id="settleRecruit" class="hidden"></div>
+      <div class="settle-right">
+        <div class="sp-top">
+          <button class="btn sm hidden" id="settleExit">🚪 Çık</button>
+          <button class="btn sm" id="settleClose" title="Kapat">✕</button>
+        </div>
+        <div id="settleTimer"></div>
+      </div>
     </div>
-
+    <div class="sp-cols">
+      <section><h4>Yerleşke ve İlişki</h4><div id="spRel" class="sp-card"></div><div id="spColL" class="settlement-actions"></div></section>
+      <section><h4>Askeri Güç</h4><div id="spMil" class="sp-card"></div><div id="spColM" class="settlement-actions"></div><div id="settleRecruit" class="hidden"></div></section>
+      <section><h4>Faaliyetler</h4><div id="settleActions" class="settlement-actions"></div></section>
+    </div>
+    <div id="spTrade"></div>
+  </div>
+  <div id="worldBottom">
     <div class="world-hint hidden" id="captiveBox" style="border-color:#fc8181;color:#fc8181">⛓️ Esirsin. <span id="captiveTime">0</span> sn sonra serbest kalacaksın.</div>
     <div class="world-hint hidden" id="worldHint"></div>
   </div>
@@ -963,7 +1013,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.38.9';
+const VERSION = '1.41.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -4242,8 +4292,83 @@ const newPlayerState = () => ({
   merc: 0, mercT: 0, // 0.8: paralı askerlik (krallık no, kalan sn)
   eq: { w: '', a: '', h: '', b: '' }, inv: [], // 0.8: ganimet teçhizatı
   last: { loot: 0, xp: 0, mor: 0, out: '' },
-  inf: 0, wacc: 0, net: 0, army: null, ql: [] // 1.8: nüfuz, maaş birikimi, günlük net, ordu, biten görevler
+  inf: 0, wacc: 0, net: 0, army: null, ql: [], // 1.8: nüfuz, maaş birikimi, günlük net, ordu, biten görevler
+  goods: { tahil: 0, demir: 0, kumas: 0 }
 });
+
+const TRADE_GOODS = [
+  { k: 'tahil', n: 'Tahıl', ic: '🌾', base: 12 },
+  { k: 'demir', n: 'Demir', ic: '⛏️', base: 50 },
+  { k: 'kumas', n: 'Kumaş', ic: '🧵', base: 120 }
+];
+const REGION_TRADE = {
+  1: { demir: 0.7, kumas: 1.35 },
+  2: { kumas: 0.7, tahil: 1.35 },
+  3: { tahil: 0.7, demir: 1.35 },
+  4: { demir: 0.7, tahil: 1.35 },
+  5: { kumas: 0.7, demir: 1.35 }
+};
+function plGoods(ps) {
+  if (!ps.goods) ps.goods = { tahil: 0, demir: 0, kumas: 0 };
+  return ps.goods;
+}
+function goodsTotal(ps) {
+  const g = plGoods(ps);
+  return (g.tahil || 0) + (g.demir || 0) + (g.kumas || 0);
+}
+function goodsCap(slot) {
+  return partyCount(worldState.parties[slot]) * 2;
+}
+function goodShift(cityId, gk) {
+  const m = worldState.mkt && worldState.mkt[cityId];
+  return m && m[gk] ? m[gk] : 0;
+}
+function goodBuyPrice(slot, s, gk) {
+  const gi = TRADE_GOODS.findIndex(x => x.k === gk);
+  if (gi < 0) return 1;
+  const base = TRADE_GOODS[gi].base;
+  const regMul = (REGION_TRADE[s.k] && REGION_TRADE[s.k][gk]) || 1.0;
+  const varOff = (((s.id * 7 + gi * 3) % 17) / 16 - 0.5) * 0.16;
+  const shift = clamp(goodShift(s.id, gk), -0.4, 0.4);
+  return Math.max(1, Math.round(base * (regMul + varOff) * (1 + shift)));
+}
+function goodSellPrice(slot, s, gk) {
+  return Math.max(1, Math.round(goodBuyPrice(slot, s, gk) * 0.85));
+}
+function tradeGood(slot, s, gk, qty, isBuy, notify) {
+  if (!s || s.type !== 'city') return;
+  if (!canEnter(slot, s) || s.bs) return notify && notify('🚫 Kapılar sana kapalı.');
+  const ps = PL(slot), g = plGoods(ps);
+  if (!TRADE_GOODS.some(x => x.k === gk) || !(qty > 0)) return;
+  worldState.mkt = worldState.mkt || {};
+  const m = worldState.mkt[s.id] || (worldState.mkt[s.id] = { tahil: 0, demir: 0, kumas: 0 });
+  if (isBuy) {
+    const free = goodsCap(slot) - goodsTotal(ps);
+    if (free <= 0) return notify && notify('⚠️ Yük sınırı dolu.');
+    const n = Math.min(qty, free);
+    let bought = 0, spent = 0;
+    for (let i = 0; i < n; i++) {
+      const p = goodBuyPrice(slot, s, gk);
+      if (ps.gold < p) break;
+      ps.gold -= p; spent += p; g[gk] = (g[gk] || 0) + 1; bought++;
+      m[gk] = clamp(Math.round(((m[gk] || 0) + 0.01) * 1000) / 1000, -0.4, 0.4);
+    }
+    if (!bought) return notify && notify('🪙 Yetersiz Dinar!');
+    notify && notify(`📦 +${bought} ${TRADE_GOODS.find(x => x.k === gk).n} alındı (−${spent}🪙).`);
+  } else {
+    const have = g[gk] || 0;
+    if (have <= 0) return notify && notify('Elinde bu maldan yok.');
+    const n = Math.min(qty, have);
+    let gained = 0;
+    for (let i = 0; i < n; i++) {
+      const p = goodSellPrice(slot, s, gk);
+      ps.gold += p; gained += p; g[gk]--;
+      m[gk] = clamp(Math.round(((m[gk] || 0) - 0.01) * 1000) / 1000, -0.4, 0.4);
+    }
+    notify && notify(`💰 ${n} ${TRADE_GOODS.find(x => x.k === gk).n} satıldı (+${gained}🪙).`);
+  }
+  lastRenderedSettleKey = '';
+}
 const MERC_RENOWN = 10, MERC_TIME = 600; // 1.8: klan kademesi 1
 const mercWage = p => Math.round(3 + partyCount(p) * 0.3);
 // ---------- 1.8: KLAN, MAAŞ, TAKVİM ----------
@@ -4698,7 +4823,7 @@ function exitSettlement(slot) {
   const p = worldState.parties[slot], s = p && SETTLEMENTS.find(x => x.id === p.inS - 1);
   if (!s) return;
   p.inS = 0; p.noEnter = s.id + 1;
-  p.x = p.tx = s.x; p.z = p.tz = s.z + 8.5;
+  [p.x, p.z] = entryPoint(s); p.tx = p.x; p.tz = p.z;
 }
 function setWait(slot, v) { worldState.wait = v ? 1 : 0; }
 function setFollow(slot, k, id) {
@@ -4889,7 +5014,7 @@ function finishLordAction(L, s) {
   if (res.aWins) {
     // Kale düşerken içerideki oyuncu kayıp vererek dışarı çıkar
     for (const p of worldState.parties) if (p.inS === s.id + 1) {
-      p.inS = 0; p.noEnter = s.id + 1; p.x = p.tx = s.x; p.z = p.tz = s.z + 9; p.boost = 15;
+      p.inS = 0; p.noEnter = s.id + 1; [p.x, p.z] = entryPoint(s); p.tx = p.x; p.tz = p.z; p.boost = 15;
       shrinkRoster(p.roster, 0.4);
       wnews(`🏚️ ${names[p.slot]}: ${s.name} düştü, birliğin kayıp vererek surlardan çıktı.`, 1);
     }
@@ -5049,7 +5174,7 @@ function resetWorldCampaign() {
     lords: LORD_DEFS.map(d => spawnLord(d, 14 + Math.floor(Math.random() * 5))),
     war: initWarMatrix(), // 1.38: komşular savaşta — Kayra↔Safarid, Safarid↔Arion, Severia↔Valen, Arion↔Valen
     kw: kArr(), // krallıkların oyunculara düşmanlığı
-    truce: kArr(), dipCd: kArr(), offer: kArr(), wars: kArr(), trust: kArr(50), pact: kArr(), ally: kArr(),
+    truce: kArr(), dipCd: kArr(), offer: kArr(), wars: kArr(), trust: kArr(50), pact: kArr(), ally: kArr(), mkt: {},
     warT: 0, garT: 0,
     caravans: [], // 1.37: stepCaravans ilk adımda 10 kervanı kurar
     hideouts: CAMP_REGIONS.map(createRegionalCamp) // 1.38: 5 bölgesel haydut kampı (başta gizli)
@@ -5137,6 +5262,12 @@ function stepWorld(dt) {
     worldState.foodTick = 0;
     const soloBot = mode === 'solo';
     worldState.day = (worldState.day || 0) + 1; // 1.8: takvim
+    if (worldState.day % 10 === 0 && worldState.mkt) {
+      for (const id in worldState.mkt) {
+        const m = worldState.mkt[id];
+        for (const k in m) m[k] = Math.abs(m[k]) < 0.005 ? 0 : Math.round(m[k] * 500) / 1000;
+      }
+    }
     const gold0 = [PL(0).gold, PL(1).gold];
     for (const p of worldState.parties) {
       const ps = PL(p.slot);
@@ -5456,6 +5587,113 @@ function stepHunter(b, dt) {
 // Kervan yalnızca şehirden şehre, yol ağı üzerinden yürür; atlı ağırlıklı muhafızı vardır.
 // Düşman lordlar ve güçlü çeteler yağmalayabilir; oyuncu dost/tarafsız kervandan erzak alır ya da pusu kurup yağmalar.
 const CARAVAN_N = 10;
+const PCARAVAN_COST = 800, PCARAVAN_CAP = 200, PCARAVAN_REFUND = 300, PCARAVAN_MAX_QTY = 30;
+const playerCaravan = slot => (worldState.caravans || []).find(c => !c.dead && c.owner === slot) || null;
+function simGoodPrice(s, gk, shift) {
+  const gi = TRADE_GOODS.findIndex(x => x.k === gk);
+  if (gi < 0) return 1;
+  const regMul = (REGION_TRADE[s.k] && REGION_TRADE[s.k][gk]) || 1.0;
+  const varOff = (((s.id * 7 + gi * 3) % 17) / 16 - 0.5) * 0.16;
+  return Math.max(1, Math.round(TRADE_GOODS[gi].base * (regMul + varOff) * (1 + clamp(shift, -0.4, 0.4))));
+}
+function estimateCaravanTrade(from, to, cap) {
+  let best = { gk: '', qty: 0, cost: 0, profit: 0 };
+  for (const tg of TRADE_GOODS) {
+    let shB = goodShift(from.id, tg.k), shS = goodShift(to.id, tg.k);
+    let spent = 0, rev = 0, qty = 0;
+    for (let i = 0; i < PCARAVAN_MAX_QTY; i++) {
+      const bp = simGoodPrice(from, tg.k, shB);
+      const sp = Math.max(1, Math.round(simGoodPrice(to, tg.k, shS) * 0.85));
+      if (spent + bp > cap || sp <= bp) break;
+      spent += bp; rev += sp; qty++;
+      shB = clamp(Math.round((shB + 0.01) * 1000) / 1000, -0.4, 0.4);
+      shS = clamp(Math.round((shS - 0.01) * 1000) / 1000, -0.4, 0.4);
+    }
+    const profit = rev - spent;
+    if (qty > 0 && profit > best.profit) best = { gk: tg.k, qty, cost: spent, profit };
+  }
+  return best;
+}
+function loadPlayerCaravan(cv, from, to) {
+  const est = estimateCaravanTrade(from, to, cv.cap || 0);
+  cv.cargo = { gk: '', qty: 0, cost: 0 };
+  if (!est.gk) return;
+  worldState.mkt = worldState.mkt || {};
+  const m = worldState.mkt[from.id] || (worldState.mkt[from.id] = { tahil: 0, demir: 0, kumas: 0 });
+  let shS = goodShift(to.id, est.gk), qty = 0, spent = 0;
+  for (let i = 0; i < PCARAVAN_MAX_QTY; i++) {
+    const bp = goodBuyPrice(cv.owner, from, est.gk);
+    const sp = Math.max(1, Math.round(simGoodPrice(to, est.gk, shS) * 0.85));
+    if (cv.cap < bp || sp <= bp) break;
+    cv.cap -= bp; spent += bp; qty++;
+    m[est.gk] = clamp(Math.round(((m[est.gk] || 0) + 0.01) * 1000) / 1000, -0.4, 0.4);
+    shS = clamp(Math.round((shS - 0.01) * 1000) / 1000, -0.4, 0.4);
+  }
+  if (qty > 0) cv.cargo = { gk: est.gk, qty, cost: spent };
+}
+function sellPlayerCaravan(cv, dest) {
+  const c = cv.cargo;
+  if (!c || !c.gk || c.qty <= 0) {
+    wnews(`🐫 ${cv.name}, ${dest.name} şehrine boş ulaştı · sermaye ${cv.cap}🪙.`, 1);
+    return;
+  }
+  worldState.mkt = worldState.mkt || {};
+  const m = worldState.mkt[dest.id] || (worldState.mkt[dest.id] = { tahil: 0, demir: 0, kumas: 0 });
+  let rev = 0;
+  for (let i = 0; i < c.qty; i++) {
+    rev += goodSellPrice(cv.owner, dest, c.gk);
+    m[c.gk] = clamp(Math.round(((m[c.gk] || 0) - 0.01) * 1000) / 1000, -0.4, 0.4);
+  }
+  const prof = rev - c.cost;
+  const gName = (TRADE_GOODS.find(x => x.k === c.gk) || {}).n || c.gk;
+  if (prof > 0) {
+    const ownerShare = Math.round(prof * 0.8);
+    PL(cv.owner).gold += ownerShare;
+    cv.cap += rev - ownerShare;
+    wnews(`🐫 ${cv.name} (${dest.name}): ${c.qty} ${gName} sattı · +${prof}🪙 kâr (sana +${ownerShare}🪙) · sermaye ${cv.cap}🪙.`, 1);
+  } else {
+    cv.cap += rev;
+    wnews(`🐫 ${cv.name} (${dest.name}): ${c.qty} ${gName} sattı · ${prof}🪙 zarar · sermaye ${cv.cap}🪙.`, 1);
+  }
+  cv.cargo = { gk: '', qty: 0, cost: 0 };
+}
+function createPlayerCaravan(slot, from, to) {
+  const roster = caravanRoster();
+  const [x, z] = dryPt(from.x + 6, from.z + 6);
+  const cv = {
+    id: 101 + slot, owner: slot, name: `${names[slot]} Kervanı`, k: 0,
+    cityA: from.id, cityB: to.id, fromId: from.id, toId: to.id,
+    route: roadRoute(from.id, to.id), ri: 0, x, z, yaw: 0, nv: null,
+    roster, power: calcRosterPower(roster, 75),
+    cap: PCARAVAN_CAP, cargo: { gk: '', qty: 0, cost: 0 },
+    goods: 0, food: 25, dead: 0, respawn: 0, calm: 0, atk: null, wait: 0
+  };
+  loadPlayerCaravan(cv, from, to);
+  worldState.caravans = (worldState.caravans || []).filter(c => c.owner !== slot);
+  worldState.caravans.push(cv);
+  return cv;
+}
+function disbandPlayerCaravan(slot, reason = '') {
+  const cv = playerCaravan(slot);
+  if (!cv) return 0;
+  const back = PCARAVAN_REFUND + (cv.cap || 0) + (cv.cargo ? cv.cargo.cost || 0 : 0);
+  PL(slot).gold += back;
+  worldState.caravans = worldState.caravans.filter(c => c !== cv);
+  wnews(`🐫 ${cv.name} dağıtıldı${reason ? ` (${reason})` : ''}: +${back}🪙 iade edildi.`, 1);
+  lastRenderedSettleKey = '';
+  return back;
+}
+function robPlayerCaravan(cv, byName = '') {
+  if (!cv) return;
+  worldState.caravans = (worldState.caravans || []).filter(c => c !== cv);
+  wnews(`💀 ${cv.name}${byName ? ` (${byName} tarafından)` : ''} soyuldu! Mal ve sermaye kaybedildi.`, 1);
+  lastRenderedSettleKey = '';
+}
+function caravanCargoText(cv) {
+  if (!cv || !cv.cargo || !cv.cargo.qty) return 'boş';
+  const g = TRADE_GOODS.find(x => x.k === cv.cargo.gk);
+  return `${cv.cargo.qty} ${g ? g.n : cv.cargo.gk}`;
+}
 // Kilitlenilen hedef: L lord, b çete, cv kervan, ho sığınak
 function followTarget(f) {
   const W = worldState;
@@ -5529,16 +5767,62 @@ function makeCaravanPawn(k) {
 function stepCaravans(dt) {
   const W = worldState;
   W.caravans = W.caravans || [];
-  while (W.caravans.length < CARAVAN_N) W.caravans.push(spawnCaravan(W.caravans.length + 1));
-  for (const cv of W.caravans) {
+  let npcCount = W.caravans.filter(c => !(c.owner >= 0)).length;
+  for (let id = 1; npcCount < CARAVAN_N; id++) {
+    if (!W.caravans.some(c => c.id === id)) { W.caravans.push(spawnCaravan(id)); npcCount++; }
+  }
+  for (const cv of [...W.caravans]) {
+    const isPl = cv.owner >= 0;
     if (cv.dead) {
+      if (isPl) continue;
       cv.respawn -= dt;
       if (cv.respawn <= 0) Object.assign(cv, spawnCaravan(cv.id));
       continue;
     }
     cv.calm = Math.max(0, (cv.calm || 0) - dt);
+    if (isPl) {
+      const cA = SETTLEMENTS.find(s => s.id === cv.cityA), cB = SETTLEMENTS.find(s => s.id === cv.cityB);
+      const hA = !cA || hostileToPlayer(cA.owner, cv.owner), hB = !cB || hostileToPlayer(cB.owner, cv.owner);
+      if (hA && hB) { disbandPlayerCaravan(cv.owner, 'iki şehir de düşman'); continue; }
+      if (cv.atk) {
+        const att = encTarget(cv.atk.kind, cv.atk.id);
+        if (!att || att.dead) { cv.atk = null; cv.calm = 12; continue; }
+        const op = W.parties[cv.owner];
+        if (op && PL(cv.owner).captive <= 0 && !op.inS && (Math.hypot(op.x - cv.x, op.z - cv.z) < 30 || Math.hypot(op.x - att.x, op.z - att.z) < 30)) {
+          const d0 = Math.hypot(W.parties[0].x - att.x, W.parties[0].z - att.z);
+          const d1 = Math.hypot(W.parties[1].x - att.x, W.parties[1].z - att.z);
+          offerEncounter(cv.atk.kind, att, encTogether(), cv.owner === 0 ? d0 : 1e9, cv.owner === 1 ? d1 : 1e9);
+          return true;
+        }
+        // saldırgan kervanın başında kalır
+        att.x = cv.x + 2; att.z = cv.z + 2;
+        cv.atk.t -= dt;
+        if (cv.atk.t <= 0) {
+          const res = autoResolve(att.power, cv.power), lordAtk = cv.atk.kind === 'lord';
+          cv.atk = null;
+          if (res.aWins) {
+            shrinkRoster(att.roster, res.winLoss * 0.65); att.power = calcRosterPower(att.roster, 72);
+            robPlayerCaravan(cv, att.n || att.name);
+          } else {
+            shrinkRoster(cv.roster, res.winLoss); cv.power = calcRosterPower(cv.roster, 75);
+            if (lordAtk) { shrinkRoster(att.roster, res.loseLoss * 0.5); att.power = calcRosterPower(att.roster, 75); att.calm = 20; att.st = 'idle'; if (partyCount(att) < 4) killLord(att); }
+            else { att.dead = 1; att.respawn = 45; }
+            cv.calm = 15;
+            wnews(`🛡️ ${cv.name} muhafızları ${att.n || att.name} saldırısını püskürttü!`, 1);
+          }
+        }
+        continue;
+      }
+      if (cv.wait) {
+        const cur = SETTLEMENTS.find(s => s.id === cv.fromId), nxt = SETTLEMENTS.find(s => s.id === (cv.fromId === cv.cityA ? cv.cityB : cv.cityA));
+        if (cur && nxt && !hostileToPlayer(nxt.owner, cv.owner)) {
+          cv.wait = 0; cv.toId = nxt.id; cv.route = roadRoute(cur.id, nxt.id); cv.ri = 0; cv.nv = null;
+          loadPlayerCaravan(cv, cur, nxt);
+        } else continue;
+      }
+    }
     const dest = SETTLEMENTS.find(s => s.id === cv.toId);
-    if (!dest) { cv.dead = 1; cv.respawn = 10; continue; }
+    if (!dest) { if (isPl) disbandPlayerCaravan(cv.owner); else { cv.dead = 1; cv.respawn = 10; } continue; }
     if (!cv.route || !cv.route.length) { cv.route = roadRoute(cv.fromId, cv.toId); cv.ri = 0; }
     // Yol ağında sıradaki yerleşkeye doğru (ırmağı köprüden geçer)
     let wp = SETTLEMENTS.find(s => s.id === cv.route[Math.min(cv.ri, cv.route.length - 1)]) || dest;
@@ -5548,22 +5832,42 @@ function stepCaravans(dt) {
     const ox = cv.x, oz = cv.z;
     navStep(cv, wx, wz, sp * dt);
     if (Math.hypot(cv.x - ox, cv.z - oz) > 1e-3) cv.yaw = turnTo(cv.yaw || 0, Math.atan2(cv.x - ox, cv.z - oz), 7 * dt);
-    // Hedef şehre ulaştı: mallarını sattı, yeni bir dost/tarafsız şehir seçer
+    // Hedef şehre ulaştı: mallarını sattı, yeni yöne döner
     if (Math.hypot(dest.x - cv.x, dest.z - cv.z) < 7) {
-      cv.fromId = dest.id; cv.k = dest.owner; cv.name = `${dest.name} Kervanı`;
-      const nx = pickCaravanDest(dest);
-      cv.toId = nx.id; cv.route = roadRoute(dest.id, nx.id); cv.ri = 0;
-      cv.goods = 140 + Math.floor(Math.random() * 140); cv.food = 25; cv.nv = null;
-      // Yol boyunca eriyen muhafız şehirde tamamlanır
       const full = caravanRoster();
       for (const k in full) cv.roster[k] = Math.max(cv.roster[k] || 0, full[k]);
       cv.power = calcRosterPower(cv.roster, 75);
+      cv.nv = null;
+      if (isPl) {
+        sellPlayerCaravan(cv, dest);
+        cv.fromId = dest.id;
+        const otherId = dest.id === cv.cityA ? cv.cityB : cv.cityA;
+        const nxt = SETTLEMENTS.find(s => s.id === otherId);
+        if (!nxt || hostileToPlayer(nxt.owner, cv.owner)) {
+          cv.wait = 1;
+          wnews(`⏳ ${cv.name}, ${nxt ? nxt.name : 'varış şehri'} düşman olduğu için ${dest.name} şehrinde bekliyor.`, 1);
+        } else {
+          cv.toId = nxt.id; cv.route = roadRoute(dest.id, nxt.id); cv.ri = 0;
+          loadPlayerCaravan(cv, dest, nxt);
+        }
+        lastRenderedSettleKey = '';
+      } else {
+        cv.fromId = dest.id; cv.k = dest.owner; cv.name = `${dest.name} Kervanı`;
+        const nx = pickCaravanDest(dest);
+        cv.toId = nx.id; cv.route = roadRoute(dest.id, nx.id); cv.ri = 0;
+        cv.goods = 140 + Math.floor(Math.random() * 140); cv.food = 25;
+      }
       continue;
     }
     // Düşman lordlar kervana saldırabilir
     for (const L of W.lords) {
-      if (L.dead || L.inS || L.army || !atWar(L.k, cv.k)) continue;
-      if (Math.hypot(L.x - cv.x, L.z - cv.z) < 4.2) {
+      if (L.dead || L.inS || L.army || (isPl ? !hostileToPlayer(L.k, cv.owner) : !atWar(L.k, cv.k))) continue;
+      if (Math.hypot(L.x - cv.x, L.z - cv.z) < 4.2 && cv.calm <= 0) {
+        if (isPl) {
+          cv.atk = { kind: 'lord', id: L.id, t: 20 };
+          wnews(`⚠️ ${cv.name} saldırı altında! ${L.n} (${KINGDOMS[L.k].n}) yolunu kesti — 20 sn içinde yetiş!`, 1);
+          break;
+        }
         const res = autoResolve(L.power, cv.power);
         if (res.aWins) {
           shrinkRoster(L.roster, res.winLoss * 0.6); L.power = calcRosterPower(L.roster, 75);
@@ -5578,11 +5882,16 @@ function stepCaravans(dt) {
         break;
       }
     }
-    if (cv.dead) continue;
+    if (cv.dead || cv.atk) continue;
     // Güçlü haydut çeteleri kervana saldırabilir
     for (const b of W.bandits) {
       if (b.dead || b.hunt || b.hid) continue;
-      if (Math.hypot(b.x - cv.x, b.z - cv.z) < 4.2 && b.power >= cv.power * 0.85) {
+      if (Math.hypot(b.x - cv.x, b.z - cv.z) < 4.2 && b.power >= cv.power * 0.85 && cv.calm <= 0) {
+        if (isPl) {
+          cv.atk = { kind: 'field', id: b.id, t: 20 };
+          wnews(`⚠️ ${cv.name} saldırı altında! ${b.name} yolunu kesti — 20 sn içinde yetiş!`, 1);
+          break;
+        }
         const res = autoResolve(b.power, cv.power);
         if (res.aWins) {
           shrinkRoster(b.roster, res.winLoss * 0.7); b.power = calcRosterPower(b.roster, 70);
@@ -5596,7 +5905,7 @@ function stepCaravans(dt) {
         break;
       }
     }
-    if (cv.dead || cv.calm > 0) continue;
+    if (cv.dead || cv.atk || cv.calm > 0 || isPl) continue;
     // Düşman kervana kilitlenip yetişen oyuncu: saldırı kararı (dost kervanda konuşma penceresi oyuncunun ekranında açılır)
     for (const sl of mode === 'solo' ? [0] : [0, 1]) {
       const p = W.parties[sl];
@@ -6281,10 +6590,25 @@ function renderVenue() {
     h += `<div class="sec-h">Usta işi teçhizat</div>`;
     for (const id of SMITH_STOCK[city ? 't' : 'c']) { const it = ITEMS[id]; h += row(it.n, itemDesc(it), bt(`Satın al (${priceOf(sl, it.p)}🪙)`, 'buy', id, 'btn xs')); }
   } else if (v.id === 'market') {
+    const enc = worldState.activeEncounter || {}, st = SETTLEMENTS.find(x => x.id === enc.targetId);
     sub += ` · Erzak: ${ps.food} · Birlik: ${partyCount(p)}/${partyCap(sl)}`;
     h += row(`🍖 Sefer erzağı (+${FOOD_PACK})`, 'Ordunun iaşesi; erzak bitince moral düşer.', bt(`Al (${foodBuyP(sl)}🪙)`, 'food', 1));
     h += row(`📦 Fazla erzağı sat (−${FOOD_PACK})`, 'Kilerdeki fazlayı tüccarlara sat.', bt(`Sat (+${foodSellP(sl)}🪙)`, 'sell', 1, 'btn xs', ps.food < FOOD_PACK));
     h += row('🐎 At tüccarı (+1 Acemi Atlı)', 'Pazardaki at tüccarından binekli nefer kirala.', bt(`Kirala (${priceOf(sl, 65)}🪙)`, 'cav', 1, 'btn xs'));
+    if (st && st.type === 'city' && canEnter(sl, st) && !st.bs) {
+      const g = plGoods(ps), used = goodsTotal(ps), cap = goodsCap(sl);
+      h += `<div class="sec-h">Ticaret Malları · Yük: ${used}/${cap}</div>`;
+      for (const tg of TRADE_GOODS) {
+        const bp = goodBuyPrice(sl, st, tg.k), sp = goodSellPrice(sl, st, tg.k), hv = g[tg.k] || 0;
+        const noBuy = used >= cap || ps.gold < bp, noSell = hv <= 0;
+        const btns = `<span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">`
+          + bt('+1', 'tbuy', `${tg.k}:1`, 'btn xs primary', noBuy)
+          + bt('+10', 'tbuy', `${tg.k}:10`, 'btn xs primary', noBuy)
+          + bt('−1', 'tsell', `${tg.k}:1`, 'btn xs', noSell)
+          + bt('−10', 'tsell', `${tg.k}:10`, 'btn xs', noSell) + `</span>`;
+        h += row(`${tg.ic} ${tg.n} (${hv})`, `Alış ${bp}🪙 · Satış ${sp}🪙`, btns);
+      }
+    }
   } else if (v.id === 'tavern') {
     sub += ` · Moral: %${Math.round(ps.morale)} · Ün: ${Math.round(ps.renown || 0)}`;
     const wars = [];
@@ -6322,6 +6646,11 @@ function venueAct(slot, act, arg) {
   const say = m => { if (local) showToast(m); else ev(['k', m]); };
   const pay = c => { if (ps.gold < c) { say('🪙 Altın yetmiyor.'); return false; } ps.gold -= c; return true; };
   const me = units.find(u => u.player === slot), city = s.type === 'city';
+  if (act === 'tbuy' || act === 'tsell') {
+    const [gk, q] = String(arg || '').split(':');
+    tradeGood(slot, s, gk, +q || 1, act === 'tbuy', say);
+    return;
+  }
   if (act === 'upg') {
     const id = (ps.eq || {})[arg], it = ITEMS[id]; ps.upg = ps.upg || {};
     const lv = ps.upg[id] || 0; if (!it || lv >= 3) return;
@@ -6558,6 +6887,7 @@ function resolveDefeat(slot, pre) {
     return 'escape';
   }
   const r = createEmptyRoster(); r.inf1 = 2; p.roster = r; p.txp = {};
+  ps.goods = { tahil: 0, demir: 0, kumas: 0 };
   if (Math.random() < 0.5) { placeAtFriendly(p); return 'lost'; }
   ps.captive = (ps.sworn || ps.merc) ? CAPTIVE_LONG : CAPTIVE_SHORT;
   return 'captive';
@@ -6627,14 +6957,18 @@ function resolveEncounter(choice) {
   const canBattle = slots.includes(0);
   if (choice === 'battle' && canBattle) { beginCombatEncounter(pd.kind, target, pd.together === 1); return; }
   if (choice === 'auto' || (choice === 'battle' && !canBattle)) { autoBattle(pd, target, slots); return; }
+  const dropAtkCv = () => {
+    const cv = (W.caravans || []).find(c => c.owner >= 0 && c.atk && c.atk.kind === pd.kind && c.atk.id === pd.id);
+    if (cv) robPlayerCaravan(cv, target.n || target.name);
+  };
   if (choice === 'retreat') {
-    calm(10);
+    calm(10); dropAtkCv();
     ev(['k', `↩️ ${who}, ${pd.name} ile savaşmaktan vazgeçti.`]);
     return;
   }
   if (choice === 'flee') {
     if (Math.random() < pd.chance / 100) {
-      calm(12); pushAway();
+      calm(12); pushAway(); dropAtkCv();
       ev(['encres', `🏃 Kaçış başarılı! ${pd.name} geride kaldı.`, slots]);
       return;
     }
@@ -6652,7 +6986,7 @@ function resolveEncounter(choice) {
       const lose = Math.max(1, Math.ceil(n * 0.3));
       shrinkRoster(p.roster, lose / n); pruneTxp(p); lost += n - partyCount(p);
     }
-    calm(18); pushAway();
+    calm(18); pushAway(); dropAtkCv();
     ev(['encres', `🩸 ${lost} askerin geride kalıp ${pd.name} ordusunu oyaladı; birliğin kurtuldu.`, slots]);
   }
 }
@@ -6978,7 +7312,7 @@ function handleTalk(slot, kd, id, a) {
 function talkKing(slot, k, a, say) {
   const ps = PL(slot), p = worldState.parties[slot], seat = kingSeat(k), K = KINGS[k];
   if (!seat || !K) return;
-  if (Math.hypot(p.x - seat.x, p.z - seat.z) > 14 && p.inS !== seat.id + 1) return say(`Kralın huzuruna çıkmak için ${seat.name} yerine gitmelisin.`);
+  if (Math.hypot(p.x - seat.x, p.z - seat.z) > 20 && p.inS !== seat.id + 1) return say(`Kralın huzuruna çıkmak için ${seat.name} yerine gitmelisin.`);
   if (hostileToPlayer(k, slot)) return say(`${K.n} seni kabul etmiyor: krallığı seninle savaşta.`);
   const op = kingOpinion(slot, k);
   if (a === 'chat') {
@@ -7272,6 +7606,13 @@ function finalizeBattleRewards(win, retreat) {
       }
       moralDelta = 8;
     } else if (b) { b.roster = encSurvivors(enc); b.aiState = 'HOME'; }
+  }
+  if (enc) {
+    const atkCv = (worldState.caravans || []).find(c => c.owner >= 0 && c.atk && c.atk.kind === enc.kind && c.atk.id === enc.targetId);
+    if (atkCv) {
+      if (win) { atkCv.atk = null; atkCv.calm = 15; wnews(`🛡️ ${atkCv.name} kurtarıldı!`, 1); }
+      else robPlayerCaravan(atkCv, enc.name);
+    }
   }
   if (!win) moralDelta = retreat ? -5 : -12;
   if (!win && !retreat) srelAround(slots, 150, -10); // 1.38.5: yakında kaybedilen savaş
@@ -9619,14 +9960,14 @@ function worldSnap() {
     reinforce: W.allyReinforced,
     ts: timeScale,
     dy: W.day || 0,
-    kd: [W.war, W.kw, W.realm || 0, W.wars || 0, W.truce || 0, W.offer || 0, W.dipCd || 0, W.trust || kArr(50), W.pact || kArr(), W.ally || kArr()],
+    kd: [W.war, W.kw, W.realm || 0, W.wars || 0, W.truce || 0, W.offer || 0, W.dipCd || 0, W.trust || kArr(50), W.pact || kArr(), W.ally || kArr(), W.mkt || {}],
     st: SETTLEMENTS.map(x => [x.id, x.owner, x.stock, Math.ceil(x.regenCd), x.pool, x.type === 'village' ? 0 : garPow(x), Math.ceil(x.raid || 0), x.bs || 0, x.fief || 0, x.rel || 0]),
     p: W.parties.map(p => [p.slot, r2(p.x), r2(p.z), r2(p.tx), r2(p.tz), r2(p.yaw), p.roster, p.cap, p.txp || {}, p.inS || 0, p.stv || 0, p.bld ? [p.bld.s, p.bld.m, Math.round(p.bld.t)] : 0]),
     fl: [W.flow || 0, W.wait || 0].concat(W.parties.map(p => { const s = p.stv && SETTLEMENTS.find(x => x.id === p.stv - 1); return s ? Math.round(s.hun || 0) : 0; })),
     b: W.bandits.filter(b => full || nearAnyPlayer(b.x, b.z)).map(b => [b.id, b.name, r2(b.x), r2(b.z), b.power, b.aiState, b.dead, partyCount(b), b.hid ? 1 : 0, b.hunt ? 1 : 0]),
     L: W.lords.filter(l => full || nearAnyPlayer(l.x, l.z)).map(l => [l.id, l.k, l.n, r2(l.x), r2(l.z), l.power, l.st, l.dead, partyCount(l), r2(l.yaw || 0), l.tgt, l.inS || 0]),
-    // 1.37: kervanlar ve haydut sığınakları
-    cv: (W.caravans || []).filter(c => full || nearAnyPlayer(c.x, c.z)).map(c => [c.id, c.name, c.k, r2(c.x), r2(c.z), r2(c.yaw || 0), c.power, c.dead ? 1 : 0, partyCount(c), c.toId, c.goods || 0, c.food || 0]),
+    // 1.37: kervanlar ve haydut sığınakları (oyuncu kervanları her zaman gider)
+    cv: (W.caravans || []).filter(c => c.owner >= 0 || full || nearAnyPlayer(c.x, c.z)).map(c => [c.id, c.name, c.k, r2(c.x), r2(c.z), r2(c.yaw || 0), c.power, c.dead ? 1 : 0, partyCount(c), c.toId, c.goods || 0, c.food || 0, c.owner >= 0 ? c.owner : -1, c.cap || 0, c.cargo || 0, c.atk ? 1 : 0, c.wait ? 1 : 0]),
     ho: (W.hideouts || []).map(h => [h.id, h.regId, h.name, h.x, h.z, h.power, h.cleared ? 1 : 0, partyCount(h), h.discovered ? 1 : 0]) // 1.38: 5 küçük kayıt, her mesajda
   };
 }
@@ -9685,7 +10026,7 @@ function applySnapshot(s) {
     worldState.won = s.w.won || 0;
     worldState.lost = s.w.lost || 0;
     worldState.allyReinforced = s.w.reinforce;
-    if (s.w.kd) { worldState.war = s.w.kd[0]; worldState.kw = s.w.kd[1]; worldState.realm = s.w.kd[2] || 0; if (s.w.kd[3]) { worldState.wars = s.w.kd[3]; worldState.truce = s.w.kd[4]; worldState.offer = s.w.kd[5]; worldState.dipCd = s.w.kd[6]; } if (s.w.kd[7]) worldState.trust = s.w.kd[7]; if (s.w.kd[8]) worldState.pact = s.w.kd[8]; if (s.w.kd[9]) worldState.ally = s.w.kd[9]; syncRealmName(); }
+    if (s.w.kd) { worldState.war = s.w.kd[0]; worldState.kw = s.w.kd[1]; worldState.realm = s.w.kd[2] || 0; if (s.w.kd[3]) { worldState.wars = s.w.kd[3]; worldState.truce = s.w.kd[4]; worldState.offer = s.w.kd[5]; worldState.dipCd = s.w.kd[6]; } if (s.w.kd[7]) worldState.trust = s.w.kd[7]; if (s.w.kd[8]) worldState.pact = s.w.kd[8]; if (s.w.kd[9]) worldState.ally = s.w.kd[9]; if (s.w.kd[10]) worldState.mkt = s.w.kd[10]; syncRealmName(); }
     worldState.pending = s.w.pend || null;
     if (s.w.ts) timeScale = s.w.ts;
     if (s.w.dy !== undefined) worldState.day = s.w.dy;
@@ -9717,11 +10058,15 @@ function applySnapshot(s) {
       Object.assign(b, { name: ba[1], tx: ba[2], tz: ba[3], power: ba[4], aiState: ba[5], dead: ba[6], count: ba[7], hid: ba[8] || 0, hunt: ba[9] || 0 });
     }
     worldState.caravans = worldState.caravans || [];
+    const seenPlCv = new Set();
     for (const ca of (s.w.cv || [])) {
       let c = worldState.caravans.find(x => x.id === ca[0]);
       if (!c) { c = { id: ca[0], x: ca[3], z: ca[4], roster: {} }; worldState.caravans.push(c); }
-      Object.assign(c, { name: ca[1], k: ca[2], tx: ca[3], tz: ca[4], yaw: ca[5], power: ca[6], dead: ca[7], count: ca[8], toId: ca[9], goods: ca[10], food: ca[11] });
+      const ow = ca[12] !== undefined && ca[12] >= 0 ? ca[12] : undefined;
+      if (ow !== undefined) seenPlCv.add(ca[0]);
+      Object.assign(c, { name: ca[1], k: ca[2], tx: ca[3], tz: ca[4], yaw: ca[5], power: ca[6], dead: ca[7], count: ca[8], toId: ca[9], goods: ca[10], food: ca[11], owner: ow, cap: ca[13] || 0, cargo: ca[14] || null, atk: ca[15] ? 1 : 0, wait: ca[16] ? 1 : 0 });
     }
+    worldState.caravans = worldState.caravans.filter(c => !(c.owner >= 0) || seenPlCv.has(c.id));
     if (s.w.ho) worldState.hideouts = s.w.ho.map(a => ({ id: a[0], regId: a[1], name: a[2], x: a[3], z: a[4], power: a[5], cleared: a[6], count: a[7], discovered: !!a[8], roster: {} }));
   }
 
@@ -10789,10 +11134,12 @@ function renderMinimap() {
   }
   ctx.lineWidth = 1;
   for (const c of worldState.caravans || []) {
-    if (c.dead || !seesMap(c.x, c.z)) continue;
+    const isPl = c.owner >= 0;
+    if (c.dead || (!isPl && !seesMap(c.x, c.z))) continue;
     const [mx, my] = toM(c.x, c.z);
-    ctx.fillStyle = ownerCol(c.k); ctx.strokeStyle = '#fff';
-    ctx.beginPath(); ctx.moveTo(mx, my - 3); ctx.lineTo(mx + 3, my); ctx.lineTo(mx, my + 3); ctx.lineTo(mx - 3, my); ctx.closePath(); ctx.fill(); ctx.stroke();
+    const r = isPl ? 4 : 3;
+    ctx.fillStyle = ownerCol(c.k); ctx.strokeStyle = isPl ? '#f6e05e' : '#fff';
+    ctx.beginPath(); ctx.moveTo(mx, my - r); ctx.lineTo(mx + r, my); ctx.lineTo(mx, my + r); ctx.lineTo(mx - r, my); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
   // Lord orduları (üçgen)
   for (const L of worldState.lords) {
@@ -10940,7 +11287,8 @@ function renderWorldMap(elapsed) {
   }
   // 1.37: ticaret kervanları (yük arabası + atlı muhafız)
   for (const cv of worldState.caravans || []) {
-    if (cv.dead || !seesMap(cv.x, cv.z)) continue;
+    const isPl = cv.owner >= 0;
+    if (cv.dead || (!isPl && !seesMap(cv.x, cv.z))) continue;
     const k = 'wc' + cv.id + '_' + cv.k; // sahibi değişince sancağı da değişir
     seen.add(k);
     const pawn = getView(k, () => makeCaravanPawn(cv.k));
@@ -10948,12 +11296,15 @@ function renderWorldMap(elapsed) {
     pawn.position.set(cv.x, y + Math.abs(Math.sin(elapsed * 4 + cv.id)) * 0.06, cv.z);
     pawn.rotation.y = cv.yaw || 0;
     if (!near(cv.x, cv.z)) continue;
-    const hostile = hostileToPlayer(cv.k, ms), dest = SETTLEMENTS.find(s => s.id === cv.toId);
+    const hostile = !isPl && hostileToPlayer(cv.k, ms), dest = SETTLEMENTS.find(s => s.id === cv.toId);
     const cnt = cv.count !== undefined ? cv.count : partyCount(cv);
     seen.add(k + 'L');
+    const sub = isPl
+      ? `${cv.atk ? '<span style="color:#fc8181">⚠️ Saldırı altında!</span>' : cv.wait ? '⏳ Bekliyor' : (dest ? '➡️ ' + dest.name : '')} · ${caravanCargoText(cv)} · 💰${cv.cap || 0}`
+      : `${KINGDOMS[cv.k].n}${hostile ? ' · <span style="color:#fc8181">Düşman</span>' : ''}${dest ? ' · ➡️ ' + dest.name : ''} · 💰${cv.goods || 0}`;
     projectWorldLabel(k + 'L', cv.x, y + 4.0, cv.z,
-      `<span style="color:${ownerCol(cv.k)}">🐫 ${cv.name}</span> (${cnt}) · ⚡${cv.power}<br><span style="font-size:9.5px">${KINGDOMS[cv.k].n}${hostile ? ' · <span style="color:#fc8181">Düşman</span>' : ''}${dest ? ' · ➡️ ' + dest.name : ''} · 💰${cv.goods || 0}</span>`,
-      hostile ? '#fc8181' : ownerCol(cv.k));
+      `<span style="color:${ownerCol(cv.k)}">🐫 ${cv.name}</span> (${cnt}) · ⚡${cv.power}<br><span style="font-size:9.5px">${sub}</span>`,
+      hostile || cv.atk ? '#fc8181' : ownerCol(cv.k));
   }
   // 1.37: haydut sığınakları (kazıklı çit, çadır, kamp ateşi) — yer olduğu için sis altında da görünür
   for (const h of worldState.hideouts || []) {
@@ -10993,12 +11344,7 @@ function renderWorldMap(elapsed) {
     worldTargetRing.rotation.z = elapsed * 1.6;
   }
 
-  let nearSettle = null;
-  if (myParty && PL(ms).captive <= 0) {
-    for (const s of SETTLEMENTS) {
-      if (Math.hypot(myParty.x - s.x, myParty.z - s.z) < 7.2) { nearSettle = s; break; }
-    }
-  }
+  const nearSettle = panelSettle(); // 1.40: yalnız girişine varılan (ya da içinde konaklanan) yerleşke
   updateSettlementPanel(nearSettle);
   renderMinimap();
 }
@@ -11188,7 +11534,7 @@ function stepBuild(dt) {
   for (const p of worldState.parties) {
     const b = p.bld; if (!b) continue;
     const s = SETTLEMENTS.find(x => x.id === b.s);
-    if (!s || s.owner === 0 || PL(p.slot).captive > 0 || Math.hypot(p.x - s.x, p.z - s.z) > 16 || !playerCanSiege(p.slot, s.owner) || besiegerOf(s)) {
+    if (!s || s.owner === 0 || PL(p.slot).captive > 0 || Math.hypot(p.x - s.x, p.z - s.z) > 20 || !playerCanSiege(p.slot, s.owner) || besiegerOf(s)) {
       p.bld = null; if (s) wnews(`🏳️ ${s.name} önündeki kuşatma hazırlığı bırakıldı.`, 1); continue;
     }
     if (b.t >= BUILD_T[b.m]) continue;
@@ -11208,7 +11554,7 @@ function stepStarve(dt) {
   for (const p of worldState.parties) {
     if (!p.stv) continue;
     const s = SETTLEMENTS.find(x => x.id === p.stv - 1);
-    if (!s || s.owner === 0 || PL(p.slot).captive > 0 || Math.hypot(p.x - s.x, p.z - s.z) > 16 || !playerCanSiege(p.slot, s.owner) || s.bs) {
+    if (!s || s.owner === 0 || PL(p.slot).captive > 0 || Math.hypot(p.x - s.x, p.z - s.z) > 20 || !playerCanSiege(p.slot, s.owner) || s.bs) {
       if (s) { s.hun = 0; wnews(`🏳️ ${s.name} kuşatması kalktı.`, 1); }
       p.stv = 0; continue;
     }
@@ -11253,11 +11599,11 @@ function beginSiege(slot, s, j, meth = '') {
     if (allyJoined) answerCall(1 - slot, L);
   } else if (s.owner > 0) for (const sl of allyJoined ? [0, 1] : [slot]) addKRel(sl, s.owner, -5);
 }
-let ignoreSettle = 0;
+let cvPickCity = -1;
 function updateSettlementPanel(s) {
   const panel = $('settlementPanel');
-  if (!s) ignoreSettle = 0;
-  if (!s || (s.id === ignoreSettle && s.bs)) {
+  if (!s) {
+    cvPickCity = -1;
     panel.classList.add('hidden');
     lastRenderedSettleKey = '';
     return;
@@ -11271,20 +11617,28 @@ function updateSettlementPanel(s) {
   const srel = s.rel || 0;
   const poolSig = (s.pool || []).join(',');
   const lordsIn = worldState.lords.filter(l => !l.dead && l.inS === s.id + 1);
-  const key = `${enterOk}_${srel}_${worldState.parties[ms].inS}_${lordsIn.map(l => l.id).join('.')}_${worldState.realm}_${worldState.lords.length}_${s.id}_${s.owner}_${s.stock}_${ps.gold}_${ps.tr.tic}_${poolSig}_${ps.merc}_${Math.ceil((ps.mercT || 0) / 30)}_${(worldState.kw || []).join('')}_${(worldState.war || []).join('')}_${ps.renown}_${s.bs}_${s.raid > 0}_${ps.sworn}_${s.fief}_${ps.task ? ps.task.tgt : 0}_${ps.food >= 20}_${Math.round(garPowShown(s) / 20)}_${partyCount(worldState.parties[ms])}_${(b => b ? b.m + Math.round(b.t) : '')(worldState.parties[ms].bld)}`;
+  const myCv = playerCaravan(ms);
+  const cvSig = myCv ? `${myCv.cap}_${myCv.toId}_${myCv.cargo ? myCv.cargo.qty : 0}_${myCv.atk ? 1 : 0}_${myCv.wait ? 1 : 0}` : `0_${cvPickCity === s.id ? 1 : 0}`;
+  const g0 = plGoods(ps), mSig = s.type === 'city' ? TRADE_GOODS.map(t => `${g0[t.k] || 0}:${goodShift(s.id, t.k)}`).join(',') : '';
+  const key = `${enterOk}_${srel}_${mSig}_${cvSig}_${worldState.parties[ms].inS}_${lordsIn.map(l => l.id).join('.')}_${worldState.realm}_${worldState.lords.length}_${s.id}_${s.owner}_${s.stock}_${ps.gold}_${ps.tr.tic}_${poolSig}_${ps.merc}_${Math.ceil((ps.mercT || 0) / 30)}_${(worldState.kw || []).join('')}_${(worldState.war || []).join('')}_${ps.renown}_${s.bs}_${s.raid > 0}_${ps.sworn}_${s.fief}_${ps.task ? ps.task.tgt : 0}_${ps.food >= 20}_${Math.round(garPowShown(s) / 20)}_${partyCount(worldState.parties[ms])}_${(b => b ? b.m + Math.round(b.t) : '')(worldState.parties[ms].bld)}`;
   if (key === lastRenderedSettleKey) return;
   lastRenderedSettleKey = key;
+  requestAnimationFrame(fitPanel);
 
   $('settleTitle').textContent = s.name;
+  if (s.owner !== 0) $('settleTitle').insertAdjacentHTML('beforeend', `<img class="sp-flag" src="${flagURL(s.owner)}" alt="">`);
   const actions = $('settleActions');
-  actions.innerHTML = '';
+  actions.innerHTML = ''; $('spColL').innerHTML = ''; $('spColM').innerHTML = ''; $('spTrade').innerHTML = '';
+  settleShot(s);
+  settleCards(s, ms);
   $('settleRecruit').innerHTML = ''; $('settleRecruit').classList.add('hidden');
   const ex = $('settleExit'), inS0 = worldState.parties[ms].inS === s.id + 1;
   ex.classList.toggle('hidden', !inS0); ex.onclick = () => sendSettleAction(s.id, 'exit');
-  const addAct = (label, cost, disabled, onClick, cls = 'btn sm', box = actions) => {
+  const addAct = (label, cost, disabled, onClick, cls = 'btn sm', box = null) => {
     const b = document.createElement('button');
     b.className = cls;
-    b.textContent = label;
+    fillBtn(b, label);
+    box = box || $(colOf(label));
     b.disabled = disabled || ps.gold < cost;
     b.onclick = onClick;
     box.appendChild(b);
@@ -11308,7 +11662,7 @@ function updateSettlementPanel(s) {
     if (inside && foe) addAct(`🛡️ Surlarda savun (garnizon ⚡${gp} seninle)`, 0, false, () => sendSettleAction(s.id, 'defend'), 'btn danger sm');
     if (ally) addAct(`⚔️ Kuşatmaya katıl (${besL.n} yanında)`, 0, false, () => openSiegeChoice(s, besL.id), 'btn danger sm');
     if (foe) addAct(`🛡️ ${besL.n} ordusuna saldır`, 0, false, () => walkTo(besL.x, besL.z), 'btn danger sm');
-    if (!inside) addAct('🚶 Karışma', 0, false, () => { ignoreSettle = s.id; updateSettlementPanel(s); });
+    if (!inside) addAct('🚶 Karışma', 0, false, closeSettle);
     return;
   }
 
@@ -11369,8 +11723,8 @@ function updateSettlementPanel(s) {
   else $('settleType').textContent = `${s.type === 'city' ? 'ŞEHİR' : 'KALE'} · ${kn}` + (ps.sworn === s.owner ? ' (hükümdarın)' : canEnter(ms, s) || s.bs ? ' (tarafsız)' : ' (düşmanca)') + fiefTag;
   const recBlock = recruitBlock(s);
   $('settleSub').textContent = s.raid > 0 ? 'Köy yağmalandı; bir süre gönüllü çıkmayacak.'
-    : `Gönüllüler (1. Sv.): ${cntInf1} Piyade, ${cntRng1} Okçu, ${cntCav1} Atlı` + (seat ? ` · Garnizon ⚡${gp}` : '') + ` · İlişki: ${srel > 0 ? '+' : ''}${srel}`;
-  if (lordsIn.length) $('settleSub').textContent += ' · İçeride: ' + lordsIn.map(l => `${l.n} (⚡${l.power})`).join(', ');
+    : '';
+  if (lordsIn.length) $('settleSub').textContent += 'İçeride: ' + lordsIn.map(l => `${l.n} (⚡${l.power})`).join(', ');
   if (inside) $('settleType').textContent = '🏠 KONAKLIYORSUN · ' + $('settleType').textContent;
   else if (s.owner !== 0 && !enterOk) $('settleSub').textContent += ` · 🚫 Kapılar kapalı: ${hostileToPlayer(s.owner, ms) ? `${kn} ile savaştasın` : kFavor(ms, s.owner) <= HOSTILE_FAVOR ? `${kn} ile ilişkin ${kFavor(ms, s.owner)} (düşmanca)` : `yerleşkeyle ilişkin ${srel} (düşmanca)`}.`;
   if (enterOk && recBlock) $('settleSub').textContent += ` · 🚫 ${recBlock}.`;
@@ -11439,7 +11793,7 @@ function updateSettlementPanel(s) {
     } else if (ps.merc === s.owner) addAct('✖️ Sözleşmeyi bitir', 0, false, () => sendSettleAction(s.id, 'merc_end'));
     else if (!ps.merc && enterOk) {
       const ok = clanRen() >= MERC_RENOWN;
-      addAct(ok ? `📜 ${kn} için paralı asker ol (${mercWage(worldState.parties[ms])}🪙 / 6 sn)` : `📜 Paralı askerlik için ${MERC_RENOWN} ün gerekir (klan ünü ${clanRen()})`, 0, !ok, () => sendSettleAction(s.id, 'merc'));
+      addAct(ok ? `📜 ${kn} için paralı asker ol (${mercWage(worldState.parties[ms])}🪙 / 6 sn)` : `📜 Paralı askerlik (${MERC_RENOWN} ün gerekir · klan ünü ${clanRen()})`, 0, !ok, () => sendSettleAction(s.id, 'merc'));
     }
     if (playerCanSiege(ms, s.owner)) addAct(`⚔️ Kuşat (${kn} ile savaş!)`, 0, false, () => {
       if (confirm(`${kn} ile savaşa girilecek. Lordları sana ve Sancak'ın yerlerine saldıracak. Emin misin?`)) openSiegeChoice(s);
@@ -11452,6 +11806,51 @@ function updateSettlementPanel(s) {
     const foodCost = s.type === 'city' ? 50 : 35;
     addAct(`🍖 +${foodAmt} Erzak (${pr(foodCost)}🪙)`, pr(foodCost), false, () => sendSettleAction(s.id, 'buy_food'));
     addAct(`🍺 Han Ziyafeti +20 Moral (${pr(40)}🪙)`, pr(40), false, () => sendSettleAction(s.id, 'feast'));
+  }
+  if (enterOk && s.type === 'city' && !s.bs) {
+    if (myCv) {
+      addAct(`🐫 Kervanı dağıt (sermaye ${myCv.cap || 0}🪙 · ${caravanCargoText(myCv)})`, 0, false, () => {
+        const ret = PCARAVAN_REFUND + (myCv.cap || 0) + (myCv.cargo ? myCv.cargo.cost || 0 : 0);
+        if (confirm(`Kervanın dağıtılacak ve ${ret}🪙 iade edilecek. Emin misin?`)) sendSettleAction(s.id, 'cv_dis');
+      });
+    } else if (cvPickCity === s.id) {
+      const dests = SETTLEMENTS.filter(c => c.type === 'city' && c.id !== s.id && canEnter(ms, c))
+        .sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z)).slice(0, 4);
+      const cvBox = document.createElement('div'); cvBox.className = 'sp-cvpick'; // 1.41: varış seçimi pencerenin altında, yan yana
+      const hd = document.createElement('b'); hd.textContent = `🐫 Kervanın varış şehrini seç (kalkış: ${s.name}) · tahmin o anki fiyatlarla`; cvBox.appendChild(hd);
+      $('spTrade').appendChild(cvBox);
+      for (const d of dests) {
+        const est = estimateCaravanTrade(s, d, PCARAVAN_CAP);
+        addAct(`🐫 Varış: ${d.name} (tahmini kâr +${est.profit}🪙 · 800🪙)`, PCARAVAN_COST, false, () => { cvPickCity = -1; sendSettleAction(s.id, 'cv_new_' + d.id); }, 'btn primary sm', cvBox);
+      }
+      addAct('✖️ Vazgeç (kervan kurma)', 0, false, () => { cvPickCity = -1; lastRenderedSettleKey = ''; updateSettlementPanel(s); }, 'btn sm', cvBox);
+    } else {
+      addAct('🐫 Kervan kur (800🪙 · 200🪙 sermaye)', PCARAVAN_COST, false, () => { cvPickCity = s.id; lastRenderedSettleKey = ''; updateSettlementPanel(s); }, 'btn primary sm');
+    }
+  }
+  if (enterOk && s.type === 'city' && !s.bs) {
+    const used = goodsTotal(ps), cap = goodsCap(ms);
+    const box = document.createElement('div');
+    box.style.cssText = 'margin-top:2px;padding-top:6px;border-top:1px solid rgba(255,255,255,.15);display:flex;flex-direction:column;gap:4px';
+    const hd = document.createElement('div');
+    hd.style.cssText = 'font-size:11px;font-weight:700;opacity:.9';
+    hd.textContent = `⚖️ Ticaret · Yük: ${used}/${cap}`;
+    box.appendChild(hd);
+    for (const tg of TRADE_GOODS) {
+      const bp = goodBuyPrice(ms, s, tg.k), sp = goodSellPrice(ms, s, tg.k), hv = g0[tg.k] || 0;
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11px';
+      const info = document.createElement('span');
+      info.innerHTML = `${tg.ic} <b>${tg.n}</b> (${hv}) · Al ${bp}🪙 / Sat ${sp}🪙`;
+      const btns = document.createElement('span');
+      btns.style.cssText = 'display:flex;gap:3px';
+      addAct('+1', bp, used >= cap, () => sendSettleAction(s.id, `tb_${tg.k}_1`), 'btn xs primary', btns);
+      addAct('+10', bp, used >= cap, () => sendSettleAction(s.id, `tb_${tg.k}_10`), 'btn xs primary', btns);
+      addAct('−1', 0, hv <= 0, () => sendSettleAction(s.id, `ts_${tg.k}_1`), 'btn xs', btns);
+      addAct('−10', 0, hv <= 0, () => sendSettleAction(s.id, `ts_${tg.k}_10`), 'btn xs', btns);
+      row.appendChild(info); row.appendChild(btns); box.appendChild(row);
+    }
+    $('spTrade').appendChild(box);
   }
 }
 
@@ -11471,7 +11870,7 @@ function handleSettlementAction(slot, settleId, action) {
   if (ps.captive > 0) return;
   // 0.9: görev teslimi ve bırakma
   // 1.4: gir, çık, kapı önünde savun
-  if (action === 'enter') { if (canEnter(slot, s) && Math.hypot(s.x - party.x, s.z - party.z) < 9) { party.inS = s.id + 1; party.fol = null; party.tx = party.x = s.x; party.tz = party.z = s.z; } else notify('🚫 Kapılar sana kapalı.'); lastRenderedSettleKey = ''; return; }
+  if (action === 'enter') { if (canEnter(slot, s) && nearEntrance(party, s)) { party.inS = s.id + 1; party.fol = null; party.tx = party.x = s.x; party.tz = party.z = s.z; } else notify('🚫 Kapılar sana kapalı.'); lastRenderedSettleKey = ''; return; }
   if (action === 'exit') { exitSettlement(slot); lastRenderedSettleKey = ''; return; }
   if (action === 'defend') { beginDefense(slot, s); return; }
   if (action === 'walk') { if (slot === 0 && s.type !== 'village' && canEnter(slot, s) && party.inS === s.id + 1) beginWalk(s); return; }
@@ -11591,6 +11990,28 @@ function handleSettlementAction(slot, settleId, action) {
     ps.gold -= 100; addSRel(s, 6);
     ev(['k', `💰 ${names[slot]}, ${s.name} için 100🪙 bağış yaptı (+6 ilişki).`]);
     lastRenderedSettleKey = '';
+    return;
+  }
+  if (action === 'cv_dis') {
+    if (!playerCaravan(slot)) return notify('Aktif kervanın yok.');
+    disbandPlayerCaravan(slot);
+    return;
+  }
+  if (action.startsWith('cv_new_')) {
+    if (s.type !== 'city' || !canEnter(slot, s) || s.bs) return notify('🚫 Burada kervan kurulamaz.');
+    if (playerCaravan(slot)) return notify('Zaten bir kervanın var.');
+    if (ps.gold < PCARAVAN_COST) return notify(`🪙 Kervan kurmak için ${PCARAVAN_COST}🪙 gerekir.`);
+    const dest = SETTLEMENTS.find(c => c.id === +action.slice(7) && c.type === 'city' && c.id !== s.id && canEnter(slot, c));
+    if (!dest) return notify('Uygun varış şehri bulunamadı.');
+    ps.gold -= PCARAVAN_COST;
+    const cv = createPlayerCaravan(slot, s, dest);
+    wnews(`🐫 ${cv.name} kuruldu: ${s.name} ↔ ${dest.name} (${caravanCargoText(cv)} · sermaye ${cv.cap}🪙).`, 1);
+    lastRenderedSettleKey = '';
+    return;
+  }
+  if (action.startsWith('tb_') || action.startsWith('ts_')) {
+    const [, gk, q] = action.split('_');
+    tradeGood(slot, s, gk, +q || 1, action.startsWith('tb_'), notify);
     return;
   }
 
@@ -11834,6 +12255,176 @@ $('tabTree').onclick = () => showPartyTab('tabTree');
 $('tabCmd').onclick = () => showPartyTab('tabCmd');
 $('tabEq').onclick = () => showPartyTab('tabEq');
 
+// ---------- 1.40: YERLEŞKEYE DOKUN, GİRİŞİNE YÜRÜ ----------
+// Kale ve şehre güneydeki kapıdan, köye her yönden girilir. Pencere girişe varınca açılır.
+
+// Sur yarı ölçüleri: mapCastleGB ile aynı rastgele sıra kullanılır
+function castleDims(s) {
+  const city = s.type === 'city', r = rng(s.id * 7919 + (city ? 31 : 17));
+  const Rx = (city ? 11 : 7.2) * (0.92 + r() * 0.22);
+  return { Rx, Rz: Rx * (0.78 + r() * 0.34) };
+}
+const VILLAGE_STOP = 6.8;
+// Girişin yeri: kale/şehirde kapının önü, köyde geldiğin yön
+function entryPoint(s, from) {
+  if (s.type !== 'village') return [s.x, s.z + castleDims(s).Rz + 1.8];
+  const a = from ? Math.atan2(from.x - s.x, from.z - s.z) : 0;
+  for (const off of [0, 0.8, -0.8, 1.6, -1.6, Math.PI]) {
+    const x = s.x + Math.sin(a + off) * VILLAGE_STOP, z = s.z + Math.cos(a + off) * VILLAGE_STOP;
+    if (!wet(x, z)) return [x, z];
+  }
+  return [s.x, s.z + VILLAGE_STOP];
+}
+function nearEntrance(p, s) {
+  if (p.inS === s.id + 1) return true;
+  const d = Math.hypot(p.x - s.x, p.z - s.z);
+  if (s.type === 'village') return d < 8.5;
+  const [gx, gz] = entryPoint(s);
+  return Math.hypot(p.x - gx, p.z - gz) < 5 || d < 6;
+}
+// Surların içinden geçmemek için köşelerden dolanan yol
+function entryRoute(p, s) {
+  if (s.type === 'village') return [entryPoint(s, p)];
+  const { Rx, Rz } = castleDims(s), gate = entryPoint(s);
+  const dx = p.x - s.x, dz = p.z - s.z, side = (dx >= 0 ? 1 : -1) * (Rx + 4), pts = [];
+  if (dz < Rz + 0.5) {
+    if (dz < -Rz && Math.abs(dx) < Rx + 2) pts.push([s.x + side, s.z - Rz - 4]);
+    if (Math.abs(dx) >= Rx + 2 || dz < -Rz) pts.push([s.x + side, s.z + Rz + 3]);
+  }
+  pts.push(gate);
+  return pts;
+}
+
+let settleGo = null, uiSettle = 0, uiShutIn = 0; // yalnız yerel arayüz: kayda ve ağa girmez
+function closeSettle() {
+  const p = worldState.parties[mySlot()];
+  uiSettle = 0; uiShutIn = (p && p.inS) || 0;
+  lastRenderedSettleKey = '';
+  $('settlementPanel').classList.add('hidden');
+}
+function legTo(pt) {
+  const [x, z] = walkTo(clamp(pt[0], -WORLD_HALF, WORLD_HALF), clamp(pt[1], -WORLD_HALF, WORLD_HALF), true);
+  settleGo.wp = [x, z];
+}
+function goSettle(s) {
+  const p = worldState.parties[mySlot()];
+  if (!p || PL(mySlot()).captive > 0) return;
+  settleGo = null; uiShutIn = 0; lastRenderedSettleKey = '';
+  if (nearEntrance(p, s)) { uiSettle = s.id + 1; return; }
+  uiSettle = 0;
+  settleGo = { id: s.id, pts: entryRoute(p, s), i: 0, wp: null };
+  legTo(settleGo.pts[0]);
+  showToast(s.type === 'village' ? `🚶 ${s.name} yolundasın.` : `🚶 ${s.name} kapısına gidiyorsun.`);
+}
+// Her karede: yol adımlarını ilerletir, açılacak yerleşkeyi döndürür
+function panelSettle() {
+  const p = worldState.parties[mySlot()];
+  if (!p || PL(mySlot()).captive > 0) { settleGo = null; uiSettle = 0; return null; }
+  if (settleGo) {
+    const tx = mode === 'client' ? p.goalX : p.tx, tz = mode === 'client' ? p.goalZ : p.tz;
+    const s = SETTLEMENTS.find(x => x.id === settleGo.id), [wx, wz] = settleGo.wp;
+    // başka bir emir (yürüme, takip, savaş, esaret) hedefi değiştirdiyse vazgeç
+    if (!s || p.fol || Math.abs(tx - wx) + Math.abs(tz - wz) > 0.6) settleGo = null;
+    else if (Math.hypot(p.x - wx, p.z - wz) < 1.3) {
+      if (++settleGo.i < settleGo.pts.length) legTo(settleGo.pts[settleGo.i]);
+      else { uiSettle = s.id + 1; settleGo = null; lastRenderedSettleKey = ''; }
+    }
+  }
+  if (p.inS && p.inS !== uiShutIn) uiSettle = p.inS;
+  if (!p.inS) uiShutIn = 0;
+  if (!uiSettle) return null;
+  const s = SETTLEMENTS.find(x => x.id === uiSettle - 1);
+  if (!s || !nearEntrance(p, s)) { uiSettle = 0; return null; }
+  return s;
+}
+
+// Dokunulan yerleşke: ekrandaki gövdesi, adı ya da yerdeki alanı
+const _sv = new THREE.Vector3();
+function pickSettlement(cx, cy, hit) {
+  let best = null, bd = 1e9;
+  const scr = (x, y, z) => {
+    _sv.set(x, y, z).project(camera);
+    return _sv.z > 1 ? null : [(_sv.x + 1) / 2 * innerWidth, (1 - _sv.y) / 2 * innerHeight];
+  };
+  for (const s of SETTLEMENTS) {
+    const seat = s.type !== 'village', R = seat ? castleDims(s).Rx + 1 : 9, y = HW(s.x, s.z);
+    if (hit && Math.hypot(hit.x - s.x, hit.z - s.z) < R) return s;
+    const c = scr(s.x, y + 2, s.z); if (!c) continue;
+    const e = scr(s.x + R, y + 2, s.z), top = scr(s.x, y + (seat ? 12 : 6), s.z);
+    const rpx = Math.max(26, e ? Math.hypot(e[0] - c[0], e[1] - c[1]) * 0.85 : 0);
+    const d = Math.hypot(c[0] - cx, c[1] - cy), dt = top ? Math.hypot(top[0] - cx, top[1] - cy) : 1e9;
+    const m = d < rpx ? d : (dt < 40 ? dt : 1e9);
+    if (m < bd) { bd = m; best = s; }
+  }
+  return best;
+}
+
+// Pencerenin arka planı: yerleşkenin o anki gerçek görüntüsü
+let shotKey = '';
+function settleShot(s) {
+  const key = `${s.id}_${s.owner}_${s.raid > 0}_${!!s.bs}`;
+  if (key === shotKey) return;
+  shotKey = key;
+  const cam = camera.clone(), y = HW(s.x, s.z);
+  const D = s.type === 'village' ? 19 : s.type === 'castle' ? 27 : 36;
+  cam.position.set(s.x + D * 0.25, y + D * 0.62, s.z + D);
+  cam.lookAt(s.x, y + 1, s.z);
+  cam.updateMatrixWorld();
+  renderer.render(scene, cam);
+  const src = renderer.domElement, c = document.createElement('canvas');
+  c.width = 900; c.height = 420;
+  const k = Math.max(c.width / src.width, c.height / src.height), sw = c.width / k, sh = c.height / k;
+  c.getContext('2d').drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, 0, 0, c.width, c.height);
+  renderer.render(scene, camera); // ekranı eski görüntüye döndür
+  $('settlementPanel').style.setProperty('--shot', `url(${c.toDataURL('image/jpeg', 0.82)})`);
+}
+
+// Düğmeyi simge + başlık + alt yazı olarak çizer
+function fillBtn(b, label) {
+  const m = label.match(/^(\S+)\s+([\s\S]*)$/);
+  if (!m || /^[+−]/.test(m[1])) { b.textContent = label; return; }
+  let title = m[2], sub = '';
+  const p = title.indexOf(' ('), q = title.indexOf(' · ');
+  if (p > 0 && title.endsWith(')')) { sub = title.slice(p + 2, -1); title = title.slice(0, p); }
+  else if (q > 0) { sub = title.slice(q + 3); title = title.slice(0, q); }
+  const cnt = title.match(/^(.*) (\[\d+\]|\+\d+ Moral)$/); // adet ve moral alt satıra
+  if (cnt) { title = cnt[1]; sub = sub ? `${cnt[2]} · ${sub}` : cnt[2]; }
+  const mk = (cls, t) => { const e = document.createElement('span'); e.className = cls; e.textContent = t; return e; };
+  const tx = mk('sp-tx', ''); tx.appendChild(mk('sp-t', title)); if (sub) tx.appendChild(mk('sp-s', sub));
+  b.classList.add('sp-btn');
+  b.appendChild(mk('sp-ic', m[1])); b.appendChild(tx);
+}
+const colOf = label => /^(💰|📜 Muhtardan|📜 Komutandan|✖️ Görevi|👑|💔|💬|📦|✉️)/.test(label) ? 'spColL'
+  : /^(🔥|⚔️|🛡️|🏳️|⏳|🔨|✅|🔁|⬆️|🚩)/.test(label) ? 'spColM' : 'settleActions';
+
+// İlişki ve askeri güç kartları
+function settleCards(s, ms) {
+  const srel = s.rel || 0, seat = s.type !== 'village', pool = s.pool || [];
+  const mood = srel <= -20 ? 'Düşmanca' : srel <= -10 ? 'Şüpheci' : srel < 0 ? 'Soğuk' : srel < 30 ? 'Tarafsız' : 'Dost';
+  const bar = (p, cls) => `<div class="sp-bar ${cls}"><i style="width:${clamp(p, 2, 100)}%"></i></div>`;
+  $('spRel').innerHTML = `<div class="sp-big">🤝 İlişki: ${srel > 0 ? '+' : ''}${srel} <small>(${mood})</small></div>${bar((srel + 100) / 2, 'rel')}`
+    + (s.owner !== 0 ? `<div class="sp-row">İtibar: ${kFavor(ms, s.owner)}</div>` : '');
+  const n = k => pool.filter(x => x === k).length;
+  const gp = seat ? garPowShown(s) : 0;
+  $('spMil').innerHTML = (seat ? `<div class="sp-big">🏰 Garnizon: ⚡${gp}</div>${bar(gp / 12, 'gar')}` : `<div class="sp-big">🌾 Köy halkı</div>`)
+    + `<div class="sp-row">Gönüllüler: ${n('inf1')} Piyade, ${n('rng1')} Okçu, ${n('cav1')} Atlı</div>`;
+}
+// Pencere kaydırmasız sığsın: büyük ekranda olduğu gibi, küçükte oranı korunarak küçülür
+function fitPanel() {
+  const p = $('settlementPanel'), st = p.style;
+  if (p.classList.contains('hidden')) return;
+  if (innerWidth <= 560) { st.width = st.maxHeight = st.transform = ''; return; }
+  const bar = $('statBar').getBoundingClientRect().height || 48, avail = innerHeight - bar - 14, maxW = innerWidth - 12;
+  st.maxHeight = 'none';
+  st.width = Math.min(960, maxW) + 'px';
+  const fit = () => Math.max(0.55, Math.min(1, avail / (p.scrollHeight + 4)));
+  let z = fit();
+  if (z < 1) { st.width = Math.min(1100, maxW / z) + 'px'; z = Math.min(fit(), maxW / parseFloat(st.width)); }
+  st.maxHeight = avail / z + 'px';
+  st.transform = `translateX(-50%) scale(${z})`;
+}
+addEventListener('resize', () => requestAnimationFrame(fitPanel));
+$('settleClose').onclick = closeSettle;
 // ---------- KONTROLLER ----------
 let mode = 'solo';
 let myId = 0, camYaw = 0, camPitch = 0.32, blockHeld = false;
@@ -12195,15 +12786,24 @@ function worldTap(cx, cy) {
   // 1.37: kervana dokununca yakınsa kervanbaşıyla konuşma açılır, uzaksa peşinden gider
   if (pk && pk.k === 'cv') {
     const cv = (worldState.caravans || []).find(c => c.id === pk.id), me = worldState.parties[mySlot()];
+    if (cv && cv.owner === mySlot()) {
+      const dest = SETTLEMENTS.find(s => s.id === cv.toId);
+      const st = cv.atk ? '⚠️ Saldırı altında!' : cv.wait ? '⏳ Düşman yüzünden bekliyor' : `➡️ ${dest ? dest.name : ''} yönüne gidiyor`;
+      showToast(`🐫 ${cv.name}: ${st} · ${caravanCargoText(cv)} · sermaye ${cv.cap || 0}🪙`);
+      return;
+    }
     if (cv && me && Math.hypot(cv.x - me.x, cv.z - me.z) < 14) return openTalk('C', cv.id);
     talkWantC = pk.id;
   }
   if (pk) return requestFollow(pk.k, pk.id, pk.name);
   const hits = raycaster.intersectObjects(worldChunks.filter(c => c.g.visible).map(c => c.t), false);
+  const st = pickSettlement(cx, cy, hits.length ? hits[0].point : null); // 1.40: yerleşkeye dokununca girişine yürür
+  if (st) return goSettle(st);
   if (!hits.length) return;
   walkTo(clamp(hits[0].point.x, -WORLD_HALF, WORLD_HALF), clamp(hits[0].point.z, -WORLD_HALF, WORLD_HALF));
 }
-function walkTo(gx, gz) {
+function walkTo(gx, gz, leg) {
+  if (!leg) { settleGo = null; if (uiSettle) closeSettle(); }
   [gx, gz] = dryPt(gx, gz); // 1.21: ırmağa tıklanırsa en yakın kıyıya gider
   if (mode === 'client') {
     worldState.parties[1].goalX = gx;
@@ -12216,6 +12816,7 @@ function walkTo(gx, gz) {
     P0.tx = gx;
     P0.tz = gz;
   }
+  return [mode === 'client' ? r2(gx) : gx, mode === 'client' ? r2(gz) : gz];
 }
 // 1.4: Bekle (boşluk tuşu) ve birliğe kilitlenme
 function toggleWait() {
@@ -12234,6 +12835,7 @@ function requestTime(m) {
   if (mode === 'client') send({ t: 'tm', m }); else setTimeMode(0, m);
 }
 function requestFollow(k, id, name) {
+  settleGo = null; if (uiSettle) closeSettle();
   if (mode === 'client') send({ t: 'fol', k, id }); else setFollow(0, k, id);
   showToast(k === 'ho' ? `🔥 ${name}: sığınağa gidiyorsun. Varınca baskın kararı açılır.`
     : `🎯 ${name} hedeflendi: peşinden gidiyorsun.${k === 'L' ? ' Yanına varınca konuşursun.' : k === 'cv' ? ' Yanına varınca kervanbaşıyla konuşursun.' : ''}`);
@@ -13161,10 +13763,11 @@ function buildSave() {
       parties: W.parties.map(p => ({ slot: p.slot, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), roster: p.roster, txp: p.txp || {} })),
       bandits: W.bandits.map(b => ({ id: b.id, tplIdx: b.tplIdx, x: r2(b.x), z: r2(b.z), ox: b.ox, oz: b.oz, roster: b.roster, dead: b.dead, respawn: r2(b.respawn || 0) })),
       lords: W.lords.map(l => ({ id: l.id, x: r2(l.x), z: r2(l.z), roster: l.roster, dead: l.dead, respawn: r2(l.respawn || 0), home: l.home })),
-      war: W.war, kw: W.kw, warT: r2(W.warT || 0), realm: W.realm || 0, truce: W.truce || kArr(), wars: W.wars || kArr(), trust: W.trust || kArr(50), pact: W.pact || kArr(), ally: W.ally || kArr(),
+      war: W.war, kw: W.kw, warT: r2(W.warT || 0), realm: W.realm || 0, truce: W.truce || kArr(), wars: W.wars || kArr(), trust: W.trust || kArr(50), pact: W.pact || kArr(), ally: W.ally || kArr(), mkt: W.mkt || {},
       vl: W.lords.filter(l => l.id >= 100).map(l => ({ id: l.id, k: l.k, n: l.n })),
-      // 1.37: sığınaklar (yeri, temizlendi mi, kalan çete); kervanlar kaydedilmez, açılışta yeniden yola çıkar
-      ho: (W.hideouts || []).map(h => ({ id: h.id, regId: h.regId, x: h.x, z: h.z, disc: h.discovered ? 1 : 0, cleared: h.cleared || 0, respawn: r2(h.respawn || 0), roster: h.roster }))
+      // 1.37: sığınaklar (yeri, temizlendi mi, kalan çete); NPC kervanları kaydedilmez, oyuncu kervanları kaydedilir
+      ho: (W.hideouts || []).map(h => ({ id: h.id, regId: h.regId, x: h.x, z: h.z, disc: h.discovered ? 1 : 0, cleared: h.cleared || 0, respawn: r2(h.respawn || 0), roster: h.roster })),
+      pcv: (W.caravans || []).filter(c => !c.dead && c.owner >= 0).map(c => ({ owner: c.owner, cityA: c.cityA, cityB: c.cityB, fromId: c.fromId, toId: c.toId, x: r2(c.x), z: r2(c.z), cap: c.cap || 0, cargo: c.cargo || { gk: '', qty: 0, cost: 0 }, roster: c.roster, wait: c.wait ? 1 : 0 }))
     },
     st: SETTLEMENTS.map(s => [s.id, s.owner, s.stock, Math.ceil(s.regenCd), s.pool, s.gar || {}, Math.ceil(s.raid || 0), s.fief || 0, s.rel || 0])
   }));
@@ -13173,12 +13776,13 @@ function applySave(sv) {
   resetWorldCampaign();
   const W = sv.w;
   campId = sv.base || sv.id; campUids = [...(sv.uids || ['', ''])]; // 1.33: elle kayıttan açılsa da otomatik kayıt kendi yerine yazılır
-  let pl = W.pl.map(x => ({ ...newPlayerState(), ...x }));
+  let pl = W.pl.map(x => ({ ...newPlayerState(), ...x, goods: { tahil: 0, demir: 0, kumas: 0, ...(x.goods || {}) } }));
   let parties = W.parties.map(p => ({ ...p }));
   let nm = [...(sv.names || names)];
   // Kaydı diğer oyuncu açıyorsa (ev sahibi önceki seferin misafiriyse) taraflar yer değiştirir
   const me = fbUser ? fbUser.uid : '';
-  if (me && campUids[1] === me && campUids[0] !== me) {
+  const swapped = !!(me && campUids[1] === me && campUids[0] !== me);
+  if (swapped) {
     pl.reverse(); parties.reverse(); nm.reverse(); campUids.reverse();
   }
   parties.forEach((p, i) => { p.slot = i; });
@@ -13234,7 +13838,7 @@ function applySave(sv) {
   linkVillages();
   updateCastleColors();
   worldState.dyn = W.dyn ? { n: cleanName(W.dyn.n, 14) || 'Sancak', c: DYN_COL[W.dyn.c] ? W.dyn.c : 'mavi' } : { n: 'Sancak', c: 'mavi' };
-  worldState.realm = W.realm || 0; worldState.truce = W.truce || kArr(); worldState.trust = W.trust || kArr(50); worldState.pact = W.pact || kArr(); worldState.ally = W.ally || kArr();
+  worldState.realm = W.realm || 0; worldState.truce = W.truce || kArr(); worldState.trust = W.trust || kArr(50); worldState.pact = W.pact || kArr(); worldState.ally = W.ally || kArr(); worldState.mkt = W.mkt || {};
   padKingdomArrays(worldState); // 1.37: 3 krallıklı eski kayıtta Severia ve Valen için eksik diziler tamamlanır
   syncRealmName();
   worldState.day = W.day || 0;
@@ -13252,6 +13856,21 @@ function applySave(sv) {
     worldState.lords = LORD_DEFS.map(d => spawnLord(d, 14 + Math.floor(Math.random() * 5)));
   } else for (const sl of [0, 1]) { const a = worldState.pl[sl] && worldState.pl[sl].army; if (a) for (const id of a.l) { const L = lordById(id); if (L) { L.army = sl + 1; L.st = 'army'; } } }
   names[1] = nm[1] || names[1];
+  for (const c of W.pcv || []) {
+    const owner = swapped ? 1 - c.owner : c.owner;
+    const from = SETTLEMENTS.find(s => s.id === c.fromId), to = SETTLEMENTS.find(s => s.id === c.toId);
+    if (!from || !to) continue;
+    const [cx, cz] = relayout ? dryPt(from.x + 6, from.z + 6) : dryPt(c.x, c.z);
+    const roster = c.roster ? { ...createEmptyRoster(), ...c.roster } : caravanRoster();
+    worldState.caravans.push({
+      id: 101 + owner, owner, name: `${names[owner]} Kervanı`, k: 0,
+      cityA: c.cityA, cityB: c.cityB, fromId: c.fromId, toId: c.toId,
+      route: roadRoute(c.fromId, c.toId), ri: 0, x: cx, z: cz, yaw: 0, nv: null,
+      roster, power: calcRosterPower(roster, 75),
+      cap: c.cap || 0, cargo: c.cargo || { gk: '', qty: 0, cost: 0 },
+      goods: 0, food: 25, dead: 0, respawn: 0, calm: 0, atk: null, wait: c.wait ? 1 : 0
+    });
+  }
 }
 async function saveCampaign() {
   if (mode === 'client' || !campId || (gameState !== 'world' && gameState !== 'end')) return;
@@ -13564,6 +14183,8 @@ function renderEncounter() {
   $('encTitle').textContent = pd.att ? '⚔️ SALDIRI FIRSATI' : '⚠️ SALDIRIYA UĞRADIN';
   let txt = `${pd.name}\n${pd.eCount} asker · ⚡${pd.ePow}  —  sizin gücünüz ⚡${pd.myPow}\n`
     + (pd.att ? 'Seni henüz fark etmediler ya da kaçıyorlar.' : 'Seni kovalıyorlar ve yetiştiler.');
+  const dcv = (worldState.caravans || []).find(c => c.owner === ms && c.atk && (c.atk === 1 || (c.atk.kind === pd.kind && c.atk.id === pd.id)));
+  if (dcv) txt += `\n🐫 ${dcv.name} saldırı altında! Vazgeçer ya da kaçarsan kervan soyulur.`; // 1.41
   const box = $('encBtns'); box.innerHTML = '';
   if (pd.dec !== ms) {
     txt += `\n\n⏳ ${names[pd.dec]} karar veriyor…`;

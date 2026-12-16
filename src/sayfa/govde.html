@@ -70,23 +70,29 @@
     <canvas id="minimap" width="128" height="128"></canvas>
   </div>
   <div id="newsBox" class="hidden"></div>
-  <div id="worldBottom">
-    <div id="settlementPanel" class="settlement-panel hidden">
-      <div class="settlement-header">
-        <div>
-          <div id="settleType" style="font-size:10px;color:var(--gold);font-weight:700">KÖY YERLEŞKESİ</div>
-          <div id="settleTitle" style="font-family:Cinzel,serif;font-size:17px;font-weight:800">Yeşilova Köyü</div>
-          <div id="settleSub" style="font-size:11px;opacity:.82">1. Seviye gönüllü topla veya erzak al.</div>
-        </div>
-        <div class="settle-right">
-          <button class="btn sm hidden" id="settleExit">🚪 Çık</button>
-          <div id="settleTimer" style="font-size:11px;color:var(--gold);font-weight:700;text-align:right"></div>
-        </div>
+  <div id="settlementPanel" class="settlement-panel hidden">
+    <div class="settlement-header">
+      <div>
+        <div id="settleTitle">Yeşilova Köyü</div>
+        <div id="settleType">KÖY YERLEŞKESİ</div>
+        <div id="settleSub"></div>
       </div>
-      <div id="settleActions" class="settlement-actions"></div>
-      <div id="settleRecruit" class="hidden"></div>
+      <div class="settle-right">
+        <div class="sp-top">
+          <button class="btn sm hidden" id="settleExit">🚪 Çık</button>
+          <button class="btn sm" id="settleClose" title="Kapat">✕</button>
+        </div>
+        <div id="settleTimer"></div>
+      </div>
     </div>
-
+    <div class="sp-cols">
+      <section><h4>Yerleşke ve İlişki</h4><div id="spRel" class="sp-card"></div><div id="spColL" class="settlement-actions"></div></section>
+      <section><h4>Askeri Güç</h4><div id="spMil" class="sp-card"></div><div id="spColM" class="settlement-actions"></div><div id="settleRecruit" class="hidden"></div></section>
+      <section><h4>Faaliyetler</h4><div id="settleActions" class="settlement-actions"></div></section>
+    </div>
+    <div id="spTrade"></div>
+  </div>
+  <div id="worldBottom">
     <div class="world-hint hidden" id="captiveBox" style="border-color:#fc8181;color:#fc8181">⛓️ Esirsin. <span id="captiveTime">0</span> sn sonra serbest kalacaksın.</div>
     <div class="world-hint hidden" id="worldHint"></div>
   </div>

@@ -20,7 +20,7 @@ function exitSettlement(slot) {
   const p = worldState.parties[slot], s = p && SETTLEMENTS.find(x => x.id === p.inS - 1);
   if (!s) return;
   p.inS = 0; p.noEnter = s.id + 1;
-  p.x = p.tx = s.x; p.z = p.tz = s.z + 8.5;
+  [p.x, p.z] = entryPoint(s); p.tx = p.x; p.tz = p.z;
 }
 function setWait(slot, v) { worldState.wait = v ? 1 : 0; }
 function setFollow(slot, k, id) {
@@ -211,7 +211,7 @@ function finishLordAction(L, s) {
   if (res.aWins) {
     // Kale düşerken içerideki oyuncu kayıp vererek dışarı çıkar
     for (const p of worldState.parties) if (p.inS === s.id + 1) {
-      p.inS = 0; p.noEnter = s.id + 1; p.x = p.tx = s.x; p.z = p.tz = s.z + 9; p.boost = 15;
+      p.inS = 0; p.noEnter = s.id + 1; [p.x, p.z] = entryPoint(s); p.tx = p.x; p.tz = p.z; p.boost = 15;
       shrinkRoster(p.roster, 0.4);
       wnews(`🏚️ ${names[p.slot]}: ${s.name} düştü, birliğin kayıp vererek surlardan çıktı.`, 1);
     }
@@ -371,7 +371,7 @@ function resetWorldCampaign() {
     lords: LORD_DEFS.map(d => spawnLord(d, 14 + Math.floor(Math.random() * 5))),
     war: initWarMatrix(), // 1.38: komşular savaşta — Kayra↔Safarid, Safarid↔Arion, Severia↔Valen, Arion↔Valen
     kw: kArr(), // krallıkların oyunculara düşmanlığı
-    truce: kArr(), dipCd: kArr(), offer: kArr(), wars: kArr(), trust: kArr(50), pact: kArr(), ally: kArr(),
+    truce: kArr(), dipCd: kArr(), offer: kArr(), wars: kArr(), trust: kArr(50), pact: kArr(), ally: kArr(), mkt: {},
     warT: 0, garT: 0,
     caravans: [], // 1.37: stepCaravans ilk adımda 10 kervanı kurar
     hideouts: CAMP_REGIONS.map(createRegionalCamp) // 1.38: 5 bölgesel haydut kampı (başta gizli)
@@ -459,6 +459,12 @@ function stepWorld(dt) {
     worldState.foodTick = 0;
     const soloBot = mode === 'solo';
     worldState.day = (worldState.day || 0) + 1; // 1.8: takvim
+    if (worldState.day % 10 === 0 && worldState.mkt) {
+      for (const id in worldState.mkt) {
+        const m = worldState.mkt[id];
+        for (const k in m) m[k] = Math.abs(m[k]) < 0.005 ? 0 : Math.round(m[k] * 500) / 1000;
+      }
+    }
     const gold0 = [PL(0).gold, PL(1).gold];
     for (const p of worldState.parties) {
       const ps = PL(p.slot);

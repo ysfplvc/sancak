@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.38.9**
+**Version: 1.41.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,19 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.41.0
+- Own trade caravan: found it in a friendly city for 800 gold (200 of it is its capital) and pick the destination city
+- The caravan buys the most profitable good, sells it at the other city at market prices and shifts those prices; you get 80% of the profit, 20% grows its capital; losses come out of its capital
+- Enemy lords and bandits can stop it: you have 20 seconds to reach it and fight, otherwise the fight is resolved; a robbed caravan loses goods and capital
+- Disband it in a city for 300 gold plus its capital; the caravan is kept in saves and shown to the co-op partner
+
+### 1.40.0
+- Tap any settlement to walk to its entrance: castles and cities through the south gate, villages from any side; the window opens on arrival
+- New settlement window with three columns, relation and garrison bars, and a live picture of the settlement as its header
+
+### 1.39.0
+- Trade goods: grain 12, iron 50, cloth 120; bought and sold in the 15 cities with regional prices that shift with trade; cargo limit is twice the troop count
 
 ### 1.38.9
 - Alliance: offered at trust 70 with a pact; allied kingdoms do not declare war; breaking it costs 60 trust there and 15 elsewhere

@@ -94,10 +94,11 @@ function buildSave() {
       parties: W.parties.map(p => ({ slot: p.slot, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), roster: p.roster, txp: p.txp || {} })),
       bandits: W.bandits.map(b => ({ id: b.id, tplIdx: b.tplIdx, x: r2(b.x), z: r2(b.z), ox: b.ox, oz: b.oz, roster: b.roster, dead: b.dead, respawn: r2(b.respawn || 0) })),
       lords: W.lords.map(l => ({ id: l.id, x: r2(l.x), z: r2(l.z), roster: l.roster, dead: l.dead, respawn: r2(l.respawn || 0), home: l.home })),
-      war: W.war, kw: W.kw, warT: r2(W.warT || 0), realm: W.realm || 0, truce: W.truce || kArr(), wars: W.wars || kArr(), trust: W.trust || kArr(50), pact: W.pact || kArr(), ally: W.ally || kArr(),
+      war: W.war, kw: W.kw, warT: r2(W.warT || 0), realm: W.realm || 0, truce: W.truce || kArr(), wars: W.wars || kArr(), trust: W.trust || kArr(50), pact: W.pact || kArr(), ally: W.ally || kArr(), mkt: W.mkt || {},
       vl: W.lords.filter(l => l.id >= 100).map(l => ({ id: l.id, k: l.k, n: l.n })),
-      // 1.37: sığınaklar (yeri, temizlendi mi, kalan çete); kervanlar kaydedilmez, açılışta yeniden yola çıkar
-      ho: (W.hideouts || []).map(h => ({ id: h.id, regId: h.regId, x: h.x, z: h.z, disc: h.discovered ? 1 : 0, cleared: h.cleared || 0, respawn: r2(h.respawn || 0), roster: h.roster }))
+      // 1.37: sığınaklar (yeri, temizlendi mi, kalan çete); NPC kervanları kaydedilmez, oyuncu kervanları kaydedilir
+      ho: (W.hideouts || []).map(h => ({ id: h.id, regId: h.regId, x: h.x, z: h.z, disc: h.discovered ? 1 : 0, cleared: h.cleared || 0, respawn: r2(h.respawn || 0), roster: h.roster })),
+      pcv: (W.caravans || []).filter(c => !c.dead && c.owner >= 0).map(c => ({ owner: c.owner, cityA: c.cityA, cityB: c.cityB, fromId: c.fromId, toId: c.toId, x: r2(c.x), z: r2(c.z), cap: c.cap || 0, cargo: c.cargo || { gk: '', qty: 0, cost: 0 }, roster: c.roster, wait: c.wait ? 1 : 0 }))
     },
     st: SETTLEMENTS.map(s => [s.id, s.owner, s.stock, Math.ceil(s.regenCd), s.pool, s.gar || {}, Math.ceil(s.raid || 0), s.fief || 0, s.rel || 0])
   }));
@@ -106,12 +107,13 @@ function applySave(sv) {
   resetWorldCampaign();
   const W = sv.w;
   campId = sv.base || sv.id; campUids = [...(sv.uids || ['', ''])]; // 1.33: elle kayıttan açılsa da otomatik kayıt kendi yerine yazılır
-  let pl = W.pl.map(x => ({ ...newPlayerState(), ...x }));
+  let pl = W.pl.map(x => ({ ...newPlayerState(), ...x, goods: { tahil: 0, demir: 0, kumas: 0, ...(x.goods || {}) } }));
   let parties = W.parties.map(p => ({ ...p }));
   let nm = [...(sv.names || names)];
   // Kaydı diğer oyuncu açıyorsa (ev sahibi önceki seferin misafiriyse) taraflar yer değiştirir
   const me = fbUser ? fbUser.uid : '';
-  if (me && campUids[1] === me && campUids[0] !== me) {
+  const swapped = !!(me && campUids[1] === me && campUids[0] !== me);
+  if (swapped) {
     pl.reverse(); parties.reverse(); nm.reverse(); campUids.reverse();
   }
   parties.forEach((p, i) => { p.slot = i; });
@@ -167,7 +169,7 @@ function applySave(sv) {
   linkVillages();
   updateCastleColors();
   worldState.dyn = W.dyn ? { n: cleanName(W.dyn.n, 14) || 'Sancak', c: DYN_COL[W.dyn.c] ? W.dyn.c : 'mavi' } : { n: 'Sancak', c: 'mavi' };
-  worldState.realm = W.realm || 0; worldState.truce = W.truce || kArr(); worldState.trust = W.trust || kArr(50); worldState.pact = W.pact || kArr(); worldState.ally = W.ally || kArr();
+  worldState.realm = W.realm || 0; worldState.truce = W.truce || kArr(); worldState.trust = W.trust || kArr(50); worldState.pact = W.pact || kArr(); worldState.ally = W.ally || kArr(); worldState.mkt = W.mkt || {};
   padKingdomArrays(worldState); // 1.37: 3 krallıklı eski kayıtta Severia ve Valen için eksik diziler tamamlanır
   syncRealmName();
   worldState.day = W.day || 0;
@@ -185,6 +187,21 @@ function applySave(sv) {
     worldState.lords = LORD_DEFS.map(d => spawnLord(d, 14 + Math.floor(Math.random() * 5)));
   } else for (const sl of [0, 1]) { const a = worldState.pl[sl] && worldState.pl[sl].army; if (a) for (const id of a.l) { const L = lordById(id); if (L) { L.army = sl + 1; L.st = 'army'; } } }
   names[1] = nm[1] || names[1];
+  for (const c of W.pcv || []) {
+    const owner = swapped ? 1 - c.owner : c.owner;
+    const from = SETTLEMENTS.find(s => s.id === c.fromId), to = SETTLEMENTS.find(s => s.id === c.toId);
+    if (!from || !to) continue;
+    const [cx, cz] = relayout ? dryPt(from.x + 6, from.z + 6) : dryPt(c.x, c.z);
+    const roster = c.roster ? { ...createEmptyRoster(), ...c.roster } : caravanRoster();
+    worldState.caravans.push({
+      id: 101 + owner, owner, name: `${names[owner]} Kervanı`, k: 0,
+      cityA: c.cityA, cityB: c.cityB, fromId: c.fromId, toId: c.toId,
+      route: roadRoute(c.fromId, c.toId), ri: 0, x: cx, z: cz, yaw: 0, nv: null,
+      roster, power: calcRosterPower(roster, 75),
+      cap: c.cap || 0, cargo: c.cargo || { gk: '', qty: 0, cost: 0 },
+      goods: 0, food: 25, dead: 0, respawn: 0, calm: 0, atk: null, wait: c.wait ? 1 : 0
+    });
+  }
 }
 async function saveCampaign() {
   if (mode === 'client' || !campId || (gameState !== 'world' && gameState !== 'end')) return;

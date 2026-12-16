@@ -482,10 +482,12 @@ function renderMinimap() {
   }
   ctx.lineWidth = 1;
   for (const c of worldState.caravans || []) {
-    if (c.dead || !seesMap(c.x, c.z)) continue;
+    const isPl = c.owner >= 0;
+    if (c.dead || (!isPl && !seesMap(c.x, c.z))) continue;
     const [mx, my] = toM(c.x, c.z);
-    ctx.fillStyle = ownerCol(c.k); ctx.strokeStyle = '#fff';
-    ctx.beginPath(); ctx.moveTo(mx, my - 3); ctx.lineTo(mx + 3, my); ctx.lineTo(mx, my + 3); ctx.lineTo(mx - 3, my); ctx.closePath(); ctx.fill(); ctx.stroke();
+    const r = isPl ? 4 : 3;
+    ctx.fillStyle = ownerCol(c.k); ctx.strokeStyle = isPl ? '#f6e05e' : '#fff';
+    ctx.beginPath(); ctx.moveTo(mx, my - r); ctx.lineTo(mx + r, my); ctx.lineTo(mx, my + r); ctx.lineTo(mx - r, my); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
   // Lord orduları (üçgen)
   for (const L of worldState.lords) {
@@ -633,7 +635,8 @@ function renderWorldMap(elapsed) {
   }
   // 1.37: ticaret kervanları (yük arabası + atlı muhafız)
   for (const cv of worldState.caravans || []) {
-    if (cv.dead || !seesMap(cv.x, cv.z)) continue;
+    const isPl = cv.owner >= 0;
+    if (cv.dead || (!isPl && !seesMap(cv.x, cv.z))) continue;
     const k = 'wc' + cv.id + '_' + cv.k; // sahibi değişince sancağı da değişir
     seen.add(k);
     const pawn = getView(k, () => makeCaravanPawn(cv.k));
@@ -641,12 +644,15 @@ function renderWorldMap(elapsed) {
     pawn.position.set(cv.x, y + Math.abs(Math.sin(elapsed * 4 + cv.id)) * 0.06, cv.z);
     pawn.rotation.y = cv.yaw || 0;
     if (!near(cv.x, cv.z)) continue;
-    const hostile = hostileToPlayer(cv.k, ms), dest = SETTLEMENTS.find(s => s.id === cv.toId);
+    const hostile = !isPl && hostileToPlayer(cv.k, ms), dest = SETTLEMENTS.find(s => s.id === cv.toId);
     const cnt = cv.count !== undefined ? cv.count : partyCount(cv);
     seen.add(k + 'L');
+    const sub = isPl
+      ? `${cv.atk ? '<span style="color:#fc8181">⚠️ Saldırı altında!</span>' : cv.wait ? '⏳ Bekliyor' : (dest ? '➡️ ' + dest.name : '')} · ${caravanCargoText(cv)} · 💰${cv.cap || 0}`
+      : `${KINGDOMS[cv.k].n}${hostile ? ' · <span style="color:#fc8181">Düşman</span>' : ''}${dest ? ' · ➡️ ' + dest.name : ''} · 💰${cv.goods || 0}`;
     projectWorldLabel(k + 'L', cv.x, y + 4.0, cv.z,
-      `<span style="color:${ownerCol(cv.k)}">🐫 ${cv.name}</span> (${cnt}) · ⚡${cv.power}<br><span style="font-size:9.5px">${KINGDOMS[cv.k].n}${hostile ? ' · <span style="color:#fc8181">Düşman</span>' : ''}${dest ? ' · ➡️ ' + dest.name : ''} · 💰${cv.goods || 0}</span>`,
-      hostile ? '#fc8181' : ownerCol(cv.k));
+      `<span style="color:${ownerCol(cv.k)}">🐫 ${cv.name}</span> (${cnt}) · ⚡${cv.power}<br><span style="font-size:9.5px">${sub}</span>`,
+      hostile || cv.atk ? '#fc8181' : ownerCol(cv.k));
   }
   // 1.37: haydut sığınakları (kazıklı çit, çadır, kamp ateşi) — yer olduğu için sis altında da görünür
   for (const h of worldState.hideouts || []) {
@@ -686,12 +692,7 @@ function renderWorldMap(elapsed) {
     worldTargetRing.rotation.z = elapsed * 1.6;
   }
 
-  let nearSettle = null;
-  if (myParty && PL(ms).captive <= 0) {
-    for (const s of SETTLEMENTS) {
-      if (Math.hypot(myParty.x - s.x, myParty.z - s.z) < 7.2) { nearSettle = s; break; }
-    }
-  }
+  const nearSettle = panelSettle(); // 1.40: yalnız girişine varılan (ya da içinde konaklanan) yerleşke
   updateSettlementPanel(nearSettle);
   renderMinimap();
 }
