@@ -88,14 +88,16 @@ function buildSave() {
   const W = worldState;
   if (mode === 'host' && guestUid) campUids[1] = guestUid;
   return JSON.parse(JSON.stringify({
-    v: VERSION, wv: 2, kv: 2, id: campId, title: campTitle(), names: [...names], uids: [...campUids], updated: Date.now(),
+    v: VERSION, wv: 2, kv: 3, id: campId, title: campTitle(), names: [...names], uids: [...campUids], updated: Date.now(),
     w: {
       pl: W.pl, quest: W.quest, won: W.won, day: W.day || 0, dyn: W.dyn || { n: 'Sancak', c: 'mavi' },
       parties: W.parties.map(p => ({ slot: p.slot, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), roster: p.roster, txp: p.txp || {} })),
       bandits: W.bandits.map(b => ({ id: b.id, tplIdx: b.tplIdx, x: r2(b.x), z: r2(b.z), ox: b.ox, oz: b.oz, roster: b.roster, dead: b.dead, respawn: r2(b.respawn || 0) })),
       lords: W.lords.map(l => ({ id: l.id, x: r2(l.x), z: r2(l.z), roster: l.roster, dead: l.dead, respawn: r2(l.respawn || 0), home: l.home })),
-      war: W.war, kw: W.kw, warT: r2(W.warT || 0), realm: W.realm || 0, truce: W.truce || [0, 0, 0, 0], wars: W.wars || [0, 0, 0, 0],
-      vl: W.lords.filter(l => l.id >= 100).map(l => ({ id: l.id, k: l.k, n: l.n }))
+      war: W.war, kw: W.kw, warT: r2(W.warT || 0), realm: W.realm || 0, truce: W.truce || kArr(), wars: W.wars || kArr(),
+      vl: W.lords.filter(l => l.id >= 100).map(l => ({ id: l.id, k: l.k, n: l.n })),
+      // 1.37: sığınaklar (yeri, temizlendi mi, kalan çete); kervanlar kaydedilmez, açılışta yeniden yola çıkar
+      ho: (W.hideouts || []).map(h => ({ id: h.id, spot: h.spot, cleared: h.cleared || 0, respawn: r2(h.respawn || 0), roster: h.roster }))
     },
     st: SETTLEMENTS.map(s => [s.id, s.owner, s.stock, Math.ceil(s.regenCd), s.pool, s.gar || {}, Math.ceil(s.raid || 0), s.fief || 0])
   }));
@@ -133,8 +135,15 @@ function applySave(sv) {
     for (const f of fresh0) if (!worldState.bandits.some(b => b.id === f.id)) worldState.bandits.push(f); // eski kayıtta olmayan kelle avcıları
     worldState.war = W.war || worldState.war;
     worldState.kw = W.kw || worldState.kw;
-    worldState.wars = W.wars || [0, 0, 0, 0];
+    worldState.wars = W.wars || kArr();
     worldState.warT = W.warT || 0;
+    // 1.37: kayıttaki sığınaklar (eski kayıtta yoksa yeni sefer başındaki yerler kalır)
+    for (const o of W.ho || []) {
+      const h = worldState.hideouts.find(x => x.id === o.id), def = HIDEOUT_SPOTS.find(d => d.id === o.spot);
+      if (!h || !def) continue;
+      Object.assign(h, createHideout(def), { id: o.id, cleared: o.cleared || 0, respawn: o.respawn || 0 });
+      if (o.roster) { h.roster = { ...createEmptyRoster(), ...o.roster }; h.power = calcRosterPower(h.roster, 70); }
+    }
   }
   for (const a of sv.st || []) {
     const s = SETTLEMENTS.find(x => x.id === a[0]);
@@ -150,7 +159,9 @@ function applySave(sv) {
   linkVillages();
   updateCastleColors();
   worldState.dyn = W.dyn ? { n: cleanName(W.dyn.n, 14) || 'Sancak', c: DYN_COL[W.dyn.c] ? W.dyn.c : 'mavi' } : { n: 'Sancak', c: 'mavi' };
-  worldState.realm = W.realm || 0; worldState.truce = W.truce || [0, 0, 0, 0]; syncRealmName();
+  worldState.realm = W.realm || 0; worldState.truce = W.truce || kArr();
+  padKingdomArrays(worldState); // 1.37: 3 krallıklı eski kayıtta Severia ve Valen için eksik diziler tamamlanır
+  syncRealmName();
   worldState.day = W.day || 0;
   // 1.0: atanmış vasal lordları yeniden kur
   for (const d of W.vl || []) if (!worldState.lords.some(x => x.id === d.id)) worldState.lords.push(spawnLord(d, 10));

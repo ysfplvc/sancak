@@ -428,7 +428,7 @@ function buildEnvironment() {
 // Dünya haritası 8 x 8 parçaya bölünür; yalnızca kameraya yakın parçalar çizilir
 const worldChunks = [];
 function buildWorldTerrain() {
-  const CS = 120, NCH = 12, SEG = 30;
+  const CS = 128, NCH = 16, SEG = 28; // 1.37: -1024 .. +1024 arası 16 x 16 parça
   const tMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 });
   const pineM = M(0x3f6b3a), roundM = M(0x5b8a3c), rockM = M(0x8b877a);
   const pineG = PINE_G, roundG = ROUND_G, trunkG = CYL(0.17, 0.27, 2.3, 6), rockG = new THREE.IcosahedronGeometry(1, 0);
@@ -436,7 +436,7 @@ function buildWorldTerrain() {
   const c = new THREE.Color(), tc = new THREE.Color(), o = new THREE.Object3D(), dryW = new THREE.Color(0xb3a95c), bedC = new THREE.Color(0x9e9068), lushC = new THREE.Color(0x4c7a30);
   const nearSettle = (x, z, r) => SETTLEMENTS.some(s => Math.hypot(x - s.x, z - s.z) < r + (s.type === 'city' ? 16 : s.type === 'castle' ? 6 : 6));
   for (let cx = 0; cx < NCH; cx++) for (let cz = 0; cz < NCH; cz++) {
-    const ox = -720 + CS / 2 + cx * CS, oz = -720 + CS / 2 + cz * CS;
+    const ox = -1024 + CS / 2 + cx * CS, oz = -1024 + CS / 2 + cz * CS;
     const tg = new THREE.PlaneGeometry(CS, CS, SEG, SEG); tg.rotateX(-Math.PI / 2); tg.translate(ox, 0, oz);
     const p = tg.attributes.position, cols = [], r = rng(500 + cx * 13 + cz);
     for (let i = 0; i < p.count; i++) {
@@ -460,7 +460,7 @@ function buildWorldTerrain() {
     for (let n = 0; n < 260; n++) {
       const x = ox + (r() - 0.5) * CS, z = oz + (r() - 0.5) * CS;
       if (!(forestN(x, z) > 0.62 || r() < 0.035)) continue;
-      if (Math.max(Math.abs(x), Math.abs(z)) > 660 || nearSettle(x, z, 13) || distRoad(x, z) < 5 || nearRiver(x, z, 4)) continue;
+      if (Math.max(Math.abs(x), Math.abs(z)) > 940 || nearSettle(x, z, 13) || distRoad(x, z) < 5 || nearRiver(x, z, 4) || nearHideout(x, z, 14)) continue;
       (r() < 0.55 ? pines : rounds).push([x, z, 0.8 + r() * 0.7, r() * TAU, r()]);
     }
     for (let n = 0; n < 12; n++) {
@@ -1227,10 +1227,10 @@ function makeVillageMesh() {
 }
 
 // 1.24: krallık sancakları: 0 Sancak (altın yıldız), 1 Kayra (Göktürk kurdu), 2 Safarid (Memlük hilali),
-// 3 Arion (çift başlı kartal), b haydut (kemikler), h kelle avcısı (hedef)
+// 3 Arion (çift başlı kartal), 4 Severia (çift ağızlı balta), 5 Valen (taçlı kalkan), b haydut (kemikler), h kelle avcısı (hedef)
 let flagPat = null; // 1.32: önizlemede geçici desen
 const curPat = () => { try { return worldState.dyn.p | 0; } catch (e) { return 0; } };
-const FLAG_BG = { 0: '#2f5fa8', 1: '#1fa99a', 2: '#e9a02c', 3: '#7e1626', b: '#17171a', h: '#f1efe8' };
+const FLAG_BG = { 0: '#2f5fa8', 1: '#1fa99a', 2: '#e9a02c', 3: '#7e1626', 4: '#234973', 5: '#1f6f43', b: '#17171a', h: '#f1efe8' };
 function drawFlag(k, c) {
   const g = c.getContext('2d'), W = c.width, H = c.height;
   g.fillStyle = FLAG_BG[k] || '#555'; g.fillRect(0, 0, W, H);
@@ -1257,6 +1257,19 @@ function drawFlag(k, c) {
     dot(-11, -16, 5, gold); dot(11, -16, 5, gold);
     g.fillStyle = gold; g.beginPath(); g.ellipse(0, 4, 7, 12, 0, 0, TAU); g.fill();
     poly([-6, 14, 6, 14, 10, 30, 0, 25, -10, 30], gold);
+  } else if (k1 === '4') {
+    // 1.37 Severia Knezliği: buz mavisi/lacivert zemin üstüne gümüş çift ağızlı balta
+    const ice = '#e2eef8', gold = '#d8b25a';
+    poly([-3, -32, 3, -32, 3, 32, -3, 32], gold); // balta sapı
+    for (const m of [1, -1]) poly([3, -18, 24, -26, 28, -8, 22, 8, 3, 2], ice, m); // çift ağız
+    dot(0, -10, 4.5, FLAG_BG[4]);
+  } else if (k1 === '5') {
+    // 1.37 Valen Krallığı: zümrüt zemin üstüne altın kalkan ve taç
+    const gold = '#f2c94c', cream = '#fbf6e8';
+    poly([-18, -10, 18, -10, 16, 12, 0, 28, -16, 12], gold);
+    poly([-12, -5, 12, -5, 10, 9, 0, 21, -10, 9], FLAG_BG[5]);
+    poly([-14, -14, -10, -28, -3, -18, 0, -30, 3, -18, 10, -28, 14, -14], cream); // taç
+    dot(0, 6, 4, gold);
   } else if (k1 === '0') {
     drawPattern(g, (flagPat ?? curPat()) | 0, flagFg(FLAG_BG[0]), FLAG_BG[0]);
   } else if (k1 === 'b') {

@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.36.12**
+**Version: 1.37.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,13 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.37.0
+- World map is twice as large (1920 m square); 3 rivers extend to the edges and a new river, Buzçay, runs in the north; 77 settlements, road network rebuilt
+- Two new kingdoms: Severia Principality (Knez Yaropolk, Severgrad) and Valen Kingdom (King Lothar, Valenburg); every AI kingdom has 4 cities, 5 castles and 6 lords (30 lords in total)
+- Diplomacy, Kingdoms screen, Encyclopedia and saves support 5 kingdoms; old 3-kingdom saves are padded with safe defaults
+- Trade caravans: 10 caravans travel between cities along roads; buy food from friendly caravans, ambush and loot them (relation -20, war); enemy lords and strong bandits also loot them
+- Bandit hideouts: 7 forest camps with stake fence, tents and campfire; raid gives 95-160 loot, +5 renown, 55% chance to free 2-5 captive soldiers; rebuilt elsewhere after 6 minutes
 
 ### 1.36.12
 - First Blender model in the game: a detailed stone-and-timber house (stone ground floor with arched door and windows, jettied half-timbered upper floor, mossy shingle roof with cross gable, chimney, side awning, barrels, crates, wall wheel) in the city outer courtyard walk/siege scene; collision matches its footprint.

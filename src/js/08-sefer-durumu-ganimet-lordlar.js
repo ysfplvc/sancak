@@ -194,8 +194,22 @@ let worldState = {
   allyReinforced: false,
   quest: { step: 0, done: 0, cnt: 0 },
   won: 0,
-  lords: [], war: [[0, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 1], [0, 0, 1, 0]], kw: [0, 0, 0, 0], warT: 0, garT: 0
+  lords: [], war: initWarMatrix(), kw: kArr(), warT: 0, garT: 0, caravans: [], hideouts: []
 };
+// 1.37: 6 x 6 savaş tablosu — başlangıçta Kayra↔Safarid, Safarid↔Arion, Severia↔Arion ve Valen↔Kayra savaşta
+function initWarMatrix() {
+  const w = Array.from({ length: K_MAX + 1 }, () => kArr());
+  for (const [a, b] of [[1, 2], [2, 3], [4, 3], [5, 1]]) w[a][b] = w[b][a] = 1;
+  return w;
+}
+// 1.37: eski kayıtlarda (3 krallık) eksik dizileri güvenli varsayılanlarla tamamla
+function padKingdomArrays(W) {
+  const fit = (a, v) => { a = Array.isArray(a) ? a.slice(0, K_MAX + 1) : []; while (a.length < K_MAX + 1) a.push(v); return a; };
+  const fresh = initWarMatrix();
+  const w = Array.isArray(W.war) ? W.war : [];
+  W.war = fresh.map((row, a) => row.map((v, b) => (w[a] && w[a][b] !== undefined) ? (w[a][b] ? 1 : 0) : v));
+  W.kw = fit(W.kw, 0); W.wars = fit(W.wars, 0); W.truce = fit(W.truce, 0); W.dipCd = fit(W.dipCd, 0); W.offer = fit(W.offer, 0);
+}
 
 // 1.36.7: çete kampı nehre/suya, yerleşke surlarına ya da harita kenarına düşmez; en yakın geçerli kara noktası seçilir
 function banditCampOk(x, z) {
@@ -244,25 +258,39 @@ function spawnBanditGroup(id, ox, oz, tplIdx) {
 }
 
 // ---------- 0.8: KRALLIKLAR VE HARİTADA DOLAŞAN LORD ORDULARI ----------
+// 1.37: 5 krallık × 6 lord = 30 lord
 const LORD_DEFS = [
+  // 1: Kayra Beyliği
   { id: 1, k: 1, n: 'Batur Bey' }, { id: 2, k: 1, n: 'Mengü Bey' }, { id: 3, k: 1, n: 'Konur Bey' },
+  { id: 10, k: 1, n: 'Alpagut Bey' }, { id: 11, k: 1, n: 'Togan Bey' }, { id: 12, k: 1, n: 'Sungur Bey' },
+  // 2: Safarid Sultanlığı
   { id: 4, k: 2, n: 'Emir Sungur' }, { id: 5, k: 2, n: 'Emir Aybek' }, { id: 6, k: 2, n: 'Emir Kutuz' },
-  { id: 7, k: 3, n: 'Dük Niketas' }, { id: 8, k: 3, n: 'Dük Laskaris' }, { id: 9, k: 3, n: 'Dük Palas' }
+  { id: 13, k: 2, n: 'Emir Taybars' }, { id: 14, k: 2, n: 'Emir Kalavun' }, { id: 15, k: 2, n: 'Emir Baybars' },
+  // 3: Arion Krallığı
+  { id: 7, k: 3, n: 'Dük Niketas' }, { id: 8, k: 3, n: 'Dük Laskaris' }, { id: 9, k: 3, n: 'Dük Palas' },
+  { id: 16, k: 3, n: 'Dük Leon' }, { id: 17, k: 3, n: 'Dük Theodor' }, { id: 18, k: 3, n: 'Dük Andras' },
+  // 4: Severia Knezliği
+  { id: 19, k: 4, n: 'Boyar Oleg' }, { id: 20, k: 4, n: 'Boyar Vseslav' }, { id: 21, k: 4, n: 'Boyar Radomir' },
+  { id: 22, k: 4, n: 'Boyar Igor' }, { id: 23, k: 4, n: 'Boyar Bogdan' }, { id: 24, k: 4, n: 'Boyar Todar' },
+  // 5: Valen Krallığı
+  { id: 25, k: 5, n: 'Kont Alaric' }, { id: 26, k: 5, n: 'Kont Godfrey' }, { id: 27, k: 5, n: 'Kont Ulrich' },
+  { id: 28, k: 5, n: 'Kont Gerhard' }, { id: 29, k: 5, n: 'Kont Konrad' }, { id: 30, k: 5, n: 'Kont Bertrah' }
 ];
 const KARA_BEY = 9; // 1.24: hikayenin kötüsü artık Arion'un dükü Dük Palas
 // 1.0: oyuncuların atadığı vasal lordların tanımı kayıttan gelir
 const lordDef = L => LORD_DEFS.find(d => d.id === L.id) || { id: L.id, k: L.k, n: L.n };
 const VASSAL_NAMES = ['Bora Bey', 'Çağrı Bey', 'Kaya Bey', 'Selin Hatun', 'Toygar Bey', 'Aybike Hatun', 'Ertuğ Bey', 'Umay Hatun', 'Atlas Bey', 'Gökçe Hatun', 'Tolga Bey', 'Alara Hatun'];
 const LORD_MAX = 36;
-const LORD_MIX = { 1: [0.3, 0.35], 2: [0.4, 0.25], 3: [0.55, 0.25] }; // [piyade, okçu] oranı; kalanı atlı (Kayra atlı okçu, Safarid ağır atlı, Arion piyade)
+// [piyade, okçu] oranı; kalanı atlı (Kayra atlı okçu, Safarid ağır atlı, Arion piyade, Severia ağır piyade + step atlısı, Valen lejyoner + ağır arbaletçi + şövalye)
+const LORD_MIX = { 1: [0.3, 0.35], 2: [0.4, 0.25], 3: [0.55, 0.25], 4: [0.44, 0.22], 5: [0.48, 0.3] };
 const BRANCH_MAX = { inf: 5, rng: 3, cav: 5 };
-const SPEAR_SHARE = { 1: 0.3, 2: 0.35, 3: 0.55 }; // 1.1: 3. seviye ve üstü piyadenin mızrakçı payı
+const SPEAR_SHARE = { 1: 0.3, 2: 0.35, 3: 0.55, 4: 0.35, 5: 0.5 }; // 1.1: 3. seviye ve üstü piyadenin mızrakçı payı
 function lordTroop(k) {
   const m = LORD_MIX[k] || LORD_MIX[1], r = Math.random();
   const br = r < m[0] ? 'inf' : (r < m[0] + m[1] ? 'rng' : 'cav');
   const tier = Math.min(BRANCH_MAX[br], 2 + Math.floor(Math.random() * 2.4));
   if (br === 'inf' && tier >= 3 && Math.random() < (SPEAR_SHARE[k] || 0.35)) return 'spr' + tier;
-  if (br === 'rng' && tier === 3 && Math.random() < 0.45) return 'hxb'; // 1.36.9: ağır arbaletçi
+  if (br === 'rng' && tier === 3 && Math.random() < (k === 5 ? 0.65 : 0.45)) return 'hxb'; // 1.36.9: ağır arbaletçi (1.37: Valen'de %65)
   return br + tier;
 }
 function makeLordRoster(k, n) { const r = createEmptyRoster(); for (let i = 0; i < n; i++) r[lordTroop(k)]++; return r; }
@@ -370,8 +398,8 @@ const WAR_GOALS = {
   def: ['🛡️ Savunma', 'Onlar saldırdı: topraklarını korumak.']
 };
 function warRec(k) {
-  const W = worldState; W.wars = W.wars || [0, 0, 0, 0];
-  if (!(k >= 1 && k <= 3)) return null;
+  const W = worldState; W.wars = W.wars || kArr();
+  if (!(k >= 1 && k <= K_MAX)) return null;
   if (!W.kw[k]) { W.wars[k] = 0; return null; }
   if (!W.wars[k]) W.wars[k] = { g: 'brk', tg: 0, d0: W.day || 0, t: 0, won: 0, lost: 0, tk: 0, ls: 0, rr: 0 };
   return W.wars[k];

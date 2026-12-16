@@ -18,7 +18,10 @@ function worldSnap() {
     p: W.parties.map(p => [p.slot, r2(p.x), r2(p.z), r2(p.tx), r2(p.tz), r2(p.yaw), p.roster, p.cap, p.txp || {}, p.inS || 0, p.stv || 0, p.bld ? [p.bld.s, p.bld.m, Math.round(p.bld.t)] : 0]),
     fl: [W.flow || 0, W.wait || 0].concat(W.parties.map(p => { const s = p.stv && SETTLEMENTS.find(x => x.id === p.stv - 1); return s ? Math.round(s.hun || 0) : 0; })),
     b: W.bandits.filter(b => full || nearAnyPlayer(b.x, b.z)).map(b => [b.id, b.name, r2(b.x), r2(b.z), b.power, b.aiState, b.dead, partyCount(b), b.hid ? 1 : 0, b.hunt ? 1 : 0]),
-    L: W.lords.filter(l => full || nearAnyPlayer(l.x, l.z)).map(l => [l.id, l.k, l.n, r2(l.x), r2(l.z), l.power, l.st, l.dead, partyCount(l), r2(l.yaw || 0), l.tgt, l.inS || 0])
+    L: W.lords.filter(l => full || nearAnyPlayer(l.x, l.z)).map(l => [l.id, l.k, l.n, r2(l.x), r2(l.z), l.power, l.st, l.dead, partyCount(l), r2(l.yaw || 0), l.tgt, l.inS || 0]),
+    // 1.37: kervanlar ve haydut sığınakları
+    cv: (W.caravans || []).filter(c => full || nearAnyPlayer(c.x, c.z)).map(c => [c.id, c.name, c.k, r2(c.x), r2(c.z), r2(c.yaw || 0), c.power, c.dead ? 1 : 0, partyCount(c), c.toId, c.goods || 0, c.food || 0]),
+    ho: full ? (W.hideouts || []).map(h => [h.id, h.spot, h.name, h.x, h.z, h.power, h.cleared ? 1 : 0, partyCount(h)]) : null
   };
 }
 function snapshot() {
@@ -106,6 +109,13 @@ function applySnapshot(s) {
       if (!b) { b = { id: ba[0], x: ba[2], z: ba[3], roster: createEmptyRoster() }; worldState.bandits.push(b); }
       Object.assign(b, { name: ba[1], tx: ba[2], tz: ba[3], power: ba[4], aiState: ba[5], dead: ba[6], count: ba[7], hid: ba[8] || 0, hunt: ba[9] || 0 });
     }
+    worldState.caravans = worldState.caravans || [];
+    for (const ca of (s.w.cv || [])) {
+      let c = worldState.caravans.find(x => x.id === ca[0]);
+      if (!c) { c = { id: ca[0], x: ca[3], z: ca[4], roster: {} }; worldState.caravans.push(c); }
+      Object.assign(c, { name: ca[1], k: ca[2], tx: ca[3], tz: ca[4], yaw: ca[5], power: ca[6], dead: ca[7], count: ca[8], toId: ca[9], goods: ca[10], food: ca[11] });
+    }
+    if (s.w.ho) worldState.hideouts = s.w.ho.map(a => ({ id: a[0], spot: a[1], name: a[2], x: a[3], z: a[4], power: a[5], cleared: a[6], count: a[7], roster: {} }));
   }
 
   const seen = new Set();
@@ -160,6 +170,7 @@ function interpClient(dt) {
   for (const p of worldState.parties) if (p.tx !== undefined) { p.x = lerp(p.x, p.tx, k); p.z = lerp(p.z, p.tz, k); }
   for (const b of worldState.bandits) if (b.tx !== undefined) { b.x = lerp(b.x, b.tx, k); b.z = lerp(b.z, b.tz, k); }
   for (const l of worldState.lords) if (l.tx !== undefined) { l.x = lerp(l.x, l.tx, k); l.z = lerp(l.z, l.tz, k); }
+  for (const c of worldState.caravans || []) if (c.tx !== undefined) { c.x = lerp(c.x, c.tx, k); c.z = lerp(c.z, c.tz, k); }
   for (const u of cUnits.values()) {
     u.x = lerp(u.x, u.tx, k); u.z = lerp(u.z, u.tz, k);
     u.yaw = turnTo(u.yaw, u.tyaw, TAU * k);

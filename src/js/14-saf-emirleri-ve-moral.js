@@ -191,7 +191,7 @@ function spawnBoss(kind, name, roster) {
     o = { troopKey: k, role: 'inf', hp: Math.round(t.hp * 1.6), dmg: Math.round(t.dmg * 1.15), armor: t.armor + 1 };
   }
   const u = newUnit(1, 0, 42, { ...o, owner: 2 });
-  u.boss = 1; u.bossName = lord ? name : 'Çete Reisi';
+  u.boss = 1; u.bossName = lord ? name : kind === 'caravan' ? 'Kervanbaşı' : kind === 'hideout' ? 'Sığınak Reisi' : 'Çete Reisi';
   if (lord) {
     const h = { id: nextId++, x: u.x, z: u.z, yaw: Math.PI, speed: 0, rider: u.id, ci: 4, team: 1, owner: 2, tier: 5, hp: horseHp(5), dead: 0 };
     horses.push(h); u.mounted = 1; u.horse = h.id;

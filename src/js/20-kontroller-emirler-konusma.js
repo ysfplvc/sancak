@@ -350,11 +350,17 @@ function worldTap(cx, cy) {
   raycaster.setFromCamera(ptrVec, camera);
   const pk = pickWorldParty(cx, cy);
   // 1.5: lorda dokununca yakınsa konuşma açılır, uzaksa birliğin yanına gider ve varınca açılır
-  talkWant = 0;
+  talkWant = 0; talkWantC = 0;
   if (pk && pk.k === 'L') {
     const L = worldState.lords.find(l => l.id === pk.id), me = worldState.parties[mySlot()];
     if (L && me && Math.hypot(L.x - me.x, L.z - me.z) < 14) return openTalk('L', L.id);
     talkWant = pk.id;
+  }
+  // 1.37: kervana dokununca yakınsa kervanbaşıyla konuşma açılır, uzaksa peşinden gider
+  if (pk && pk.k === 'cv') {
+    const cv = (worldState.caravans || []).find(c => c.id === pk.id), me = worldState.parties[mySlot()];
+    if (cv && me && Math.hypot(cv.x - me.x, cv.z - me.z) < 14) return openTalk('C', cv.id);
+    talkWantC = pk.id;
   }
   if (pk) return requestFollow(pk.k, pk.id, pk.name);
   const hits = raycaster.intersectObjects(worldChunks.filter(c => c.g.visible).map(c => c.t), false);
@@ -393,10 +399,11 @@ function requestTime(m) {
 }
 function requestFollow(k, id, name) {
   if (mode === 'client') send({ t: 'fol', k, id }); else setFollow(0, k, id);
-  showToast(`🎯 ${name} hedeflendi: peşinden gidiyorsun.${k === 'L' ? ' Yanına varınca konuşursun.' : ''}`);
+  showToast(k === 'ho' ? `🔥 ${name}: sığınağa gidiyorsun. Varınca baskın kararı açılır.`
+    : `🎯 ${name} hedeflendi: peşinden gidiyorsun.${k === 'L' ? ' Yanına varınca konuşursun.' : k === 'cv' ? ' Yanına varınca kervanbaşıyla konuşursun.' : ''}`);
 }
 // ---------- 1.5: KONUŞMA PENCERESİ (lord / kral) ----------
-let talkUI = null, talkWant = 0, talkSeen = 0, talkT = 0, talkSig = '';
+let talkUI = null, talkWant = 0, talkWantC = 0, talkSeen = 0, talkT = 0, talkSig = '';
 function openTalk(kd, id) {
   talkUI = { kd, id }; talkSig = '';
   const tm = PL(mySlot()).tmsg; talkSeen = tm ? tm.n : 0;
@@ -440,6 +447,18 @@ function renderTalk() {
       btn.push([`😠 Tehdit et: yolumdan çekil (⚡${Math.round(L.power * 1.15)} güç gerekir)`, 'threat', false]);
       btn.push(['⚔️ Saldır', 'attack', false, 'btn danger']);
     }
+  } else if (talkUI.kd === 'C') { // 1.37: kervanbaşı — ticaret ya da pusu
+    const cv = (worldState.caravans || []).find(c => c.id === talkUI.id);
+    if (!cv || cv.dead) return closeTalk();
+    const hostile = hostileToPlayer(cv.k, ms), own = cv.k === 0, liege = cv.k > 0 && (ps.sworn === cv.k || ps.merc === cv.k);
+    const dest = SETTLEMENTS.find(s => s.id === cv.toId);
+    title = `🐫 ${cv.name}`;
+    info = [['Krallık', `<span style="color:${ownerCol(cv.k)}">${KINGDOMS[cv.k].n}</span>`], ['Muhafız', cv.count !== undefined ? cv.count : partyCount(cv)], ['Güç', '⚡' + cv.power], ['Mal', '💰' + (cv.goods || 0)]];
+    text = `Kervanbaşı: "${dest ? dest.name + ' yolundayız.' : 'Yoldayız.'} ${hostile ? 'Senin gibilerle alışverişimiz yok!' : 'Erzak satarız; yolumuzu kesme.'}"\nKervandaki erzak: ${cv.food || 0}`;
+    if (!hostile) {
+      btn.push([`🍖 Erzak al (+${Math.min(15, cv.food || 0)} erzak / ${priceOf(ms, 28)}🪙)`, 'buy', (cv.food || 0) < 5 || ps.gold < priceOf(ms, 28)]);
+      if (!own && !liege) btn.push(['⚔️ Kervana pusu kur ve yağmala (ilişki −20, krallığına savaş açar!)', 'attack', false, 'btn danger']);
+    } else btn.push(['⚔️ Kervana saldır ve yağmala', 'attack', false, 'btn danger']);
   } else {
     const k = talkUI.id, seat = kingSeat(k);
     if (!seat || !KINGS[k]) return closeTalk();
@@ -488,6 +507,8 @@ function pickWorldParty(cx, cy) {
   };
   for (const L of worldState.lords) if (!L.dead && !L.inS && seesMap(L.x, L.z)) test(L.x, L.z, 'L', L.id, L.n);
   for (const b of worldState.bandits) if (!b.dead && !b.hid && seesMap(b.x, b.z)) test(b.x, b.z, 'b', b.id, b.name);
+  for (const c of worldState.caravans || []) if (!c.dead && seesMap(c.x, c.z)) test(c.x, c.z, 'cv', c.id, c.name); // 1.37
+  for (const h of worldState.hideouts || []) if (!h.cleared) test(h.x, h.z, 'ho', h.id, h.name);
   return best;
 }
 cvs.addEventListener('pointerdown', e => {

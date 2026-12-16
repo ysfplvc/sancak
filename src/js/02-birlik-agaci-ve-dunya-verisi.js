@@ -49,9 +49,12 @@ function calcRosterPower(roster, morale = 75) {
   return Math.round(raw * mFactor);
 }
 
-// ---------- 1.21: 1350 x 1350 DÜNYA HARİTASI (savaş alanı ayrı) ----------
+// ---------- 1.37: 1920 x 1920 DÜNYA HARİTASI (yüzey alanı 1.36'nın ~2 katı; savaş alanı ayrı) ----------
+const K_MAX = 5; // 1.37: 5 yapay zekâ krallığı (1..5), 0 = oyuncuların hanedanı
+const AI_KS = Array.from({ length: K_MAX }, (_, i) => i + 1);
+const kArr = (v = 0) => Array(K_MAX + 1).fill(v);
 const WS = 1.5; // 1.21: harita 1,5 kat büyüdü — eski konumlar bu oranla çarpılır
-const WORLD_HALF = 675;
+const WORLD_HALF = 960; // 1.37: eski 675; eski yerleşkeler yerinde kalır, yeni krallıklar dış halkaya kurulur
 const BATTLE_BOUND = 110;
 let isSiegeMode = false;
 
@@ -91,7 +94,7 @@ const roadZ = x => 14 * Math.sin(x * 0.022) - 4;
 function HW0(x, z) {
   const b = Math.sin(x * 0.011) * 2.4 + Math.cos(z * 0.0105) * 2.2 + Math.sin((x + z) * 0.0225) * 0.9 + Math.cos((x - z) * 0.018) * 1.3;
   const ridge = Math.max(0, Math.sin(x * 0.0062 + 1.3) * Math.cos(z * 0.0071 - 0.4));
-  const e = clamp((Math.max(Math.abs(x), Math.abs(z)) - 615) / 70, 0, 1);
+  const e = clamp((Math.max(Math.abs(x), Math.abs(z)) - 890) / 75, 0, 1);
   return b * 0.8 + ridge * ridge * 13 + e * e * 34;
 }
 // 1.21: ırmak yatağı araziye oyulur; kıyılar yamaçla yumuşakça iner

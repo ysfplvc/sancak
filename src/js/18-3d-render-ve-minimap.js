@@ -476,7 +476,21 @@ function renderMinimap() {
   }
   // 1.5: kralların oturduğu yerler (altın çerçeve)
   ctx.strokeStyle = '#f6e05e'; ctx.lineWidth = 1.2;
-  for (let k = 1; k <= 3; k++) { const s = kingSeat(k); if (!s) continue; const [mx, my] = toM(s.x, s.z); ctx.strokeRect(mx - 5, my - 5, 10, 10); }
+  for (const k of AI_KS) { const s = kingSeat(k); if (!s) continue; const [mx, my] = toM(s.x, s.z); ctx.strokeRect(mx - 5, my - 5, 10, 10); }
+  // 1.37: haydut sığınakları (turuncu çarpı) ve görüş alanındaki kervanlar (sahibinin renginde baklava)
+  ctx.lineWidth = 1.6;
+  for (const h of worldState.hideouts || []) {
+    if (h.cleared) continue;
+    const [mx, my] = toM(h.x, h.z);
+    ctx.strokeStyle = '#e07b39'; ctx.beginPath(); ctx.moveTo(mx - 3, my - 3); ctx.lineTo(mx + 3, my + 3); ctx.moveTo(mx + 3, my - 3); ctx.lineTo(mx - 3, my + 3); ctx.stroke();
+  }
+  ctx.lineWidth = 1;
+  for (const c of worldState.caravans || []) {
+    if (c.dead || !seesMap(c.x, c.z)) continue;
+    const [mx, my] = toM(c.x, c.z);
+    ctx.fillStyle = ownerCol(c.k); ctx.strokeStyle = '#fff';
+    ctx.beginPath(); ctx.moveTo(mx, my - 3); ctx.lineTo(mx + 3, my); ctx.lineTo(mx, my + 3); ctx.lineTo(mx - 3, my); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
   // Lord orduları (üçgen)
   for (const L of worldState.lords) {
     if (L.dead || L.inS || !seesMap(L.x, L.z)) continue;
@@ -531,6 +545,12 @@ function renderWorldMap(elapsed) {
     const L = worldState.lords.find(l => l.id === talkWant);
     if (!L || L.dead || L.inS) talkWant = 0;
     else if (Math.hypot(L.x - myParty.x, L.z - myParty.z) < 9 && !worldState.pending) { talkWant = 0; walkTo(myParty.x, myParty.z); openTalk('L', L.id); }
+  }
+  // 1.37: kervana varınca kervanbaşıyla konuşma açılır
+  if (talkWantC && myParty) {
+    const cv = (worldState.caravans || []).find(c => c.id === talkWantC);
+    if (!cv || cv.dead) talkWantC = 0;
+    else if (Math.hypot(cv.x - myParty.x, cv.z - myParty.z) < 9 && !worldState.pending) { talkWantC = 0; walkTo(myParty.x, myParty.z); openTalk('C', cv.id); }
   }
   const near = (x, z) => Math.hypot(x - cx, z - cz) < LR;
 
@@ -614,6 +634,37 @@ function renderWorldMap(elapsed) {
       `<span style="color:${b.hunt ? '#ffffff' : '#c9c9c9'}">${b.hunt ? '🎯' : '💀'} ${b.name}</span> (${total}) · ⚡${b.power}${b.hunt ? '<br><span style="font-size:9.5px">Kelle avcıları · tarafsız</span>' : ''}${stateTag ? '<br>' + stateTag : ''}`,
       b.hunt ? '#f1efe8' : b.aiState === 'CHASE' ? '#fc8181' : (b.aiState === 'FLEE' ? '#f6e05e' : '#9a9a9a')
     );
+  }
+  // 1.37: ticaret kervanları (yük arabası + atlı muhafız)
+  for (const cv of worldState.caravans || []) {
+    if (cv.dead || !seesMap(cv.x, cv.z)) continue;
+    const k = 'wc' + cv.id + '_' + cv.k; // sahibi değişince sancağı da değişir
+    seen.add(k);
+    const pawn = getView(k, () => makeCaravanPawn(cv.k));
+    const y = HWs(cv.x, cv.z);
+    pawn.position.set(cv.x, y + Math.abs(Math.sin(elapsed * 4 + cv.id)) * 0.06, cv.z);
+    pawn.rotation.y = cv.yaw || 0;
+    if (!near(cv.x, cv.z)) continue;
+    const hostile = hostileToPlayer(cv.k, ms), dest = SETTLEMENTS.find(s => s.id === cv.toId);
+    const cnt = cv.count !== undefined ? cv.count : partyCount(cv);
+    seen.add(k + 'L');
+    projectWorldLabel(k + 'L', cv.x, y + 4.0, cv.z,
+      `<span style="color:${ownerCol(cv.k)}">🐫 ${cv.name}</span> (${cnt}) · ⚡${cv.power}<br><span style="font-size:9.5px">${KINGDOMS[cv.k].n}${hostile ? ' · <span style="color:#fc8181">Düşman</span>' : ''}${dest ? ' · ➡️ ' + dest.name : ''} · 💰${cv.goods || 0}</span>`,
+      hostile ? '#fc8181' : ownerCol(cv.k));
+  }
+  // 1.37: haydut sığınakları (kazıklı çit, çadır, kamp ateşi) — yer olduğu için sis altında da görünür
+  for (const h of worldState.hideouts || []) {
+    if (h.cleared || Math.hypot(h.x - cx, h.z - cz) > 420) continue;
+    const k = 'ho' + h.id + '_' + h.spot;
+    seen.add(k);
+    const g = getView(k, makeHideoutMesh);
+    g.position.set(h.x, HW(h.x, h.z), h.z);
+    if (g.userData.fire) g.userData.fire.scale.set(1, 0.8 + 0.35 * Math.abs(Math.sin(elapsed * 9 + h.id)), 1);
+    if (!near(h.x, h.z)) continue;
+    const cnt = h.count !== undefined ? h.count : partyCount(h);
+    seen.add(k + 'L');
+    projectWorldLabel(k + 'L', h.x, HW(h.x, h.z) + 4.6, h.z,
+      `<span style="color:#e2a36b">🔥 ${h.name}</span> (${cnt}) · ⚡${h.power}<br><span style="font-size:9.5px">Haydut sığınağı · dokun: baskın</span>`, '#c0753e');
   }
 
   for (const [k, v] of views) if (!seen.has(k)) { scene.remove(v); v.userData.skel?.dispose(); if (v.userData.trail) { v.userData.trail.owner = null; v.userData.trail.m.visible = false; } views.delete(k); }

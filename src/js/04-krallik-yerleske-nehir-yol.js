@@ -1,10 +1,12 @@
-// ---------- 0.8: KRALLIKLAR VE 30 YERLEŞKE (6 ŞEHİR, 8 KALE, 16 KÖY) ----------
-// Sahip: 0 = oyuncuların Sancak'ı, 1-3 = krallıklar
+// ---------- 0.8 / 1.37: KRALLIKLAR VE 77 YERLEŞKE (20 ŞEHİR, 25 KALE, 32 KÖY) ----------
+// Sahip: 0 = oyuncuların Sancak'ı, 1-5 = krallıklar
 const KINGDOMS = [
   { n: 'Sancak', c: '#6d9ae6' },
   { n: 'Kayra Beyliği', c: '#2ec4b6' },
   { n: 'Safarid Sultanlığı', c: '#f2a93b' },
-  { n: 'Arion Krallığı', c: '#d04a5c' }
+  { n: 'Arion Krallığı', c: '#d04a5c' },
+  { n: 'Severia Knezliği', c: '#4a86c8' }, // 1.37: 4 — Slav / Step (kuzey-kuzeydoğu)
+  { n: 'Valen Krallığı', c: '#38a169' }    // 1.37: 5 — Roma / Galya (güneybatı)
 ];
 const ownerCol = o => (KINGDOMS[o] || KINGDOMS[0]).c;
 // 1.36.9: garnizonlardaki arbaletçilerin ~%45'i ağır arbaletçi (savunan orduda da görünsün)
@@ -49,25 +51,116 @@ const SETTLEMENTS = [
   mkS(26, 'village', 'Kervanbaşı Köyü', 2, 200, -330),
   mkS(27, 'village', 'Kumluk Köyü', 1, -330, 120),
   mkS(28, 'village', 'Petrion Köyü', 3, -300, -300),
-  mkS(29, 'village', 'Kalavrya Köyü', 3, -10, -400)
+  mkS(29, 'village', 'Kalavrya Köyü', 3, -10, -400),
+  // ---------- 1.37 (Aşama 4): her krallık 4 şehir + 5 kale; iki yeni krallık ve bağlı köyler ----------
+  // 1: Kayra Beyliği ekleri (+2 şehir, +2 kale)
+  mkS(31, 'city', 'Akşehir', 1, -210, 440, { inf3: 8, rng3: 7, cav3: 5 }),
+  mkS(32, 'city', 'Tonyuk', 1, -500, 180, { inf3: 8, rng3: 7, cav4: 5 }),
+  mkS(33, 'castle', 'Karataş', 1, -460, 440, { inf2: 8, rng2: 5, cav2: 2 }),
+  mkS(34, 'castle', 'Bozhisar', 1, -110, 520, { inf3: 8, rng2: 5, cav2: 2 }),
+  // 2: Safarid Sultanlığı ekleri (+2 şehir, +2 kale)
+  mkS(35, 'city', 'Akbelde', 2, 510, 160, { inf4: 9, rng3: 6, cav4: 5 }),
+  mkS(36, 'city', 'Kumkent', 2, 480, -210, { inf3: 9, rng3: 6, cav4: 5 }),
+  mkS(37, 'castle', 'Kızılburç', 2, 540, -30, { inf3: 9, rng2: 5, cav2: 2 }),
+  mkS(38, 'castle', 'Kalavun', 2, 460, 430, { inf3: 9, rng3: 5, cav2: 2 }),
+  // 3: Arion Krallığı ekleri (+2 şehir, +2 kale)
+  mkS(39, 'city', 'Vespera', 3, -440, -420, { inf4: 11, rng3: 6, cav3: 3 }),
+  mkS(58, 'city', 'Aetolya', 3, 120, -490, { inf4: 11, rng3: 6, cav3: 3 }),
+  mkS(59, 'castle', 'Heliopol', 3, -240, -520, { inf3: 10, rng3: 5 }),
+  mkS(60, 'castle', 'Korint', 3, -520, -250, { inf3: 10, rng2: 6 }),
+  // 4: Severia Knezliği (4 şehir, 5 kale — kuzey / kuzeydoğu step ve orman hattı)
+  mkS(40, 'city', 'Severgrad', 4, 240, -540, { inf4: 10, rng3: 5, cav4: 6 }),
+  mkS(41, 'city', 'Ladograd', 4, 520, -490, { inf3: 10, rng2: 6, cav3: 5 }),
+  mkS(42, 'city', 'Tver', 4, 410, -570, { inf3: 9, rng3: 5, cav3: 5 }),
+  mkS(43, 'city', 'Belozersk', 4, 580, -350, { inf3: 9, rng3: 5, cav3: 5 }),
+  mkS(44, 'castle', 'Akorman', 4, 150, -570, { inf3: 9, rng2: 5, cav2: 3 }),
+  mkS(45, 'castle', 'Ayazkale', 4, 340, -460, { inf3: 8, rng2: 5, cav2: 3 }),
+  mkS(46, 'castle', 'Çamhisar', 4, 560, -560, { inf3: 8, rng2: 5, cav2: 3 }),
+  mkS(47, 'castle', 'Buzkale', 4, 480, -390, { inf3: 9, rng2: 5, cav2: 2 }),
+  mkS(48, 'castle', 'Kurtburcu', 4, 590, -220, { inf3: 9, rng2: 5, cav2: 3 }),
+  // 5: Valen Krallığı (4 şehir, 5 kale — güneybatı / güney orta hat)
+  mkS(49, 'city', 'Valenburg', 5, -540, 390, { inf4: 11, hxb: 6, cav4: 4 }),
+  mkS(50, 'city', 'Eisenstad', 5, -570, 50, { inf4: 10, hxb: 6, cav3: 4 }),
+  mkS(51, 'city', 'Ostarad', 5, -350, 540, { inf3: 10, hxb: 5, cav3: 4 }),
+  mkS(52, 'city', 'Kronstan', 5, 60, 540, { inf3: 10, hxb: 5, cav3: 4 }),
+  mkS(53, 'castle', 'Demirhisar', 5, -580, 240, { inf3: 9, hxb: 5, cav2: 2 }),
+  mkS(54, 'castle', 'Aslanburcu', 5, -560, -110, { inf3: 9, hxb: 5, cav2: 2 }),
+  mkS(55, 'castle', 'Taşköprü', 5, -450, 560, { inf3: 9, hxb: 4, cav2: 2 }),
+  mkS(56, 'castle', 'Şahinkaya', 5, -180, 570, { inf3: 9, hxb: 5, cav2: 2 }),
+  mkS(57, 'castle', 'Kızılsancak', 5, 190, 550, { inf3: 9, hxb: 5, cav2: 2 }),
+  // Yeni bölgelere bağlı 16 köy (linkVillages() en yakın kale/şehre bağlar)
+  mkS(61, 'village', 'Bozkırköy', 1, -430, 250),
+  mkS(62, 'village', 'Söğütlü', 1, -180, 370),
+  mkS(63, 'village', 'Vahaköy', 2, 460, 70),
+  mkS(64, 'village', 'Tuzluköy', 2, 420, -150),
+  mkS(65, 'village', 'Zeytinlik', 3, -380, -470),
+  mkS(66, 'village', 'Kayaaltı', 3, 50, -520),
+  mkS(67, 'village', 'Kuzeyova', 4, 290, -560),
+  mkS(68, 'village', 'Kavakdere', 4, 470, -530),
+  mkS(69, 'village', 'Karlıbel', 4, 540, -420),
+  mkS(70, 'village', 'Gölbaşı', 4, 520, -290),
+  mkS(71, 'village', 'Meşelik', 5, -520, 300),
+  mkS(72, 'village', 'Demirözü', 5, -540, 120),
+  mkS(73, 'village', 'Aladağ Köyü', 5, -400, 490),
+  mkS(74, 'village', 'Yeşilvadi', 5, -70, 550),
+  mkS(75, 'village', 'Kızılpınar', 5, 130, 520),
+  mkS(76, 'village', 'Akçaköy', 2, 400, 380)
 ];
 
 // Yollar: her yerleşke en yakın iki komşusuna (ve en yakın kale/şehre) bağlanır
-const ROADS = (() => {
-  const segs = [], seen = new Set();
+// 1.37: yerleşkeler ırmaktan uzaklaştırıldıktan sonra kurulur (buildRivers içinde); ROAD_ADJ kervanların yol ağıdır
+const ROADS = [], ROAD_ADJ = new Map();
+function buildRoads() {
+  ROADS.length = 0; ROAD_ADJ.clear();
+  const seen = new Set();
+  const link = (a, b) => { if (!ROAD_ADJ.has(a.id)) ROAD_ADJ.set(a.id, []); ROAD_ADJ.get(a.id).push(b.id); };
   const add = (a, b) => {
     if (!b) return;
     const key = a.id < b.id ? a.id + '_' + b.id : b.id + '_' + a.id;
     if (seen.has(key)) return;
-    seen.add(key); segs.push([a.x, a.z, b.x, b.z]);
+    seen.add(key); ROADS.push([a.x, a.z, b.x, b.z]); link(a, b); link(b, a);
   };
   for (const s of SETTLEMENTS) {
     const near = SETTLEMENTS.filter(o => o !== s).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z));
     add(s, near[0]); add(s, near[1]);
     if (s.type !== 'village') add(s, near.find(o => o.type !== 'village'));
   }
-  return segs;
-})();
+  // Ağ kopuksa (uzak bir krallık kümesi) her parçayı en yakın başka parçaya bağla
+  for (let guard = 0; guard < 20; guard++) {
+    const comp = new Map(); let n = 0;
+    for (const s of SETTLEMENTS) {
+      if (comp.has(s.id)) continue;
+      const st = [s.id]; comp.set(s.id, n);
+      while (st.length) { const i = st.pop(); for (const j of ROAD_ADJ.get(i) || []) if (!comp.has(j)) { comp.set(j, n); st.push(j); } }
+      n++;
+    }
+    if (n <= 1) break;
+    let best = null, bd = 1e9;
+    for (const a of SETTLEMENTS) if (comp.get(a.id) === 0) for (const b of SETTLEMENTS) if (comp.get(b.id) !== 0) { const d = Math.hypot(a.x - b.x, a.z - b.z); if (d < bd) { bd = d; best = [a, b]; } }
+    if (!best) break;
+    add(best[0], best[1]);
+  }
+}
+// 1.37: yol ağında iki yerleşke arası en kısa güzergâh (yerleşke kimlikleri)
+function roadRoute(fromId, toId) {
+  const pos = id => SETTLEMENTS.find(s => s.id === id);
+  const dist = new Map([[fromId, 0]]), prev = new Map(), open = [fromId], done = new Set();
+  while (open.length) {
+    let bi = 0; for (let i = 1; i < open.length; i++) if (dist.get(open[i]) < dist.get(open[bi])) bi = i;
+    const u = open.splice(bi, 1)[0];
+    if (u === toId) break;
+    if (done.has(u)) continue; done.add(u);
+    const a = pos(u);
+    for (const v of ROAD_ADJ.get(u) || []) {
+      const b = pos(v), nd = dist.get(u) + Math.hypot(a.x - b.x, a.z - b.z);
+      if (nd < (dist.get(v) ?? 1e12)) { dist.set(v, nd); prev.set(v, u); open.push(v); }
+    }
+  }
+  if (!dist.has(toId)) return [toId];
+  const out = [];
+  for (let c = toId; c !== undefined && c !== fromId; c = prev.get(c)) out.push(c);
+  return out.reverse();
+}
 function distRoad(x, z) {
   let best = 1e9;
   for (const [ax, az, bx, bz] of ROADS) {
@@ -84,11 +177,13 @@ const terrainSpeed = (x, z, forestMul = 0.85) => distRoad(x, z) < 4 ? 1.45 : atF
 // ---------- 1.21: IRMAKLAR — dağdan doğar, kıvrılarak ovaya iner; yalnız köprüden ve sığ geçitten geçilir ----------
 // Kontrol noktaları kabaca çizilir; arası yumuşak eğriyle doldurulur, üstüne menderes (kıvrım) eklenir.
 const RIVER_DEF = [
-  { n: 'Ulu Irmak', w0: 9, w1: 22, fords: [0.3, 0.74], pts: [[730, -370], [610, -330], [505, -385], [420, -405], [320, -385], [230, -358], [125, -300], [40, -235], [-60, -255], [-150, -300], [-255, -335], [-330, -405], [-420, -505], [-525, -560], [-620, -588], [-735, -630]] },
-  { n: 'Gümüşdere', w0: 6, w1: 12, join: 0, fords: [0.4], pts: [[-735, 255], [-640, 278], [-560, 300], [-480, 306], [-400, 290], [-305, 212], [-292, 110], [-300, 0], [-276, -100], [-232, -180], [-208, -255], [-196, -318]] },
-  { n: 'Akçay', w0: 7, w1: 15, fords: [0.32, 0.82], pts: [[300, 735], [312, 640], [330, 560], [250, 420], [190, 320], [168, 230], [172, 150], [178, 62], [228, -18], [300, -38], [420, -12], [520, 88], [612, 130], [735, 160]] }
+  // 1.37: üç ırmağın uçları ±1020'ye (yeni kenar dağlarına) uzadı; kuzeyde Severia ile Arion arasından Buzçay iner
+  { n: 'Ulu Irmak', w0: 9, w1: 22, fords: [0.22, 0.5, 0.8], pts: [[1020, -430], [880, -400], [730, -370], [610, -330], [505, -385], [420, -405], [320, -385], [230, -358], [125, -300], [40, -235], [-60, -255], [-150, -300], [-255, -335], [-330, -405], [-420, -505], [-525, -560], [-620, -588], [-735, -630], [-870, -690], [-1020, -730]] },
+  { n: 'Gümüşdere', w0: 6, w1: 12, join: 0, fords: [0.3, 0.62], pts: [[-1020, 230], [-880, 245], [-735, 255], [-640, 278], [-560, 300], [-480, 306], [-400, 290], [-305, 212], [-292, 110], [-300, 0], [-276, -100], [-232, -180], [-208, -255], [-196, -318]] },
+  { n: 'Akçay', w0: 7, w1: 15, fords: [0.2, 0.45, 0.85], pts: [[380, 1020], [345, 880], [300, 735], [312, 640], [330, 560], [250, 420], [190, 320], [168, 230], [172, 150], [178, 62], [228, -18], [300, -38], [420, -12], [520, 88], [612, 130], [735, 160], [880, 185], [1020, 205]] },
+  { n: 'Buzçay', w0: 5, w1: 10, join: 0, fords: [0.35, 0.7], pts: [[300, -1020], [292, -930], [300, -850], [286, -760], [272, -660], [258, -560], [244, -460], [233, -374]] }
 ];
-const RV_CELL = 5, RV_MIN = -780, RV_N = 312;
+const RV_CELL = 6, RV_MIN = -1080, RV_N = 360; // 1.37: -1080 .. +1080
 var RV = { segs: [], cell: null, cross: [], ready: false }; // var: HW erken çağrılırsa hata vermesin
 const RQ = { d: 0, w: 0, y: 0, ri: 0 };
 function rivQ(x, z) {
@@ -212,6 +307,19 @@ function buildRivers() {
     }
   });
   RV.cell = cell; RV.ready = true;
+  // 1.37: hiçbir yerleşke ırmağın içine ya da dibine düşmez (şehir surları daha geniş); yollar ondan sonra çizilir
+  for (const s of SETTLEMENTS) {
+    const pad = s.type === 'city' ? 18 : 12;
+    if (!wet(s.x, s.z, pad)) continue;
+    let done = false;
+    for (let r = 4; r < 160 && !done; r += 4) for (let a = 0; a < 24; a++) {
+      const px = Math.round(s.x + Math.cos(a * TAU / 24) * r), pz = Math.round(s.z + Math.sin(a * TAU / 24) * r);
+      if (wet(px, pz, pad) || Math.max(Math.abs(px), Math.abs(pz)) > WORLD_HALF - 70) continue;
+      if (SETTLEMENTS.some(o => o !== s && Math.hypot(o.x - px, o.z - pz) < 40)) continue;
+      s.moved = [s.x, s.z]; s.x = px; s.z = pz; done = true; break;
+    }
+  }
+  buildRoads();
   // Köprüler: yolun ırmağı kestiği her yer
   const cross = [];
   for (const [ax, az, bx, bz] of ROADS) {
@@ -243,7 +351,7 @@ function buildRivers() {
 }
 
 // ---------- 1.21: YOL BULMA — ırmağı köprüden ya da geçitten aşacak yolu bulur ----------
-const NV_C = 6, NV_MIN = -720, NV_N = 240;
+const NV_C = 8, NV_MIN = -1024, NV_N = 256; // 1.37: -1024 .. +1024 (8 m hücre: büyük haritada mobilde hızlı A*)
 let NVblk = null, NV = null, NVg = null, NVfrom = null, NVst = null, NVcl = null, NVgen = 0, navBudget = 3;
 function buildNav() {
   NV = new Uint8Array(NV_N * NV_N);

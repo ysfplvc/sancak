@@ -245,10 +245,10 @@ function lordBattle(A, B) {
 // Krallıklar arası barış ve savaş, birkaç dakikada bir değişir (en az bir savaş hep sürer)
 function stepDiplomacy(dt) {
   const W = worldState;
-  W.truce = W.truce || [0, 0, 0, 0]; W.dipCd = W.dipCd || [0, 0, 0, 0];
-  for (let k = 1; k <= 3; k++) { W.truce[k] = Math.max(0, W.truce[k] - dt); W.dipCd[k] = Math.max(0, W.dipCd[k] - dt); }
-  W.offer = W.offer || [0, 0, 0, 0];
-  for (let k = 1; k <= 3; k++) {
+  W.truce = W.truce || kArr(); W.dipCd = W.dipCd || kArr();
+  for (const k of AI_KS) { W.truce[k] = Math.max(0, (W.truce[k] || 0) - dt); W.dipCd[k] = Math.max(0, (W.dipCd[k] || 0) - dt); }
+  W.offer = W.offer || kArr();
+  for (const k of AI_KS) {
     const w = warRec(k);
     if (!w) { W.offer[k] = 0; continue; }
     w.t += dt;
@@ -270,16 +270,19 @@ function stepDiplomacy(dt) {
   W.warT = 0;
   // 1.0: krallık kurulduysa, sevmeyen krallıklar ateşkes bitince savaş ilan edebilir
   if (W.realm) {
-    for (let k = 1; k <= 3; k++) {
+    for (const k of AI_KS) {
       if (W.kw[k] || W.truce[k] > 0 || !kingdomSeats(k).length || [0, 1].some(s => PL(s).sworn === k || PL(s).merc === k)) continue;
       if (kFavor(0, k) < 10 && Math.random() < 0.25) { W.kw[k] = 1; warRec(k).g = 'def'; wnews(`📯 ${KINGDOMS[k].n} savaş ilan etti! Hedef: ${KINGDOMS[0].n}`, 1); break; }
     }
   }
-  const pairs = [[1, 2], [1, 3], [2, 3]];
-  const [a, b] = pairs[Math.floor(Math.random() * 3)];
+  // 1.37: 5 krallık → 10 ikili; en az iki savaş hep sürer, bir krallık aynı anda en çok üç cephede savaşır
+  const pairs = [];
+  for (const x of AI_KS) for (const y of AI_KS) if (x < y) pairs.push([x, y]);
+  const [a, b] = pairs[Math.floor(Math.random() * pairs.length)];
   const wars = pairs.filter(([x, y]) => W.war[x][y]).length;
+  const fronts = k => AI_KS.filter(o => o !== k && W.war[k][o]).length;
   if (W.war[a][b]) {
-    if (wars <= 1) return;
+    if (wars <= 2) return;
     W.war[a][b] = W.war[b][a] = 0;
     wnews(`🕊️ ${KINGDOMS[a].n} ile ${KINGDOMS[b].n} barış imzaladı.`, 1);
     for (const L of W.lords) {
@@ -288,6 +291,7 @@ function stepDiplomacy(dt) {
       if (s && !lordCanAttack(L.k, s)) { if (s.bs === L.id) s.bs = 0; L.st = 'idle'; }
     }
   } else {
+    if (fronts(a) >= 3 || fronts(b) >= 3) return;
     W.war[a][b] = W.war[b][a] = 1;
     wnews(`📯 ${KINGDOMS[a].n} ile ${KINGDOMS[b].n} arasında savaş başladı!`, 1);
   }
@@ -346,16 +350,28 @@ function resetWorldCampaign() {
       spawnBanditGroup(27, -330, -450, 4),
       spawnBanditGroup(17, 60, 240, 5),    // kelle avcıları
       spawnBanditGroup(18, 420, -150, 6),
-      spawnBanditGroup(19, -300, 60, 7)
+      spawnBanditGroup(19, -300, 60, 7),
+      // 1.37: büyüyen haritanın dış halkasında (Severia, Valen ve yeni şehirler arasında) devriye gezen çeteler
+      spawnBanditGroup(28, 450, -720, 3),
+      spawnBanditGroup(29, 780, -420, 2),
+      spawnBanditGroup(30, -720, 210, 2),
+      spawnBanditGroup(31, -420, 720, 3),
+      spawnBanditGroup(32, 690, 390, 1),
+      spawnBanditGroup(33, -660, -480, 4),
+      spawnBanditGroup(34, 210, 690, 1),
+      spawnBanditGroup(35, -120, -690, 2)
     ],
     activeEncounter: null,
     allyReinforced: false,
     quest: { step: 0, done: 0, cnt: 0 },
     won: 0,
     lords: LORD_DEFS.map(d => spawnLord(d, 14 + Math.floor(Math.random() * 5))),
-    war: [[0, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 1], [0, 0, 1, 0]], // Kayra-Safarid ve Safarid-Arion savaşta
-    kw: [0, 0, 0, 0], // krallıkların oyunculara düşmanlığı
-    warT: 0, garT: 0
+    war: initWarMatrix(), // 1.37: 6 x 6 — Kayra↔Safarid, Safarid↔Arion, Severia↔Arion, Valen↔Kayra savaşta
+    kw: kArr(), // krallıkların oyunculara düşmanlığı
+    truce: kArr(), dipCd: kArr(), offer: kArr(), wars: kArr(),
+    warT: 0, garT: 0,
+    caravans: [], // 1.37: stepCaravans ilk adımda 10 kervanı kurar
+    hideouts: HIDEOUT_SPOTS.slice(0, HIDEOUT_N).map(d => createHideout(d))
   };
 }
 
@@ -396,8 +412,8 @@ function stepWorld(dt) {
   const p1 = worldState.parties[1];
   // 1.4: kilitlenilen birliğin peşinden git
   for (const p of worldState.parties) if (p.fol) {
-    const T = p.fol.k === 'L' ? worldState.lords.find(l => l.id === p.fol.id) : worldState.bandits.find(b => b.id === p.fol.id);
-    if (!T || T.dead || T.hid || T.inS) p.fol = null; else { p.tx = T.x; p.tz = T.z; }
+    const T = followTarget(p.fol);
+    if (!T || T.dead || T.hid || T.inS || T.cleared) p.fol = null; else { p.tx = T.x; p.tz = T.z; }
   }
   // 1.4: zaman yalnız oyuncu birliği yürürken (ya da Bekle açıkken) akar
   const humans = mode !== 'solo' && isCoopConnected() ? [0, 1] : [0];
@@ -557,6 +573,8 @@ function stepWorld(dt) {
   // Krallıklar ve lord orduları
   stepDiplomacy(dt);
   stepLords(dt);
+  // 1.37: ticaret kervanları ve haydut sığınakları (oyuncu bir kervana/sığınağa varınca pencere açılır)
+  if (stepCaravans(dt) || stepHideouts(dt)) return;
   for (const L of worldState.lords) {
     if (L.dead || L.calm > 0 || L.inS) continue;
     const d0 = (!cap0 && hostileToPlayer(L.k, 0)) ? Math.hypot(p0.x - L.x, p0.z - L.z) : 1e9;

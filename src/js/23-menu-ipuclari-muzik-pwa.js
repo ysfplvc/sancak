@@ -88,7 +88,7 @@ function renderKingdoms() {
   const myLords = W.lords.filter(l => l.k === 0).map(l => `<div style="font-size:12px">🛡️ <b>${l.n}</b>: ${l.dead ? 'ordusu dağıldı, toparlanıyor' : `${l.count !== undefined ? l.count : partyCount(l)} asker · ⚡${l.power} · ${ST[l.st] || ''}`}</div>`).join('');
   const canDip = W.realm && !ps.sworn;
   // 1.36.6: kendi hanen de kiminle savaşta olduğunu yazar (krallık ilan etmemiş olsan da): hanene savaş açanlar ve hükümdarının/işvereninin düşmanları
-  const myWars = [1, 2, 3].filter(k => W.kw[k] || hostileToPlayer(k, ms)), myPeace = [1, 2, 3].filter(k => !myWars.includes(k));
+  const myWars = AI_KS.filter(k => W.kw[k] || hostileToPlayer(k, ms)), myPeace = AI_KS.filter(k => !myWars.includes(k));
   const myWarTxt = k => KINGDOMS[k].n + (W.kw[k] ? '' : ' <span style="opacity:.7">(' + (ps.sworn ? 'hükümdarının' : 'işvereninin') + ' savaşı)</span>');
   let h = row(`${flagImg(0)}${KINGDOMS[0].n} (siz)`, ownerCol(0),
     `<div style="font-size:12px">${sum(0)} · gelir ${inc}🪙 / 6 sn</div>`
@@ -97,11 +97,11 @@ function renderKingdoms() {
     + `<div style="font-size:12px;margin-top:3px">${names[0]}: ${mercTxt(0)}${mode !== 'solo' ? ` · ${names[1]}: ${mercTxt(1)}` : ''}</div>`
     + (W.realm ? `<div style="margin-top:4px">${myLords || '<div style="font-size:12px;opacity:.7">Henüz vasal lordun yok. Kale ve şehirlerinden atayabilirsin.</div>'}</div>`
       : '<div style="font-size:12px;opacity:.75;margin-top:3px">Henüz krallık değil: bağımsızken bir kalende krallık ilan et ya da tımar kalende isyan et.</div>'));
-  for (let k = 1; k <= 3; k++) {
+  for (const k of AI_KS) {
     const fav = kFavor(ms, k);
     const rel = (ps.sworn === k ? '<span style="color:#68d391">👑 Hükümdarın</span>' : ps.merc === k ? '<span style="color:#68d391">📜 İşverenin</span>' : (hostileToPlayer(k, ms) ? '<span style="color:#fc8181">⚔️ Sana düşman</span>' : '<span style="opacity:.85">🤝 Tarafsız</span>'))
       + ` · itibarın <b style="color:${fav > 0 ? '#68d391' : (fav < 0 ? '#fc8181' : 'inherit')}">${fav > 0 ? '+' : ''}${fav}</b>`;
-    const others = [1, 2, 3].filter(o => o !== k);
+    const others = AI_KS.filter(o => o !== k);
     const wars = others.filter(o => atWar(k, o)).map(o => KINGDOMS[o].n);
     const peace = others.filter(o => !atWar(k, o)).map(o => KINGDOMS[o].n);
     const lords = W.lords.filter(l => l.k === k).map(l => {

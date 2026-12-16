@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 15 Aralık 2026 · Şu anki sürüm: 1.36.12 (kaynak src/ klasörüne bölündü; ilk Blender modeli) · Sıradaki: Aşama 2 — Diplomasi (1.37)*
+*Son güncelleme: 16 Aralık 2026 · Şu anki sürüm: 1.37.0 (2 kat büyük dünya, 5 krallık, kervanlar, haydut sığınakları) · Sıradaki: Aşama 2 — Diplomasi (pakt ve ittifak)*
 
 ## Temel kararlar
 
@@ -11,6 +11,17 @@
   - Başka bir krallıksa yenilgi olur.
 
 ---
+
+## ✅ Büyük dünya, 5 krallık, kervanlar, sığınaklar — 1.37.0 (yayınlanmadı)
+
+- **Harita 2 kat:** dünya 1920 m kare (eskiden 1350). Eski yerleşkeler yerinde kaldı, harita dışa doğru büyüdü. 3 ırmak kenarlara kadar uzadı, kuzeyde yeni **Buzçay** ırmağı akıyor (2 geçit). 77 yerleşke, yol ağı en yakın komşulara göre yeniden kuruldu ve hepsi birbirine bağlı. Suya düşen 2 yerleşke (Tonyuk, Vespera) birkaç metre kuruya kaydırıldı.
+- **Yeni krallıklar:** Severia Knezliği (Knez Yaropolk, başkent Severgrad, buz mavisi, çift balta sancağı; ağır piyade + atlı okçu) ve Valen Krallığı (Kral Lothar, başkent Valenburg, zümrüt yeşili, taçlı kalkan sancağı; lejyon piyadesi + ağır arbaletçi + şövalye).
+- Her yapay zekâ krallığında 4 şehir, 5 kale, 6 lord var (toplam 30 lord). Başlangıçta savaşta olanlar: Kayra–Safarid, Safarid–Arion, Severia–Arion, Valen–Kayra. Bir krallık en çok 3 cephede savaşır.
+- Diplomasi, Krallıklar ekranı, Ansiklopedi, kral sohbeti ve kayıt 5 krallığa göre çalışır. **Eski kayıtlar** açılır: eksik krallık dizileri güvenli değerlerle doldurulur, yeni lordlar ve yerleşkeler sefer başındaki hâliyle gelir.
+- **Ticaret kervanları:** 10 kervan yollar üzerinden şehirden şehre gider (12 muhafız, 140–280 mal, 25 erzak). Dost kervandan erzak alınır (+15 erzak / 28🪙). "Pusu kur ve yağmala" ilişkiyi −20 düşürür ve o krallıkla savaş başlatır; kazanınca malın değeri ganimet olur. Düşman lordlar ve güçlü çeteler de kervan soyar. Haritada ve mini haritada (baklava) görünür.
+- **Haydut sığınakları:** ormanlık 7 yerde kazıklı çit, 3 çadır, kamp ateşi ve haydut sancağı. İçeride 26 haydut ve "Sığınak Reisi". Temizleyince 95–160🪙, +5 ün, %55 olasılıkla 2–5 esir asker kurtarılır (birlik sınırı içinde). 6 dk sonra başka bir yerde yeniden kurulur. Mini haritada turuncu çarpı.
+- Co-op: kervanlar ve sığınaklar misafire de gider; misafir de kervanla konuşur, sığınağa baskın yapar.
+- Bilinen: kervanlar kayda girmez (açılışta yeniden yola çıkar). Misafirde sığınağın temizlendiği birkaç saniye geç görünür. Büyük haritanın telefondaki performansı henüz ölçülmedi.
 
 ## ✅ İlk Blender modeli — 1.36.12 (yayınlandı)
 
@@ -179,7 +190,7 @@ Not: Kapı sorununun asıl sebebi bekleme değildi. Askerler içeri giriyordu, a
 - **Krallıklar kendi aralarında savaşır:** sen karışmasan da sınırlar değişir.
 - Kralların kişiliği (savaşçı, tüccar, temkinli) kararlarını etkiler.
 
-## Aşama 3 — Daha büyük harita, 5 krallık (1.38)
+## Aşama 3 — Daha büyük harita, 5 krallık (✅ 1.37.0'da yapıldı)
 
 - Harita büyüyecek ve krallık sayısı 3'ten **5'e** çıkacak.
 - Yerleşke sayısı da artacak.
