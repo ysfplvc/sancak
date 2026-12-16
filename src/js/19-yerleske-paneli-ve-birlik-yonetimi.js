@@ -210,11 +210,12 @@ function updateSettlementPanel(s) {
   const fiefTag = s.fief ? (s.fief === ms + 1 ? ' · 🌾 TIMARIN' : ` · 🌾 ${names[s.fief - 1]} tımarı`) : '';
   if (!seat) $('settleType').textContent = `KÖY · ${vilSeat(s) ? vilSeat(s).name + ' · ' : ''}${kn}` + fiefTag;
   else if (s.owner === 0) $('settleType').textContent = s.type === 'city' ? 'SANCAK ŞEHRİ (BİZİM)' : 'SANCAK KALESİ (BİZİM)';
-  else $('settleType').textContent = `${s.type === 'city' ? 'ŞEHİR' : 'KALE'} · ${kn}` + (ps.sworn === s.owner ? ' (hükümdarın)' : ' (tarafsız)') + fiefTag;
+  else $('settleType').textContent = `${s.type === 'city' ? 'ŞEHİR' : 'KALE'} · ${kn}` + (ps.sworn === s.owner ? ' (hükümdarın)' : canEnter(ms, s) || s.bs ? ' (tarafsız)' : ' (düşmanca)') + fiefTag;
   $('settleSub').textContent = s.raid > 0 ? 'Köy yağmalandı; bir süre gönüllü çıkmayacak.'
     : `Gönüllüler (1. Sv.): ${cntInf1} Piyade, ${cntRng1} Okçu, ${cntCav1} Atlı` + (seat ? ` · Garnizon ⚡${gp}` : '');
   if (lordsIn.length) $('settleSub').textContent += ' · İçeride: ' + lordsIn.map(l => `${l.n} (⚡${l.power})`).join(', ');
   if (inside) $('settleType').textContent = '🏠 KONAKLIYORSUN · ' + $('settleType').textContent;
+  else if (s.owner !== 0 && !canEnter(ms, s) && !hostileToPlayer(s.owner, ms)) $('settleSub').textContent += ` · 🚫 Kapılar kapalı: ${kn} ile ilişkin ${kFavor(ms, s.owner)} (düşmanca).`;
 
   const pr = b => priceOf(ms, b);
   // 1.28: gönüllü düğmeleri en altta hep durur; gönüllü kalmayınca soluklaşır
@@ -245,8 +246,8 @@ function updateSettlementPanel(s) {
     if (bey) addAct(`🛡️ Bey: ${bey.n}${bey.dead ? ' (ordusu dağıldı, toparlanıyor)' : ` · ⚡${bey.power}`}`, 0, true, () => { });
     else addAct(`🛡️ Vasal lord ata (${APPOINT_COST}🪙)`, APPOINT_COST, false, () => sendSettleAction(s.id, 'appoint'), 'btn primary sm');
   }
-  // 1.34: kendi kalende / şehrinde gezinti
-  if (seat && (s.owner === 0 || s.fief === ms + 1) && inS0 && mode !== 'client') addAct(s.type === 'city' ? '🚶 Şehirde gez' : '🚶 Kalede gez', 0, false, () => sendSettleAction(s.id, 'walk'), 'btn primary sm');
+  // 1.34: gezinti — 1.38.1: girilebilen her kale ve şehirde
+  if (seat && canEnter(ms, s) && inS0 && mode !== 'client') addAct(s.type === 'city' ? '🚶 Şehirde gez' : '🚶 Kalede gez', 0, false, () => sendSettleAction(s.id, 'walk'), 'btn primary sm');
   // 0.9: kendi kalende (Sancak ya da tımar) garnizonu yönet
   if (seat && (s.owner === 0 || s.fief === ms + 1)) {
     addAct(`🛡️ Garnizona 3 asker bırak (⚡${gp})`, 0, partyCount(worldState.parties[ms]) <= 1, () => sendSettleAction(s.id, 'garIn'));
@@ -310,7 +311,7 @@ function handleSettlementAction(slot, settleId, action) {
   if (action === 'enter') { if (canEnter(slot, s) && Math.hypot(s.x - party.x, s.z - party.z) < 9) { party.inS = s.id + 1; party.fol = null; party.tx = party.x = s.x; party.tz = party.z = s.z; } else notify('🚫 Kapılar sana kapalı.'); lastRenderedSettleKey = ''; return; }
   if (action === 'exit') { exitSettlement(slot); lastRenderedSettleKey = ''; return; }
   if (action === 'defend') { beginDefense(slot, s); return; }
-  if (action === 'walk') { if (slot === 0 && s.type !== 'village' && (s.owner === 0 || s.fief === slot + 1) && party.inS === s.id + 1) beginWalk(s); return; }
+  if (action === 'walk') { if (slot === 0 && s.type !== 'village' && canEnter(slot, s) && party.inS === s.id + 1) beginWalk(s); return; }
   if (action === 'bld_end') { if (party.bld && party.bld.s === s.id) { party.bld = null; wnews(`🏳️ ${s.name} önündeki kuşatma hazırlığı bırakıldı.`, 1); } lastRenderedSettleKey = ''; return; }
   if (action === 'stv_end') { if (party.stv === s.id + 1) { party.stv = 0; s.hun = 0; wnews(`🏳️ ${s.name} kuşatması kalktı.`, 1); } lastRenderedSettleKey = ''; return; }
   if (action === 'deliver') {

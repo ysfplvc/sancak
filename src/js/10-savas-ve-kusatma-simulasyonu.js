@@ -232,6 +232,7 @@ function beginWalk(s) {
   units = []; horses = []; arrows = []; nextId = 1; evQueue = []; waves = [];
   inputs[0] = blankInput(); inputs[1] = blankInput();
   ordS = [{}, {}]; ordT = [{}, {}]; jointLive = false;
+  walkKingdom = s.owner > 0 && s.fief !== 1 ? s.owner : 0;
   siegeState = newSiegeState(true, { meth: 'none' }, s);
   Object.assign(siegeState, { walk: 1, gateBroken: true, gateHp: 0, igOpen: 1, igHp: 0 });
   const W = SG;

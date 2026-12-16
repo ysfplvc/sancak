@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 16 Aralık 2026 · Şu anki sürüm: 1.38.0 (harita kenarı +%50, krallıklar bölgelere yerleşti, dik köprüler, gizli haydut kampları) · Sıradaki: Aşama 2 — Diplomasi (pakt ve ittifak)*
+*Son güncelleme: 16 Aralık 2026 · Şu anki sürüm: 1.38.1 (düşman olmayan yerleşkelere giriş ve gezinti) · Sıradaki: Aşama 2 — Diplomasi (pakt ve ittifak)*
 
 ## Temel kararlar
 
@@ -12,7 +12,13 @@
 
 ---
 
-## ✅ Yeniden çizilen dünya — 1.38.0 (yayınlanmadı)
+## ✅ Açık kapılar — 1.38.1 (yayınlanmadı)
+
+- Düşman olmayan her yerleşkeye girilir. Savaş olmasa da ilişkisi **−20 ve altında** olan krallık düşmanca sayılır: şehir, kale ve köylerinin kapıları kapalıdır (panelde nedeni yazar). Eskiden kale/şehir sınırı −10 idi, köyler her zaman açıktı. Yemin ya da paralı askerlik bağın olan krallık yine açık.
+- **Gezinti** artık yalnız kendi yerinde değil, girebildiğin her kale ve şehirde. Yabancı yerde nöbetçiler o krallığın rengini giyer. Köylerde gezinti sahnesi yok.
+- Kapı kapalıyken yerleşke panelindeki alışveriş, asker toplama ve görev düğmeleri eskisi gibi dışarıdan çalışır.
+
+## ✅ Yeniden çizilen dünya — 1.38.0 (yayınlandı)
 
 - **Harita kenarı %50 uzadı:** 2880 x 2880 m (kenar dağları ±1350'den sonra). Arazi, ırmak ve yol bulma ızgaraları, kamera ve mini harita yeni boyuta göre.
 - **Krallıklar bölgelere yerleşti:** Kayra doğuda, Safarid güneyde, Arion batıda, Severia kuzeydoğuda, Valen kuzeybatıda. Her krallıkta tam 3 şehir, 5 kale, 9 köy (toplam 85 yerleşke). Başkente 2, diğer şehirlere ve her kaleye 1 köy bağlı; köy her zaman bağlı olduğu kalenin/şehrin sahibini alır.

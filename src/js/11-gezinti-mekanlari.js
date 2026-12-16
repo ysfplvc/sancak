@@ -412,6 +412,7 @@ function endWalk() {
   units = []; horses = []; arrows = [];
   siegeState = { active: false, sw: 1, at: 0 };
   clearWalkVenues(); // 1.36.10
+  walkKingdom = 0;
   worldState.activeEncounter = null; worldState.allyReinforced = false;
   enterWorldUI();
   send({ t: 'startWorld', names, ...chInfo() });

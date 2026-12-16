@@ -197,6 +197,7 @@ function handleIncomingNetMessage(d) {
     } else if (d.t === 'startBattle') {
       clearViews();
       myId = d.you;
+      walkKingdom = d.kc | 0;
       netCh(d);
       gameState = 'battle';
       resetPrediction();
@@ -396,7 +397,7 @@ $('btnCopyLink').onclick = () => {
 
 function sendStartBattle() {
   const p1 = units.find(u => u.player === 1);
-  if (p1) send({ t: 'startBattle', you: p1.id, names, ...chInfo() });
+  if (p1) send({ t: 'startBattle', you: p1.id, names, kc: walkKingdom, ...chInfo() });
 }
 
 // 1.25: karakter profili bu cihazda saklanır; yeni seferde karakter ekranı bununla dolar

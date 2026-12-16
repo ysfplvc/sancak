@@ -10,7 +10,16 @@ const FACES = [
   { sk: 3, hs: [1.0, 1.06, 1.0], nose: [0.058, 0.07, 0.07], ex: 0.059, by: 0.004, brow: 0.0, jaw: 1.05 },
   { sk: 4, hs: [0.97, 1.12, 1.0], nose: [0.042, 0.095, 0.08], ex: 0.054, by: -0.002, brow: 0.16, jaw: 0.9 }
 ];
-function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0, wk = 'w1') {
+// 1.38.1: yabancı yerleşkede gezinirken nöbetçiler o krallığın rengini giyer (walkKingdom; 0 = bizim yer)
+var walkKingdom = 0;
+const kingdomCloth = [];
+function clothOf(k) {
+  if (kingdomCloth[k]) return kingdomCloth[k];
+  const a = mat.team[1].clone(), b = mat.teamDark[1].clone();
+  a.color.set(FLAG_BG[k]); b.color.set(FLAG_BG[k]).multiplyScalar(0.6);
+  return (kingdomCloth[k] = [a, b]);
+}
+function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0, wk = 'w1', kc = 0) {
   // 1.9: yuvarlak hatlı gövde, yüz (göz, burun, sakal), seviyeye göre zırh: keten → gambeson → zincir → plaka;
   // miğferler: keçe başlık / burunluklu / konik + zincir başlık / kapalı miğfer. Parçalar malzemeye göre birleşir.
   const tInfo = TROOP_TYPES[troopKey] || TROOP_TYPES.inf1;
@@ -24,8 +33,8 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   const ap = isPlayer ? plA[ownerSlot] || cleanAp() : null, FC = ap ? FACES[ap.f] : null;
   const fv = seed % 4, beard = fem ? 0 : ap ? (ap.b ? 2 : 0) : Math.floor(seed / 4) % 3, hat = civ && !fem && seed % 3 === 0;
   const VK = isPlayer ? 'P' + (fem ? 'f' : 'm') + ap.f + ap.h + ap.b + (portraitBare ? 'x' : '') : troopKey + '_' + fv + beard + (hat ? 'h' : '');
-  const tm = civ ? CIV_TM[seed % CIV_TM.length] : team === 0 ? (ownerSlot === 1 ? mat.ally2 : mat.team[0]) : mat.team[1];
-  const td = civ ? CIV_TD[(seed >> 2) % CIV_TD.length] : team === 0 ? (ownerSlot === 1 ? mat.ally2Dark : mat.teamDark[0]) : mat.teamDark[1];
+  const tm = civ ? CIV_TM[seed % CIV_TM.length] : kc ? clothOf(kc)[0] : team === 0 ? (ownerSlot === 1 ? mat.ally2 : mat.team[0]) : mat.team[1];
+  const td = civ ? CIV_TD[(seed >> 2) % CIV_TD.length] : kc ? clothOf(kc)[1] : team === 0 ? (ownerSlot === 1 ? mat.ally2Dark : mat.teamDark[0]) : mat.teamDark[1];
   const R = k => k === 'tm' ? tm : k === 'td' ? td : k === 'hair' ? (ap ? HAIR3[ap.h] : mat.hair[fv]) : k === 'skin' && FC ? SKIN5[FC.sk] : mat[k];
   const heavy = tier >= 4, mailT = tier >= 3;
   const hm = isPlayer || tier >= 5 ? 'gold' : tier >= 2 ? 'metal' : 'leather';

@@ -1,12 +1,12 @@
 // ---------- 1.4 KONAK: YERLEŞKEDE KALMAK, BEKLEMEK, BİRLİĞE KİLİTLENMEK ----------
-// Giriş izni krallıkla ilişkiye bağlı: kendi yerin, tımarın ve dost/tarafsız krallıklar açık, düşmana kapılar kapalı
+// Giriş izni: kendi yerin, tımarın ve düşman olmayan krallıklar açık. Savaş olmasa da ilişki -20 ve altıysa düşmanca sayılır, kapılar kapalı
+const HOSTILE_FAVOR = -20;
 function canEnter(slot, s) {
   const ps = PL(slot);
   if (ps.captive > 0 || s.bs) return false;
   if (s.owner === 0 || s.fief === slot + 1) return true;
   if (hostileToPlayer(s.owner, slot)) return false;
-  if (s.type === 'village') return true;
-  return ps.sworn === s.owner || ps.merc === s.owner || kFavor(slot, s.owner) >= -10;
+  return ps.sworn === s.owner || ps.merc === s.owner || kFavor(slot, s.owner) > HOSTILE_FAVOR;
 }
 function tryEnterSettlement(p) {
   const s = SETTLEMENTS.find(x => Math.hypot(x.x - p.tx, x.z - p.tz) < 6 && Math.hypot(x.x - p.x, x.z - p.z) < 6.5);

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.38.0">
-<title>Sancak v1.38.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.38.1">
+<title>Sancak v1.38.1 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -963,7 +963,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.38.0';
+const VERSION = '1.38.1';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -3632,7 +3632,16 @@ const FACES = [
   { sk: 3, hs: [1.0, 1.06, 1.0], nose: [0.058, 0.07, 0.07], ex: 0.059, by: 0.004, brow: 0.0, jaw: 1.05 },
   { sk: 4, hs: [0.97, 1.12, 1.0], nose: [0.042, 0.095, 0.08], ex: 0.054, by: -0.002, brow: 0.16, jaw: 0.9 }
 ];
-function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0, wk = 'w1') {
+// 1.38.1: yabancı yerleşkede gezinirken nöbetçiler o krallığın rengini giyer (walkKingdom; 0 = bizim yer)
+var walkKingdom = 0;
+const kingdomCloth = [];
+function clothOf(k) {
+  if (kingdomCloth[k]) return kingdomCloth[k];
+  const a = mat.team[1].clone(), b = mat.teamDark[1].clone();
+  a.color.set(FLAG_BG[k]); b.color.set(FLAG_BG[k]).multiplyScalar(0.6);
+  return (kingdomCloth[k] = [a, b]);
+}
+function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0, wk = 'w1', kc = 0) {
   // 1.9: yuvarlak hatlı gövde, yüz (göz, burun, sakal), seviyeye göre zırh: keten → gambeson → zincir → plaka;
   // miğferler: keçe başlık / burunluklu / konik + zincir başlık / kapalı miğfer. Parçalar malzemeye göre birleşir.
   const tInfo = TROOP_TYPES[troopKey] || TROOP_TYPES.inf1;
@@ -3646,8 +3655,8 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   const ap = isPlayer ? plA[ownerSlot] || cleanAp() : null, FC = ap ? FACES[ap.f] : null;
   const fv = seed % 4, beard = fem ? 0 : ap ? (ap.b ? 2 : 0) : Math.floor(seed / 4) % 3, hat = civ && !fem && seed % 3 === 0;
   const VK = isPlayer ? 'P' + (fem ? 'f' : 'm') + ap.f + ap.h + ap.b + (portraitBare ? 'x' : '') : troopKey + '_' + fv + beard + (hat ? 'h' : '');
-  const tm = civ ? CIV_TM[seed % CIV_TM.length] : team === 0 ? (ownerSlot === 1 ? mat.ally2 : mat.team[0]) : mat.team[1];
-  const td = civ ? CIV_TD[(seed >> 2) % CIV_TD.length] : team === 0 ? (ownerSlot === 1 ? mat.ally2Dark : mat.teamDark[0]) : mat.teamDark[1];
+  const tm = civ ? CIV_TM[seed % CIV_TM.length] : kc ? clothOf(kc)[0] : team === 0 ? (ownerSlot === 1 ? mat.ally2 : mat.team[0]) : mat.team[1];
+  const td = civ ? CIV_TD[(seed >> 2) % CIV_TD.length] : kc ? clothOf(kc)[1] : team === 0 ? (ownerSlot === 1 ? mat.ally2Dark : mat.teamDark[0]) : mat.teamDark[1];
   const R = k => k === 'tm' ? tm : k === 'td' ? td : k === 'hair' ? (ap ? HAIR3[ap.h] : mat.hair[fv]) : k === 'skin' && FC ? SKIN5[FC.sk] : mat[k];
   const heavy = tier >= 4, mailT = tier >= 3;
   const hm = isPlayer || tier >= 5 ? 'gold' : tier >= 2 ? 'metal' : 'leather';
@@ -4609,14 +4618,14 @@ function peaceTerms(k) {
 function killLord(L) { L.dead = 1; L.respawn = 120; L.st = 'idle'; L.inS = 0; for (const s of SETTLEMENTS) if (s.bs === L.id) s.bs = 0; }
 
 // ---------- 1.4 KONAK: YERLEŞKEDE KALMAK, BEKLEMEK, BİRLİĞE KİLİTLENMEK ----------
-// Giriş izni krallıkla ilişkiye bağlı: kendi yerin, tımarın ve dost/tarafsız krallıklar açık, düşmana kapılar kapalı
+// Giriş izni: kendi yerin, tımarın ve düşman olmayan krallıklar açık. Savaş olmasa da ilişki -20 ve altıysa düşmanca sayılır, kapılar kapalı
+const HOSTILE_FAVOR = -20;
 function canEnter(slot, s) {
   const ps = PL(slot);
   if (ps.captive > 0 || s.bs) return false;
   if (s.owner === 0 || s.fief === slot + 1) return true;
   if (hostileToPlayer(s.owner, slot)) return false;
-  if (s.type === 'village') return true;
-  return ps.sworn === s.owner || ps.merc === s.owner || kFavor(slot, s.owner) >= -10;
+  return ps.sworn === s.owner || ps.merc === s.owner || kFavor(slot, s.owner) > HOSTILE_FAVOR;
 }
 function tryEnterSettlement(p) {
   const s = SETTLEMENTS.find(x => Math.hypot(x.x - p.tx, x.z - p.tz) < 6 && Math.hypot(x.x - p.x, x.z - p.z) < 6.5);
@@ -5900,6 +5909,7 @@ function beginWalk(s) {
   units = []; horses = []; arrows = []; nextId = 1; evQueue = []; waves = [];
   inputs[0] = blankInput(); inputs[1] = blankInput();
   ordS = [{}, {}]; ordT = [{}, {}]; jointLive = false;
+  walkKingdom = s.owner > 0 && s.fief !== 1 ? s.owner : 0;
   siegeState = newSiegeState(true, { meth: 'none' }, s);
   Object.assign(siegeState, { walk: 1, gateBroken: true, gateHp: 0, igOpen: 1, igHp: 0 });
   const W = SG;
@@ -6363,6 +6373,7 @@ function endWalk() {
   units = []; horses = []; arrows = [];
   siegeState = { active: false, sw: 1, at: 0 };
   clearWalkVenues(); // 1.36.10
+  walkKingdom = 0;
   worldState.activeEncounter = null; worldState.allyReinforced = false;
   enterWorldUI();
   send({ t: 'startWorld', names, ...chInfo() });
@@ -10824,7 +10835,7 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
     if (u.fled) continue; // 1.3: savaş alanından kaçan asker sahneden çıkar
     const key = 'u' + u.id; seen.add(key);
     const root = getView(key, () => {
-      const r = makeSoldier(u.team, u.player >= 0, u.owner, u.troopKey, u.id, u.player >= 0 ? (PL(u.player).wsel || 'w1') : '');
+      const r = makeSoldier(u.team, u.player >= 0, u.owner, u.troopKey, u.id, u.player >= 0 ? (PL(u.player).wsel || 'w1') : '', u.player < 0 && u.team === 0 ? walkKingdom : 0);
       if (u.player >= 0 && u.id !== myId) r.add(nameSprite(names[u.player] || 'Müttefik'));
       else if (u.boss) { r.add(nameSprite('👑 ' + (u.bossName || bossName || 'Komutan'))); r.scale.setScalar(1.08); }
       return r;
@@ -11087,11 +11098,12 @@ function updateSettlementPanel(s) {
   const fiefTag = s.fief ? (s.fief === ms + 1 ? ' · 🌾 TIMARIN' : ` · 🌾 ${names[s.fief - 1]} tımarı`) : '';
   if (!seat) $('settleType').textContent = `KÖY · ${vilSeat(s) ? vilSeat(s).name + ' · ' : ''}${kn}` + fiefTag;
   else if (s.owner === 0) $('settleType').textContent = s.type === 'city' ? 'SANCAK ŞEHRİ (BİZİM)' : 'SANCAK KALESİ (BİZİM)';
-  else $('settleType').textContent = `${s.type === 'city' ? 'ŞEHİR' : 'KALE'} · ${kn}` + (ps.sworn === s.owner ? ' (hükümdarın)' : ' (tarafsız)') + fiefTag;
+  else $('settleType').textContent = `${s.type === 'city' ? 'ŞEHİR' : 'KALE'} · ${kn}` + (ps.sworn === s.owner ? ' (hükümdarın)' : canEnter(ms, s) || s.bs ? ' (tarafsız)' : ' (düşmanca)') + fiefTag;
   $('settleSub').textContent = s.raid > 0 ? 'Köy yağmalandı; bir süre gönüllü çıkmayacak.'
     : `Gönüllüler (1. Sv.): ${cntInf1} Piyade, ${cntRng1} Okçu, ${cntCav1} Atlı` + (seat ? ` · Garnizon ⚡${gp}` : '');
   if (lordsIn.length) $('settleSub').textContent += ' · İçeride: ' + lordsIn.map(l => `${l.n} (⚡${l.power})`).join(', ');
   if (inside) $('settleType').textContent = '🏠 KONAKLIYORSUN · ' + $('settleType').textContent;
+  else if (s.owner !== 0 && !canEnter(ms, s) && !hostileToPlayer(s.owner, ms)) $('settleSub').textContent += ` · 🚫 Kapılar kapalı: ${kn} ile ilişkin ${kFavor(ms, s.owner)} (düşmanca).`;
 
   const pr = b => priceOf(ms, b);
   // 1.28: gönüllü düğmeleri en altta hep durur; gönüllü kalmayınca soluklaşır
@@ -11122,8 +11134,8 @@ function updateSettlementPanel(s) {
     if (bey) addAct(`🛡️ Bey: ${bey.n}${bey.dead ? ' (ordusu dağıldı, toparlanıyor)' : ` · ⚡${bey.power}`}`, 0, true, () => { });
     else addAct(`🛡️ Vasal lord ata (${APPOINT_COST}🪙)`, APPOINT_COST, false, () => sendSettleAction(s.id, 'appoint'), 'btn primary sm');
   }
-  // 1.34: kendi kalende / şehrinde gezinti
-  if (seat && (s.owner === 0 || s.fief === ms + 1) && inS0 && mode !== 'client') addAct(s.type === 'city' ? '🚶 Şehirde gez' : '🚶 Kalede gez', 0, false, () => sendSettleAction(s.id, 'walk'), 'btn primary sm');
+  // 1.34: gezinti — 1.38.1: girilebilen her kale ve şehirde
+  if (seat && canEnter(ms, s) && inS0 && mode !== 'client') addAct(s.type === 'city' ? '🚶 Şehirde gez' : '🚶 Kalede gez', 0, false, () => sendSettleAction(s.id, 'walk'), 'btn primary sm');
   // 0.9: kendi kalende (Sancak ya da tımar) garnizonu yönet
   if (seat && (s.owner === 0 || s.fief === ms + 1)) {
     addAct(`🛡️ Garnizona 3 asker bırak (⚡${gp})`, 0, partyCount(worldState.parties[ms]) <= 1, () => sendSettleAction(s.id, 'garIn'));
@@ -11187,7 +11199,7 @@ function handleSettlementAction(slot, settleId, action) {
   if (action === 'enter') { if (canEnter(slot, s) && Math.hypot(s.x - party.x, s.z - party.z) < 9) { party.inS = s.id + 1; party.fol = null; party.tx = party.x = s.x; party.tz = party.z = s.z; } else notify('🚫 Kapılar sana kapalı.'); lastRenderedSettleKey = ''; return; }
   if (action === 'exit') { exitSettlement(slot); lastRenderedSettleKey = ''; return; }
   if (action === 'defend') { beginDefense(slot, s); return; }
-  if (action === 'walk') { if (slot === 0 && s.type !== 'village' && (s.owner === 0 || s.fief === slot + 1) && party.inS === s.id + 1) beginWalk(s); return; }
+  if (action === 'walk') { if (slot === 0 && s.type !== 'village' && canEnter(slot, s) && party.inS === s.id + 1) beginWalk(s); return; }
   if (action === 'bld_end') { if (party.bld && party.bld.s === s.id) { party.bld = null; wnews(`🏳️ ${s.name} önündeki kuşatma hazırlığı bırakıldı.`, 1); } lastRenderedSettleKey = ''; return; }
   if (action === 'stv_end') { if (party.stv === s.id + 1) { party.stv = 0; s.hun = 0; wnews(`🏳️ ${s.name} kuşatması kalktı.`, 1); } lastRenderedSettleKey = ''; return; }
   if (action === 'deliver') {
@@ -12426,6 +12438,7 @@ function handleIncomingNetMessage(d) {
     } else if (d.t === 'startBattle') {
       clearViews();
       myId = d.you;
+      walkKingdom = d.kc | 0;
       netCh(d);
       gameState = 'battle';
       resetPrediction();
@@ -12625,7 +12638,7 @@ $('btnCopyLink').onclick = () => {
 
 function sendStartBattle() {
   const p1 = units.find(u => u.player === 1);
-  if (p1) send({ t: 'startBattle', you: p1.id, names, ...chInfo() });
+  if (p1) send({ t: 'startBattle', you: p1.id, names, kc: walkKingdom, ...chInfo() });
 }
 
 // 1.25: karakter profili bu cihazda saklanır; yeni seferde karakter ekranı bununla dolar
