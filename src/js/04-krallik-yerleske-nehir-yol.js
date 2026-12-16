@@ -114,7 +114,7 @@ function buildRoads() {
     if (!b) return;
     const key = a.id < b.id ? a.id + '_' + b.id : b.id + '_' + a.id;
     if (seen.has(key)) return;
-    seen.add(key); ROADS.push([a.x, a.z, b.x, b.z]); link(a, b); link(b, a);
+    seen.add(key); ROADS.push([a.x, a.z, b.x, b.z, a.type !== 'village' && b.type !== 'village' ? 1 : 0]); link(a, b); link(b, a);
   };
   for (const s of SETTLEMENTS) {
     const near = SETTLEMENTS.filter(o => o !== s).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z));
@@ -167,8 +167,8 @@ function distRoad(x, z) {
   }
   return best;
 }
-// Yolda hızlı, ormanda yavaş
-const terrainSpeed = (x, z, forestMul = 0.85) => distRoad(x, z) < 4 ? 1.45 : atFord(x, z) ? 0.55 : (inForest(x, z) ? forestMul : 1);
+// 1.41 Adım 4: Sığ geçitte ve ormanlık alanlarda seyahat hızı belirgin düşer
+const terrainSpeed = (x, z, forestMul = 0.65) => atFord(x, z) ? 0.55 : (inForest(x, z) ? Math.min(forestMul, 0.72) : 1);
 
 // ---------- 1.21: IRMAKLAR — dağdan doğar, kıvrılarak ovaya iner; yalnız köprüden ve sığ geçitten geçilir ----------
 // Kontrol noktaları kabaca çizilir; arası yumuşak eğriyle doldurulur, üstüne menderes (kıvrım) eklenir.
@@ -364,7 +364,7 @@ function buildRivers() {
     }
     return out.sort((p, q) => p.t - q.t);
   };
-  const route = (ax, az, bx, bz, depth) => {
+  const route = (ax, az, bx, bz, depth, main = 0) => {
     if (Math.hypot(bx - ax, bz - az) < 0.5) return; // sıfır uzunluklu parça olmasın
     const H = hitsOf(ax, az, bx, bz);
     if (!H.length || depth > 5) {
@@ -382,10 +382,10 @@ function buildRivers() {
           let nx = worst[0] - cx, nz = worst[1] - cz, nl = Math.hypot(nx, nz);
           if (nl < 0.5) { nx = -(bz - az); nz = bx - ax; nl = Math.hypot(nx, nz); }
           const off = worst[2] / 2 + 12, qx = cx + nx / nl * off, qz = cz + nz / nl * off;
-          route(ax, az, qx, qz, depth + 1); route(qx, qz, bx, bz, depth + 1); return;
+          route(ax, az, qx, qz, depth + 1, main); route(qx, qz, bx, bz, depth + 1, main); return;
         }
       }
-      routed.push([ax, az, bx, bz]); return;
+      routed.push([ax, az, bx, bz, main]); return;
     }
     const h = H[0], s = h.s;
     // Yol ırmağın bir kıvrımını kesip az sonra geri dönüyorsa köprü kurulmaz: yol kıvrımın dışından dolaşır
@@ -398,7 +398,7 @@ function buildRivers() {
       if (ap) {
         const sg = Math.sign(ad) || 1, off = ap.w / 2 + 16;
         const qx = ap.x + px * sg * off, qz = ap.z + pz * sg * off;
-        route(ax, az, qx, qz, depth + 1); route(qx, qz, bx, bz, depth + 1); return;
+        route(ax, az, qx, qz, depth + 1, main); route(qx, qz, bx, bz, depth + 1, main); return;
       }
     }
     let c = cross.find(o => o.r === s.r && Math.hypot(o.x - h.x, o.z - h.z) < 120);
@@ -418,11 +418,11 @@ function buildRivers() {
     // Yol, köprünün kendi yakasındaki ağzına gider, köprüden geçer, öbür ağızdan yoluna devam eder
     const sa = ((ax - c.x) * c.dx + (az - c.z) * c.dz >= 0 ? 1 : -1) * (flip ? -1 : 1);
     const eAx = c.x + c.dx * c.hl * sa, eAz = c.z + c.dz * c.hl * sa, eBx = c.x - c.dx * c.hl * sa, eBz = c.z - c.dz * c.hl * sa;
-    route(ax, az, eAx, eAz, depth + 1);
-    routed.push([eAx, eAz, eBx, eBz]);
-    route(eBx, eBz, bx, bz, depth + 1);
+    route(ax, az, eAx, eAz, depth + 1, main);
+    routed.push([eAx, eAz, eBx, eBz, main]);
+    route(eBx, eBz, bx, bz, depth + 1, main);
   };
-  for (const [ax, az, bx, bz] of ROADS) route(ax, az, bx, bz, 0);
+  for (const [ax, az, bx, bz, main] of ROADS) route(ax, az, bx, bz, 0, main || 0);
   ROADS.length = 0; ROADS.push(...routed);
   // Sığ geçitler: köprüden uzak, ırmağın belli yerlerinde
   RL.forEach(({ R, pts, L }) => {

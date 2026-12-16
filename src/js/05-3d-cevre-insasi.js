@@ -429,71 +429,239 @@ function buildEnvironment() {
 const worldChunks = [];
 function buildWorldTerrain() {
   const CS = 192, NCH = 16, SEG = 32; // 1.38: -1536 .. +1536 arası 16 x 16 parça
-  const tMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 });
-  const pineM = M(0x3f6b3a), roundM = M(0x5b8a3c), rockM = M(0x8b877a);
+  // 1.41 Adım 3: Dikişsiz tekrar eden FBM piksel zemin detay dokusu (flatShading: true açıkken gösterim)
+  const gTex = (() => {
+    const S = 256, c2 = document.createElement('canvas'); c2.width = c2.height = S;
+    const g = c2.getContext('2d'), img = g.createImageData(S, S), d = img.data;
+    const pNoise = (u, v, per, seed) => {
+      const x = u * per, y = v * per;
+      const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+      const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+      const x0 = ((ix % per) + per) % per, x1 = (x0 + 1) % per;
+      const y0 = ((iy % per) + per) % per, y1 = (y0 + 1) % per;
+      const a = _h2(x0 + seed, y0 + seed * 3), b = _h2(x1 + seed, y0 + seed * 3);
+      const c = _h2(x0 + seed, y1 + seed * 3), e = _h2(x1 + seed, y1 + seed * 3);
+      return a + (b - a) * ux + (c - a) * uy + (a - b - c + e) * ux * uy;
+    };
+    for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+      const u = px / S, v = py / S;
+      const n = pNoise(u, v, 8, 11) * 0.42 + pNoise(u, v, 16, 37) * 0.28 + pNoise(u, v, 32, 73) * 0.18 + pNoise(u, v, 64, 131) * 0.12;
+      const grain = (_h2(px + 911, py + 419) - 0.5) * 0.08;
+      const lum = clamp(216 + (n - 0.5) * 44 + grain * 40, 185, 252) | 0;
+      const k = (py * S + px) * 4;
+      d[k] = lum; d[k + 1] = lum; d[k + 2] = Math.max(0, lum - 3); d[k + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    const t = new THREE.CanvasTexture(c2);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.repeat.set(6, 6);
+    return t;
+  })();
+  const tMat = new THREE.MeshStandardMaterial({
+    vertexColors: true, map: gTex, bumpMap: gTex, bumpScale: 0.14, flatShading: false, roughness: 0.98
+  });
+  // 1.41 Adım 2: Biyoma göre ağaç & kaya malzemeleri ve düşük poligonlu tür geometrileri
+  const pineM = M(0xffffff), roundM = M(0xffffff), cypM = M(0xffffff), palmM = M(0xffffff), rockBiomeM = M(0xffffff);
+  const snowPineM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true });
   const pineG = PINE_G, roundG = ROUND_G, trunkG = CYL(0.17, 0.27, 2.3, 6), rockG = new THREE.IcosahedronGeometry(1, 0);
-  const g1 = new THREE.Color(0x67863a), g2 = new THREE.Color(0x8ea24c), fl = new THREE.Color(0x4a6a2c), dirt = new THREE.Color(0xa08a5c), rockC = new THREE.Color(0x7d7a6c);
-  const c = new THREE.Color(), tc = new THREE.Color(), o = new THREE.Object3D(), dryW = new THREE.Color(0xb3a95c), bedC = new THREE.Color(0x9e9068), lushC = new THREE.Color(0x4c7a30);
+  // Karlı çam (alt dallar koyu ladin, üst/uç kısımlar karlı)
+  const snowPineG = (() => {
+    const g = PINE_G.clone(), p = g.attributes.position, n = g.attributes.normal, col = [];
+    const dark = new THREE.Color(0x2d4a3a), snow = new THREE.Color(0xe4edf2), tmp = new THREE.Color();
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i), ny = n.getY(i);
+      const k = clamp((y + 0.6) / 2.6, 0, 1) * 0.65 + clamp(ny, 0, 1) * 0.55;
+      tmp.copy(dark).lerp(snow, _sstep(0.45, 0.85, k));
+      col.push(tmp.r, tmp.g, tmp.b);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    return g;
+  })();
+  // Akdeniz selvisi (Arion): ince uzun koyu yeşil silüet
+  const cypressG = mergeGeos([
+    [new THREE.ConeGeometry(0.85, 3.6, 6), 0, 0.4, 0],
+    [new THREE.ConeGeometry(0.62, 2.8, 6), 0, 1.9, 0]
+  ]);
+  // Çöl palmiyesi (Safarid): 6 yana açılan düşük poligonlu yaprak
+  const palmG = (() => {
+    const parts = [];
+    for (let k = 0; k < 6; k++) {
+      const a = k * TAU / 6, f = new THREE.ConeGeometry(0.42, 2.3, 4);
+      f.rotateZ(-1.18); f.translate(0.95, 0.12, 0); f.rotateY(a);
+      parts.push([f, 0, 0, 0]);
+    }
+    return mergeGeos(parts);
+  })();
+  // 1.41 Adım 1: 5 krallık biyom paleti [Kayra, Safarid, Arion, Severia, Valen]
+  const BM_A = [new THREE.Color(0x918d47), new THREE.Color(0xd2b16e), new THREE.Color(0x70853b), new THREE.Color(0x9ca9a4), new THREE.Color(0x557630)];
+  const BM_B = [new THREE.Color(0xb6a357), new THREE.Color(0xbe9350), new THREE.Color(0x949e50), new THREE.Color(0xdbe4ea), new THREE.Color(0x6e8f3e)];
+  const BM_F = [new THREE.Color(0x59622e), new THREE.Color(0x6b7f3a), new THREE.Color(0x466128), new THREE.Color(0x4a6050), new THREE.Color(0x365221)];
+  const BM_R = [new THREE.Color(0x827762), new THREE.Color(0x9e7b52), new THREE.Color(0xa89f8c), new THREE.Color(0x5d6670), new THREE.Color(0x757268)];
+  const BM_D = [new THREE.Color(0x9e8455), new THREE.Color(0xb48e58), new THREE.Color(0xa68e62), new THREE.Color(0x7c786e), new THREE.Color(0x8c7550)];
+  const snowC = new THREE.Color(0xdce5ec), bedC = new THREE.Color(0x9e9068), lushC = new THREE.Color(0x487d32), oasisC = new THREE.Color(0x4f8a36);
+  const c = new THREE.Color(), rkC = new THREE.Color(), flC = new THREE.Color(), drC = new THREE.Color(), tc = new THREE.Color(), o = new THREE.Object3D();
+  const mix5 = (out, arr, w) => out.setRGB(
+    arr[0].r * w[0] + arr[1].r * w[1] + arr[2].r * w[2] + arr[3].r * w[3] + arr[4].r * w[4],
+    arr[0].g * w[0] + arr[1].g * w[1] + arr[2].g * w[2] + arr[3].g * w[3] + arr[4].g * w[4],
+    arr[0].b * w[0] + arr[1].b * w[1] + arr[2].b * w[2] + arr[3].b * w[3] + arr[4].b * w[4]
+  );
   const nearSettle = (x, z, r) => SETTLEMENTS.some(s => Math.hypot(x - s.x, z - s.z) < r + (s.type === 'city' ? 16 : s.type === 'castle' ? 6 : 6));
   for (let cx = 0; cx < NCH; cx++) for (let cz = 0; cz < NCH; cz++) {
     const ox = -1536 + CS / 2 + cx * CS, oz = -1536 + CS / 2 + cz * CS;
     const tg = new THREE.PlaneGeometry(CS, CS, SEG, SEG); tg.rotateX(-Math.PI / 2); tg.translate(ox, 0, oz);
     const p = tg.attributes.position, cols = [], r = rng(500 + cx * 13 + cz);
+    for (let i = 0; i < p.count; i++) p.setY(i, HW(p.getX(i), p.getZ(i)));
+    tg.computeVertexNormals();
+    const nor = tg.attributes.normal;
     for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), z = p.getZ(i), y = HW(x, z);
-      p.setY(i, y);
-      c.copy(g1).lerp(g2, clamp(0.5 + 0.4 * Math.sin(x * 0.03) * Math.cos(z * 0.035) + (r() - 0.5) * 0.3, 0, 1));
-      const patch = Math.sin(x * 0.011 + 1.7) * Math.cos(z * 0.009 - 0.6) + 0.5 * Math.sin((x + z) * 0.022);
-      if (patch > 0.6) c.lerp(dryW, clamp((patch - 0.6) * 1.3, 0, 0.5));
-      if (inForest(x, z)) c.lerp(fl, 0.55);
-      const rq = rivQ(x, z), dRd = distRoad(x, z);
-      if (rq) { const e = rq.d - rq.w / 2; if (e < 2.5) c.lerp(bedC, 0.8); else if (e < 16) c.lerp(lushC, 0.5 * (1 - (e - 2.5) / 13.5)); }
-      if (dRd < 4.4) c.lerp(dirt, dRd < 3 ? 0.85 : 0.6); // 1.38: 6 m arazi aralığında yol kaybolmasın
-      if (y > 9) c.lerp(rockC, clamp((y - 9) / 8, 0, 0.8));
+      const x = p.getX(i), z = p.getZ(i), y = p.getY(i);
+      const w = worldBiome(x, z);
+      const n1 = fbm2(x * 0.0085 + 7.3, z * 0.0085 - 4.1, 3);
+      const n2 = fbm2(x * 0.028 - 2.1, z * 0.028 + 5.7, 2);
+      // Biyom temel rengi (A/B organik gürültü karışımı + hafif kuzey kar yoğunluğu)
+      const tVar = clamp(n1 * 0.72 + n2 * 0.28 + (r() - 0.5) * 0.06, 0, 1);
+      mix5(c, BM_A, w);
+      mix5(tc, BM_B, w);
+      c.lerp(tc, tVar);
+      // Derin kuzeyde (Severia içleri) kar örtüsünü belirginleştir
+      if (w[3] > 0.05) {
+        const deepSnow = _sstep(-720, -1080, z + (n1 - 0.5) * 180) * w[3];
+        c.lerp(snowC, deepSnow * 0.62);
+      }
+      // Orman altı koyulaştırma (belirgin ormanlık alan sınırı; çölde yok)
+      const fnV = forestN(x, z);
+      if (fnV > 0.54 && w[1] < 0.55) {
+        mix5(flC, BM_F, w);
+        const fk = _sstep(0.54, 0.65, fnV);
+        c.lerp(flC, fk * 0.62 * (1 - w[1] * 0.7));
+      }
+      // Nehir yatağı ve kıyı yeşilliği (çölde vaha kuşağı)
+      const rq = rivQ(x, z);
+      if (rq) {
+        const e = rq.d - rq.w / 2;
+        if (e < 2.6) c.lerp(bedC, 0.78);
+        else if (e < 18) {
+          const kRiv = 1 - (e - 2.6) / 15.4;
+          c.lerp(w[1] > 0.35 ? oasisC : lushC, kRiv * (w[1] > 0.35 ? 0.72 : 0.45) * (1 - w[3] * 0.55));
+        }
+      }
+      // Eğim ve yükseklik boyaması (dik yamaçlar kaya, yüksek zirveler karlı kaya)
+      const ny = clamp(nor.getY(i), 0, 1);
+      const slope = Math.sqrt(Math.max(0, 1 - ny * ny));
+      mix5(rkC, BM_R, w);
+      const slopeK = _sstep(0.20, 0.54, slope) * 0.86;
+      const elevK = _sstep(9.5, 19.0, y) * 0.72;
+      const rockK = Math.max(slopeK, elevK);
+      if (rockK > 0.01) c.lerp(rkC, rockK);
+      // Yüksek zirve karı (kuzeyde daha alçak kotta, güneyde yalnız en yüksek tepelerde)
+      const snowLine = 18.5 - w[3] * 7.5 + w[1] * 5.0 + (n1 - 0.5) * 2.5;
+      if (y > snowLine && slope < 0.58) {
+        const sk = _sstep(snowLine, snowLine + 5.5, y) * (1 - _sstep(0.38, 0.58, slope));
+        c.lerp(snowC, sk * 0.85);
+      }
       cols.push(c.r, c.g, c.b);
     }
     tg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-    tg.computeVertexNormals();
     const tm = new THREE.Mesh(tg, tMat); tm.receiveShadow = true; tm.name = 'WTERRAIN';
     const grp = new THREE.Group(); grp.add(tm);
-    const pines = [], rounds = [], rocksL = [];
-    for (let n = 0; n < 260; n++) {
+    const pines = [], snowPines = [], rounds = [], cypresses = [], palms = [], rocksL = [];
+    for (let n = 0; n < 340; n++) {
       const x = ox + (r() - 0.5) * CS, z = oz + (r() - 0.5) * CS;
-      if (!(forestN(x, z) > 0.62 || r() < 0.035)) continue;
-      if (Math.max(Math.abs(x), Math.abs(z)) > 1340 || nearSettle(x, z, 13) || distRoad(x, z) < 5 || nearRiver(x, z, 4)) continue;
-      (r() < 0.55 ? pines : rounds).push([x, z, 0.8 + r() * 0.7, r() * TAU, r()]);
+      if (Math.max(Math.abs(x), Math.abs(z)) > 1340 || nearSettle(x, z, 13) || nearRiver(x, z, 4)) continue;
+      const w = worldBiome(x, z), fn = forestN(x, z), nearRiv = nearRiver(x, z, 36);
+      // Safarid çölü: açık kumda ağaç yok, yalnız ırmak/vaha kenarında palmiye
+      if (w[1] > 0.45) {
+        const oasisOk = nearRiv ? (r() < 0.28) : false;
+        if (!oasisOk) continue;
+        palms.push([x, z, 0.85 + r() * 0.65, r() * TAU, r(), w[1]]);
+        continue;
+      }
+      // Belirgin ormanlık alanlar (inForest): içeride sık ağaçlık, dışarıda açık ova/bozkır (yalnız çok tek tük ağaç)
+      const inF = fn > 0.58;
+      if (!inF && r() > 0.022) continue;
+      if (inF && r() > clamp((fn - 0.55) * 4.2, 0.35, 0.92)) continue;
+      // Kayra bozkırı: orman koruları biraz daha havadar
+      if (w[0] > 0.45 && !nearRiv && r() < 0.35) continue;
+      const sc = 0.8 + r() * 0.7, rot = r() * TAU, rr = r();
+      if (w[3] > 0.42) {
+        // Severia kuzeyi: çoğunlukla karlı çam
+        (r() < 0.78 ? snowPines : pines).push([x, z, sc * 1.08, rot, rr, 3]);
+      } else if (w[2] > 0.42) {
+        // Arion Akdeniz: selvi + zeytin/geniş yapraklı
+        const roll = r();
+        if (roll < 0.46) cypresses.push([x, z, sc * 1.05, rot, rr, 2]);
+        else if (roll < 0.88) rounds.push([x, z, sc * 0.95, rot, rr, 2]);
+        else pines.push([x, z, sc, rot, rr, 2]);
+      } else if (w[0] > 0.42) {
+        // Kayra bozkırı: sıcak zeytin-sarımsı step ağaçları
+        (r() < 0.65 ? rounds : pines).push([x, z, sc * 0.92, rot, rr, 0]);
+      } else {
+        // Valen (Orta Avrupa): gür çam + meşe karma ormanı
+        (r() < 0.52 ? pines : rounds).push([x, z, sc * 1.04, rot, rr, 4]);
+      }
     }
-    for (let n = 0; n < 12; n++) {
+    for (let n = 0; n < 14; n++) {
       const x = ox + (r() - 0.5) * CS, z = oz + (r() - 0.5) * CS;
-      if (nearSettle(x, z, 12) || distRoad(x, z) < 5 || nearRiver(x, z, 3)) continue;
-      rocksL.push([x, z, 0.5 + r() * r() * 2.5, r() * 3, r() * 3]);
+      if (nearSettle(x, z, 12) || distRoad(x, z) < 5.2 || nearRiver(x, z, 3)) continue;
+      const w = worldBiome(x, z);
+      // Çölde ve kuzey kayalıklarında biraz daha belirgin kaya kümeleri
+      if (n >= 11 && w[1] < 0.35 && w[3] < 0.35) continue;
+      rocksL.push([x, z, 0.55 + r() * r() * 2.5, r() * 3, r() * 3, w[0], w[1], w[2], w[3], w[4]]);
     }
-    const trees = pines.length + rounds.length, treeRefs = []; // 1.38: kamp kurulunca ağaç kaldırmak için
+    const trees = pines.length + snowPines.length + rounds.length + cypresses.length + palms.length, treeRefs = []; // 1.38: kamp kurulunca ağaç kaldırmak için
     if (trees) {
       const trunk = new THREE.InstancedMesh(trunkG, mat.wood, trees);
       let ti = 0;
-      for (const [list, g, mt, isPine] of [[pines, pineG, pineM, true], [rounds, roundG, roundM, false]]) {
+      const species = [
+        [pines, pineG, pineM, 3.7, 1.0, 'pine'],
+        [snowPines, snowPineG, snowPineM, 3.7, 1.0, 'snow'],
+        [rounds, roundG, roundM, 3.3, 1.0, 'round'],
+        [cypresses, cypressG, cypM, 2.2, 0.75, 'cypress'],
+        [palms, palmG, palmM, 3.6, 1.65, 'palm']
+      ];
+      for (const [list, g, mt, crownH, trunkSy, kind] of species) {
         if (!list.length) continue;
         const im = new THREE.InstancedMesh(g, mt, list.length);
-        list.forEach(([x, z, s, rot, rr], i) => {
+        list.forEach(([x, z, s, rot, rr, bk], i) => {
           const y = HW(x, z);
-          o.position.set(x, y + 1.0 * s, z); o.rotation.set(0, rot, 0); o.scale.setScalar(s); o.updateMatrix(); treeRefs.push([x, z, trunk, ti, im, i]); trunk.setMatrixAt(ti++, o.matrix);
-          o.position.y = y + (isPine ? 3.7 : 3.3) * s; o.updateMatrix(); im.setMatrixAt(i, o.matrix);
-          tc.setHSL(isPine ? 0.32 : 0.26 + rr * 0.04, 0.4, 0.28 + rr * 0.1); im.setColorAt(i, tc);
+          const tsx = kind === 'palm' ? s * 0.72 : (kind === 'cypress' ? s * 0.75 : s);
+          o.position.set(x, y + 1.0 * s * trunkSy, z); o.rotation.set(0, rot, 0); o.scale.set(tsx, s * trunkSy, tsx); o.updateMatrix();
+          treeRefs.push([x, z, trunk, ti, im, i]); trunk.setMatrixAt(ti++, o.matrix);
+          o.position.y = y + crownH * s; o.scale.setScalar(s); o.updateMatrix(); im.setMatrixAt(i, o.matrix);
+          if (kind !== 'snow') {
+            if (kind === 'pine') tc.setHSL(bk === 3 ? 0.42 + rr * 0.04 : 0.32 + rr * 0.03, bk === 3 ? 0.28 : 0.38, 0.22 + rr * 0.09);
+            else if (kind === 'cypress') tc.setHSL(0.31 + rr * 0.04, 0.36, 0.19 + rr * 0.07);
+            else if (kind === 'palm') tc.setHSL(0.25 + rr * 0.05, 0.44, 0.28 + rr * 0.1);
+            else if (bk === 0) tc.setHSL(0.17 + rr * 0.07, 0.35, 0.28 + rr * 0.1); // Kayra step
+            else if (bk === 2) tc.setHSL(0.22 + rr * 0.05, 0.34, 0.28 + rr * 0.09); // Arion zeytin
+            else tc.setHSL(0.26 + rr * 0.04, 0.42, 0.25 + rr * 0.1); // Valen meşe
+            im.setColorAt(i, tc);
+          }
         });
         im.castShadow = true; grp.add(im);
       }
       trunk.castShadow = true; grp.add(trunk);
     }
     if (rocksL.length) {
-      const rk = new THREE.InstancedMesh(rockG, rockM, rocksL.length);
-      rocksL.forEach(([x, z, s, a, b2], i) => { o.position.set(x, HW(x, z) + s * 0.25, z); o.rotation.set(a, b2, a); o.scale.set(s, s * 0.7, s); o.updateMatrix(); rk.setMatrixAt(i, o.matrix); });
+      const rk = new THREE.InstancedMesh(rockG, rockBiomeM, rocksL.length);
+      rocksL.forEach(([x, z, s, a, b2, w0, w1, w2, w3, w4], i) => {
+        const flat = w1 > 0.45 ? 0.52 : 0.7; // çölde daha yassı kumtaşı blokları
+        o.position.set(x, HW(x, z) + s * 0.22, z); o.rotation.set(a, b2, a); o.scale.set(s * (w1 > 0.45 ? 1.25 : 1), s * flat, s); o.updateMatrix();
+        rk.setMatrixAt(i, o.matrix);
+        tc.setRGB(
+          BM_R[0].r * w0 + BM_R[1].r * w1 + BM_R[2].r * w2 + BM_R[3].r * w3 + BM_R[4].r * w4,
+          BM_R[0].g * w0 + BM_R[1].g * w1 + BM_R[2].g * w2 + BM_R[3].g * w3 + BM_R[4].g * w4,
+          BM_R[0].b * w0 + BM_R[1].b * w1 + BM_R[2].b * w2 + BM_R[3].b * w3 + BM_R[4].b * w4
+        );
+        const shade = 0.88 + ((i * 37) % 10) * 0.025;
+        tc.multiplyScalar(shade);
+        rk.setColorAt(i, tc);
+      });
       rk.castShadow = true; grp.add(rk);
     }
     worldTerrainGroup.add(grp);
     worldChunks.push({ g: grp, t: tm, x: ox, z: oz, trees: treeRefs });
   }
-  buildRiverMeshes(rockG, rockM);
+  buildRiverMeshes(rockG, mat.rock);
   worldTerrainGroup.visible = false;
 }
 // 1.38: bir noktanın çevresindeki dünya ağaçlarını kaldırır (haydut kampı kurulan açıklık)

@@ -92,12 +92,38 @@ const fieldForestN = (x, z) => Math.sin(x * 0.09 + BF.se) * Math.cos(z * 0.08 + 
 const bfForest = (x, z) => BF.k === 'orman' && !isSiegeMode && fieldForestN(x, z) > 0.35 && Math.hypot(x, z) < 52;
 const roadZ = x => 14 * Math.sin(x * 0.022) - 4;
 
-// ---------- 0.8: BÜYÜK DÜNYA HARİTASI ARAZİSİ (parçalı, yollu, ormanlı) ----------
+// ---------- 0.8 + 1.41 Adım 4: BÜYÜK DÜNYA HARİTASI ARAZİSİ (domain-warped FBM, sıradağlar, ormanlık alanlar) ----------
 function HW0(x, z) {
-  const b = Math.sin(x * 0.011) * 2.4 + Math.cos(z * 0.0105) * 2.2 + Math.sin((x + z) * 0.0225) * 0.9 + Math.cos((x - z) * 0.018) * 1.3;
-  const ridge = Math.max(0, Math.sin(x * 0.0062 + 1.3) * Math.cos(z * 0.0071 - 0.4));
-  const e = clamp((Math.max(Math.abs(x), Math.abs(z)) - 1350) / 90, 0, 1);
-  return b * 0.8 + ridge * ridge * 13 + e * e * 34;
+  const w = worldBiome(x, z);
+  // Domain warping: tepeler ve vadiler X/Z eksenine paralel değil, organik kıvrımlı olur
+  const wqx = x + (fbm2(x * 0.0017 + 1.9, z * 0.0017 - 2.4, 2) - 0.5) * 110;
+  const wqz = z + (fbm2(x * 0.0017 - 3.6, z * 0.0017 + 4.1, 2) - 0.5) * 110;
+  // Geniş doğal ovalar ve yumuşak tepeler
+  const baseN = fbm2(wqx * 0.0031 + 8.3, wqz * 0.0031 - 5.1, 3) - 0.44;
+  const micro = (valNoise2(x * 0.017 + 2.1, z * 0.017 - 1.3) - 0.5) * 1.1;
+  // Sırt/dağ zincirleri (ridged noise), biyoma göre yükseklik karakteri
+  const rn = 1 - Math.abs(fbm2(wqx * 0.0019 + 5.2, wqz * 0.0019 - 3.7, 3) * 2 - 1);
+  let ridge = Math.pow(_sstep(0.50, 0.98, rn), 1.9) * 16.5;
+  const bioMul = w[0] * 0.68 + w[1] * 0.42 + w[2] * 1.08 + w[3] * 1.22 + w[4] * 0.92;
+  ridge *= bioMul;
+  // Safarid çölünde rüzgârla şekillenmiş yumuşak kumul dalgaları
+  const dune = w[1] > 0.05 ? Math.sin(x * 0.022 + z * 0.011 + baseN * 4.2) * 1.05 * w[1] : 0;
+  // Şehir ve kalelerin çevresinde geniş, doğal vadi açılır (krater/çukur oluşmaz)
+  if (ridge > 0.3 && typeof CORE_SETTLEMENTS !== 'undefined') {
+    for (let i = 0; i < CORE_SETTLEMENTS.length; i++) {
+      const s = CORE_SETTLEMENTS[i], dx = x - s.x, dz = z - s.z;
+      if (dx > -135 && dx < 135 && dz > -135 && dz < 135) {
+        const d = Math.hypot(dx, dz);
+        if (d < 135) ridge *= 0.12 + 0.88 * _sstep(28, 135, d);
+      }
+    }
+  }
+  // Doğal kıta sınırı sıradağları (yapay kare duvar yerine girintili çıkıntılı dağ halkası)
+  const edgeNoise = (fbm2(x * 0.0035 - 6.1, z * 0.0035 + 2.7, 2) - 0.5) * 110;
+  const edgeD = Math.max(Math.abs(x), Math.abs(z)) + edgeNoise;
+  const e = _sstep(1300, 1475, edgeD);
+  const borderPeak = e * e * (26 + 22 * (0.4 + 0.6 * rn));
+  return baseN * (6.8 * (0.65 + 0.35 * bioMul)) + micro + ridge + dune + borderPeak;
 }
 // 1.21: ırmak yatağı araziye oyulur; kıyılar yamaçla yumuşakça iner
 function HW(x, z) {
@@ -117,6 +143,65 @@ function rivCarve(h, q, x, z) {
   if (k >= 1) return h;
   return q.y + 0.25 + (h - q.y - 0.25) * k * k * (3 - 2 * k);
 }
-const forestN = (x, z) => 0.5 + 0.5 * Math.sin(x * 0.013 + Math.cos(z * 0.011) * 2) * Math.cos(z * 0.012 - Math.sin(x * 0.009) * 1.5);
-const inForest = (x, z) => forestN(x, z) > 0.66;
+// 1.41 Adım 4: Belirgin bölgesel ormanlık alanlar (çölde orman yok, Valen/Severia'da geniş ormanlar, Kayra'da seyrek korular)
+function forestN(x, z) {
+  const w = worldBiome(x, z);
+  if (w[1] > 0.55) return 0.15; // Safarid açık çölünde ormanlık alan yok
+  const fx = x + (fbm2(x * 0.0022 + 9.1, z * 0.0022 - 3.4, 2) - 0.5) * 140;
+  const fz = z + (fbm2(x * 0.0022 - 5.2, z * 0.0022 + 7.8, 2) - 0.5) * 140;
+  const n = fbm2(fx * 0.0038 + 2.7, fz * 0.0038 - 6.3, 3);
+  // Biyom orman eğilimi: Valen/Severia gür, Arion orta, Kayra seyrek, Safarid yok
+  const bias = w[4] * 0.07 + w[3] * 0.06 + w[2] * 0.01 - w[0] * 0.07 - w[1] * 0.35;
+  return clamp(n + bias, 0, 1);
+}
+const inForest = (x, z) => forestN(x, z) > 0.58;
+
+// ---------- 1.41: Hızlı 2D gürültü ve 5 krallık biyom haritası ----------
+function _h2(ix, iz) {
+  let n = Math.imul(ix, 374761393) + Math.imul(iz, 668265263);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+}
+function valNoise2(x, z) {
+  const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+  const a = _h2(ix, iz), b = _h2(ix + 1, iz), c = _h2(ix, iz + 1), d = _h2(ix + 1, iz + 1);
+  return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+}
+function fbm2(x, z, oct = 3) {
+  let v = 0, amp = 0.5, freq = 1, norm = 0;
+  for (let i = 0; i < oct; i++) {
+    v += valNoise2(x * freq, z * freq) * amp;
+    norm += amp; amp *= 0.5; freq *= 2.03;
+  }
+  return v / norm;
+}
+function _sstep(e0, e1, v) {
+  const t = clamp((v - e0) / (e1 - e0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+// 5 krallık biyom ağırlıkları: [kayra, safarid, arion, severia, valen] (toplamı 1)
+// Coğrafya: Valen KB (x<-115, z<-400), Severia KD (x>-115, z<-550), Arion B-Orta, Kayra Doğu, Safarid Güney (z>780, x<920)
+const _BM_OUT = [0, 0, 0, 0, 0];
+function worldBiome(x, z) {
+  const wx = x + (fbm2(x * 0.0014 + 3.1, z * 0.0014 - 1.7, 2) - 0.5) * 260;
+  const wz = z + (fbm2(x * 0.0014 - 4.3, z * 0.0014 + 2.9, 2) - 0.5) * 260;
+  const north = _sstep(-380, -680, wz);
+  const eastN = _sstep(-220, 60, wx);
+  const wSeveria = north * eastN;
+  const wValen = north * (1 - eastN);
+  const south = _sstep(680, 920, wz) * (1 - _sstep(760, 1020, wx));
+  const wSafarid = south * (1 - north);
+  const rem = Math.max(0, 1 - wSeveria - wValen - wSafarid);
+  const eastSplit = _sstep(180, 480, wx - wz * 0.12);
+  const wKayra = rem * eastSplit;
+  const wArion = rem * (1 - eastSplit);
+  const sum = wKayra + wSafarid + wArion + wSeveria + wValen || 1;
+  _BM_OUT[0] = wKayra / sum;
+  _BM_OUT[1] = wSafarid / sum;
+  _BM_OUT[2] = wArion / sum;
+  _BM_OUT[3] = wSeveria / sum;
+  _BM_OUT[4] = wValen / sum;
+  return _BM_OUT;
+}
 
