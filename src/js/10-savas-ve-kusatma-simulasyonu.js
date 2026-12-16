@@ -25,7 +25,7 @@ function newSiegeState(active, opt, s) {
     active, def, sw: def ? -1 : 1, at: def ? 1 : 0, meth, gateHp: 1500, gateMax: 1500, gateBroken: false, ramZ: -4, ramHitCd: 0,
     lb: [0, 0, 0, 0], towX: -14, towZ: -8, towOn: 0, brX: 21, brHp: 420, brMax: 420, brOpen: 0, catCd: 6,
     inner: city ? 1 : 0, igHp: 900, igMax: 900, igOpen: 0, kule: s && s.type === 'castle' && s.id % 2 === 0 ? 1 : 0, dmT: 0,
-    bal: [{ yaw: Math.PI, pitch: -0.1, cd: 2, user: 0, crew: 0 }, { yaw: Math.PI, pitch: -0.1, cd: 3.5, user: 0, crew: 0 }], oil: { cd: 4, pour: 0, burn: 0, tick: 0 } // 1.36.9
+    bal: [{ yaw: Math.PI, pitch: -0.1, cd: 2, user: 0, crew: 0 }, { yaw: Math.PI, pitch: -0.1, cd: 3.5, user: 0, crew: 0 }], oil: { cd: 4, pour: 0, burn: 0, tick: 0 }, stones: [{ n: 5, cd: 0 }, { n: 5, cd: 0 }, { n: 5, cd: 0 }] // 1.36.9
   };
 }
 // Okçuları burçlara dizer: kuleli kalede iki burç, şehirde iç sur, kalanı dış sur
@@ -152,7 +152,8 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
   // Bir krallığın kalesine saldırmak o krallıkla savaş demektir
   for (const p of worldState.parties) { p.stv = 0; p.bld = null; } // 1.6: savaş başlayınca aç bırakma kuşatması ve araç yapımı biter
   if (isAtk && targetObj.owner > 0 && !worldState.kw[targetObj.owner]) {
-    worldState.kw[targetObj.owner] = 1;
+    warTrust(targetObj.owner, (worldState.truce || [])[targetObj.owner] > 0);
+    worldState.kw[targetObj.owner] = 1; if (worldState.truce) worldState.truce[targetObj.owner] = 0;
     wnews(`⚔️ ${KINGDOMS[targetObj.owner].n} artık Sancak'a düşman! Lordları sizi ve kalelerinizi hedef alacak.`, 1);
   }
   worldState.allyReinforced = allyJoined;
@@ -178,6 +179,7 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
   {
     const als = [];
     for (const sl of allyJoined ? [0, 1] : [0]) for (const L of armyLords(sl)) als.push([sl, L]);
+    if (opt.allyLords) for (const L of opt.allyLords) if (!als.some(([, o]) => o.id === L.id)) als.push([0, L]);
     const per = als.length ? Math.max(6, Math.floor(24 / als.length)) : 0;
     als.forEach(([sl, L], i) => {
       const sp = capRoster(L.roster, per), before = units.length;

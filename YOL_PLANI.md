@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 16 Aralık 2026 · Şu anki sürüm: 1.38.1 (düşman olmayan yerleşkelere giriş ve gezinti) · Sıradaki: Aşama 2 — Diplomasi (pakt ve ittifak)*
+*Son güncelleme: 16 Aralık 2026 · Şu anki sürüm: 1.38.9 (ittifak; yayınlandı) · Sıradaki: Aşama 7 — Ekonomi (yapılacaklar listesi)*
 
 ## Temel kararlar
 
@@ -9,14 +9,104 @@
 - **Oyunun sonu:** Bütün harita tek bir krallığın eline geçince oyun biter.
   - O krallık senin krallığınsa zafer olur.
   - Başka bir krallıksa yenilgi olur.
+- **Sandbox:** zafer ya da yenilgi oyunu kapatmaz; oyuncu isterse oynamaya devam eder.
 
 ---
 
-## ✅ Açık kapılar — 1.38.1 (yayınlanmadı)
+## 📋 Durum özeti (16 Aralık 2026, 1.38.1)
+
+✅ yapıldı · 🟡 bir kısmı yapıldı · ❌ henüz yapılmadı
+
+### Yapılanlar
+- ✅ 1.36: gezinti modu ve kuşatma düzeltmeleri (vatandaşlar, kapı nöbetçileri, gerçek hendek, avluya dalan saldıranlar).
+- ✅ Kuşatma silahları: balista, kızgın yağ, mancınık, koçbaşı, kuşatma kulesi.
+- ✅ Gezinti mekânları: pazar, demirci, han, lonca, arena.
+- ✅ 5 krallık ve büyük harita (Aşama 3), 1.38.0'da yeniden çizildi.
+- ✅ Haydut kampları ve yollarda ticaret kervanları (yağmalanabilir).
+- ✅ Krallıklar kendi aralarında savaşıp barışır, birbirinin yerlerini alabilir.
+- ✅ Bütün kale ve şehirleri alınca zafer.
+- ✅ İlişkisi −20 ve altında olan krallığın yerleşkelerine giriş kapalı.
+- ✅ İlk Blender modeli: şehirdeki taş ev.
+
+### Yapılmayanlar
+- ✅ **Yenilgi sonu** (1.38.3).
+- ✅ **Aşama 2 — Diplomasi:** saldırmazlık paktı, ittifak, güven puanı, kral kişilikleri (1.38.7 – 1.38.9).
+- 🟡 **Aşama 4 — Ekonomi:** kervanlar var. Kendi kervanın, kervan koruma, mal ticareti (tahıl, demir, kumaş; şehre göre fiyat) ve işletmeler yok.
+- ✅ **Aşama 5 — Yerleşke ilişkisi** (1.38.5).
+- ❌ **Aşama 6 — NPC ve lord havuzu:** tüccar, doktor, mühendis, soylu NPC'ler ve lordları kendi tarafına çekme yok.
+- 🟡 **Aşama 7 — Yaşayan şehirler:** pazar, han, meşaleler var. NPC sohbeti ve gece ışıklı pencereler yok.
+- ✅ Surdan taş atma (1.38.4).
+- ✅ Haritada kuşatma ordugâhı (1.38.5).
+- ❌ **Ses:** ertelendi (gerçek ses kayıtlarıyla yapılacak).
+
+### Bilinen eksikler ve denenmeyenler
+- Telefonda hız (FPS) büyük haritayla ve yeni modellerle ölçülmedi.
+- İki gerçek telefonla 1.38.1'in yabancı şehirde gezinti renkleri denenmedi.
+- Arena sınırsız tekrar edilebildiği için altın kasılabiliyor.
+- Ağır Arbalet kuşanınca oyuncunun elinde yay görünüyor.
+- Kervanlar kayda girmiyor (açılışta yeniden yola çıkıyor).
+- Blender evi yalnız şehirde; köylerde gezinti yok.
+
+### Bekleyen iş
+- Kullanıcı boş haritaya şehir, kale ve köy yerlerini çizecek; çizim oyuna işlenecek.
+
+---
+
+## ✅ İttifak — 1.38.9
+
+- Güven en az 70 ve pakt varsa teklif edilir; müttefik savaş açmaz. Güven 40 altına düşerse biter; sen bitirirsen −15, müttefike saldırırsan o krallıkta −60, diğerlerinde −15.
+- 300 m içindeki en çok 2 müttefik lord kuşatma ve savunmalarında yardıma gelebilir (gelmeyebilir). Kodu Gemini yazdı (Adım 6C).
+
+## ✅ Saldırmazlık paktı — 1.38.8
+
+- 30 / 60 / 90 gün (200 / 350 / 500 altın); güven en az 40. Pakt sürerken o krallık savaş açmaz.
+- Sen bozarsan o krallıkta güven −40, diğerlerinde −10; bozmadan önce onay sorulur.
+- Kuşatmayla savaş başlatmak da artık güveni düşürüyor. Kodu Gemini yazdı (Adım 6B).
+
+## ✅ Güven ve kral kişiliği — 1.38.7
+
+- Her krallığın Sancak'a güveni (0–100, başlangıç 50). Ateşkes bozmak −20 (diğerlerinde −5), başka yoldan savaş başlatmak (ilan, lorda ya da kervana saldırı) −10, hediye +3, savaşta olunmayan krallıklarda her 30 günde +5.
+- Kral kişilikleri: Savaşçı (Turak Han, Knez Yaropolk), Tüccar (Sultan Kalav), Temkinli (Kral Andron, Kral Lothar). Savaş ilanı olasılığını, barış şartlarını ve hediyenin etkisini değiştirir. Güven 30 altındaysa savaş ilanı daha olası.
+- Krallıklar ve Diplomasi ekranında görünür. Kodu Gemini yazdı (Adım 6A).
+
+## ✅ İlişki kademeleri — 1.38.6
+
+| Yerleşke ilişkisi | Sonuç |
+|---|---|
+| −20 ve altı | düşmanca: girilmez, etkileşim yok; yalnız lord ya da kralla görüşme istenebilir |
+| −10 … −19 | şüpheci: gönüllü gelmez, diğer işler açık |
+| −1 … −9 | 1 gönüllü (havuz doluyken) |
+| 0 … 29 | havuzun yarısı |
+| 30 ve üstü | tamamı |
+
+Kendi yerlerin (kale, şehir, tımar) ilişki ne olursa olsun açık kalır.
+
+## ✅ Ordugâh ve yerleşke ilişkisi — 1.38.5
+
+- Kuşatılan kale ve şehrin yanında dünya haritasında 4 çadırlı ordugâh.
+- Her yerleşkenin ilişki puanı (−100..+100, başlangıç 0): 0 altında gönüllü yok, 30 altında havuzun yarısı, 30 ve üstü tamamı. Bağış (100🪙) +6, muhtar görevi +12, yakında çete yenmek +8; senin yerinin yağmalanması −50, yakında kaybedilen savaş −10.
+- Kodu Gemini yazdı (Adım 4 ve 5).
+
+## ✅ Surdan taş atma — 1.38.4
+
+- Ön surda 3 yığın (her biri 5 taş, koyu renkli). Savunan oyuncu yanında Eylem ile atar (2,5 sn bekleme). Taş yakındaki saldıranın üstüne düşer, yere serer, merdivenden düşürür. Yapay zekâ savunucu 8 sn'de bir atar.
+- Kodu Gemini yazdı (Adım 3); taş mantığının kızgın yağın erken çıkışına takılması düzeltildi.
+- Bilinen: yapay zekâ yığınları kendisi de tüketir (yakında savunucu varsa).
+
+## ✅ Yenilgi sonu — 1.38.3
+
+- Bütün kale ve şehirler tek bir yapay zekâ krallığının olursa "Düşen sancak" hikâyesi bir kez çıkar (köyler sayılmaz). Kapatınca oynamaya devam edilebilir (sandbox). Kodu Gemini yazdı (Adım 2).
+
+## ✅ Kapalı kapılar — 1.38.2
+
+- Kapısı kapalı yerleşkede (ilişki −20 ve altı ya da savaş) erzak, han ziyafeti, asker toplama ve yeni görev alma yok; panel nedenini yazar. Savaştaki krallığın köylerinden de artık alınamaz.
+- Görev teslimi, görev bırakma, paralı askerlik, garnizon, kuşatma ve kralın huzuru eskisi gibi.
+- Kodu Gemini yazdı (YAPILACAKLAR.md Adım 1A).
+
+## ✅ Açık kapılar — 1.38.1 (yayınlandı)
 
 - Düşman olmayan her yerleşkeye girilir. Savaş olmasa da ilişkisi **−20 ve altında** olan krallık düşmanca sayılır: şehir, kale ve köylerinin kapıları kapalıdır (panelde nedeni yazar). Eskiden kale/şehir sınırı −10 idi, köyler her zaman açıktı. Yemin ya da paralı askerlik bağın olan krallık yine açık.
 - **Gezinti** artık yalnız kendi yerinde değil, girebildiğin her kale ve şehirde. Yabancı yerde nöbetçiler o krallığın rengini giyer. Köylerde gezinti sahnesi yok.
-- Kapı kapalıyken yerleşke panelindeki alışveriş, asker toplama ve görev düğmeleri eskisi gibi dışarıdan çalışır.
 
 ## ✅ Yeniden çizilen dünya — 1.38.0 (yayınlandı)
 

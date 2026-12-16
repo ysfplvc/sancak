@@ -95,6 +95,16 @@ function makeHideoutMesh() {
 }
 const HO_FIRE_M = new THREE.MeshBasicMaterial({ color: 0xff6a1a });
 const HO_FLAG_G = new THREE.PlaneGeometry(1.6, 1.0).translate(0.8, 0, 0);
+// 1.38.5: dünya haritasında kuşatma ordugâhı (4 çadır ve kamp ateşi)
+function makeSiegeCampMesh() {
+  const g = new THREE.Group(), B = GB();
+  for (const [tx, tz, ry] of [[-2.1, -1.3, 0.35], [2.1, -1.2, -0.4], [-1.5, 1.8, 2.4], [1.7, 1.6, -2.3]]) B.add('dark', PRISM(), tx, 0.62, tz, 0, ry, 0, 2.1 / 1.732, 1.7 / 1.5, 2.4);
+  B.add('stoneTD', CYL(0.65, 0.75, 0.22, 8), 0, 0.11, 0);
+  g.add(B.build('siegeCamp'));
+  const fire = new THREE.Mesh(CONE(0.35, 0.75, 6), HO_FIRE_M);
+  fire.position.set(0, 0.55, 0); g.add(fire); g.userData.fire = fire;
+  return g;
+}
 // Sığınak temizlendiğinde (finalizeBattleRewards → enc.kind === 'hideout'): ganimet değeri döner, esir kurtarma burada
 function rewardHideoutCleared(slots, hideout) {
   hideout.cleared = 1;

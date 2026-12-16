@@ -4,8 +4,8 @@ const HOSTILE_FAVOR = -20;
 function canEnter(slot, s) {
   const ps = PL(slot);
   if (ps.captive > 0 || s.bs) return false;
-  if (s.owner === 0 || s.fief === slot + 1) return true;
-  if (hostileToPlayer(s.owner, slot)) return false;
+  if (s.owner === 0 || s.fief === slot + 1) return true; // kendi yerin: ilişki ne olursa olsun açık
+  if (hostileToPlayer(s.owner, slot) || (s.rel || 0) <= HOSTILE_FAVOR) return false;
   return ps.sworn === s.owner || ps.merc === s.owner || kFavor(slot, s.owner) > HOSTILE_FAVOR;
 }
 function tryEnterSettlement(p) {
@@ -34,7 +34,8 @@ function beginDefense(slot, s) {
   if (!L || p.inS !== s.id + 1 || gameState !== 'world' || worldState.pending || !hostileToPlayer(L.k, slot)) return;
   const P = worldState.parties, allyJoined = P[1 - slot].inS === s.id + 1 || Math.hypot(P[0].x - P[1].x, P[0].z - P[1].z) < 28;
   // 1.6: surlarda savunma — sahne aynalanır, okçuların burçlarda, lord seçtiği yöntemle saldırır
-  beginCombatEncounter('lord', L, allyJoined, { def: s });
+  const allyLords = callAllyLords(s.x, s.z, slot, L.k);
+  beginCombatEncounter('lord', L, allyJoined, { def: s, allyLords });
   const gs = capRoster(s.gar || {}, 18);
   const before = units.length;
   spawnRosterUnits(gs, 0, slot, 10, -24, true);
@@ -195,6 +196,7 @@ function lordDecide(L, home) {
 function finishLordAction(L, s) {
   if (L.st === 'raid') {
     s.raid = 120; s.stock = 0; s.pool = [];
+    if (s.owner === 0 || s.fief) addSRel(s, -50);
     if (s.owner === 0) warNote(L.k, 'rr');
     if (s.owner === 0 || nearAnyPlayer(s.x, s.z)) wnews(`🔥 ${s.name} yağmalandı (${L.n}, ${KINGDOMS[L.k].n}).`, s.owner === 0 ? 1 : 0);
     L.st = 'idle'; L.cd = 90;
@@ -203,7 +205,8 @@ function finishLordAction(L, s) {
   L.cd = 180; L.ord = 0; // kuşatmadan sonra evinde toparlanır
   // 1.4: içeride konaklayan lordlar da savunmaya katılır
   const inPow = worldState.lords.reduce((a, o) => a + (o.inS === s.id + 1 && !o.dead ? o.power : 0), 0);
-  const res = autoResolve(L.power, garPow(s) * 1.2 + inPow);
+  const allyPow = s.owner === 0 ? callAllyLords(s.x, s.z, 0, L.k).reduce((a, o) => a + (o.power || 0), 0) : 0;
+  const res = autoResolve(L.power, garPow(s) * 1.2 + inPow + allyPow);
   s.bs = 0;
   if (res.aWins) {
     // Kale düşerken içerideki oyuncu kayıp vererek dışarı çıkar
@@ -245,8 +248,19 @@ function lordBattle(A, B) {
 // Krallıklar arası barış ve savaş, birkaç dakikada bir değişir (en az bir savaş hep sürer)
 function stepDiplomacy(dt) {
   const W = worldState;
-  W.truce = W.truce || kArr(); W.dipCd = W.dipCd || kArr();
-  for (const k of AI_KS) { W.truce[k] = Math.max(0, (W.truce[k] || 0) - dt); W.dipCd[k] = Math.max(0, (W.dipCd[k] || 0) - dt); }
+  W.truce = W.truce || kArr(); W.dipCd = W.dipCd || kArr(); W.trust = W.trust || kArr(50); W.pact = W.pact || kArr(); W.ally = W.ally || kArr();
+  // 1.38.7: her 30 sefer gününde savaşta olmadığın krallıkların güveni +5
+  const tStep = Math.floor((W.day || 0) / 30);
+  if (W.trustStep === undefined) W.trustStep = tStep;
+  else if (tStep > W.trustStep) {
+    const diff = tStep - W.trustStep;
+    W.trustStep = tStep;
+    for (const k of AI_KS) if (!W.kw[k]) addTrust(k, 5 * diff);
+  }
+  for (const k of AI_KS) {
+    W.truce[k] = Math.max(0, (W.truce[k] || 0) - dt); W.dipCd[k] = Math.max(0, (W.dipCd[k] || 0) - dt);
+    if (W.pact[k] > 0 && W.pact[k] <= (W.day || 0)) { W.pact[k] = 0; wnews(`📜 ${KINGDOMS[0].n} ile ${KINGDOMS[k].n} arasındaki saldırmazlık paktı sona erdi.`, 1); }
+  }
   W.offer = W.offer || kArr();
   for (const k of AI_KS) {
     const w = warRec(k);
@@ -271,8 +285,13 @@ function stepDiplomacy(dt) {
   // 1.0: krallık kurulduysa, sevmeyen krallıklar ateşkes bitince savaş ilan edebilir
   if (W.realm) {
     for (const k of AI_KS) {
-      if (W.kw[k] || W.truce[k] > 0 || !kingdomSeats(k).length || [0, 1].some(s => PL(s).sworn === k || PL(s).merc === k)) continue;
-      if (kFavor(0, k) < 10 && Math.random() < 0.25) { W.kw[k] = 1; warRec(k).g = 'def'; wnews(`📯 ${KINGDOMS[k].n} savaş ilan etti! Hedef: ${KINGDOMS[0].n}`, 1); break; }
+      if (W.kw[k] || W.truce[k] > 0 || hasPact(k) || hasAlly(k) || !kingdomSeats(k).length || [0, 1].some(s => PL(s).sworn === k || PL(s).merc === k)) continue;
+      // 1.38.7: kral kişiliği ve güven savaş ilanını etkiler
+      const p = KINGS[k] && KINGS[k].p;
+      if (p === 'temkinli' && realmPower() > kingdomPower(k)) continue;
+      let prob = p === 'savasci' ? 0.40 : p === 'tuccar' ? 0.15 : p === 'temkinli' ? 0.20 : 0.25;
+      if ((W.trust[k] ?? 50) < 30) prob += 0.10;
+      if (kFavor(0, k) < 10 && Math.random() < prob) { W.kw[k] = 1; warRec(k).g = 'def'; wnews(`📯 ${KINGDOMS[k].n} savaş ilan etti! Hedef: ${KINGDOMS[0].n}`, 1); break; }
     }
   }
   // 1.37: 5 krallık → 10 ikili; en az iki savaş hep sürer, bir krallık aynı anda en çok üç cephede savaşır
@@ -307,6 +326,15 @@ const BANDIT_LAYOUT = [
   [6, 200, -900, 4], [15, -1100, 200, 4], [16, 0, -1150, 4], [25, -300, -1000, 4], [27, -1150, -1100, 4], [33, -700, -750, 4],
   [17, 200, 400, 5], [18, -200, -400, 6], [19, -500, 600, 7]
 ];
+// 1.38.5: yerleşkenin oyuncuya karşı ilişkisi (-100..+100, iki oyuncu için ortak)
+// Gönüllü kademeleri: <=-10 hiç, -9..-1 havuz doluyken 1 kişi, 0..29 havuzun yarısı, 30+ tamamı
+function recruitBlock(s) {
+  const r = s.rel || 0, n = (s.pool || []).length;
+  if (r <= -10) return 'İlişki −10 ve altında (şüpheci): gönüllü gelmiyor';
+  if (r < 0) return n < s.maxStock ? 'İlişki 0 altında: yalnız 1 gönüllü gelir' : '';
+  return r < 30 && n <= Math.floor(s.maxStock / 2) ? 'İlişki 30 altında: yalnız yarısı verilir' : '';
+}
+function addSRel(s, d) { if (s) s.rel = clamp((s.rel || 0) + d, -100, 100); }
 function resetWorldCampaign() {
   KINGDOMS[0].n = 'Sancak Hanesi';
   for (const s of SETTLEMENTS) {
@@ -314,7 +342,7 @@ function resetWorldCampaign() {
     s.stock = s.maxStock;
     s.regenCd = 0;
     s.pool = [];
-    s.raid = 0; s.bs = 0;
+    s.raid = 0; s.bs = 0; s.rel = 0;
     s.gar = { ...(s.garrison || {}) };
     refillSettlementPool(s);
   }
@@ -339,10 +367,11 @@ function resetWorldCampaign() {
     allyReinforced: false,
     quest: { step: 0, done: 0, cnt: 0 },
     won: 0,
+    lost: 0,
     lords: LORD_DEFS.map(d => spawnLord(d, 14 + Math.floor(Math.random() * 5))),
     war: initWarMatrix(), // 1.38: komşular savaşta — Kayra↔Safarid, Safarid↔Arion, Severia↔Valen, Arion↔Valen
     kw: kArr(), // krallıkların oyunculara düşmanlığı
-    truce: kArr(), dipCd: kArr(), offer: kArr(), wars: kArr(),
+    truce: kArr(), dipCd: kArr(), offer: kArr(), wars: kArr(), trust: kArr(50), pact: kArr(), ally: kArr(),
     warT: 0, garT: 0,
     caravans: [], // 1.37: stepCaravans ilk adımda 10 kervanı kurar
     hideouts: CAMP_REGIONS.map(createRegionalCamp) // 1.38: 5 bölgesel haydut kampı (başta gizli)
@@ -661,6 +690,7 @@ function stepWorld(dt) {
         gx = s.x; gz = s.z; sp = 5.2;
         if (Math.hypot(s.x - b.x, s.z - b.z) < 4) {
           s.raid = 60; s.stock = 0; s.pool = [];
+          if (s.owner === 0 || s.fief) addSRel(s, -50);
           if (s.owner === 0 || nearAnyPlayer(s.x, s.z)) wnews(`🔥 ${s.name} yağmalandı (${b.name}).`);
           b.aiState = 'HOME';
         }

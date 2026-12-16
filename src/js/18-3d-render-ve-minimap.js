@@ -663,6 +663,19 @@ function renderWorldMap(elapsed) {
       `<span style="color:#e2a36b">🔥 ${h.name}</span> (${cnt}) · ⚡${h.power}<br><span style="font-size:9.5px">Haydut kampı · dokun: baskın</span>`, '#c0753e');
   }
 
+  // 1.38.5: kuşatılan kale ve şehirlerin yanında ordugâh (yalnız görünüm)
+  for (const s of SETTLEMENTS) {
+    if (s.type === 'village' || Math.hypot(s.x - cx, s.z - cz) > 420) continue;
+    if (!(s.bs || worldState.parties.some(p => (p.bld && p.bld.s === s.id) || p.stv === s.id + 1))) continue;
+    let px = s.x, pz = s.z + 14;
+    for (const [dx, dz] of [[0, 14], [14, 0], [-14, 0], [0, -14]]) if (!wet(s.x + dx, s.z + dz)) { px = s.x + dx; pz = s.z + dz; break; }
+    const k = 'sc' + s.id;
+    seen.add(k);
+    const g = getView(k, () => { clearTreesAt(px, pz, 8); return makeSiegeCampMesh(); });
+    g.position.set(px, HW(px, pz), pz);
+    if (g.userData.fire) g.userData.fire.scale.set(1, 0.8 + 0.35 * Math.abs(Math.sin(elapsed * 9 + s.id)), 1);
+  }
+
   for (const [k, v] of views) if (!seen.has(k)) { scene.remove(v); v.userData.skel?.dispose(); if (v.userData.trail) { v.userData.trail.owner = null; v.userData.trail.m.visible = false; } views.delete(k); }
   for (const [k, el] of labelEls) if (!seen.has(k)) { el.remove(); labelEls.delete(k); }
 

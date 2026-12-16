@@ -194,6 +194,7 @@ let worldState = {
   allyReinforced: false,
   quest: { step: 0, done: 0, cnt: 0 },
   won: 0,
+  lost: 0,
   lords: [], war: initWarMatrix(), kw: kArr(), warT: 0, garT: 0, caravans: [], hideouts: []
 };
 // 1.37: 6 x 6 savaş tablosu — başlangıçta Kayra↔Safarid, Safarid↔Arion, Severia↔Arion ve Valen↔Kayra savaşta
@@ -208,7 +209,62 @@ function padKingdomArrays(W) {
   const fresh = initWarMatrix();
   const w = Array.isArray(W.war) ? W.war : [];
   W.war = fresh.map((row, a) => row.map((v, b) => (w[a] && w[a][b] !== undefined) ? (w[a][b] ? 1 : 0) : v));
-  W.kw = fit(W.kw, 0); W.wars = fit(W.wars, 0); W.truce = fit(W.truce, 0); W.dipCd = fit(W.dipCd, 0); W.offer = fit(W.offer, 0);
+  W.kw = fit(W.kw, 0); W.wars = fit(W.wars, 0); W.truce = fit(W.truce, 0); W.dipCd = fit(W.dipCd, 0); W.offer = fit(W.offer, 0); W.trust = fit(W.trust, 50); W.pact = fit(W.pact, 0); W.ally = fit(W.ally, 0);
+}
+const hasPact = k => ((worldState.pact || [])[k] || 0) > (worldState.day || 0);
+const hasAlly = k => !!(worldState.ally && worldState.ally[k]);
+// 1.38.7: YZ krallıklarının Sancak'a güveni (0..100, başlangıç 50)
+function addTrust(k, d) {
+  const W = worldState;
+  W.trust = W.trust || kArr(50);
+  W.trust[k] = clamp((W.trust[k] ?? 50) + d, 0, 100);
+  if (W.ally && W.ally[k] && W.trust[k] < 40) {
+    W.ally[k] = 0;
+    wnews(`💔 ${KINGDOMS[k].n} ile ittifak güven 40'ın altına düştüğü için sona erdi.`, 1);
+  }
+}
+// Sancak savaş başlatınca: ateşkes bozulduysa o krallıkta −20 ve diğerlerinde −5, yoksa yalnız o krallıkta −10
+const pactWarn = k => hasAlly(k)
+  ? `${KINGDOMS[k].n} ile ittifakın bozulacak (güven −60, diğer krallıklarda −15) ve savaş başlayacak. Emin misin?`
+  : `${KINGDOMS[k].n} ile saldırmazlık paktın bozulacak (güven −40, diğer krallıklarda −10) ve savaş başlayacak. Emin misin?`;
+function warTrust(k, broke) {
+  if (hasAlly(k)) {
+    worldState.ally[k] = 0;
+    if (worldState.pact) worldState.pact[k] = 0;
+    addTrust(k, -60);
+    for (const o of AI_KS) if (o !== k) addTrust(o, -15);
+    return;
+  }
+  if (hasPact(k)) {
+    worldState.pact[k] = 0;
+    addTrust(k, -40);
+    for (const o of AI_KS) if (o !== k) addTrust(o, -10);
+    return;
+  }
+  addTrust(k, broke ? -20 : -10);
+  if (broke) for (const o of AI_KS) if (o !== k) addTrust(o, -5);
+}
+
+function callAllyLords(x, z, slot = 0, excludeK = 0) {
+  const W = worldState;
+  if (!W.realm || !W.ally) return [];
+  const cand = W.lords.filter(L => !L.dead && L.k > 0 && L.k !== excludeK && hasAlly(L.k) && !L.army && L.st !== 'siege' && L.st !== 'raid' && Math.hypot(L.x - x, L.z - z) <= 300)
+    .sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
+  const joined = [], declined = [];
+  for (const L of cand) {
+    if (joined.length >= 2) break;
+    let prob = 0.5;
+    if (((W.trust || [])[L.k] ?? 50) > 85) prob += 0.2;
+    if (lrel(slot, L.id) > 20) prob += 0.15;
+    const p = KINGS[L.k] && KINGS[L.k].p;
+    if (p === 'savasci') prob += 0.15;
+    else if (p === 'temkinli') prob -= 0.2;
+    if (Math.random() < prob) joined.push(L);
+    else declined.push(L);
+  }
+  if (joined.length) wnews(`🤝 Müttefik desteği: ${joined.map(L => `${L.n} (⚡${L.power})`).join(', ')} yardıma geldi!`, 1);
+  if (declined.length) wnews(`✉️ ${declined.map(L => L.n).join(', ')} çağrına rağmen yardıma gelmedi.`, 1);
+  return joined;
 }
 
 // 1.36.7: çete kampı nehre/suya, yerleşke surlarına ya da harita kenarına düşmez; en yakın geçerli kara noktası seçilir
@@ -387,6 +443,7 @@ function setOwner(s, owner) {
   if (s.fief) { wnews(`🏚️ ${names[s.fief - 1]}: tımarın ${s.name} düştü!`, 1); s.fief = 0; }
   linkVillages();
   updateCastleColors();
+  checkDefeat();
   return prev;
 }
 // 1.34: savaş takibi — her düşman krallık için hedef, başlangıç ve olaylar (kazanılan/kaybedilen savaş, alınan/kaybedilen yer, yağma)
@@ -418,13 +475,15 @@ const warAge = k => { const w = warRec(k); return w ? w.t : 0; };
 function peaceTerms(k) {
   const sc = warScore(k), w = warRec(k), age = warAge(k), out = [];
   if (!w) return out;
+  const p = KINGS[k] && KINGS[k].p;
+  const thr = p === 'savasci' ? 15 : p === 'tuccar' ? -10 : 0; // 1.38.7: kişilik barış eşiklerini kaydırır
   const tg = w.g === 'land' && w.tg ? SETTLEMENTS.find(x => x.id === w.tg) : null;
-  if (tg && tg.owner === k && sc >= 55) out.push({ id: 'cede', txt: `🏰 Zafer barışı: ${tg.name} bize bırakılır`, ok: true });
+  if (tg && tg.owner === k && sc >= 55 + thr) out.push({ id: 'cede', txt: `🏰 Zafer barışı: ${tg.name} bize bırakılır`, ok: true });
   const pay = Math.round((sc - 15) * (w.g === 'gold' ? 14 : 8) / 50) * 50;
-  if (sc >= 30 && pay > 0) out.push({ id: 'pay', txt: `💰 Zafer barışı: onlar ${pay}🪙 haraç öder`, ok: true, g: pay });
-  const wOk = sc >= 10 || (sc >= -10 && age > 300);
-  out.push({ id: 'white', txt: '🕊️ Beyaz barış: kimse bir şey vermez', ok: wOk, why: wOk ? '' : (sc >= -10 ? 'Savaş daha yeni; biraz daha sürmeli.' : 'Savaşta gerideyiz; bunu kabul etmezler.') });
-  if (sc < 10) {
+  if (sc >= 30 + thr && pay > 0) out.push({ id: 'pay', txt: `💰 Zafer barışı: onlar ${pay}🪙 haraç öder`, ok: true, g: pay });
+  const wOk = sc >= 10 + thr || (sc >= -10 + thr && age > 300);
+  out.push({ id: 'white', txt: '🕊️ Beyaz barış: kimse bir şey vermez', ok: wOk, why: wOk ? '' : (sc >= -10 + thr ? 'Savaş daha yeni; biraz daha sürmeli.' : 'Savaşta gerideyiz; bunu kabul etmezler.') });
+  if (sc < 10 + thr) {
     const cost = Math.max(100, Math.round((150 + Math.max(0, -sc) * 9) / 50) * 50);
     out.push({ id: 'trib', txt: `💰 Haraçla barış: biz ${cost}🪙 öderiz`, ok: true, g: -cost });
   }

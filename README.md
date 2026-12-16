@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.38.1**
+**Version: 1.38.9**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,36 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.38.9
+- Alliance: offered at trust 70 with a pact; allied kingdoms do not declare war; breaking it costs 60 trust there and 15 elsewhere
+- Allied lords within 300 m may come to help in your sieges and defenses
+
+### 1.38.8
+- Non-aggression pact: 30/60/90 days for 200/350/500 gold, needs trust 40; breaking it costs 40 trust there and 10 elsewhere
+- Starting a war by besieging a neutral castle or city now lowers trust too
+
+### 1.38.7
+- Kingdom trust (0-100, starts 50): breaking a truce -20 there and -5 elsewhere, other war starts -10, gifts +3, +5 every 30 days at peace
+- King personalities: warlike, merchant and cautious; they change war declarations, peace terms and gifts
+- Trust and personality shown on the kingdoms and diplomacy screens
+
+### 1.38.6
+- Settlement relation tiers: -20 or lower is hostile (no entry or dealings, only asking a lord or king for talks); -10 to -19 suspicious (no volunteers); -1 to -9 one volunteer
+- Your own places stay open whatever the relation
+
+### 1.38.5
+- World map shows a small siege camp next to a besieged castle or city.
+- Settlement relation (-100..100): below 0 no volunteers, below 30 only half; raised by donations (100 gold), village tasks and clearing bandits nearby; lowered by raids on your places and battles lost nearby.
+
+### 1.38.4
+- Wall stones: three piles of five on the front wall; defenders throw with the Action button (AI throws every 8 s), knocking down attackers and climbers below.
+
+### 1.38.3
+- Defeat ending: if every city and castle belongs to one AI kingdom, a defeat story is shown once; you can keep watching.
+
+### 1.38.2
+- Closed gates (hostile relation or war) now also block food, feast, volunteer recruiting and new quests; the panel says why. Quest delivery, mercenary contract, garrison and siege buttons are unchanged.
 
 ### 1.38.1
 - Every non-hostile settlement can be entered; a kingdom with relation -20 or lower counts as hostile even without war, and its castles, cities and villages keep the gates closed

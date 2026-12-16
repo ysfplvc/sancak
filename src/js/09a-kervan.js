@@ -181,6 +181,7 @@ function talkCaravan(slot, id, a, say) {
     if (cv.k === 0) return say('Kendi sancağının kervanını yağmalayamazsın.');
     if (ps.sworn === cv.k || ps.merc === cv.k) return say('Bağlı olduğun krallığın kervanına saldıramazsın.');
     if (!hostile) {
+      warTrust(cv.k, (worldState.truce || [])[cv.k] > 0);
       worldState.kw[cv.k] = 1; if (worldState.truce) worldState.truce[cv.k] = 0;
       addKRel(slot, cv.k, -20);
       wnews(`⚔️ ${names[slot]}, ${cv.name} kervanına pusu kurdu: ${KINGDOMS[cv.k].n} artık Sancak'a düşman!`, 1);

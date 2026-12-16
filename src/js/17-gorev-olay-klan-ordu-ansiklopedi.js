@@ -26,7 +26,8 @@ const STORIES = {
   q9: ['Lord', 'Çağrıya uydun; hükümdarının sancağı ile seninki aynı surlara yürüdü. Lordlar artık {hanedan} adını saygıyla anıyor.\n\nBir köylü olarak yola çıktın; bugün adın beylerle birlikte anılıyor. Sırada taç var: ya bir hükümdara isyan et ya da boş toprakta kendi sancağını dik.\n\n(Ödül: her oyuncuya 250 dinar, 100 XP ve bir Savaş Atı.)'],
   q10: ['Taç', 'Sancağın artık bir krallığın sancağı. Yeşilova\'nın külünden doğan {hanedan} Hanedanı, kralların masasına oturdu.\n\nAma bir kral tek başına her surda duramaz. Kale ve şehirlerine güvendiğin beyler ata; onlar da senin adına savaşsın.'],
   q11: ['Beyler', 'İlk beyin yemin etti. Artık krallığın senin olmadığın yerde de savaşıyor.\n\nDiyarda başka sancaklar da dalgalanıyor. Savaş ilan et, barış satın al, ama sonunda bütün kale ve şehirler tek sancak altında birleşmeli.\n\n(Ödül: her oyuncuya 300 dinar, 15 ün ve bir Pul Zırh.)'],
-  win: ['Tek sancak', 'Bütün kale ve şehirlerde artık senin sancağın dalgalanıyor. Küllerden doğan {hanedan} Hanedanı bir ülkenin kaderini değiştirdi.\n\nYeşilova\'nın külü soğudu; yerinde bir krallık yükseldi.\n\nSefer zaferle bitti. Dilersen diyarı gezmeye ve savaşmaya devam edebilir, ☰ menüden kaydedip ana menüye dönebilirsin.']
+  win: ['Tek sancak', 'Bütün kale ve şehirlerde artık senin sancağın dalgalanıyor. Küllerden doğan {hanedan} Hanedanı bir ülkenin kaderini değiştirdi.\n\nYeşilova\'nın külü soğudu; yerinde bir krallık yükseldi.\n\nSefer zaferle bitti. Dilersen diyarı gezmeye ve savaşmaya devam edebilir, ☰ menüden kaydedip ana menüye dönebilirsin.'],
+  lose: ['Düşen sancak', 'Diyarın bütün kale ve şehirleri artık {krallik} hükmüne girdi. {hanedan} Hanedanı\'nın yükselttiği sancak bu seferde tutunamadı ve ülke tek bir tacın altında toplandı.\n\nBu bir yenilgi, ama hikâyen burada bitmek zorunda değil. Dilersen oynamaya devam edip toprakları geri alabilir ya da ☰ menüden yeni bir sefer başlatabilirsin.']
 };
 // 1.26: dört sayfalık giriş; her sayfanın arkasında oyunun kendi haritası görünür
 const INTRO = [
@@ -38,8 +39,8 @@ const INTRO = [
 let introPage = -1, introFire = null;
 function storyFill(t) {
   const fn = PL(0).ch.fn || names[0];
-  return t.replace(/\{(ad|tam|unvan|hanedan|dost)\}/g, (m, k) => k === 'ad' ? fn : k === 'tam' ? names[0] : k === 'unvan' ? plTitle(0)
-    : k === 'hanedan' ? dynName() : mode === 'solo' ? 'can dostun' : `can dostun ${names[1]}`);
+  return t.replace(/\{(ad|tam|unvan|hanedan|dost|krallik)\}/g, (m, k) => k === 'ad' ? fn : k === 'tam' ? names[0] : k === 'unvan' ? plTitle(0)
+    : k === 'hanedan' ? dynName() : k === 'krallik' ? (KINGDOMS[worldState.lost] ? KINGDOMS[worldState.lost].n : '') : mode === 'solo' ? 'can dostun' : `can dostun ${names[1]}`);
 }
 // Sayfa kamerası: [x, z, uzaklık, eğim]
 function introCam() {

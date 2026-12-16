@@ -195,6 +195,7 @@ function completeTask(slot) {
   const ps = PL(slot), t = ps.task; if (!t) return;
   ps.task = null;
   ps.gold += t.gold; ps.renown += 4; gainCmdXp(slot, 40); taskRel(slot, t, 12);
+  if (t.gk === 'v') addSRel(SETTLEMENTS.find(x => x.id === t.giver), 12);
   ps.ql = (ps.ql || []).concat([`${dateText(worldState.day)} · Görev (${t.gn}): ${taskText(t)}`]).slice(-25);
   wnews(`✅ ${names[slot]}, ${t.gn} için görevi tamamladı: +${t.gold}🪙, +4 ün, itibar +12.`, 1);
 }
@@ -225,13 +226,19 @@ function stepVassal(dt) {
 }
 // ---------- 1.5 DİVAN: KRALLAR, LORDLARLA KONUŞMA, KÖY / KALE / LORD / KRAL GÖREVLERİ ----------
 // Her krallığın bir kralı var; başkentinde oturur (başkent düşerse krallığın başka bir şehrine/kalesine geçer)
+// 1.38.7: kral kişilikleri (sabit, kayda gerek yok)
+const KING_PERS = {
+  savasci: { n: 'Savaşçı', d: 'savaşa meyilli, barışa zor ikna olur' },
+  tuccar: { n: 'Tüccar', d: 'savaştan kaçınır, hediyeye ve barışa açık' },
+  temkinli: { n: 'Temkinli', d: 'kendinden güçlüye savaş açmaz' }
+};
 const KINGS = [
   null,
-  { n: 'Turak Han', cap: 0 },       // 1: Kayra (Kayıbalık)
-  { n: 'Sultan Kalav', cap: 1 },    // 2: Safarid (Kızılkale)
-  { n: 'Kral Andron', cap: 2 },     // 3: Arion (Arkadya)
-  { n: 'Knez Yaropolk', cap: 40 },  // 4: Severia (Severgrad) — 1.37
-  { n: 'Kral Lothar', cap: 49 }     // 5: Valen (Valenburg) — 1.37
+  { n: 'Turak Han', cap: 0, p: 'savasci' },       // 1: Kayra (Kayıbalık)
+  { n: 'Sultan Kalav', cap: 1, p: 'tuccar' },     // 2: Safarid (Kızılkale)
+  { n: 'Kral Andron', cap: 2, p: 'temkinli' },    // 3: Arion (Arkadya)
+  { n: 'Knez Yaropolk', cap: 40, p: 'savasci' },  // 4: Severia (Severgrad) — 1.37
+  { n: 'Kral Lothar', cap: 49, p: 'temkinli' }    // 5: Valen (Valenburg) — 1.37
 ];
 const KING_ID = k => 100 + k; // kralın ilişki kaydındaki (lr) kimliği
 const FIEF_RENOWN = 70; // 1.8: klan kademesi 3
@@ -356,8 +363,10 @@ function handleTalk(slot, kd, id, a) {
     return say(`${L.n}: "Yanımda yürü. Bir kaleyi kuşatırsam surların önünde buluşuruz."`);
   }
   if (a === 'attack') {
+    if (L.inS && p.inS !== L.inS) return say(`${L.n} surların ardında; buradan saldıramazsın.`);
     if (own || liege) return say('Kendi sancağının lorduna saldıramazsın.');
     if (!hostile) {
+      warTrust(L.k, (worldState.truce || [])[L.k] > 0);
       worldState.kw[L.k] = 1; if (worldState.truce) worldState.truce[L.k] = 0;
       addKRel(slot, L.k, -20);
       wnews(`⚔️ ${names[slot]}, ${L.n} ordusuna saldırdı: ${KINGDOMS[L.k].n} artık Sancak'a düşman!`, 1);
@@ -488,17 +497,37 @@ function handleDip(slot, a, k, x) {
     if (!WAR_GOALS[g] || g === 'def') return;
     const t = g === 'land' ? SETTLEMENTS.find(q => q.id === +tg && q.owner === k && q.type !== 'village') : null;
     if (g === 'land' && !t) return notify('Hedef seçilmedi.');
-    const broke = W.truce[k] > 0;
+    const broke = W.truce[k] > 0, brokePact = hasPact(k), brokeAlly = hasAlly(k);
     W.kw[k] = 1; W.truce[k] = 0; W.offer[k] = 0; W.wars[k] = 0;
     const w = warRec(k); w.g = g; w.tg = t ? t.id : 0;
-    addKRel(slot, k, broke ? -30 : -10);
-    if (broke) for (const o of AI_KS) if (o !== k) addKRel(slot, o, -5); // ateşkesi bozmak herkesin gözünde ayıp
-    wnews(`⚔️ ${KINGDOMS[0].n}, ${KINGDOMS[k].n} krallığına savaş ilan etti! Hedef: ${WAR_GOALS[g][0]}${t ? ' — ' + t.name : ''}${broke ? ' (ateşkes bozuldu!)' : ''}`, 1);
+    addKRel(slot, k, broke || brokePact || brokeAlly ? -30 : -10); warTrust(k, broke);
+    if (broke || brokePact || brokeAlly) for (const o of AI_KS) if (o !== k) addKRel(slot, o, -5); // ateşkesi, paktı ya da ittifakı bozmak herkesin gözünde ayıp
+    wnews(`⚔️ ${KINGDOMS[0].n}, ${KINGDOMS[k].n} krallığına savaş ilan etti! Hedef: ${WAR_GOALS[g][0]}${t ? ' — ' + t.name : ''}${brokeAlly ? ' (ittifak bozuldu!)' : brokePact ? ' (saldırmazlık paktı bozuldu!)' : broke ? ' (ateşkes bozuldu!)' : ''}`, 1);
+  } else if (a === 'ally') {
+    if (W.kw[k] || hasAlly(k)) return;
+    if ((W.trust[k] ?? 50) < 70 || !hasPact(k)) return notify('İttifak için en az 70 güven ve geçerli saldırmazlık paktı gerekir.');
+    W.ally[k] = 1;
+    wnews(`🤝 ${KINGDOMS[0].n} ile ${KINGDOMS[k].n} arasında ittifak kuruldu!`, 1);
+  } else if (a === 'ally_end') {
+    if (!hasAlly(k)) return;
+    W.ally[k] = 0;
+    addTrust(k, -15);
+    wnews(`💔 ${KINGDOMS[0].n}, ${KINGDOMS[k].n} ile ittifakı sonlandırdı (güven −15).`, 1);
+  } else if (a === 'pact') {
+    if (W.kw[k]) return;
+    if (hasPact(k)) return notify('Bu krallıkla zaten saldırmazlık paktın var.');
+    const cost = { 30: 200, 60: 350, 90: 500 }[+x];
+    if (!cost) return;
+    if ((W.trust[k] ?? 50) < 40) return notify('Saldırmazlık paktı için güven en az 40 olmalı.');
+    if (ps.gold < cost) return notify(`Pakt için ${cost}🪙 gerekir.`);
+    ps.gold -= cost; W.pact[k] = (W.day || 0) + (+x);
+    wnews(`📜 ${KINGDOMS[0].n} ile ${KINGDOMS[k].n} arasında ${+x} günlük saldırmazlık paktı imzalandı.`, 1);
   } else if (a === 'gift') {
     if (ps.gold < 200) return notify('Hediye için 200🪙 gerekir.');
     if (W.dipCd[k] > 0) return notify(`Elçin yeni döndü; ${Math.ceil(W.dipCd[k])} sn bekle.`);
-    ps.gold -= 200; addKRel(slot, k, 6); addRel(slot, KING_ID(k), 8); W.dipCd[k] = 30;
-    notify(`🎁 ${KINGS[k].n} hediyeni kabul etti. İlişki arttı.`);
+    const mult = KINGS[k] && KINGS[k].p === 'tuccar' ? 2 : 1; // tüccar kral hediyeye iki kat sevinir
+    ps.gold -= 200; addKRel(slot, k, 6 * mult); addRel(slot, KING_ID(k), 8 * mult); addTrust(k, 3 * mult); W.dipCd[k] = 30;
+    notify(`🎁 ${KINGS[k].n} hediyeni kabul etti. İlişki ve güven arttı.`);
   } else if (a === 'offer') { // düşmanın teklifini kabul et
     const o = W.offer[k]; if (!W.kw[k] || !o) return;
     ps.gold += o.g; endWar(`${KINGDOMS[k].n} ${o.g}🪙 haraç ödedi`);
@@ -579,6 +608,7 @@ function finalizeBattleRewards(win, retreat) {
     for (const w of waves) if (w.al === id) for (const k in w.r) if (r[k] !== undefined) r[k] += w.r[k];
     L.roster = r; L.power = calcRosterPower(r, 75);
     if (win) for (const s of slots) addRel(s, id, 3);
+    if (!L.army && partyCount(L) < 3) killLord(L);
   }
   // 1.4: kapı önü savunması — sağ kalan garnizon kaleye döner
   if (enc && enc.defend) {
@@ -657,6 +687,7 @@ function finalizeBattleRewards(win, retreat) {
         b.dead = 1;
         b.respawn = b.hunt ? 180 : 22;
         for (const s of slots) if (PL(s).task && PL(s).task.ty === 'bandit' && PL(s).task.tgt === b.id) completeTask(s);
+        srelAround(slots, 150, 8);
         if (worldState.quest.step === 1 && !b.hunt) worldState.quest.step = 2;
         if (worldState.quest.step === 2 && b.tplIdx === 3) worldState.quest.step = 3;
       }
@@ -664,6 +695,7 @@ function finalizeBattleRewards(win, retreat) {
     } else if (b) { b.roster = encSurvivors(enc); b.aiState = 'HOME'; }
   }
   if (!win) moralDelta = retreat ? -5 : -12;
+  if (!win && !retreat) srelAround(slots, 150, -10); // 1.38.5: yakında kaybedilen savaş
   // 1.4: yenilen ya da çekilen birlik kısa süre iki kat hızlı kaçar; düşman hemen yeniden saldırmaz
   if (!win && enc) {
     const L = enc.kind === 'lord' ? worldState.lords.find(x => x.id === enc.targetId) : null;
@@ -720,11 +752,26 @@ function finalizeBattleRewards(win, retreat) {
   if (win && enc && enc.kind === 'siege') checkVictory();
 }
 
+// 1.38.5: savaş yerine yakın yerleşkelerin ilişkisi değişir
+function srelAround(slots, r, d) {
+  const p = worldState.parties[slots[0] ?? 0]; if (!p) return;
+  for (const s of SETTLEMENTS) if (Math.hypot(s.x - p.x, s.z - p.z) < r) addSRel(s, d);
+}
 function checkVictory() {
   if (worldState.won || gameState === 'menu') return;
   if (SETTLEMENTS.every(s => s.type === 'village' || s.owner === 0)) {
     worldState.won = 1;
     ev(['story', 'win']);
+  }
+}
+
+// 1.38.3: bütün kale ve şehirler tek bir yapay zekâ krallığının olursa sefer kaybedilir (köyler sayılmaz)
+function checkDefeat() {
+  if (worldState.lost || worldState.won || gameState === 'menu') return;
+  const first = SETTLEMENTS.find(s => s.type !== 'village');
+  if (first && first.owner > 0 && SETTLEMENTS.every(s => s.type === 'village' || s.owner === first.owner)) {
+    worldState.lost = first.owner;
+    ev(['story', 'lose']);
   }
 }
 

@@ -118,7 +118,7 @@ function renderKingdoms() {
       + (W.kw[k] ? `<span style="font-size:12px">Savaş durumu: <b style="color:${wsc > 0 ? '#68d391' : wsc < 0 ? '#fc8181' : 'inherit'}">${wsc > 0 ? '+' : ''}${wsc}</b>${(W.offer || [])[k] ? ' · ✉️ <b style="color:#f6e05e">barış teklifi var</b>' : ''}</span>` : '') + '</div>';
     h += row(flagImg(k) + KINGDOMS[k].n + (fallen ? ' (yıkıldı)' : ''), ownerCol(k),
       `<div style="font-size:12px">${rel} · ${sum(k)}${W.kw[k] ? ` · <span style="color:#fc8181">${KINGDOMS[0].n} ile savaşta</span>` : ''}${truce}</div>` + dip
-      + `<div style="font-size:12px;margin-top:3px">👑 ${KINGS[k].n} · ${kingSeat(k) ? kingSeat(k).name : 'tahtı yok'} · sana bakışı ${kingOpinion(ms, k)}</div>`
+      + `<div style="font-size:12px;margin-top:3px">👑 ${KINGS[k].n}${KING_PERS[KINGS[k].p] ? ` (${KING_PERS[KINGS[k].p].n}: ${KING_PERS[KINGS[k].p].d})` : ''} · ${kingSeat(k) ? kingSeat(k).name : 'tahtı yok'} · sana bakışı ${kingOpinion(ms, k)} · 🤝 güven ${(W.trust && W.trust[k] !== undefined) ? W.trust[k] : 50}/100${hasAlly(k) ? ' · 🤝 ittifak' : ''}${hasPact(k) ? ` · 📜 pakt ${Math.ceil(W.pact[k] - (W.day || 0))} gün` : ''}</div>`
       + `<div style="font-size:12px;margin-top:3px">⚔️ Savaşta: ${wars.join(', ') || 'kimseyle'} · 🕊️ Barış: ${peace.join(', ') || '—'}</div>`
       + `<div style="font-size:12px;margin-top:3px">${seatList(k)}</div><div style="margin-top:4px">${lords}</div>`);
   }
@@ -138,9 +138,13 @@ function renderDip() {
   if (!k) return;
   const bar = (v, lo, hi, txtL, txtR) => { const p = (v - lo) / (hi - lo) * 100; return `<div style="position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,#c53030,#4a4a4a 50%,#2f855a);margin:4px 0 2px"><div style="position:absolute;left:calc(${clamp(p, 0, 100)}% - 3px);top:-3px;width:6px;height:18px;border-radius:3px;background:#f6e05e;box-shadow:0 0 4px #000"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;opacity:.7"><span>${txtL}</span><span>${txtR}</span></div>`; };
   const mp = Math.round(realmPower()), kp = Math.round(kingdomPower(k));
-  const fav = kFavor(ms, k), op = kingOpinion(ms, k);
+  const fav = kFavor(ms, k), op = kingOpinion(ms, k), tr = (W.trust && W.trust[k] !== undefined) ? W.trust[k] : 50;
+  const kpInfo = KING_PERS[KINGS[k].p];
+  const pactLeft = Math.max(0, Math.ceil(((W.pact || [])[k] || 0) - (W.day || 0)));
+  const isAlly = hasAlly(k);
   $('dipTitle').innerHTML = `${flagImg(k)} ${KINGDOMS[k].n}`;
-  let h = `<div style="font-size:12px">👑 ${KINGS[k].n} · sana bakışı <b>${op}</b> · lordların itibarın <b>${fav > 0 ? '+' : ''}${fav}</b>${(W.truce || [])[k] > 0 ? ` · 🕊️ ateşkes ${Math.ceil(W.truce[k])} sn` : ''}</div>`;
+  let h = `<div style="font-size:12px">👑 ${KINGS[k].n}${kpInfo ? ` · <b>${kpInfo.n}</b> <span style="opacity:.75">(${kpInfo.d})</span>` : ''} · sana bakışı <b>${op}</b> · lordların itibarın <b>${fav > 0 ? '+' : ''}${fav}</b>${(W.truce || [])[k] > 0 ? ` · 🕊️ ateşkes ${Math.ceil(W.truce[k])} sn` : ''}${pactLeft > 0 ? ` · 📜 pakt ${pactLeft} gün` : ''}${isAlly ? ' · 🤝 ittifak' : ''}</div>`;
+  h += `<div style="font-size:12px;margin-top:6px">🤝 Güven: <b>${tr}/100</b></div>` + bar(tr, 0, 100, 'güvensiz', 'güvenilir');
   h += `<div style="font-size:12px;margin-top:6px">⚖️ Güç dengesi: ${KINGDOMS[0].n} ⚡${mp} · ${KINGDOMS[k].n} ⚡${kp}</div>` + bar(mp / Math.max(1, mp + kp) * 2 - 1, -1, 1, 'onlar güçlü', 'biz güçlüyüz');
   const canDip = W.realm && !ps.sworn;
   if (!canDip) h += '<div style="font-size:12px;margin-top:8px;opacity:.8">Diplomasiyi yalnız kendi krallığının hükümdarı yürütebilir.</div>';
@@ -161,9 +165,25 @@ function renderDip() {
       if (W.dipCd[k] > 0) h += `<div style="font-size:11px;opacity:.7;margin-top:3px">Elçin yeni döndü: ${Math.ceil(W.dipCd[k])} sn sonra yeniden teklif edebilirsin.</div>`;
     }
   } else {
-    h += `<div style="font-size:12px;margin-top:8px">🕊️ Barıştayız.</div>`;
+    h += `<div style="font-size:12px;margin-top:8px">🕊️ Barıştayız.${isAlly ? ' <span style="color:#68d391">🤝 İttifak</span>' : ''}${pactLeft > 0 ? ` <span style="color:#68d391">📜 Saldırmazlık paktı (${pactLeft} gün kaldı)</span>` : ''}</div>`;
     if (canDip) {
-      h += `<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn xs" data-dipa="gift">🎁 Hediye gönder (200🪙)</button></div>`;
+      h += `<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn xs" data-dipa="gift">🎁 Hediye gönder (200🪙)</button>`;
+      if (isAlly) h += `<button class="btn xs danger" data-dipa="ally_end">💔 İttifakı bitir (güven −15)</button>`;
+      else {
+        const lowT = tr < 70, noP = pactLeft <= 0, dis = lowT || noP;
+        const why = lowT && noP ? 'güven < 70 ve pakt yok' : lowT ? 'güven < 70' : noP ? 'pakt gerekli' : '';
+        h += `<button class="btn xs primary" style="${dis ? 'opacity:.55' : ''}" ${dis ? 'disabled' : ''} data-dipa="ally">🤝 İttifak teklif et${why ? ` · ${why}` : ''}</button>`;
+      }
+      h += `</div>`;
+      if (pactLeft <= 0) {
+        h += '<div style="font-family:Cinzel,serif;font-weight:800;margin-top:10px">📜 SALDIRMAZLIK PAKTI</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">';
+        for (const [d, c] of [[30, 200], [60, 350], [90, 500]]) {
+          const lowT = tr < 40, lowG = ps.gold < c, dis = lowT || lowG;
+          const why = lowT ? 'güven < 40' : lowG ? 'yetersiz altın' : '';
+          h += `<button class="btn xs" style="${dis ? 'opacity:.55' : ''}" ${dis ? 'disabled' : ''} data-dipa="pact" data-dipx="${d}">📜 ${d} gün (${c}🪙)${why ? ` · ${why}` : ''}</button>`;
+        }
+        h += '</div>';
+      }
       h += '<div style="font-family:Cinzel,serif;font-weight:800;margin-top:10px">⚔️ SAVAŞ İLAN ET: HEDEF SEÇ</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">';
       for (const g of ['land', 'gold', 'brk']) h += `<button class="btn xs${dipGoal === g ? ' primary' : ''}" data-dipg="${g}">${WAR_GOALS[g][0]}</button>`;
       h += '</div>';
@@ -175,7 +195,9 @@ function renderDip() {
           const ts = kingdomSeats(k).sort((a, b) => dd(a) - dd(b)).slice(0, 5);
           h += '<div style="display:flex;flex-direction:column;gap:5px;margin-top:4px">' + ts.map(q => `<button class="btn xs danger" style="text-align:left" data-dipa="war" data-dipx="land:${q.id}">⚔️ Savaş ilan et — hedef ${q.type === 'city' ? '🏛️' : '🏰'} ${q.name} (garnizon ⚡${garPow(q)})</button>`).join('') + '</div>';
         } else h += `<button class="btn xs danger" style="margin-top:6px" data-dipa="war" data-dipx="${dipGoal}">⚔️ Savaş ilan et — ${WAR_GOALS[dipGoal][0]}</button>`;
-        if ((W.truce || [])[k] > 0) h += '<div style="font-size:11px;color:#fc8181;margin-top:3px">⚠️ Ateşkes sürüyor: bozarsan bütün krallıklarda itibarın düşer.</div>';
+        if (isAlly) h += '<div style="font-size:11px;color:#fc8181;margin-top:3px">⚠️ İttifak sürüyor: bozarsan bu krallıkta güven −60, diğerlerinde −15 düşer.</div>';
+        else if (pactLeft > 0) h += '<div style="font-size:11px;color:#fc8181;margin-top:3px">⚠️ Saldırmazlık paktı sürüyor: bozarsan bu krallıkta güven −40, diğerlerinde −10 düşer.</div>';
+        else if ((W.truce || [])[k] > 0) h += '<div style="font-size:11px;color:#fc8181;margin-top:3px">⚠️ Ateşkes sürüyor: bozarsan bütün krallıklarda itibarın düşer.</div>';
       }
     }
   }
@@ -186,7 +208,13 @@ $('dipBody').addEventListener('click', e => {
   if (g) { dipGoal = g.dataset.dipg; renderDip(); return; }
   const b = e.target.closest('[data-dipa]'); if (!b) return;
   const a = b.dataset.dipa, x = b.dataset.dipx;
-  if (a === 'war' && !confirm(`${KINGDOMS[dipK].n} krallığına savaş ilan edilecek. Emin misin?`)) return;
+  if (a === 'war') {
+    const msg = (hasAlly(dipK) || hasPact(dipK))
+      ? pactWarn(dipK)
+      : `${KINGDOMS[dipK].n} krallığına savaş ilan edilecek. Emin misin?`;
+    if (!confirm(msg)) return;
+  }
+  if (a === 'ally_end' && !confirm(`${KINGDOMS[dipK].n} ile ittifak sonlandırılacak (güven −15). Emin misin?`)) return;
   sendDip(a, dipK, x);
   setTimeout(() => { renderDip(); dipT = clock; }, 150);
 });

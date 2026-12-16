@@ -90,16 +90,16 @@ function buildSave() {
   return JSON.parse(JSON.stringify({
     v: VERSION, wv: 3, kv: 3, id: campId, title: campTitle(), names: [...names], uids: [...campUids], updated: Date.now(),
     w: {
-      pl: W.pl, quest: W.quest, won: W.won, day: W.day || 0, dyn: W.dyn || { n: 'Sancak', c: 'mavi' },
+      pl: W.pl, quest: W.quest, won: W.won, lost: W.lost || 0, day: W.day || 0, dyn: W.dyn || { n: 'Sancak', c: 'mavi' },
       parties: W.parties.map(p => ({ slot: p.slot, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), roster: p.roster, txp: p.txp || {} })),
       bandits: W.bandits.map(b => ({ id: b.id, tplIdx: b.tplIdx, x: r2(b.x), z: r2(b.z), ox: b.ox, oz: b.oz, roster: b.roster, dead: b.dead, respawn: r2(b.respawn || 0) })),
       lords: W.lords.map(l => ({ id: l.id, x: r2(l.x), z: r2(l.z), roster: l.roster, dead: l.dead, respawn: r2(l.respawn || 0), home: l.home })),
-      war: W.war, kw: W.kw, warT: r2(W.warT || 0), realm: W.realm || 0, truce: W.truce || kArr(), wars: W.wars || kArr(),
+      war: W.war, kw: W.kw, warT: r2(W.warT || 0), realm: W.realm || 0, truce: W.truce || kArr(), wars: W.wars || kArr(), trust: W.trust || kArr(50), pact: W.pact || kArr(), ally: W.ally || kArr(),
       vl: W.lords.filter(l => l.id >= 100).map(l => ({ id: l.id, k: l.k, n: l.n })),
       // 1.37: sığınaklar (yeri, temizlendi mi, kalan çete); kervanlar kaydedilmez, açılışta yeniden yola çıkar
       ho: (W.hideouts || []).map(h => ({ id: h.id, regId: h.regId, x: h.x, z: h.z, disc: h.discovered ? 1 : 0, cleared: h.cleared || 0, respawn: r2(h.respawn || 0), roster: h.roster }))
     },
-    st: SETTLEMENTS.map(s => [s.id, s.owner, s.stock, Math.ceil(s.regenCd), s.pool, s.gar || {}, Math.ceil(s.raid || 0), s.fief || 0])
+    st: SETTLEMENTS.map(s => [s.id, s.owner, s.stock, Math.ceil(s.regenCd), s.pool, s.gar || {}, Math.ceil(s.raid || 0), s.fief || 0, s.rel || 0])
   }));
 }
 function applySave(sv) {
@@ -128,6 +128,7 @@ function applySave(sv) {
   worldState.parties = parties.map((p, i) => { const [x, z] = relayout ? [freshParties[i].x, freshParties[i].z] : dryPt(p.x * sc, p.z * sc); return { ...p, x, z, tx: x, tz: z, cap: 30, txp: p.txp || {} }; });
   worldState.quest = { step: 0, done: 0, cnt: 0, ...(W.quest || {}), hold: 0 };
   worldState.won = W.won || 0;
+  worldState.lost = W.lost || 0;
   if (!old && !relayout) {
     const fresh0 = worldState.bandits;
     worldState.bandits = W.bandits.map(b => {
@@ -161,11 +162,12 @@ function applySave(sv) {
     s.gar = old || !keep ? { ...gdefOf(s) } : (a[5] || { ...gdefOf(s) });
     s.raid = old ? 0 : (a[6] || 0);
     s.fief = old ? 0 : (a[7] || 0);
+    s.rel = old ? 0 : (a[8] || 0);
   }
   linkVillages();
   updateCastleColors();
   worldState.dyn = W.dyn ? { n: cleanName(W.dyn.n, 14) || 'Sancak', c: DYN_COL[W.dyn.c] ? W.dyn.c : 'mavi' } : { n: 'Sancak', c: 'mavi' };
-  worldState.realm = W.realm || 0; worldState.truce = W.truce || kArr();
+  worldState.realm = W.realm || 0; worldState.truce = W.truce || kArr(); worldState.trust = W.trust || kArr(50); worldState.pact = W.pact || kArr(); worldState.ally = W.ally || kArr();
   padKingdomArrays(worldState); // 1.37: 3 krallıklı eski kayıtta Severia ve Valen için eksik diziler tamamlanır
   syncRealmName();
   worldState.day = W.day || 0;

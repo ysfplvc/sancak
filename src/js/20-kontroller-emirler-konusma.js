@@ -480,6 +480,7 @@ function renderTalk() {
       btn.push([ps.task ? '📜 Görev iste (elinde görev var)' : '📜 Kraldan görev iste', 'task', !!ps.task || op < -20]);
     }
   }
+  if (talkUI.kd === 'L') { const L = worldState.lords.find(l => l.id === talkUI.id); if (L && L.inS && p.inS !== L.inS) for (let i = btn.length - 1; i >= 0; i--) if (btn[i][1] === 'attack') btn.splice(i, 1); }
   const full = text + (tm ? (text ? '\n\n' : '') + tm : '');
   const sig = title + full + JSON.stringify(btn) + JSON.stringify(info);
   if (sig === talkSig) return;
@@ -491,7 +492,10 @@ function renderTalk() {
   const ask = { attack: 'Saldırmak istediğine emin misin?', swear: 'Yemin edeceksin: paralı askerlik biter, bu krallığın düşmanları senin de düşmanın olur. Emin misin?', renounce: 'Yeminden dönersen bütün tımarların krala döner ve bu krallıkla ilişkin düşer. Emin misin?' };
   for (const [l, a, dis, cls] of btn) {
     const b = document.createElement('button'); b.className = cls || 'btn'; b.textContent = l; b.disabled = !!dis;
-    b.onclick = () => { if (ask[a] && !confirm(ask[a])) return; sendTalk(a); if (a === 'attack' || a === 'march') closeTalk(); };
+    b.onclick = () => {
+      const tk = a !== 'attack' ? 0 : talkUI.kd === 'L' ? (worldState.lords.find(l => l.id === talkUI.id) || {}).k : talkUI.kd === 'C' ? ((worldState.caravans || []).find(c => c.id === talkUI.id) || {}).k : 0;
+      const q = tk > 0 && (hasAlly(tk) || hasPact(tk)) ? pactWarn(tk) : ask[a];
+      if (q && !confirm(q)) return; sendTalk(a); if (a === 'attack' || a === 'march') closeTalk(); };
     box.appendChild(b);
   }
   const bye = document.createElement('button'); bye.className = 'btn'; bye.textContent = '🚶 Ayrıl'; bye.onclick = closeTalk; box.appendChild(bye);

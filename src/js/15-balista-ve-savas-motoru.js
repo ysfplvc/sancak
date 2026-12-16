@@ -3,6 +3,7 @@
 // kapının önüne bakan mazgal boşluğunda. Konumlar yerel (sur) koordinatında: lz = z * sw; savunmada sahne aynalanır.
 const BAL_V = 82, BAL_CD = 6.5, OIL_CD = 12, OIL_BURN = 3;
 const OIL = { x: -0.6, lz: () => SG.WZ - 0.3, dz: () => SG.WZ - SG.WT - 2.4 }; // kazan yeri ve yağın düştüğü yer (kapı önü)
+const STONE_X = [-17, 4, 17], STONE_CD = 2.5, STONE_AI_CD = 8; // 1.38.4: surdaki taş yığınları
 // Ön köşe burçları: balista burcun içe bakan yarısında, nişancı balistanın arkasında durur
 function balSpots() {
   const out = [];
@@ -39,6 +40,52 @@ function pourOil(by) {
     if (!t.dead && t.player < 0 && !t.boss && Math.random() < 0.35) t.kdT = 1.1; // yanan asker yere düşer
   }
   return true;
+}
+// 1.38.4: surdan taş atma. Hedef: yığının iki yanında 5 m içinde, surun dışındaki en yakın saldıran
+function findStoneTarget(px) {
+  const S = siegeState, dz = SG.WZ - SG.WT - 2.3;
+  let best = null, bd = 1e9;
+  for (const t of units) {
+    if (t.dead || t.team !== S.at || t.onWall || t.brg || t.fled) continue;
+    const lz = t.z * S.sw;
+    if (lz >= SG.WZ - 0.2 || lz < SG.WZ - SG.WT - 9 || Math.abs(t.x - px) > 5) continue;
+    const d = Math.hypot(t.x - px, lz - dz);
+    if (d < bd) { bd = d; best = t; }
+  }
+  return best;
+}
+function throwStone(i, by) {
+  const S = siegeState, st = S.stones && S.stones[i];
+  if (!st || st.n <= 0 || st.cd > 0 || S.walk) return false;
+  const tgt = findStoneTarget(STONE_X[i]);
+  const tx = tgt ? tgt.x : STONE_X[i];
+  const tz = tgt ? tgt.z : (SG.WZ - SG.WT - 2.3) * S.sw;
+  st.n--; st.cd = STONE_CD;
+  ev(['stone', r2(tx), r2(tz)]);
+  for (const t of units) {
+    if (t.dead || t.team !== S.at || t.onWall || t.brg || t.fled) continue;
+    if (Math.hypot(t.x - tx, t.z - tz) > 1.8) continue;
+    damage(t, by, 60, 0.8);
+    if (!t.dead && t.climb) {
+      if (t.lad >= 0) S.lb[t.lad] = 0;
+      t.climb = 0; t.cdir = undefined; t.yOffset = 0; t.lad = undefined;
+    }
+    if (!t.dead && t.player < 0 && !t.boss) t.kdT = 1.2;
+  }
+  return true;
+}
+// Soğuma ve yapay zekâ savunucunun 8 sn'de bir atışı (yağdan bağımsız çalışır)
+function stepStones(dt, D) {
+  const S = siegeState; if (!S.stones) return;
+  for (let i = 0; i < STONE_X.length; i++) {
+    const st = S.stones[i]; if (!st) continue;
+    st.cd = Math.max(0, st.cd - dt);
+    st.aiCd = Math.max(0, (st.aiCd ?? STONE_AI_CD * 0.5) - dt);
+    if (S.walk || st.n <= 0 || st.cd > 0 || st.aiCd > 0) continue;
+    const px = STONE_X[i];
+    const w = units.find(u => !u.dead && u.team === D && u.player < 0 && u.onWall && !u.kuleT && Math.abs((u.wz || SG.WZ) - SG.WZ) < 1 && Math.abs(u.x - px) < 4);
+    if (w && findStoneTarget(px)) { st.aiCd = STONE_AI_CD; throwStone(i, w); }
+  }
 }
 // Nişancısı olmayan balistaya sur yolundaki en yakın savunan okçu (yoksa piyade) geçer
 function crewBallista(i, team) {
@@ -87,6 +134,7 @@ function stepSiegeWeapons(dt) {
     B.pitch = lerp(B.pitch, computeBallisticPitch(dx, ty - my, dlz, BAL_V), Math.min(1, dt * 3));
     if (B.cd <= 0 && Math.abs(angDiff(B.yaw, want)) < 0.04) fireBallista(i, c);
   }
+  stepStones(dt, D); // 1.38.4
   // Kızgın yağ: soğuma, yanan zemin, savunanın kendiliğinden dökmesi
   const O = S.oil; if (!O) return;
   O.cd = Math.max(0, O.cd - dt); O.pour = Math.max(0, O.pour - dt);
@@ -149,7 +197,45 @@ function sgWeaponPush(u) {
   if (lz !== lz0) { u.z = lz * S.sw; u.plz = lz; }
 }
 // --- görünüm ---
-let balMeshes = [], oilMesh = null, oilFx = null;
+let balMeshes = [], oilMesh = null, oilFx = null, stoneMesh = null;
+const stoneDummy = new THREE.Object3D(), stoneFx = [];
+const STONE_OFF = [[-0.28, 0.2, 0.14], [0.26, 0.2, 0.14], [0, 0.2, -0.22], [-0.14, 0.52, -0.02], [0.16, 0.52, 0.02]];
+function spawnStoneFx(wx, wz) {
+  let sx = STONE_X[0];
+  for (const x of STONE_X) if (Math.abs(x - wx) < Math.abs(sx - wx)) sx = x;
+  if (stoneFx.length >= 6) stoneFx.shift();
+  stoneFx.push({ sx, wx, wz, t: 0 });
+}
+// Yığınlar (3 x 5) ve düşen taşlar (6) tek InstancedMesh
+function animStones(dt) {
+  if (!stoneMesh) return;
+  const S = siegeState, sts = S.stones || [];
+  let idx = 0;
+  const put = () => { stoneDummy.updateMatrix(); stoneMesh.setMatrixAt(idx++, stoneDummy.matrix); };
+  for (let i = 0; i < STONE_X.length; i++) for (let k = 0; k < 5; k++) {
+    const o = STONE_OFF[k];
+    stoneDummy.position.set(STONE_X[i] + o[0], SG.WH + o[1], SG.WZ - 0.35 + o[2]);
+    stoneDummy.rotation.set(k * 0.9, i * 1.3 + k, 0);
+    stoneDummy.scale.setScalar(!S.walk && sts[i] && k < sts[i].n ? 1 : 0);
+    put();
+  }
+  for (let i = stoneFx.length - 1; i >= 0; i--) {
+    const f = stoneFx[i];
+    f.t += dt;
+    if (f.t >= 0.6) { burst('s', f.wx, 0.5, f.wz, 10); sfx('hv', f.wx, f.wz, 0.55); stoneFx.splice(i, 1); }
+  }
+  for (let i = 0; i < 6; i++) {
+    const f = stoneFx[i];
+    if (f) {
+      const k = clamp(f.t / 0.6, 0, 1);
+      stoneDummy.position.set(lerp(f.sx, f.wx, k), lerp(SG.WH + 0.6, 0.25, k * k), lerp(SG.WZ - 0.4, f.wz * S.sw, k));
+      stoneDummy.rotation.set(f.t * 9, f.t * 6, 0);
+      stoneDummy.scale.setScalar(1.15);
+    } else stoneDummy.scale.setScalar(0);
+    put();
+  }
+  stoneMesh.instanceMatrix.needsUpdate = true;
+}
 function buildBallistaMesh() {
   const g = new THREE.Group(), B = GB();
   B.add('beam', BOX(1.3, 0.16, 1.3), 0, 0.08, 0);                     // ahşap kaide
@@ -212,6 +298,8 @@ function animSiegeWeapons(dt) {
     for (let i = 0; i < 2; i++) { const m = buildBallistaMesh(); siegeDecorGroup.add(m); balMeshes.push(m); }
     oilMesh = buildOilMesh(); siegeDecorGroup.add(oilMesh);
     oilFx = buildOilFx(); siegeDecorGroup.add(oilFx.g);
+    stoneMesh = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.31, 0), new THREE.MeshStandardMaterial({ color: 0x5b4a3a, roughness: 0.9, flatShading: true }), 21); // surdan ayrılsın diye koyu
+    stoneMesh.frustumCulled = false; siegeDecorGroup.add(stoneMesh);
   }
   const spots = balSpots();
   balMeshes.forEach((m, i) => {
@@ -222,6 +310,7 @@ function animSiegeWeapons(dt) {
     d.bolt.visible = cd < 0.6;
     if (cd > 0.6) d.crank.rotation.x += dt * 5;
   });
+  animStones(dt); // 1.38.4
   const O = S.oil || { cd: 0, pour: 0, burn: 0 };
   oilMesh.position.set(OIL.x, SG.WH, OIL.lz());
   const od = oilMesh.userData, k = O.pour > 0 ? Math.sin((1 - O.pour / 1.2) * Math.PI) : 0;
@@ -285,6 +374,10 @@ function siegeActCtx(u) {
   if (!att && !S.walk) {
     for (const [i, P] of balSpots().entries()) if (Math.abs(y - P.y) < 0.35 && Math.hypot(u.x - P.sx, lz - P.slz) < 1.7) return { k: 'bu', i, lab: 'Balistayı kullan' };
     if (!S.gateBroken && Math.abs(y - W.WH) < 0.3 && Math.abs(u.x - OIL.x) < 2.4 && Math.abs(lz - OIL.lz()) < 1.6) return { k: 'oil', lab: S.oil && S.oil.cd > 0 ? `Yağ kaynıyor (${Math.ceil(S.oil.cd)})` : 'Kızgın yağı dök' };
+    if (S.stones && Math.abs(y - W.WH) < 0.3 && Math.abs(lz - W.WZ) < 1.8) for (let i = 0; i < STONE_X.length; i++) {
+      const st = S.stones[i];
+      if (st && st.n > 0 && Math.abs(u.x - STONE_X[i]) < 2.2) return { k: 'st', i, lab: st.cd > 0 ? `Taş at (kalan ${st.n} · ${Math.ceil(st.cd)})` : `Taş at (kalan ${st.n})` };
+    }
   }
   for (let i = 0; i < W.tt.length; i++) {
     const T = W.tt[i];
@@ -326,6 +419,7 @@ function siegeAct(u) {
   }
   else if (c.k === 'bl') { const B = S.bal && S.bal[u.onBal - 1]; if (B && B.user === u.id) B.user = 0; u.onBal = 0; }
   else if (c.k === 'oil') { if (!pourOil(u) && u.player === 0 && mode !== 'client') showToast('⏳ Yağ henüz kaynamadı'); }
+  else if (c.k === 'st') { if (!throwStone(c.i, u) && u.player === 0 && mode !== 'client') showToast('⏳ Taş henüz hazır değil'); }
 }
 const stairAt = x => { for (let i = 0; i < SG.stx.length; i++) { const q = sgSt(i), d = (x - q.xt) * q.dir; if (d > -1.3 && d < 0.6) return i; } return -1; }; // 1.36.5: merdivenin tepe ucu ve sahanlığı
 // 1.36.5: sura paralel taş merdivende yol: dibine gel, boyunca çık; ya da sur yolundan tepe ucuna gelip in

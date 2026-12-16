@@ -19,7 +19,7 @@ function openSiegeChoice(s, j = 0, noStarve = 0) {
   for (const [m, l, d] of opts) {
     const b = document.createElement('button'); b.className = m === 'starve' ? 'btn' : 'btn danger';
     b.innerHTML = `${l}<br><span style="font-size:11px;opacity:.85;font-weight:400">${d}</span>`;
-    b.onclick = () => { $('siegeModal').classList.add('hidden'); requestSiege(siegePick.s, siegePick.j, m); siegePick = null; };
+    b.onclick = () => { const o = siegePick.s.owner; if (o > 0 && !worldState.kw[o] && (hasAlly(o) || hasPact(o)) && !confirm(pactWarn(o))) return; $('siegeModal').classList.add('hidden'); requestSiege(siegePick.s, siegePick.j, m); siegePick = null; };
     box.appendChild(b);
   }
   const c = document.createElement('button'); c.className = 'btn'; c.textContent = 'Vazgeç'; c.onclick = () => $('siegeModal').classList.add('hidden'); box.appendChild(c);
@@ -31,7 +31,7 @@ function startBuild(slot, s, meth) {
   const p = worldState.parties[slot];
   if (p.bld && p.bld.s === s.id && p.bld.m === meth) return;
   p.bld = { s: s.id, m: meth, t: 0 }; p.stv = 0; p.tx = p.x; p.tz = p.z; p.fol = null;
-  if (s.owner > 0 && !worldState.kw[s.owner]) { worldState.kw[s.owner] = 1; wnews(`⚔️ ${KINGDOMS[s.owner].n} artık Sancak'a düşman! Lordları sizi ve kalelerinizi hedef alacak.`, 1); }
+  if (s.owner > 0 && !worldState.kw[s.owner]) { warTrust(s.owner, (worldState.truce || [])[s.owner] > 0); worldState.kw[s.owner] = 1; if (worldState.truce) worldState.truce[s.owner] = 0; wnews(`⚔️ ${KINGDOMS[s.owner].n} artık Sancak'a düşman! Lordları sizi ve kalelerinizi hedef alacak.`, 1); }
   const d = Math.round(BUILD_T[meth] / 6);
   wnews(`🔨 ${names[slot]}, ${s.name} önünde ${METH_NAME[meth]} yapıyor (${d} gün). Zaman kendiliğinden akar.`, 1);
   lastRenderedSettleKey = '';
@@ -52,7 +52,7 @@ function stepBuild(dt) {
 function startStarve(slot, s) {
   const p = worldState.parties[slot];
   p.stv = s.id + 1; p.tx = p.x; p.tz = p.z; p.fol = null; s.hun = s.hun || 0;
-  if (s.owner > 0 && !worldState.kw[s.owner]) { worldState.kw[s.owner] = 1; wnews(`⚔️ ${KINGDOMS[s.owner].n} artık Sancak'a düşman! Lordları sizi ve kalelerinizi hedef alacak.`, 1); }
+  if (s.owner > 0 && !worldState.kw[s.owner]) { warTrust(s.owner, (worldState.truce || [])[s.owner] > 0); worldState.kw[s.owner] = 1; if (worldState.truce) worldState.truce[s.owner] = 0; wnews(`⚔️ ${KINGDOMS[s.owner].n} artık Sancak'a düşman! Lordları sizi ve kalelerinizi hedef alacak.`, 1); }
   if (s.owner > 0) addKRel(slot, s.owner, -5);
   wnews(`⏳ ${names[slot]}, ${s.name} çevresini sardı: aç bırakılıyor. Beklerken (⏳ Bekle) garnizon erir.`, 1);
 }
@@ -95,7 +95,8 @@ function beginSiege(slot, s, j, meth = '') {
   p.bld = null;
   if (L) shrinkRoster(s.gar, clamp(L.power / (L.power + garPow(s)) * 0.6, 0.15, 0.6)); // lordun ordusu surları zayıflatmış
   const allyJoined = Math.hypot(worldState.parties[0].x - worldState.parties[1].x, worldState.parties[0].z - worldState.parties[1].z) < 28;
-  beginCombatEncounter('siege', s, allyJoined, { meth });
+  const allyLords = callAllyLords(s.x, s.z, slot, s.owner);
+  beginCombatEncounter('siege', s, allyJoined, { meth, allyLords });
   if (L) {
     worldState.activeEncounter.joinLord = L.id;
     L.t = Math.max(L.t, 5);
@@ -118,9 +119,11 @@ function updateSettlementPanel(s) {
   const timerTxt = s.raid > 0 ? `🔥 Yağmalandı (${Math.ceil(s.raid)} sn)` : (s.stock < s.maxStock ? `Yenilenme: ${Math.ceil(s.regenCd)}sn` : 'Stok Tam');
   $('settleTimer').textContent = `${s.stock}/${s.maxStock} · ${timerTxt}`;
 
+  const enterOk = canEnter(ms, s);
+  const srel = s.rel || 0;
   const poolSig = (s.pool || []).join(',');
   const lordsIn = worldState.lords.filter(l => !l.dead && l.inS === s.id + 1);
-  const key = `${worldState.parties[ms].inS}_${lordsIn.map(l => l.id).join('.')}_${worldState.realm}_${worldState.lords.length}_${s.id}_${s.owner}_${s.stock}_${ps.gold}_${ps.tr.tic}_${poolSig}_${ps.merc}_${Math.ceil((ps.mercT || 0) / 30)}_${(worldState.kw || []).join('')}_${(worldState.war || []).join('')}_${ps.renown}_${s.bs}_${s.raid > 0}_${ps.sworn}_${s.fief}_${ps.task ? ps.task.tgt : 0}_${ps.food >= 20}_${Math.round(garPowShown(s) / 20)}_${partyCount(worldState.parties[ms])}_${(b => b ? b.m + Math.round(b.t) : '')(worldState.parties[ms].bld)}`;
+  const key = `${enterOk}_${srel}_${worldState.parties[ms].inS}_${lordsIn.map(l => l.id).join('.')}_${worldState.realm}_${worldState.lords.length}_${s.id}_${s.owner}_${s.stock}_${ps.gold}_${ps.tr.tic}_${poolSig}_${ps.merc}_${Math.ceil((ps.mercT || 0) / 30)}_${(worldState.kw || []).join('')}_${(worldState.war || []).join('')}_${ps.renown}_${s.bs}_${s.raid > 0}_${ps.sworn}_${s.fief}_${ps.task ? ps.task.tgt : 0}_${ps.food >= 20}_${Math.round(garPowShown(s) / 20)}_${partyCount(worldState.parties[ms])}_${(b => b ? b.m + Math.round(b.t) : '')(worldState.parties[ms].bld)}`;
   if (key === lastRenderedSettleKey) return;
   lastRenderedSettleKey = key;
 
@@ -165,10 +168,15 @@ function updateSettlementPanel(s) {
   const inside = worldState.parties[ms].inS === s.id + 1;
   if (inside) for (const l of lordsIn) addAct(`💬 ${l.n} ile konuş`, 0, false, () => openTalk('L', l.id));
   else if (canEnter(ms, s)) addAct('🏠 İçeri gir ve konakla', 0, false, () => sendSettleAction(s.id, 'enter'), 'btn primary sm');
+  else { // 1.38.6: kapılar kapalıyken yalnız lord ya da kralla görüşme istenebilir
+    for (const l of lordsIn) addAct(`💬 ${l.n} ile görüşme iste`, 0, false, () => openTalk('L', l.id));
+    const kg = seat && hostileToPlayer(s.owner, ms) ? kingAt(s) : 0; // savaşta değilse "huzuruna çık" zaten aşağıda
+    if (kg) addAct(`👑 Kralla görüşme iste (${KINGS[kg].n})`, 0, false, () => openTalk('K', kg));
+  }
   // 0.9: görev — erzak teslimi (yağmalanmış köyde de yapılır)
   const myTask = ps.task && ps.task.ty === 'food' && ps.task.tgt === s.id;
-  if (myTask) addAct(`📦 20 erzak teslim et (görev: ${ps.task.gn})`, 0, ps.food < 20, () => sendSettleAction(s.id, 'deliver'), 'btn primary sm');
-  if (ps.task && ps.task.ty === 'msg' && ps.task.tgt === s.id) addAct(`✉️ ${ps.task.carry === 'mal' ? 'Malları' : 'Mektubu'} teslim et (görev: ${ps.task.gn})`, 0, false, () => sendSettleAction(s.id, 'deliver'), 'btn primary sm');
+  if (myTask) addAct(`📦 20 erzak teslim et (görev: ${ps.task.gn})`, 0, ps.food < 20 || !enterOk, () => sendSettleAction(s.id, 'deliver'), 'btn primary sm');
+  if (ps.task && ps.task.ty === 'msg' && ps.task.tgt === s.id) addAct(`✉️ ${ps.task.carry === 'mal' ? 'Malları' : 'Mektubu'} teslim et (görev: ${ps.task.gn})`, 0, !enterOk, () => sendSettleAction(s.id, 'deliver'), 'btn primary sm');
 
   // Düşman kale ya da şehir: kapılar kapalı, yalnızca kuşatma
   if (seat && s.owner !== 0 && hostileToPlayer(s.owner, ms)) {
@@ -211,23 +219,28 @@ function updateSettlementPanel(s) {
   if (!seat) $('settleType').textContent = `KÖY · ${vilSeat(s) ? vilSeat(s).name + ' · ' : ''}${kn}` + fiefTag;
   else if (s.owner === 0) $('settleType').textContent = s.type === 'city' ? 'SANCAK ŞEHRİ (BİZİM)' : 'SANCAK KALESİ (BİZİM)';
   else $('settleType').textContent = `${s.type === 'city' ? 'ŞEHİR' : 'KALE'} · ${kn}` + (ps.sworn === s.owner ? ' (hükümdarın)' : canEnter(ms, s) || s.bs ? ' (tarafsız)' : ' (düşmanca)') + fiefTag;
+  const recBlock = recruitBlock(s);
   $('settleSub').textContent = s.raid > 0 ? 'Köy yağmalandı; bir süre gönüllü çıkmayacak.'
-    : `Gönüllüler (1. Sv.): ${cntInf1} Piyade, ${cntRng1} Okçu, ${cntCav1} Atlı` + (seat ? ` · Garnizon ⚡${gp}` : '');
+    : `Gönüllüler (1. Sv.): ${cntInf1} Piyade, ${cntRng1} Okçu, ${cntCav1} Atlı` + (seat ? ` · Garnizon ⚡${gp}` : '') + ` · İlişki: ${srel > 0 ? '+' : ''}${srel}`;
   if (lordsIn.length) $('settleSub').textContent += ' · İçeride: ' + lordsIn.map(l => `${l.n} (⚡${l.power})`).join(', ');
   if (inside) $('settleType').textContent = '🏠 KONAKLIYORSUN · ' + $('settleType').textContent;
-  else if (s.owner !== 0 && !canEnter(ms, s) && !hostileToPlayer(s.owner, ms)) $('settleSub').textContent += ` · 🚫 Kapılar kapalı: ${kn} ile ilişkin ${kFavor(ms, s.owner)} (düşmanca).`;
+  else if (s.owner !== 0 && !enterOk) $('settleSub').textContent += ` · 🚫 Kapılar kapalı: ${hostileToPlayer(s.owner, ms) ? `${kn} ile savaştasın` : kFavor(ms, s.owner) <= HOSTILE_FAVOR ? `${kn} ile ilişkin ${kFavor(ms, s.owner)} (düşmanca)` : `yerleşkeyle ilişkin ${srel} (düşmanca)`}.`;
+  if (enterOk && recBlock) $('settleSub').textContent += ` · 🚫 ${recBlock}.`;
 
   const pr = b => priceOf(ms, b);
   // 1.28: gönüllü düğmeleri en altta hep durur; gönüllü kalmayınca soluklaşır
-  const rb = $('settleRecruit'); rb.classList.remove('hidden');
-  addAct(`🛡️ Acemi Piyade [${cntInf1}] · ${pr(20)}🪙`, pr(20), cntInf1 <= 0, () => sendSettleAction(s.id, 'rec_inf1'), 'btn sm', rb);
-  addAct(`🏹 Acemi Okçu [${cntRng1}] · ${pr(30)}🪙`, pr(30), cntRng1 <= 0, () => sendSettleAction(s.id, 'rec_rng1'), 'btn sm', rb);
-  addAct(`🐎 Acemi Atlı [${cntCav1}] · ${pr(45)}🪙`, pr(45), cntCav1 <= 0, () => sendSettleAction(s.id, 'rec_cav1'), 'btn sm', rb);
+  const rb = $('settleRecruit');
+  if (enterOk) {
+    rb.classList.remove('hidden');
+    addAct(`🛡️ Acemi Piyade [${cntInf1}] · ${pr(20)}🪙`, pr(20), cntInf1 <= 0 || !!recBlock, () => sendSettleAction(s.id, 'rec_inf1'), 'btn sm', rb);
+    addAct(`🏹 Acemi Okçu [${cntRng1}] · ${pr(30)}🪙`, pr(30), cntRng1 <= 0 || !!recBlock, () => sendSettleAction(s.id, 'rec_rng1'), 'btn sm', rb);
+    addAct(`🐎 Acemi Atlı [${cntCav1}] · ${pr(45)}🪙`, pr(45), cntCav1 <= 0 || !!recBlock, () => sendSettleAction(s.id, 'rec_cav1'), 'btn sm', rb);
+  }
 
   // 1.5: köy muhtarından görev
   if (!seat && !hostileToPlayer(s.owner, ms)) {
-    if (!ps.task) addAct('📜 Muhtardan görev al', 0, false, () => sendSettleAction(s.id, 'vtask'));
-    else if (ps.task.gk === 'v' && ps.task.giver === s.id) addAct('✖️ Görevi bırak', 0, false, () => sendSettleAction(s.id, 'task_drop'));
+    if (!ps.task && enterOk) addAct('📜 Muhtardan görev al', 0, false, () => sendSettleAction(s.id, 'vtask'));
+    else if (ps.task && ps.task.gk === 'v' && ps.task.giver === s.id) addAct('✖️ Görevi bırak', 0, false, () => sendSettleAction(s.id, 'task_drop'));
   }
   // 1.0: krallık ilan et / isyan et / vasal lord ata
   if (seat && s.owner === 0 && !worldState.realm && !ps.sworn) {
@@ -256,7 +269,7 @@ function updateSettlementPanel(s) {
   // 0.9: görevler — bu krallığın lordlarından
   if (seat && s.owner !== 0) {
     if (ps.task) addAct('✖️ Görevi bırak (itibar −5)', 0, false, () => sendSettleAction(s.id, 'task_drop'));
-    else addAct(`📜 Komutandan görev al (itibarın ${kFavor(ms, s.owner)})`, 0, false, () => sendSettleAction(s.id, 'task'));
+    else if (enterOk) addAct(`📜 Komutandan görev al (itibarın ${kFavor(ms, s.owner)})`, 0, false, () => sendSettleAction(s.id, 'task'));
   }
   // 0.9: yemin — krallığın bir şehrinde hükümdara
   if (seat && s.owner !== 0) {
@@ -272,10 +285,11 @@ function updateSettlementPanel(s) {
   }
   // Tarafsız krallık kalesi: paralı askerlik sözleşmesi ya da savaş ilanı
   if (seat && s.owner !== 0 && !ps.sworn) {
-    if (ps.merc === s.owner) {
+    if (ps.merc === s.owner && enterOk) {
       addAct(`📜 Sözleşmeyi yenile (${Math.ceil(ps.mercT)} sn kaldı)`, 0, ps.mercT > 300, () => sendSettleAction(s.id, 'merc'));
       addAct('✖️ Sözleşmeyi bitir', 0, false, () => sendSettleAction(s.id, 'merc_end'));
-    } else if (!ps.merc) {
+    } else if (ps.merc === s.owner) addAct('✖️ Sözleşmeyi bitir', 0, false, () => sendSettleAction(s.id, 'merc_end'));
+    else if (!ps.merc && enterOk) {
       const ok = clanRen() >= MERC_RENOWN;
       addAct(ok ? `📜 ${kn} için paralı asker ol (${mercWage(worldState.parties[ms])}🪙 / 6 sn)` : `📜 Paralı askerlik için ${MERC_RENOWN} ün gerekir (klan ünü ${clanRen()})`, 0, !ok, () => sendSettleAction(s.id, 'merc'));
     }
@@ -283,8 +297,9 @@ function updateSettlementPanel(s) {
       if (confirm(`${kn} ile savaşa girilecek. Lordları sana ve Sancak'ın yerlerine saldıracak. Emin misin?`)) openSiegeChoice(s);
     }, 'btn danger sm');
   }
+  if (enterOk) addAct('💰 Bağış yap (100🪙 · +6 ilişki)', 100, srel >= 100, () => sendSettleAction(s.id, 'donate'));
   // 1.28: erzak ve han her zaman diğer işlerden sonra gelir
-  if (s.type === 'village' || s.type === 'city') {
+  if (enterOk && (s.type === 'village' || s.type === 'city')) {
     const foodAmt = s.type === 'city' ? 25 : 15;
     const foodCost = s.type === 'city' ? 50 : 35;
     addAct(`🍖 +${foodAmt} Erzak (${pr(foodCost)}🪙)`, pr(foodCost), false, () => sendSettleAction(s.id, 'buy_food'));
@@ -315,6 +330,7 @@ function handleSettlementAction(slot, settleId, action) {
   if (action === 'bld_end') { if (party.bld && party.bld.s === s.id) { party.bld = null; wnews(`🏳️ ${s.name} önündeki kuşatma hazırlığı bırakıldı.`, 1); } lastRenderedSettleKey = ''; return; }
   if (action === 'stv_end') { if (party.stv === s.id + 1) { party.stv = 0; s.hun = 0; wnews(`🏳️ ${s.name} kuşatması kalktı.`, 1); } lastRenderedSettleKey = ''; return; }
   if (action === 'deliver') {
+    if (!canEnter(slot, s)) return notify('🚫 Kapılar sana kapalı.');
     const t = ps.task;
     if (!t || t.tgt !== s.id || (t.ty !== 'food' && t.ty !== 'msg')) return;
     if (t.ty === 'food') {
@@ -324,6 +340,8 @@ function handleSettlementAction(slot, settleId, action) {
     completeTask(slot); lastRenderedSettleKey = '';
     return;
   }
+  // 1.38.2: kapılar kapalıyken alışveriş, asker toplama ve görev yok
+  if (['vtask', 'task', 'merc', 'buy_food', 'feast', 'donate', 'rec_inf1', 'rec_rng1', 'rec_cav1'].includes(action) && !canEnter(slot, s)) return notify('🚫 Kapılar sana kapalı.');
   // 1.5: köy muhtarından görev
   if (action === 'vtask') {
     if (s.type !== 'village' || hostileToPlayer(s.owner, slot)) return;
@@ -420,7 +438,17 @@ function handleSettlementAction(slot, settleId, action) {
     return;
   }
 
+  if (action === 'donate') {
+    if (ps.gold < 100 || (s.rel || 0) >= 100) return notify('🪙 Bağış yapılamadı.');
+    ps.gold -= 100; addSRel(s, 6);
+    ev(['k', `💰 ${names[slot]}, ${s.name} için 100🪙 bağış yaptı (+6 ilişki).`]);
+    lastRenderedSettleKey = '';
+    return;
+  }
+
   // Yalnızca 1. Seviye Asker Alımı
+  const rblock = recruitBlock(s);
+  if (rblock) return notify(`🚫 ${rblock}.`);
   const unitKey = action.replace('rec_', ''); // 'inf1' | 'rng1' | 'cav1'
   const idxInPool = (s.pool || []).indexOf(unitKey);
   if (idxInPool === -1 || s.stock <= 0) return notify('⏳ Bu 1. seviye asker tükendi, yenilenmesini bekle!');
