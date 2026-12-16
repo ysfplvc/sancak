@@ -12,7 +12,7 @@
 
 ---
 
-## 🧪 İlk Blender modeli — 1.36.12 (hazır, telefonda denenecek, yayınlanmadı)
+## ✅ İlk Blender modeli — 1.36.12 (yayınlandı)
 
 - Şehir dış avlusunda (gezinti ve kuşatma sahnesi) taş duvarlı, ahşap iskeletli ev: kemerli kapı ve pencereler, çıkmalı üst kat, yosunlu şingle çatı ve çapraz çatı, baca, yan siperlik, varil, sandık, duvarda tekerlek.
 - Model Blender'da kodla üretilir: `assets/tasev-blender.py` (Blender 5.3, komut satırı: `blender -b --python tasev-blender.py -- <çıktı klasörü>`); çıktı `assets/tasev.glb` (479 KB, ~4.700 üçgen, 9 çizim çağrısı).
@@ -20,7 +20,7 @@
 - Bilinen: yalnız şehir sahnesinde var (kalede ve köylerde yok; köylerde gezinti yok, haritada ev boyutları 2 m). Siperlik dikmelerinde ve varillerde çarpışma yok. Üçgen ve çizim yükü telefonda ölçülmedi.
 - Sıradaki iş: telefonda performansı ölç; iyiyse han, kale kapısı, kule gibi yapıları aynı yöntemle yap.
 
-## 🧪 Arena ve ses düzeni — 1.36.11 (hazır, yayınlanmadı)
+## ✅ Arena ve ses düzeni — 1.36.11 (yayınlandı)
 
 - Demirci sesi yalnız tezgâhın birkaç metre yakınında duyulur, ~9 m'de tamamen kesilir. Gezintide hafif insan uğultusu çalar (kalabalığa yaklaşınca biraz artar); gezintiden çıkınca kapanır.
 - Arena: herkes tahta talim kılıcı/sopası ve tahta kalkanla dövüşür; gerçek teçhizat gizlenir, maç bitince aynen görünür. Vuruşta kan yok, toz ve tahta sesi var. Durum yazısı "Arena Dövüşü" olur, can kutusu ve dövüş düğmeleri açılır.
@@ -28,7 +28,7 @@
 - Arenada ÇEKİL yalnız maçı bitirir: oyuncu arena girişinin önünde gezintiye döner, ödül yok.
 - Sağ dokunmatik düğmeler her yerde aynı düzende: üstte Eylem · İT · AT · YAY, hemen altında BLOK ve SALDIR.
 
-## 🧪 Yaşayan şehir — 1.36.10 (hazır, yayınlanmadı)
+## ✅ Yaşayan şehir — 1.36.10 (yayınlandı)
 
 - Gezintide avlunun boş köşelerinde mekânlar var: şehirde Pazar, Demirci, Han, Lonca ve Arena; kalede Demirci, Pazar, Han ve Talim Arenası. Girişte Eylem ile penceresi açılır.
 - Demirci: kuşanılan silah, zırh, at ve yayı +3'e kadar geliştirir (kalıcı, kayda girer); usta işi teçhizat satar.
@@ -40,7 +40,7 @@
 - Bilinen eksik: arenada sınırsız tekrar edilebildiği için altın kasılabilir (bekleme süresi yok).
 - Sıradaki: Aşama 4 — 2 kat büyük dünya, yeni krallıklar, haydut sığınakları, kervanlar.
 
-## 🧪 Kuşatma silahları — 1.36.9 (hazır, yayınlanmadı)
+## ✅ Kuşatma silahları — 1.36.9 (yayınlandı)
 
 - Kale ve şehirlerin ön köşe burçlarının tepesinde savunma balistası var. Yapay zekâ önce koçbaşını/kuleyi iteni hedefler. Savunan oyuncu burç tepesinde Eylem ile balistaya geçer, nişangâhla döndürür, saldırı tuşuyla atar, Eylem ile bırakır.
 - Balista cıriti kalkanı parçalar (hasarın %75'i geçer), askeri yere serer, koçbaşına/kuleye saplanınca kıymıklar iticileri yaralar.
@@ -50,7 +50,7 @@
 - Denge: yapay zekâ balistası 10 sn'de bir ve biraz sapmalı atar (şehir koçbaşı saldırısı fazla zorlaşmasın diye).
 - Bilinen eksik: oyuncunun elindeki model Ağır Arbalet kuşanınca da yay görünür.
 
-## 🧪 Görsel yükseltme — 1.36.8 (hazır, yayınlanmadı)
+## ✅ Görsel yükseltme — 1.36.8 (yayınlandı)
 
 - Zırh, miğfer ve kılıçlar gökyüzünü yansıtarak parlıyor (yalnız metaller; toprak ve duvar ışığı aynı). Yağmurda, siste ve gecede parlama azalır.
 - Taş sur, kiremit, saman çatı, sıva, tahta, arnavut kaldırımı ve avlu toprağında hafif kabartma var.
