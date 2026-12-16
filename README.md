@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.37.0**
+**Version: 1.38.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,15 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.38.0
+- World edge 50% longer (2880 x 2880 m); terrain, river and pathfinding grids, camera and minimap scaled to match
+- Kingdoms redrawn by region: Kayra east, Safarid south, Arion west, Severia northeast, Valen northwest; each has exactly 3 cities, 5 castles and 9 villages (85 settlements); villages follow their parent castle or city
+- Three new river lines; the tributary ends on the main river's centerline with matching water level, so no overflow at the junction
+- Bridges are short and perpendicular to the banks, one per 120 m on the same river; roads route to the bridge mouths and around river bends (no road through water)
+- Minimap shows only cities, castles, rivers, white bridge dots, caravans and discovered camps (no roads or villages)
+- Five regional bandit camps start hidden, are discovered within 180 m, and respawn hidden at a new spot in their own region; trees are cleared at the camp
+- Old saves keep player progress, diplomacy and owned castles/cities; positions, lords and bandits come from the new world
 
 ### 1.37.0
 - World map is twice as large (1920 m square); 3 rivers extend to the edges and a new river, Buzçay, runs in the north; 77 settlements, road network rebuilt

@@ -21,7 +21,7 @@ function worldSnap() {
     L: W.lords.filter(l => full || nearAnyPlayer(l.x, l.z)).map(l => [l.id, l.k, l.n, r2(l.x), r2(l.z), l.power, l.st, l.dead, partyCount(l), r2(l.yaw || 0), l.tgt, l.inS || 0]),
     // 1.37: kervanlar ve haydut sığınakları
     cv: (W.caravans || []).filter(c => full || nearAnyPlayer(c.x, c.z)).map(c => [c.id, c.name, c.k, r2(c.x), r2(c.z), r2(c.yaw || 0), c.power, c.dead ? 1 : 0, partyCount(c), c.toId, c.goods || 0, c.food || 0]),
-    ho: full ? (W.hideouts || []).map(h => [h.id, h.spot, h.name, h.x, h.z, h.power, h.cleared ? 1 : 0, partyCount(h)]) : null
+    ho: (W.hideouts || []).map(h => [h.id, h.regId, h.name, h.x, h.z, h.power, h.cleared ? 1 : 0, partyCount(h), h.discovered ? 1 : 0]) // 1.38: 5 küçük kayıt, her mesajda
   };
 }
 function snapshot() {
@@ -115,7 +115,7 @@ function applySnapshot(s) {
       if (!c) { c = { id: ca[0], x: ca[3], z: ca[4], roster: {} }; worldState.caravans.push(c); }
       Object.assign(c, { name: ca[1], k: ca[2], tx: ca[3], tz: ca[4], yaw: ca[5], power: ca[6], dead: ca[7], count: ca[8], toId: ca[9], goods: ca[10], food: ca[11] });
     }
-    if (s.w.ho) worldState.hideouts = s.w.ho.map(a => ({ id: a[0], spot: a[1], name: a[2], x: a[3], z: a[4], power: a[5], cleared: a[6], count: a[7], roster: {} }));
+    if (s.w.ho) worldState.hideouts = s.w.ho.map(a => ({ id: a[0], regId: a[1], name: a[2], x: a[3], z: a[4], power: a[5], cleared: a[6], count: a[7], discovered: !!a[8], roster: {} }));
   }
 
   const seen = new Set();

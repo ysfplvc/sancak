@@ -508,7 +508,7 @@ function pickWorldParty(cx, cy) {
   for (const L of worldState.lords) if (!L.dead && !L.inS && seesMap(L.x, L.z)) test(L.x, L.z, 'L', L.id, L.n);
   for (const b of worldState.bandits) if (!b.dead && !b.hid && seesMap(b.x, b.z)) test(b.x, b.z, 'b', b.id, b.name);
   for (const c of worldState.caravans || []) if (!c.dead && seesMap(c.x, c.z)) test(c.x, c.z, 'cv', c.id, c.name); // 1.37
-  for (const h of worldState.hideouts || []) if (!h.cleared) test(h.x, h.z, 'ho', h.id, h.name);
+  for (const h of worldState.hideouts || []) if (h.discovered && !h.cleared) test(h.x, h.z, 'ho', h.id, h.name); // 1.38: yalnız keşfedilmiş kamp
   return best;
 }
 cvs.addEventListener('pointerdown', e => {

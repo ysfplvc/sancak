@@ -88,7 +88,7 @@ function buildSave() {
   const W = worldState;
   if (mode === 'host' && guestUid) campUids[1] = guestUid;
   return JSON.parse(JSON.stringify({
-    v: VERSION, wv: 2, kv: 3, id: campId, title: campTitle(), names: [...names], uids: [...campUids], updated: Date.now(),
+    v: VERSION, wv: 3, kv: 3, id: campId, title: campTitle(), names: [...names], uids: [...campUids], updated: Date.now(),
     w: {
       pl: W.pl, quest: W.quest, won: W.won, day: W.day || 0, dyn: W.dyn || { n: 'Sancak', c: 'mavi' },
       parties: W.parties.map(p => ({ slot: p.slot, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), roster: p.roster, txp: p.txp || {} })),
@@ -97,7 +97,7 @@ function buildSave() {
       war: W.war, kw: W.kw, warT: r2(W.warT || 0), realm: W.realm || 0, truce: W.truce || kArr(), wars: W.wars || kArr(),
       vl: W.lords.filter(l => l.id >= 100).map(l => ({ id: l.id, k: l.k, n: l.n })),
       // 1.37: sığınaklar (yeri, temizlendi mi, kalan çete); kervanlar kaydedilmez, açılışta yeniden yola çıkar
-      ho: (W.hideouts || []).map(h => ({ id: h.id, spot: h.spot, cleared: h.cleared || 0, respawn: r2(h.respawn || 0), roster: h.roster }))
+      ho: (W.hideouts || []).map(h => ({ id: h.id, regId: h.regId, x: h.x, z: h.z, disc: h.discovered ? 1 : 0, cleared: h.cleared || 0, respawn: r2(h.respawn || 0), roster: h.roster }))
     },
     st: SETTLEMENTS.map(s => [s.id, s.owner, s.stock, Math.ceil(s.regenCd), s.pool, s.gar || {}, Math.ceil(s.raid || 0), s.fief || 0])
   }));
@@ -117,15 +117,18 @@ function applySave(sv) {
   parties.forEach((p, i) => { p.slot = i; });
   // 0.7 kaydı: harita 2 kat büyüdü; konumlar ölçeklenir, krallıklar ve çeteler yeni haritadan gelir
   const old = !W.lords;
-  const ws = sv.wv >= 2 ? 1 : WS; // 1.21: harita büyüdü
+  const ws = sv.wv >= 2 ? 1 : 1.5; // 1.21: harita büyüdü
   const kv2 = (sv.kv || 1) >= 2; // 1.24: yeni krallıklar — eski kayıtta oyuncunun yerleri ve tımarları korunur, gerisi yeni sahibine döner
   const sc = (old ? 2 : 1) * ws;
+  // 1.38: dünya yeniden çizildi (wv 3). Eski kayıtta oyuncu, ordusu, görevleri, diplomasi ve elindeki kale/şehirler korunur;
+  // konumlar, lordlar, çeteler ve köyler yeni dünyadan gelir, birlik Yeşilova'nın yanından başlar
+  const relayout = (sv.wv || 1) < 3, freshParties = worldState.parties;
   worldState.pl = pl;
   for (const p of pl) p.call = null; // sefer çağrıları kayıtla taşınmaz (lordlar evinde başlar)
-  worldState.parties = parties.map(p => { const [x, z] = dryPt(p.x * sc, p.z * sc); return { ...p, x, z, tx: x, tz: z, cap: 30, txp: p.txp || {} }; });
+  worldState.parties = parties.map((p, i) => { const [x, z] = relayout ? [freshParties[i].x, freshParties[i].z] : dryPt(p.x * sc, p.z * sc); return { ...p, x, z, tx: x, tz: z, cap: 30, txp: p.txp || {} }; });
   worldState.quest = { step: 0, done: 0, cnt: 0, ...(W.quest || {}), hold: 0 };
   worldState.won = W.won || 0;
-  if (!old) {
+  if (!old && !relayout) {
     const fresh0 = worldState.bandits;
     worldState.bandits = W.bandits.map(b => {
       const fresh = spawnBanditGroup(b.id, b.ox * ws, b.oz * ws, b.tplIdx);
@@ -133,21 +136,24 @@ function applySave(sv) {
       return Object.assign(fresh, { x: bx, z: bz, roster: b.roster || fresh.roster, dead: b.dead || 0, respawn: b.respawn || 0 });
     });
     for (const f of fresh0) if (!worldState.bandits.some(b => b.id === f.id)) worldState.bandits.push(f); // eski kayıtta olmayan kelle avcıları
+    // 1.38: kayıttaki haydut kampları (bölgesi, yeri, keşfedildi mi)
+    for (const o of W.ho || []) {
+      const h = worldState.hideouts.find(x => x.id === o.id);
+      if (!h || o.regId === undefined) continue;
+      Object.assign(h, { x: o.x, z: o.z, discovered: !!o.disc, cleared: o.cleared || 0, respawn: o.respawn || 0 });
+      if (o.roster) { h.roster = { ...createEmptyRoster(), ...o.roster }; h.power = calcRosterPower(h.roster, 70); }
+    }
+  }
+  if (!old) {
     worldState.war = W.war || worldState.war;
     worldState.kw = W.kw || worldState.kw;
     worldState.wars = W.wars || kArr();
     worldState.warT = W.warT || 0;
-    // 1.37: kayıttaki sığınaklar (eski kayıtta yoksa yeni sefer başındaki yerler kalır)
-    for (const o of W.ho || []) {
-      const h = worldState.hideouts.find(x => x.id === o.id), def = HIDEOUT_SPOTS.find(d => d.id === o.spot);
-      if (!h || !def) continue;
-      Object.assign(h, createHideout(def), { id: o.id, cleared: o.cleared || 0, respawn: o.respawn || 0 });
-      if (o.roster) { h.roster = { ...createEmptyRoster(), ...o.roster }; h.power = calcRosterPower(h.roster, 70); }
-    }
   }
   for (const a of sv.st || []) {
     const s = SETTLEMENTS.find(x => x.id === a[0]);
     if (!s) continue;
+    if (relayout && (s.type === 'village' || !(a[1] === 0 || a[7]))) continue; // 1.38: eski kayıtta yalnız oyuncunun kale/şehirleri taşınır
     // 0.7'de yalnızca "bizim / düşman" vardı: bizim olanlar Sancak'ta kalır, düşmanlar krallıklara döner
     const keep = !old && (kv2 || a[1] === 0 || a[7]);
     s.owner = old ? (a[1] === 0 ? 0 : s.k) : keep ? a[1] : s.k;
@@ -165,7 +171,7 @@ function applySave(sv) {
   worldState.day = W.day || 0;
   // 1.0: atanmış vasal lordları yeniden kur
   for (const d of W.vl || []) if (!worldState.lords.some(x => x.id === d.id)) worldState.lords.push(spawnLord(d, 10));
-  if (!old) {
+  if (!old && !relayout) {
     for (const l of W.lords) {
       const L = worldState.lords.find(x => x.id === l.id);
       if (L) Object.assign(L, { x: l.x * ws, z: l.z * ws, roster: l.roster || L.roster, dead: l.dead || 0, respawn: l.respawn || 0, home: l.home ?? L.home, st: 'idle' });
@@ -173,9 +179,9 @@ function applySave(sv) {
     for (const L of worldState.lords) [L.x, L.z] = dryPt(L.x, L.z);
     if (!kv2) for (const L of worldState.lords) { const h = SETTLEMENTS.find(x => x.id === L.home); if (L.k > 0 && (!h || h.owner !== L.k)) { const n = nearestSeat(L.k, L.x, L.z); if (n) L.home = n.id; } }
     for (const sl of [0, 1]) { const a = worldState.pl[sl] && worldState.pl[sl].army; if (a) for (const id of a.l) { const L = lordById(id); if (L) { L.army = sl + 1; L.st = 'army'; } } }
-  } else {
+  } else if (old) {
     worldState.lords = LORD_DEFS.map(d => spawnLord(d, 14 + Math.floor(Math.random() * 5)));
-  }
+  } else for (const sl of [0, 1]) { const a = worldState.pl[sl] && worldState.pl[sl].army; if (a) for (const id of a.l) { const L = lordById(id); if (L) { L.army = sl + 1; L.st = 'army'; } } }
   names[1] = nm[1] || names[1];
 }
 async function saveCampaign() {

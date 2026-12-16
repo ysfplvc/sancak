@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.37.0">
-<title>Sancak v1.37.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.38.0">
+<title>Sancak v1.38.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -963,7 +963,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.37.0';
+const VERSION = '1.38.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -1060,8 +1060,10 @@ function calcRosterPower(roster, morale = 75) {
 const K_MAX = 5; // 1.37: 5 yapay zekâ krallığı (1..5), 0 = oyuncuların hanedanı
 const AI_KS = Array.from({ length: K_MAX }, (_, i) => i + 1);
 const kArr = (v = 0) => Array(K_MAX + 1).fill(v);
-const WS = 1.5; // 1.21: harita 1,5 kat büyüdü — eski konumlar bu oranla çarpılır
-const WORLD_HALF = 960; // 1.37: eski 675; eski yerleşkeler yerinde kalır, yeni krallıklar dış halkaya kurulur
+// 1.38: yerleşke tablosu 'krallık birimi' ile yazılır, dünyaya WS ile çarpılarak yerleşir.
+// 1,35: tablonun en uçtaki kalesi (±950) dünyada ±1283'e düşer; kenar dağları ±1350'de başlar.
+const WS = 1.35;
+const WORLD_HALF = 1440; // 1.38: kenar %50 uzadı (2880 x 2880)
 const BATTLE_BOUND = 110;
 let isSiegeMode = false;
 
@@ -1101,13 +1103,18 @@ const roadZ = x => 14 * Math.sin(x * 0.022) - 4;
 function HW0(x, z) {
   const b = Math.sin(x * 0.011) * 2.4 + Math.cos(z * 0.0105) * 2.2 + Math.sin((x + z) * 0.0225) * 0.9 + Math.cos((x - z) * 0.018) * 1.3;
   const ridge = Math.max(0, Math.sin(x * 0.0062 + 1.3) * Math.cos(z * 0.0071 - 0.4));
-  const e = clamp((Math.max(Math.abs(x), Math.abs(z)) - 890) / 75, 0, 1);
+  const e = clamp((Math.max(Math.abs(x), Math.abs(z)) - 1350) / 90, 0, 1);
   return b * 0.8 + ridge * ridge * 13 + e * e * 34;
 }
 // 1.21: ırmak yatağı araziye oyulur; kıyılar yamaçla yumuşakça iner
 function HW(x, z) {
   const h = HW0(x, z), q = rivQ(x, z);
   if (!q) return h;
+  const o = RQother; // 1.38: kolun ana ırmağa katıldığı yerde iki yatak birlikte oyulur (arada set kalmaz)
+  const v = rivCarve(h, q, x, z);
+  return o ? Math.min(v, rivCarve(h, o, x, z)) : v;
+}
+function rivCarve(h, q, x, z) {
   const hw = q.w / 2;
   if (q.d < hw) {
     const c = crossAt(x, z), dep = c && c.ford ? 0.8 : 2.4;
@@ -1599,15 +1606,16 @@ function modelClone(key, x, y, z, ry = 0, s = 1) {
   const m = MODELS[key]; if (!m) return null;
   const c = m.clone(true); c.position.set(x, y, z); c.rotation.y = ry; c.scale.setScalar(s); return c;
 }
-// ---------- 0.8 / 1.37: KRALLIKLAR VE 77 YERLEŞKE (20 ŞEHİR, 25 KALE, 32 KÖY) ----------
+// ---------- 1.38: KRALLIKLAR VE 85 YERLEŞKE (5 krallık × 3 şehir + 5 kale + 9 köy) ----------
 // Sahip: 0 = oyuncuların Sancak'ı, 1-5 = krallıklar
+// Coğrafya: Kayra doğu, Safarid güney, Arion batı, Severia kuzeydoğu, Valen kuzeybatı
 const KINGDOMS = [
   { n: 'Sancak', c: '#6d9ae6' },
-  { n: 'Kayra Beyliği', c: '#2ec4b6' },
-  { n: 'Safarid Sultanlığı', c: '#f2a93b' },
-  { n: 'Arion Krallığı', c: '#d04a5c' },
-  { n: 'Severia Knezliği', c: '#4a86c8' }, // 1.37: 4 — Slav / Step (kuzey-kuzeydoğu)
-  { n: 'Valen Krallığı', c: '#38a169' }    // 1.37: 5 — Roma / Galya (güneybatı)
+  { n: 'Kayra Beyliği', c: '#2ec4b6' },       // doğu bozkırı
+  { n: 'Safarid Sultanlığı', c: '#f2a93b' },  // güney
+  { n: 'Arion Krallığı', c: '#d04a5c' },      // batı
+  { n: 'Severia Knezliği', c: '#4a86c8' },    // kuzeydoğu — Slav / step
+  { n: 'Valen Krallığı', c: '#38a169' }       // kuzeybatı — Roma / Galya
 ];
 const ownerCol = o => (KINGDOMS[o] || KINGDOMS[0]).c;
 // 1.36.9: garnizonlardaki arbaletçilerin ~%45'i ağır arbaletçi (savunan orduda da görünsün)
@@ -1618,95 +1626,88 @@ const mkS = (id, type, name, k, x, z, garrison0, garrison = splitXb(garrison0)) 
   regenCd: 0, regenTime: type === 'city' ? 35 : (type === 'castle' ? 30 : 22), pool: [],
   garrison, gar: garrison ? { ...garrison } : {}, raid: 0, bs: 0, mesh: null
 });
-const SETTLEMENTS = [
-  // Şehirler (her krallığın bir başkenti ve bir şehri)
-  mkS(0, 'city', 'Kayıbalık', 1, -84, 96, { inf3: 8, rng3: 7, cav3: 5 }),
-  mkS(16, 'city', 'Otağkent', 1, -340, 320, { inf2: 8, rng2: 7, cav3: 5 }),
-  mkS(1, 'city', 'Kızılkale', 2, 236, -192, { inf4: 10, rng3: 6, cav4: 4 }),
-  mkS(15, 'city', 'Ribatkent', 2, 310, 330, { inf3: 10, rng2: 6, cav3: 4 }),
-  mkS(2, 'city', 'Arkadya', 3, -256, -224, { inf4: 12, rng3: 6, cav3: 3 }),
-  mkS(21, 'city', 'Monemva', 3, -120, -390, { inf3: 11, rng3: 6, cav2: 3 }),
-  // Kaleler (her krallığa üç)
-  mkS(3, 'castle', 'Akhisar', 1, 76, 124, { inf2: 8, rng2: 4 }),
-  mkS(18, 'castle', 'Kurtkale', 1, -30, 360, { inf2: 7, rng2: 5, cav2: 2 }),
-  mkS(20, 'castle', 'Taşlıbel', 1, -380, -40, { inf2: 8, rng2: 5, cav2: 2 }),
-  mkS(4, 'castle', 'Burçkale', 2, 96, -72, { inf3: 9, rng2: 5 }),
-  mkS(19, 'castle', 'Sancakburç', 2, 380, 40, { inf3: 9, rng2: 5 }),
-  mkS(17, 'castle', 'Kumhisar', 2, 330, -370, { inf3: 9, rng3: 5, cav2: 2 }),
-  mkS(5, 'castle', 'Kastron', 3, -112, -96, { inf2: 9, rng2: 5 }),
-  mkS(6, 'castle', 'Sideron', 3, 28, -268, { inf4: 10, rng3: 6 }),
-  mkS(30, 'castle', 'Mermerhisar', 3, -330, -170, { inf3: 9, rng2: 5 }),
-  // Köyler (sahibi en yakın kale ya da şehirdir)
-  mkS(7, 'village', 'Yeşilova Köyü', 1, -144, 48),
-  mkS(8, 'village', 'Pınarbaşı Köyü', 1, -12, 68),
-  mkS(9, 'village', 'Taşlıca Köyü', 1, 152, 56),
-  mkS(10, 'village', 'Gümüşdere Köyü', 1, -168, 172),
-  mkS(11, 'village', 'Çamlıbel Köyü', 1, 176, 184),
-  mkS(12, 'village', 'Nahle Köyü', 2, 4, -44),
-  mkS(13, 'village', 'Elaion Köyü', 3, -192, -152),
-  mkS(14, 'village', 'Zeytuniye Köyü', 2, 188, -116),
-  mkS(22, 'village', 'Rabiye Köyü', 2, 240, 400),
-  mkS(23, 'village', 'Ilıca Köyü', 1, 90, 300),
-  mkS(24, 'village', 'Karaağaç Köyü', 1, -250, 380),
-  mkS(25, 'village', 'Hurmalık Köyü', 2, 320, -40),
-  mkS(26, 'village', 'Kervanbaşı Köyü', 2, 200, -330),
-  mkS(27, 'village', 'Kumluk Köyü', 1, -330, 120),
-  mkS(28, 'village', 'Petrion Köyü', 3, -300, -300),
-  mkS(29, 'village', 'Kalavrya Köyü', 3, -10, -400),
-  // ---------- 1.37 (Aşama 4): her krallık 4 şehir + 5 kale; iki yeni krallık ve bağlı köyler ----------
-  // 1: Kayra Beyliği ekleri (+2 şehir, +2 kale)
-  mkS(31, 'city', 'Akşehir', 1, -210, 440, { inf3: 8, rng3: 7, cav3: 5 }),
-  mkS(32, 'city', 'Tonyuk', 1, -500, 180, { inf3: 8, rng3: 7, cav4: 5 }),
-  mkS(33, 'castle', 'Karataş', 1, -460, 440, { inf2: 8, rng2: 5, cav2: 2 }),
-  mkS(34, 'castle', 'Bozhisar', 1, -110, 520, { inf3: 8, rng2: 5, cav2: 2 }),
-  // 2: Safarid Sultanlığı ekleri (+2 şehir, +2 kale)
-  mkS(35, 'city', 'Akbelde', 2, 510, 160, { inf4: 9, rng3: 6, cav4: 5 }),
-  mkS(36, 'city', 'Kumkent', 2, 480, -210, { inf3: 9, rng3: 6, cav4: 5 }),
-  mkS(37, 'castle', 'Kızılburç', 2, 540, -30, { inf3: 9, rng2: 5, cav2: 2 }),
-  mkS(38, 'castle', 'Kalavun', 2, 460, 430, { inf3: 9, rng3: 5, cav2: 2 }),
-  // 3: Arion Krallığı ekleri (+2 şehir, +2 kale)
-  mkS(39, 'city', 'Vespera', 3, -440, -420, { inf4: 11, rng3: 6, cav3: 3 }),
-  mkS(58, 'city', 'Aetolya', 3, 120, -490, { inf4: 11, rng3: 6, cav3: 3 }),
-  mkS(59, 'castle', 'Heliopol', 3, -240, -520, { inf3: 10, rng3: 5 }),
-  mkS(60, 'castle', 'Korint', 3, -520, -250, { inf3: 10, rng2: 6 }),
-  // 4: Severia Knezliği (4 şehir, 5 kale — kuzey / kuzeydoğu step ve orman hattı)
-  mkS(40, 'city', 'Severgrad', 4, 240, -540, { inf4: 10, rng3: 5, cav4: 6 }),
-  mkS(41, 'city', 'Ladograd', 4, 520, -490, { inf3: 10, rng2: 6, cav3: 5 }),
-  mkS(42, 'city', 'Tver', 4, 410, -570, { inf3: 9, rng3: 5, cav3: 5 }),
-  mkS(43, 'city', 'Belozersk', 4, 580, -350, { inf3: 9, rng3: 5, cav3: 5 }),
-  mkS(44, 'castle', 'Akorman', 4, 150, -570, { inf3: 9, rng2: 5, cav2: 3 }),
-  mkS(45, 'castle', 'Ayazkale', 4, 340, -460, { inf3: 8, rng2: 5, cav2: 3 }),
-  mkS(46, 'castle', 'Çamhisar', 4, 560, -560, { inf3: 8, rng2: 5, cav2: 3 }),
-  mkS(47, 'castle', 'Buzkale', 4, 480, -390, { inf3: 9, rng2: 5, cav2: 2 }),
-  mkS(48, 'castle', 'Kurtburcu', 4, 590, -220, { inf3: 9, rng2: 5, cav2: 3 }),
-  // 5: Valen Krallığı (4 şehir, 5 kale — güneybatı / güney orta hat)
-  mkS(49, 'city', 'Valenburg', 5, -540, 390, { inf4: 11, hxb: 6, cav4: 4 }),
-  mkS(50, 'city', 'Eisenstad', 5, -570, 50, { inf4: 10, hxb: 6, cav3: 4 }),
-  mkS(51, 'city', 'Ostarad', 5, -350, 540, { inf3: 10, hxb: 5, cav3: 4 }),
-  mkS(52, 'city', 'Kronstan', 5, 60, 540, { inf3: 10, hxb: 5, cav3: 4 }),
-  mkS(53, 'castle', 'Demirhisar', 5, -580, 240, { inf3: 9, hxb: 5, cav2: 2 }),
-  mkS(54, 'castle', 'Aslanburcu', 5, -560, -110, { inf3: 9, hxb: 5, cav2: 2 }),
-  mkS(55, 'castle', 'Taşköprü', 5, -450, 560, { inf3: 9, hxb: 4, cav2: 2 }),
-  mkS(56, 'castle', 'Şahinkaya', 5, -180, 570, { inf3: 9, hxb: 5, cav2: 2 }),
-  mkS(57, 'castle', 'Kızılsancak', 5, 190, 550, { inf3: 9, hxb: 5, cav2: 2 }),
-  // Yeni bölgelere bağlı 16 köy (linkVillages() en yakın kale/şehre bağlar)
-  mkS(61, 'village', 'Bozkırköy', 1, -430, 250),
-  mkS(62, 'village', 'Söğütlü', 1, -180, 370),
-  mkS(63, 'village', 'Vahaköy', 2, 460, 70),
-  mkS(64, 'village', 'Tuzluköy', 2, 420, -150),
-  mkS(65, 'village', 'Zeytinlik', 3, -380, -470),
-  mkS(66, 'village', 'Kayaaltı', 3, 50, -520),
-  mkS(67, 'village', 'Kuzeyova', 4, 290, -560),
-  mkS(68, 'village', 'Kavakdere', 4, 470, -530),
-  mkS(69, 'village', 'Karlıbel', 4, 540, -420),
-  mkS(70, 'village', 'Gölbaşı', 4, 520, -290),
-  mkS(71, 'village', 'Meşelik', 5, -520, 300),
-  mkS(72, 'village', 'Demirözü', 5, -540, 120),
-  mkS(73, 'village', 'Aladağ Köyü', 5, -400, 490),
-  mkS(74, 'village', 'Yeşilvadi', 5, -70, 550),
-  mkS(75, 'village', 'Kızılpınar', 5, 130, 520),
-  mkS(76, 'village', 'Akçaköy', 2, 400, 380)
+const mkCity = (id, name, k, x, z, gar) => mkS(id, 'city', name, k, x, z, gar);
+const mkCast = (id, name, k, x, z, gar) => mkS(id, 'castle', name, k, x, z, gar);
+// Konumlar krallık biriminde (dünyada × WS)
+const CORE_SETTLEMENTS = [
+  // 1: KAYRA BEYLİĞİ — DOĞU
+  mkCity(0, 'Kayıbalık', 1, 560, 40, { inf3: 9, rng3: 7, cav4: 6 }),
+  mkCity(31, 'Akşehir', 1, 840, -140, { inf3: 8, rng3: 7, cav3: 5 }),
+  mkCity(32, 'Tonyuk', 1, 780, 260, { inf3: 8, rng3: 7, cav4: 5 }),
+  mkCast(3, 'Akhisar', 1, 440, -110, { inf2: 8, rng2: 5, cav2: 2 }),
+  mkCast(18, 'Kurtkale', 1, 660, -240, { inf2: 8, rng2: 5, cav2: 2 }),
+  mkCast(20, 'Taşlıbel', 1, 940, 70, { inf2: 8, rng2: 5, cav2: 2 }),
+  mkCast(33, 'Karataş', 1, 610, 340, { inf2: 8, rng2: 5, cav2: 2 }),
+  mkCast(34, 'Bozhisar', 1, 910, 360, { inf3: 8, rng2: 5, cav2: 2 }),
+  // 2: SAFARİD SULTANLIĞI — GÜNEY
+  mkCity(1, 'Kızılkale', 2, -40, 680, { inf4: 10, rng3: 6, cav4: 5 }),
+  mkCity(35, 'Akbelde', 2, 240, 860, { inf4: 9, rng3: 6, cav4: 5 }),
+  mkCity(36, 'Kumkent', 2, -320, 890, { inf3: 9, rng3: 6, cav4: 5 }),
+  mkCast(4, 'Burçkale', 2, 80, 520, { inf3: 9, rng2: 5, cav2: 2 }),
+  mkCast(19, 'Sancakburç', 2, -190, 610, { inf3: 9, rng2: 5, cav2: 2 }),
+  mkCast(17, 'Kumhisar', 2, 460, 740, { inf3: 9, rng3: 5, cav2: 2 }),
+  mkCast(37, 'Kızılburç', 2, 60, 940, { inf3: 9, rng2: 5, cav2: 2 }),
+  mkCast(38, 'Kalavun', 2, -480, 760, { inf3: 9, rng3: 5, cav2: 2 }),
+  // 3: ARİON KRALLIĞI — BATI
+  mkCity(2, 'Arkadya', 3, -680, 60, { inf4: 12, rng3: 6, cav3: 3 }),
+  mkCity(39, 'Vespera', 3, -880, -140, { inf4: 11, rng3: 6, cav3: 3 }),
+  mkCity(58, 'Aetolya', 3, -840, 290, { inf4: 11, rng3: 6, cav3: 3 }),
+  mkCast(5, 'Kastron', 3, -520, -80, { inf3: 9, rng2: 5 }),
+  mkCast(6, 'Sideron', 3, -560, 240, { inf4: 10, rng3: 6 }),
+  mkCast(30, 'Mermerhisar', 3, -950, 80, { inf3: 9, rng2: 5 }),
+  mkCast(59, 'Heliopol', 3, -720, -260, { inf3: 10, rng3: 5 }),
+  mkCast(60, 'Korint', 3, -760, 440, { inf3: 10, rng2: 6 }),
+  // 4: SEVERİA KNEZLİĞİ — KUZEYDOĞU
+  mkCity(40, 'Severgrad', 4, 480, -680, { inf4: 10, rng3: 5, cav4: 6 }),
+  mkCity(41, 'Ladograd', 4, 820, -620, { inf3: 10, rng2: 6, cav3: 5 }),
+  mkCity(42, 'Tver', 4, 660, -890, { inf3: 9, rng3: 5, cav3: 5 }),
+  mkCast(44, 'Akorman', 4, 340, -540, { inf3: 9, rng2: 5, cav2: 3 }),
+  mkCast(45, 'Ayazkale', 4, 420, -880, { inf3: 8, rng2: 5, cav2: 3 }),
+  mkCast(46, 'Çamhisar', 4, 920, -460, { inf3: 8, rng2: 5, cav2: 3 }),
+  mkCast(47, 'Buzkale', 4, 910, -840, { inf3: 9, rng2: 5, cav2: 2 }),
+  mkCast(48, 'Kurtburcu', 4, 640, -520, { inf3: 9, rng2: 5, cav2: 3 }),
+  // 5: VALEN KRALLIĞI — KUZEYBATI
+  mkCity(49, 'Valenburg', 5, -520, -680, { inf4: 11, hxb: 6, cav4: 4 }),
+  mkCity(50, 'Eisenstad', 5, -840, -620, { inf4: 10, hxb: 6, cav3: 4 }),
+  mkCity(51, 'Ostarad', 5, -660, -890, { inf3: 10, hxb: 5, cav3: 4 }),
+  mkCast(53, 'Demirhisar', 5, -360, -560, { inf3: 9, hxb: 5, cav2: 2 }),
+  mkCast(54, 'Aslanburcu', 5, -420, -880, { inf3: 9, hxb: 5, cav2: 2 }),
+  mkCast(55, 'Taşköprü', 5, -930, -450, { inf3: 9, hxb: 4, cav2: 2 }),
+  mkCast(56, 'Şahinkaya', 5, -910, -840, { inf3: 9, hxb: 5, cav2: 2 }),
+  mkCast(57, 'Kızılsancak', 5, -640, -500, { inf3: 9, hxb: 5, cav2: 2 })
 ];
+// Her krallığa 9 köy (toplam 45): başkente 2, diğer iki şehre 1'er, beş kaleye 1'er köy
+const VILLAGE_NAMES_BY_K = {
+  1: ['Yeşilova', 'Pınarbaşı', 'Taşlıca', 'Gümüşdere', 'Çamlıbel', 'Bozkırköy', 'Söğütlü', 'Kızılpınar', 'Akçaköy'],
+  2: ['Nahle', 'Zeytuniye', 'Rabiye', 'Hurmalık', 'Kervanbaşı', 'Vahaköy', 'Tuzluköy', 'Kumluk', 'Ilıca'],
+  3: ['Elaion', 'Petrion', 'Kalavrya', 'Zeytinlik', 'Kayaaltı', 'Mermerköy', 'Defneova', 'Limanköy', 'Koruköy'],
+  4: ['Kuzeyova', 'Kavakdere', 'Karlıbel', 'Gölbaşı', 'Ayazköy', 'Buzdere', 'Çamlıköy', 'Kuzeyburç', 'Kışlaköy'],
+  5: ['Meşelik', 'Demirözü', 'Aladağ', 'Yeşilvadi', 'Taşlıköy', 'Aslanova', 'Kızılkoru', 'Vadibaşı', 'Sancakköy']
+};
+const SETTLEMENTS = (() => {
+  const all = [...CORE_SETTLEMENTS];
+  let vid = 100;
+  for (let k = 1; k <= K_MAX; k++) {
+    const seats = CORE_SETTLEMENTS.filter(s => s.k === k); // ilk 3'ü şehir, sonraki 5'i kale
+    const parents = [seats[0], seats[0], seats[1], seats[2], seats[3], seats[4], seats[5], seats[6], seats[7]];
+    parents.forEach((par, idx) => {
+      const dist = par.type === 'city' ? 58 : 48, px = par.x / WS, pz = par.z / WS;
+      // Komşu yerleşkelere en az 34 birim (dünyada ~46 m) kalacak açıyı ara
+      let vx = 0, vz = 0;
+      for (let tr = 0; tr < 24; tr++) {
+        const ang = idx * 2.35 + k * 0.7 + tr * 0.27;
+        vx = Math.round(clamp(px + Math.cos(ang) * dist, -960, 960)); vz = Math.round(clamp(pz + Math.sin(ang) * dist, -960, 960));
+        if (all.every(o => Math.hypot(o.x / WS - vx, o.z / WS - vz) >= 34)) break;
+      }
+      // Hikâyenin köyü Yeşilova 7 numarasını korur (giriş sahnesi ve görevler ona bakar)
+      const id = k === 1 && idx === 0 ? 7 : vid++;
+      const v = mkS(id, 'village', VILLAGE_NAMES_BY_K[k][idx] + ' Köyü', k, vx, vz);
+      v.parentId = par.id;
+      all.push(v);
+    });
+  }
+  return all;
+})();
 
 // Yollar: her yerleşke en yakın iki komşusuna (ve en yakın kale/şehre) bağlanır
 // 1.37: yerleşkeler ırmaktan uzaklaştırıldıktan sonra kurulur (buildRivers içinde); ROAD_ADJ kervanların yol ağıdır
@@ -1778,21 +1779,32 @@ const terrainSpeed = (x, z, forestMul = 0.85) => distRoad(x, z) < 4 ? 1.45 : atF
 // ---------- 1.21: IRMAKLAR — dağdan doğar, kıvrılarak ovaya iner; yalnız köprüden ve sığ geçitten geçilir ----------
 // Kontrol noktaları kabaca çizilir; arası yumuşak eğriyle doldurulur, üstüne menderes (kıvrım) eklenir.
 const RIVER_DEF = [
-  // 1.37: üç ırmağın uçları ±1020'ye (yeni kenar dağlarına) uzadı; kuzeyde Severia ile Arion arasından Buzçay iner
-  { n: 'Ulu Irmak', w0: 9, w1: 22, fords: [0.22, 0.5, 0.8], pts: [[1020, -430], [880, -400], [730, -370], [610, -330], [505, -385], [420, -405], [320, -385], [230, -358], [125, -300], [40, -235], [-60, -255], [-150, -300], [-255, -335], [-330, -405], [-420, -505], [-525, -560], [-620, -588], [-735, -630], [-870, -690], [-1020, -730]] },
-  { n: 'Gümüşdere', w0: 6, w1: 12, join: 0, fords: [0.3, 0.62], pts: [[-1020, 230], [-880, 245], [-735, 255], [-640, 278], [-560, 300], [-480, 306], [-400, 290], [-305, 212], [-292, 110], [-300, 0], [-276, -100], [-232, -180], [-208, -255], [-196, -318]] },
-  { n: 'Akçay', w0: 7, w1: 15, fords: [0.2, 0.45, 0.85], pts: [[380, 1020], [345, 880], [300, 735], [312, 640], [330, 560], [250, 420], [190, 320], [168, 230], [172, 150], [178, 62], [228, -18], [300, -38], [420, -12], [520, 88], [612, 130], [735, 160], [880, 185], [1020, 205]] },
-  { n: 'Buzçay', w0: 5, w1: 10, join: 0, fords: [0.35, 0.7], pts: [[300, -1020], [292, -930], [300, -850], [286, -760], [272, -660], [258, -560], [244, -460], [233, -374]] }
+  // 1.38: üç ana hat (kullanıcı krokisi). Koordinatlar doğrudan dünya metresi.
+  // 0: Kuzeybatıdan (Valen) doğar, merkeze iner, güneybatıya (Arion/Safarid sınırı) kıvrılır
+  { n: 'Batı Ulu Irmak', w0: 11, w1: 24, fords: [0.35, 0.78], pts: [[-1380, -980], [-1020, -760], [-680, -560], [-360, -420], [-260, -180], [-310, 140], [-420, 420], [-680, 620], [-1060, 740], [-1420, 820]] },
+  // 1: Kuzeydoğudan (Severia) doğar, merkezde Batı Ulu Irmak'a katılır
+  { n: 'Kuzey Buzçay', w0: 9, w1: 15, join: 0, fords: [0.45], pts: [[320, -1420], [260, -1040], [180, -680], [20, -510], [-220, -455], [-360, -420]] },
+  // 2: Doğudan (Kayra) gelip merkezden güneye (Safarid) iner
+  { n: 'Doğu ve Güney Çayı', w0: 10, w1: 20, fords: [0.28, 0.72], pts: [[1380, -340], [1020, -290], [660, -240], [320, -140], [160, 120], [220, 480], [290, 860], [340, 1180], [380, 1420]] }
 ];
-const RV_CELL = 6, RV_MIN = -1080, RV_N = 360; // 1.37: -1080 .. +1080
+const RV_CELL = 8, RV_MIN = -1560, RV_N = 390; // 1.38: -1560 .. +1560
 var RV = { segs: [], cell: null, cross: [], ready: false }; // var: HW erken çağrılırsa hata vermesin
-const RQ = { d: 0, w: 0, y: 0, ri: 0 };
+const RQ = { d: 0, w: 0, y: 0, ri: 0 }, RQ2 = { d: 0, w: 0, y: 0, ri: 0 };
+var RQother = null; // var: HW erken çağrılabilir. 1.38: aynı noktaya yakın ikinci ırmak (kol ile ana ırmağın buluştuğu yer)
 function rivQ(x, z) {
+  RQother = null;
   if (!RV || !RV.ready) return null;
   const cx = Math.floor((x - RV_MIN) / RV_CELL), cz = Math.floor((z - RV_MIN) / RV_CELL);
   if (cx < 0 || cz < 0 || cx >= RV_N || cz >= RV_N) return null;
-  const s0 = RV.cell[cz * RV_N + cx];
+  const k = cz * RV_N + cx, s0 = RV.cell[k];
   if (s0 < 0) return null;
+  const a = rivSeg(s0, x, z, RQ), s1 = RV.cell2[k];
+  if (s1 < 0) return a;
+  const b = rivSeg(s1, x, z, RQ2);
+  if (b.d - b.w / 2 < a.d - a.w / 2) { RQother = a; return b; }
+  RQother = b; return a;
+}
+function rivSeg(s0, x, z, out) {
   const S = RV.segs, r = S[s0].r;
   let bd = 1e9, bs = null, bt = 0;
   for (let i = s0 - 4; i <= s0 + 4; i++) {
@@ -1803,8 +1815,8 @@ function rivQ(x, z) {
     const d = Math.hypot(x - s.ax - dx * t, z - s.az - dz * t);
     if (d < bd) { bd = d; bs = s; bt = t; }
   }
-  RQ.d = bd; RQ.w = bs.wa + (bs.wb - bs.wa) * bt; RQ.y = bs.ya + (bs.yb - bs.ya) * bt; RQ.ri = r;
-  return RQ;
+  out.d = bd; out.w = bs.wa + (bs.wb - bs.wa) * bt; out.y = bs.ya + (bs.yb - bs.ya) * bt; out.ri = r;
+  return out;
 }
 // Köprü ya da sığ geçit: geçiş ekseni boyunca bir kapsül
 function crossAt(x, z) {
@@ -1876,14 +1888,33 @@ function buildRivers() {
     });
     RL.push({ R, pts, L });
   });
-  // Kol ırmak ana ırmağa aynı seviyede katılır
-  for (const { R, pts } of RL) {
+  // 1.38: kol ırmak ana ırmağın tam orta çizgisinde biter; suyu son 160 m'de ana ırmağın seviyesine iner, taşmaz
+  for (const L of RL) {
+    const { R, pts } = L;
     if (R.join === undefined) continue;
-    const M = RL[R.join].pts, e = pts[pts.length - 1];
-    let ty = 0, bd = 1e9;
-    for (const p of M) { const d = Math.hypot(p.x - e.x, p.z - e.z); if (d < bd) { bd = d; ty = p.y; } }
-    const Lt = pts[pts.length - 1].s;
-    for (const p of pts) { const k = clamp(1 - (Lt - p.s) / 90, 0, 1); p.y = p.y + (Math.max(ty, Math.min(p.y, ty + 0.4)) - p.y) * k; }
+    const M = RL[R.join].pts;
+    const nearM = p => { let bd = 1e9, bp = M[0]; for (const m of M) { const d = Math.hypot(m.x - p.x, m.z - p.z); if (d < bd) { bd = d; bp = m; } } return [bd, bp]; };
+    // ana ırmağın suyuna ilk girdiği nokta (yoksa en yakın nokta): sonrası kırpılır
+    let cut = -1, bestI = pts.length - 1, bestD = 1e9;
+    for (let i = 0; i < pts.length; i++) {
+      const [d, m] = nearM(pts[i]);
+      if (d < bestD) { bestD = d; bestI = i; }
+      if (d < m.w * 0.5) { cut = i; break; }
+    }
+    if (cut < 0) cut = bestI;
+    pts.length = cut + 1;
+    const [, mp] = nearM(pts[cut]);
+    const e = pts[cut]; e.x = mp.x; e.z = mp.z;
+    // son birkaç noktayı birleşim noktasına doğru yumuşakça çek (kıvrım kırığı kalmasın)
+    for (let j = 1; j <= 6 && cut - j > 0; j++) { const p = pts[cut - j], k = (7 - j) / 7 * 0.5; p.x += (mp.x - p.x) * k * 0.25; p.z += (mp.z - p.z) * k * 0.25; }
+    let s0 = 0; pts.forEach((p, i) => { if (i) s0 += Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z); p.s = s0; });
+    L.L = s0;
+    const ty = mp.y, Lt = s0;
+    for (const p of pts) {
+      const k = smooth(clamp(1 - (Lt - p.s) / 160, 0, 1));
+      p.y = p.y + (ty - p.y) * k;
+      if (Lt - p.s < 35) p.w = Math.min(p.w, mp.w); // kolun ağzı ana ırmaktan geniş olmaz
+    }
   }
   RL.forEach(({ pts }, ri) => {
     for (let i = 0; i < pts.length - 1; i++) {
@@ -1894,6 +1925,7 @@ function buildRivers() {
   RV.segs = segs; RV.lines = RL;
   // Izgara: her hücre en yakın ırmak parçasını bilir (vadi kenarına kadar)
   const N = RV_N, best = new Float32Array(N * N).fill(1e9), cell = new Int32Array(N * N).fill(-1);
+  const best2 = new Float32Array(N * N).fill(1e9), cell2 = new Int32Array(N * N).fill(-1); // 1.38: başka ırmağın en yakın parçası
   segs.forEach((s, i) => {
     const M = Math.max(s.wa, s.wb) / 2 + 48;
     const x0 = Math.max(0, Math.floor((Math.min(s.ax, s.bx) - M - RV_MIN) / RV_CELL)), x1 = Math.min(N - 1, Math.floor((Math.max(s.ax, s.bx) + M - RV_MIN) / RV_CELL));
@@ -1904,10 +1936,14 @@ function buildRivers() {
       const t = clamp(((x - s.ax) * dx + (z - s.az) * dz) / L, 0, 1);
       const d = Math.hypot(x - s.ax - dx * t, z - s.az - dz * t);
       const k = cz * N + cx;
-      if (d < M && d < best[k]) { best[k] = d; cell[k] = i; }
+      if (d >= M) continue;
+      if (d < best[k]) {
+        if (cell[k] >= 0 && segs[cell[k]].r !== s.r) { best2[k] = best[k]; cell2[k] = cell[k]; }
+        best[k] = d; cell[k] = i;
+      } else if (segs[cell[k]].r !== s.r && d < best2[k]) { best2[k] = d; cell2[k] = i; }
     }
   });
-  RV.cell = cell; RV.ready = true;
+  RV.cell = cell; RV.cell2 = cell2; RV.ready = true;
   // 1.37: hiçbir yerleşke ırmağın içine ya da dibine düşmez (şehir surları daha geniş); yollar ondan sonra çizilir
   for (const s of SETTLEMENTS) {
     const pad = s.type === 'city' ? 18 : 12;
@@ -1921,26 +1957,83 @@ function buildRivers() {
     }
   }
   buildRoads();
-  // Köprüler: yolun ırmağı kestiği her yer
-  const cross = [];
-  for (const [ax, az, bx, bz] of ROADS) {
-    const rdx = bx - ax, rdz = bz - az, rl = Math.hypot(rdx, rdz);
+  // 1.38: köprüler kıyıya tam dik ve kısa; aynı ırmakta 120 m içinde tek köprü — yol o köprüye yönlenir
+  const cross = [], routed = [];
+  const hitsOf = (ax, az, bx, bz) => {
+    const rdx = bx - ax, rdz = bz - az, out = [];
     for (const s of segs) {
       const sdx = s.bx - s.ax, sdz = s.bz - s.az, den = rdx * sdz - rdz * sdx;
       if (Math.abs(den) < 1e-6) continue;
       const t = ((s.ax - ax) * sdz - (s.az - az) * sdx) / den, u = ((s.ax - ax) * rdz - (s.az - az) * rdx) / den;
       if (t < 0 || t > 1 || u < 0 || u > 1) continue;
-      const x = ax + rdx * t, z = az + rdz * t;
-      if (cross.some(c => Math.hypot(c.x - x, c.z - z) < 14)) continue;
-      const q = rivQ(x, z), dx = rdx / rl, dz = rdz / rl;
-      const sl = Math.hypot(sdx, sdz), sin = Math.abs(dx * sdz / sl - dz * sdx / sl);
-      cross.push({ x, z, dx, dz, w: q.w, y: q.y + 1.5, hl: Math.min(44, (q.w / 2 + 7) / Math.max(sin, 0.4)), hw: 4.5, ford: 0 });
+      out.push({ t, u, s, x: ax + rdx * t, z: az + rdz * t });
     }
-  }
+    return out.sort((p, q) => p.t - q.t);
+  };
+  const route = (ax, az, bx, bz, depth) => {
+    if (Math.hypot(bx - ax, bz - az) < 0.5) return; // sıfır uzunluklu parça olmasın
+    const H = hitsOf(ax, az, bx, bz);
+    if (!H.length || depth > 5) {
+      // Irmağı kesmeden suyun içinden (kıyıya paralel) geçen yol kıyının dışına itilir
+      if (depth <= 5) {
+        const L = Math.hypot(bx - ax, bz - az); let worst = null, wv = 0;
+        for (let t = 3; t < L - 3; t += 3) {
+          const x = ax + (bx - ax) * t / L, z = az + (bz - az) * t / L, q = rivQ(x, z);
+          if (q && q.d - q.w / 2 - 3 < wv) { wv = q.d - q.w / 2 - 3; worst = [x, z, q.w]; }
+        }
+        if (worst) {
+          let bs = null, bd = 1e9, bt = 0;
+          for (const sg of segs) { const dx = sg.bx - sg.ax, dz = sg.bz - sg.az, LL = dx * dx + dz * dz || 1, t = clamp(((worst[0] - sg.ax) * dx + (worst[1] - sg.az) * dz) / LL, 0, 1), d = Math.hypot(worst[0] - sg.ax - dx * t, worst[1] - sg.az - dz * t); if (d < bd) { bd = d; bs = sg; bt = t; } }
+          const cx = bs.ax + (bs.bx - bs.ax) * bt, cz = bs.az + (bs.bz - bs.az) * bt;
+          let nx = worst[0] - cx, nz = worst[1] - cz, nl = Math.hypot(nx, nz);
+          if (nl < 0.5) { nx = -(bz - az); nz = bx - ax; nl = Math.hypot(nx, nz); }
+          const off = worst[2] / 2 + 12, qx = cx + nx / nl * off, qz = cz + nz / nl * off;
+          route(ax, az, qx, qz, depth + 1); route(qx, qz, bx, bz, depth + 1); return;
+        }
+      }
+      routed.push([ax, az, bx, bz]); return;
+    }
+    const h = H[0], s = h.s;
+    // Yol ırmağın bir kıvrımını kesip az sonra geri dönüyorsa köprü kurulmaz: yol kıvrımın dışından dolaşır
+    const h2 = H.find(o => o !== h && o.s.r === s.r && Math.hypot(o.x - h.x, o.z - h.z) < 260);
+    if (h2) {
+      const P = RL[s.r].pts, s0 = Math.min(h.s.s, h2.s.s), s1 = Math.max(h.s.s, h2.s.s) + 6;
+      const L = Math.hypot(bx - ax, bz - az) || 1, px = -(bz - az) / L, pz = (bx - ax) / L;
+      let ap = null, ad = 0;
+      for (const p of P) { if (p.s < s0 || p.s > s1) continue; const sd = (p.x - ax) * px + (p.z - az) * pz; if (Math.abs(sd) > Math.abs(ad)) { ad = sd; ap = p; } }
+      if (ap) {
+        const sg = Math.sign(ad) || 1, off = ap.w / 2 + 16;
+        const qx = ap.x + px * sg * off, qz = ap.z + pz * sg * off;
+        route(ax, az, qx, qz, depth + 1); route(qx, qz, bx, bz, depth + 1); return;
+      }
+    }
+    let c = cross.find(o => o.r === s.r && Math.hypot(o.x - h.x, o.z - h.z) < 120);
+    // Yakındaki köprünün iki ağzından birine ırmağı kesmeden varılabilmeli; yoksa burada yeni köprü gerekir
+    const clean = (x1, z1) => !hitsOf(ax, az, x1, z1).some(o => o.s.r === s.r);
+    let flip = 0;
+    if (c) {
+      const sa0 = (ax - c.x) * c.dx + (az - c.z) * c.dz >= 0 ? 1 : -1;
+      if (!clean(c.x + c.dx * c.hl * sa0, c.z + c.dz * c.hl * sa0)) { if (clean(c.x - c.dx * c.hl * sa0, c.z - c.dz * c.hl * sa0)) flip = 1; else c = null; }
+    }
+    if (!c) {
+      const sdx = s.bx - s.ax, sdz = s.bz - s.az, sl = Math.hypot(sdx, sdz) || 1;
+      const w = s.wa + (s.wb - s.wa) * h.u, y = s.ya + (s.yb - s.ya) * h.u;
+      c = { x: h.x, z: h.z, dx: -sdz / sl, dz: sdx / sl, w, y: y + 1.45, hl: w / 2 + 5.8, hw: 4.5, ford: 0, r: s.r };
+      cross.push(c);
+    }
+    // Yol, köprünün kendi yakasındaki ağzına gider, köprüden geçer, öbür ağızdan yoluna devam eder
+    const sa = ((ax - c.x) * c.dx + (az - c.z) * c.dz >= 0 ? 1 : -1) * (flip ? -1 : 1);
+    const eAx = c.x + c.dx * c.hl * sa, eAz = c.z + c.dz * c.hl * sa, eBx = c.x - c.dx * c.hl * sa, eBz = c.z - c.dz * c.hl * sa;
+    route(ax, az, eAx, eAz, depth + 1);
+    routed.push([eAx, eAz, eBx, eBz]);
+    route(eBx, eBz, bx, bz, depth + 1);
+  };
+  for (const [ax, az, bx, bz] of ROADS) route(ax, az, bx, bz, 0);
+  ROADS.length = 0; ROADS.push(...routed);
   // Sığ geçitler: köprüden uzak, ırmağın belli yerlerinde
   RL.forEach(({ R, pts, L }) => {
     for (const f of R.fords || []) {
-      let i = pts.findIndex(p => p.s >= f * L);
+      let i = Math.max(1, Math.min(pts.length - 2, pts.findIndex(p => p.s >= f * L)));
       for (let tries = 0; tries < 40 && cross.some(c => Math.hypot(c.x - pts[i].x, c.z - pts[i].z) < 70); tries++) i = Math.min(pts.length - 2, i + 6);
       const p = pts[i], a = pts[i - 1], b = pts[i + 1];
       let tx = b.x - a.x, tz = b.z - a.z; const tl = Math.hypot(tx, tz); tx /= tl; tz /= tl;
@@ -1952,7 +2045,7 @@ function buildRivers() {
 }
 
 // ---------- 1.21: YOL BULMA — ırmağı köprüden ya da geçitten aşacak yolu bulur ----------
-const NV_C = 8, NV_MIN = -1024, NV_N = 256; // 1.37: -1024 .. +1024 (8 m hücre: büyük haritada mobilde hızlı A*)
+const NV_C = 10, NV_MIN = -1536, NV_N = 308; // 1.38: -1536 .. +1544 (10 m hücre: büyük haritada mobilde hızlı A*)
 let NVblk = null, NV = null, NVg = null, NVfrom = null, NVst = null, NVcl = null, NVgen = 0, navBudget = 3;
 function buildNav() {
   NV = new Uint8Array(NV_N * NV_N);
@@ -1961,7 +2054,7 @@ function buildNav() {
   for (let cz = 0; cz < NV_N; cz++) for (let cx = 0; cx < NV_N; cx++) {
     const x = NV_MIN + (cx + 0.5) * NV_C, z = NV_MIN + (cz + 0.5) * NV_C;
     const q = rivQ(x, z);
-    if ((q && q.d < q.w / 2 + 3 && !crossAt(x, z)) || Math.max(Math.abs(x), Math.abs(z)) > WORLD_HALF) NV[cz * NV_N + cx] = 1;
+    if ((q && q.d < q.w / 2 + 3 && !navCross(x, z)) || Math.max(Math.abs(x), Math.abs(z)) > WORLD_HALF) NV[cz * NV_N + cx] = 1;
   }
   // 1.27: iki açık hücrenin arasından ince bir su dili geçiyorsa o geçiş kapalıdır
   NVblk = new Uint16Array(NV_N * NV_N);
@@ -1970,9 +2063,19 @@ function buildNav() {
     if (NV[k] || !q || q.d > q.w / 2 + 14) continue;
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
       if ((!dx && !dz) || NV[k + dz * NV_N + dx]) continue;
+      const nc = navCross(x, z); if (nc && nc === navCross(x + dx * NV_C, z + dz * NV_C)) continue; // köprü boyunca açık
       for (let t = 0.125; t < 1; t += 0.125) if (wet(x + dx * NV_C * t, z + dz * NV_C * t)) { NVblk[k] |= 1 << ((dz + 1) * 3 + dx + 1); break; }
     }
   }
+}
+// 1.38: 10 m hücreli ızgarada dar (9 m) ve dik köprünün hücreleri kaçmasın diye köprü yol bulucuya biraz geniş görünür
+function navCross(x, z) {
+  for (const c of RV.cross) {
+    const ex = x - c.x, ez = z - c.z, al = ex * c.dx + ez * c.dz;
+    if (al > c.hl + 2 || al < -c.hl - 2) continue;
+    if (Math.abs(ez * c.dx - ex * c.dz) < c.hw + NV_C * 0.75) return c;
+  }
+  return null;
 }
 const nvCell = (x, z) => clamp(Math.floor((z - NV_MIN) / NV_C), 0, NV_N - 1) * NV_N + clamp(Math.floor((x - NV_MIN) / NV_C), 0, NV_N - 1);
 function nvOpenNear(k) {
@@ -2038,7 +2141,12 @@ function findPath(sx, sz, gx, gz) {
   const cells = [];
   for (let k = g; k !== -1; k = NVfrom[k]) cells.push(k);
   cells.reverse();
-  const P = cells.map(k => ({ x: NV_MIN + (k % NV_N + 0.5) * NV_C, z: NV_MIN + (((k / NV_N) | 0) + 0.5) * NV_C }));
+  const P = cells.map(k => {
+    let x = NV_MIN + (k % NV_N + 0.5) * NV_C, z = NV_MIN + (((k / NV_N) | 0) + 0.5) * NV_C;
+    const c = navCross(x, z); // köprü hücresi: noktayı köprünün orta çizgisine oturt (suya basmasın)
+    if (c) { const al = clamp((x - c.x) * c.dx + (z - c.z) * c.dz, -c.hl, c.hl); x = c.x + c.dx * al; z = c.z + c.dz * al; }
+    return { x, z };
+  });
   const [ex, ez] = dryPt(gx, gz);
   P.push({ x: ex, z: ez });
   // İpi gerer gibi: görebildiği en uzak noktaya doğrudan gider
@@ -2541,7 +2649,7 @@ function buildEnvironment() {
 // Dünya haritası 8 x 8 parçaya bölünür; yalnızca kameraya yakın parçalar çizilir
 const worldChunks = [];
 function buildWorldTerrain() {
-  const CS = 128, NCH = 16, SEG = 28; // 1.37: -1024 .. +1024 arası 16 x 16 parça
+  const CS = 192, NCH = 16, SEG = 32; // 1.38: -1536 .. +1536 arası 16 x 16 parça
   const tMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 });
   const pineM = M(0x3f6b3a), roundM = M(0x5b8a3c), rockM = M(0x8b877a);
   const pineG = PINE_G, roundG = ROUND_G, trunkG = CYL(0.17, 0.27, 2.3, 6), rockG = new THREE.IcosahedronGeometry(1, 0);
@@ -2549,7 +2657,7 @@ function buildWorldTerrain() {
   const c = new THREE.Color(), tc = new THREE.Color(), o = new THREE.Object3D(), dryW = new THREE.Color(0xb3a95c), bedC = new THREE.Color(0x9e9068), lushC = new THREE.Color(0x4c7a30);
   const nearSettle = (x, z, r) => SETTLEMENTS.some(s => Math.hypot(x - s.x, z - s.z) < r + (s.type === 'city' ? 16 : s.type === 'castle' ? 6 : 6));
   for (let cx = 0; cx < NCH; cx++) for (let cz = 0; cz < NCH; cz++) {
-    const ox = -1024 + CS / 2 + cx * CS, oz = -1024 + CS / 2 + cz * CS;
+    const ox = -1536 + CS / 2 + cx * CS, oz = -1536 + CS / 2 + cz * CS;
     const tg = new THREE.PlaneGeometry(CS, CS, SEG, SEG); tg.rotateX(-Math.PI / 2); tg.translate(ox, 0, oz);
     const p = tg.attributes.position, cols = [], r = rng(500 + cx * 13 + cz);
     for (let i = 0; i < p.count; i++) {
@@ -2561,7 +2669,7 @@ function buildWorldTerrain() {
       if (inForest(x, z)) c.lerp(fl, 0.55);
       const rq = rivQ(x, z), dRd = distRoad(x, z);
       if (rq) { const e = rq.d - rq.w / 2; if (e < 2.5) c.lerp(bedC, 0.8); else if (e < 16) c.lerp(lushC, 0.5 * (1 - (e - 2.5) / 13.5)); }
-      if (dRd < 3.4) c.lerp(dirt, 0.8);
+      if (dRd < 4.4) c.lerp(dirt, dRd < 3 ? 0.85 : 0.6); // 1.38: 6 m arazi aralığında yol kaybolmasın
       if (y > 9) c.lerp(rockC, clamp((y - 9) / 8, 0, 0.8));
       cols.push(c.r, c.g, c.b);
     }
@@ -2573,7 +2681,7 @@ function buildWorldTerrain() {
     for (let n = 0; n < 260; n++) {
       const x = ox + (r() - 0.5) * CS, z = oz + (r() - 0.5) * CS;
       if (!(forestN(x, z) > 0.62 || r() < 0.035)) continue;
-      if (Math.max(Math.abs(x), Math.abs(z)) > 940 || nearSettle(x, z, 13) || distRoad(x, z) < 5 || nearRiver(x, z, 4) || nearHideout(x, z, 14)) continue;
+      if (Math.max(Math.abs(x), Math.abs(z)) > 1340 || nearSettle(x, z, 13) || distRoad(x, z) < 5 || nearRiver(x, z, 4)) continue;
       (r() < 0.55 ? pines : rounds).push([x, z, 0.8 + r() * 0.7, r() * TAU, r()]);
     }
     for (let n = 0; n < 12; n++) {
@@ -2581,7 +2689,7 @@ function buildWorldTerrain() {
       if (nearSettle(x, z, 12) || distRoad(x, z) < 5 || nearRiver(x, z, 3)) continue;
       rocksL.push([x, z, 0.5 + r() * r() * 2.5, r() * 3, r() * 3]);
     }
-    const trees = pines.length + rounds.length;
+    const trees = pines.length + rounds.length, treeRefs = []; // 1.38: kamp kurulunca ağaç kaldırmak için
     if (trees) {
       const trunk = new THREE.InstancedMesh(trunkG, mat.wood, trees);
       let ti = 0;
@@ -2590,7 +2698,7 @@ function buildWorldTerrain() {
         const im = new THREE.InstancedMesh(g, mt, list.length);
         list.forEach(([x, z, s, rot, rr], i) => {
           const y = HW(x, z);
-          o.position.set(x, y + 1.0 * s, z); o.rotation.set(0, rot, 0); o.scale.setScalar(s); o.updateMatrix(); trunk.setMatrixAt(ti++, o.matrix);
+          o.position.set(x, y + 1.0 * s, z); o.rotation.set(0, rot, 0); o.scale.setScalar(s); o.updateMatrix(); treeRefs.push([x, z, trunk, ti, im, i]); trunk.setMatrixAt(ti++, o.matrix);
           o.position.y = y + (isPine ? 3.7 : 3.3) * s; o.updateMatrix(); im.setMatrixAt(i, o.matrix);
           tc.setHSL(isPine ? 0.32 : 0.26 + rr * 0.04, 0.4, 0.28 + rr * 0.1); im.setColorAt(i, tc);
         });
@@ -2604,10 +2712,23 @@ function buildWorldTerrain() {
       rk.castShadow = true; grp.add(rk);
     }
     worldTerrainGroup.add(grp);
-    worldChunks.push({ g: grp, t: tm, x: ox, z: oz });
+    worldChunks.push({ g: grp, t: tm, x: ox, z: oz, trees: treeRefs });
   }
   buildRiverMeshes(rockG, rockM);
   worldTerrainGroup.visible = false;
+}
+// 1.38: bir noktanın çevresindeki dünya ağaçlarını kaldırır (haydut kampı kurulan açıklık)
+const ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
+function clearTreesAt(x, z, r) {
+  for (const ch of worldChunks) {
+    if (Math.abs(ch.x - x) > 96 + r || Math.abs(ch.z - z) > 96 + r || !ch.trees) continue;
+    const dirty = new Set();
+    for (const t of ch.trees) {
+      if (t[6] || Math.hypot(t[0] - x, t[1] - z) > r) continue;
+      t[2].setMatrixAt(t[3], ZERO_M); t[4].setMatrixAt(t[5], ZERO_M); t[6] = 1; dirty.add(t[2]); dirty.add(t[4]);
+    }
+    for (const m of dirty) m.instanceMatrix.needsUpdate = true;
+  }
 }
 // 1.21: ırmak suyu (geçitlerde açık renkli sığlık), taş köprüler ve geçit taşları
 let riverMat = null;
@@ -4252,7 +4373,7 @@ let worldState = {
 // 1.37: 6 x 6 savaş tablosu — başlangıçta Kayra↔Safarid, Safarid↔Arion, Severia↔Arion ve Valen↔Kayra savaşta
 function initWarMatrix() {
   const w = Array.from({ length: K_MAX + 1 }, () => kArr());
-  for (const [a, b] of [[1, 2], [2, 3], [4, 3], [5, 1]]) w[a][b] = w[b][a] = 1;
+  for (const [a, b] of [[1, 2], [2, 3], [4, 5], [3, 5]]) w[a][b] = w[b][a] = 1;
   return w;
 }
 // 1.37: eski kayıtlarda (3 krallık) eksik dizileri güvenli varsayılanlarla tamamla
@@ -4412,20 +4533,19 @@ function playerCanSiege(slot, k) {
   const m = PL(slot).sworn || PL(slot).merc;
   return !m || (m !== k && atWar(m, k));
 }
+// 1.38: her köy kendi parentId kale/şehrinin sahibini alır (krallıklar arası köy sayısı bozulmaz)
 function linkVillages() {
-  const seats = SETTLEMENTS.filter(s => s.type !== 'village');
   for (const v of SETTLEMENTS) {
     if (v.type !== 'village') continue;
-    let best = null, bd = 1e9;
-    for (const s of seats) { const d = Math.hypot(s.x - v.x, s.z - v.z); if (d < bd) { bd = d; best = s; } }
-    if (best) v.owner = best.owner;
+    const par = vilSeat(v);
+    if (par) v.owner = par.owner;
   }
 }
-// 1.35: köyün bağlı olduğu kale ya da şehir (en yakın yerleşke; yerler değişmediği için bir kez bulunur)
+// 1.35: köyün bağlı olduğu kale ya da şehir (1.38: parentId; yoksa en yakın yerleşke)
 function vilSeat(v) {
   if (v._seat === undefined) {
-    let best = null, bd = 1e9;
-    for (const s of SETTLEMENTS) if (s.type !== 'village') { const d = Math.hypot(s.x - v.x, s.z - v.z); if (d < bd) { bd = d; best = s; } }
+    let best = v.parentId !== undefined ? SETTLEMENTS.find(s => s.id === v.parentId) : null, bd = 1e9;
+    if (!best) for (const s of SETTLEMENTS) if (s.type !== 'village') { const d = Math.hypot(s.x - v.x, s.z - v.z); if (d < bd) { bd = d; best = s; } }
     v._seat = best;
   }
   return v._seat;
@@ -4785,6 +4905,16 @@ function stepDiplomacy(dt) {
   }
 }
 
+// [kimlik, x, z, şablon] — dünya metresi. 0: acemi, 1-2: orta, 3-4: güçlü, 5-7: kelle avcıları
+const BANDIT_LAYOUT = [
+  [1, 700, 160, 0], [2, 880, -60, 0], [10, 980, 220, 0], [20, 640, -20, 0],
+  [3, 480, 60, 1], [8, 1150, 350, 1], [9, 560, 520, 1], [21, 1020, -160, 1], [22, 420, 300, 1], [32, 860, 720, 1], [34, 300, 1250, 1],
+  [5, 380, -120, 3], // Kara Sancak Kaçakları (ana görev): Kayra'nın batı ucunda
+  [4, 300, -300, 2], [7, -300, -200, 2], [11, -200, 600, 2], [14, 700, 1100, 2], [23, 100, 200, 2], [24, -700, 0, 2], [26, 1200, 700, 2], [29, 1200, -600, 2], [30, -900, 800, 2], [35, -100, -700, 2],
+  [12, 900, -1000, 3], [13, -1000, -300, 3], [28, 600, -650, 3], [31, -500, 1150, 3],
+  [6, 200, -900, 4], [15, -1100, 200, 4], [16, 0, -1150, 4], [25, -300, -1000, 4], [27, -1150, -1100, 4], [33, -700, -750, 4],
+  [17, 200, 400, 5], [18, -200, -400, 6], [19, -500, 600, 7]
+];
 function resetWorldCampaign() {
   KINGDOMS[0].n = 'Sancak Hanesi';
   for (const s of SETTLEMENTS) {
@@ -4801,65 +4931,29 @@ function resetWorldCampaign() {
 
   const r0 = createEmptyRoster(); r0.inf1 = 4; r0.rng1 = 2; r0.cav1 = 1;
   const r1 = createEmptyRoster(); r1.inf1 = 3; r1.rng1 = 2; r1.cav1 = 1;
+  // 1.38: başlangıç Yeşilova Köyü'nün (Kayra, doğu) hemen yanında
+  const home = SETTLEMENTS.find(x => x.id === 7), [sx0, sz0] = dryPt(home.x + 22, home.z + 14), [sx1, sz1] = dryPt(home.x + 34, home.z + 20);
 
   worldState = {
     pl: [newPlayerState(), newPlayerState()],
     foodTick: 0,
     parties: [
-      { slot: 0, x: -102, z: 138, tx: -102, tz: 138, yaw: 0, roster: r0, cap: 30, txp: {} },
-      { slot: 1, x: -87, z: 147, tx: -87, tz: 147, yaw: 0, roster: r1, cap: 30, txp: {} }
+      { slot: 0, x: sx0, z: sz0, tx: sx0, tz: sz0, yaw: 0, roster: r0, cap: 30, txp: {} },
+      { slot: 1, x: sx1, z: sz1, tx: sx1, tz: sz1, yaw: 0, roster: r1, cap: 30, txp: {} }
     ],
-    // Başlangıç bölgesinde zayıf, uzakta güçlü çeteler
-    bandits: [
-      spawnBanditGroup(1, -75, 45, 0),
-      spawnBanditGroup(2, 75, 60, 0),
-      spawnBanditGroup(3, -180, -30, 1),
-      spawnBanditGroup(4, 105, -30, 2),
-      spawnBanditGroup(5, -54, -222, 3),   // Kara Sancak Kaçakları (ana görev)
-      spawnBanditGroup(6, 234, -204, 4),
-      spawnBanditGroup(7, -312, -108, 2),
-      spawnBanditGroup(8, -330, 225, 1),
-      spawnBanditGroup(9, 345, 180, 1),
-      spawnBanditGroup(10, 180, 375, 0),
-      spawnBanditGroup(11, -180, 450, 2),
-      spawnBanditGroup(12, 450, -330, 3),
-      spawnBanditGroup(13, -450, -300, 3),
-      spawnBanditGroup(14, 390, 495, 2),
-      spawnBanditGroup(15, -540, 90, 4),
-      spawnBanditGroup(16, 0, -495, 4),
-      // 1.36.7: devriye gezen çete sayısı %50 arttı (16 → 24); kampları geçerli kara noktalarına yerleşir
-      spawnBanditGroup(20, -240, 120, 0),
-      spawnBanditGroup(21, 210, 90, 1),
-      spawnBanditGroup(22, -60, 330, 1),
-      spawnBanditGroup(23, 300, -60, 2),
-      spawnBanditGroup(24, -420, -30, 2),
-      spawnBanditGroup(25, 120, -330, 4),
-      spawnBanditGroup(26, 540, 240, 2),
-      spawnBanditGroup(27, -330, -450, 4),
-      spawnBanditGroup(17, 60, 240, 5),    // kelle avcıları
-      spawnBanditGroup(18, 420, -150, 6),
-      spawnBanditGroup(19, -300, 60, 7),
-      // 1.37: büyüyen haritanın dış halkasında (Severia, Valen ve yeni şehirler arasında) devriye gezen çeteler
-      spawnBanditGroup(28, 450, -720, 3),
-      spawnBanditGroup(29, 780, -420, 2),
-      spawnBanditGroup(30, -720, 210, 2),
-      spawnBanditGroup(31, -420, 720, 3),
-      spawnBanditGroup(32, 690, 390, 1),
-      spawnBanditGroup(33, -660, -480, 4),
-      spawnBanditGroup(34, 210, 690, 1),
-      spawnBanditGroup(35, -120, -690, 2)
-    ],
+    // 1.38: başlangıç bölgesinde (doğu, Kayra) zayıf; uzaklaştıkça güçlü çeteler
+    bandits: BANDIT_LAYOUT.map(([id, x, z, t]) => spawnBanditGroup(id, x, z, t)),
     activeEncounter: null,
     allyReinforced: false,
     quest: { step: 0, done: 0, cnt: 0 },
     won: 0,
     lords: LORD_DEFS.map(d => spawnLord(d, 14 + Math.floor(Math.random() * 5))),
-    war: initWarMatrix(), // 1.37: 6 x 6 — Kayra↔Safarid, Safarid↔Arion, Severia↔Arion, Valen↔Kayra savaşta
+    war: initWarMatrix(), // 1.38: komşular savaşta — Kayra↔Safarid, Safarid↔Arion, Severia↔Valen, Arion↔Valen
     kw: kArr(), // krallıkların oyunculara düşmanlığı
     truce: kArr(), dipCd: kArr(), offer: kArr(), wars: kArr(),
     warT: 0, garT: 0,
     caravans: [], // 1.37: stepCaravans ilk adımda 10 kervanı kurar
-    hideouts: HIDEOUT_SPOTS.slice(0, HIDEOUT_N).map(d => createHideout(d))
+    hideouts: CAMP_REGIONS.map(createRegionalCamp) // 1.38: 5 bölgesel haydut kampı (başta gizli)
   };
 }
 
@@ -5448,79 +5542,68 @@ function talkCaravan(slot, id, a, say) {
     return startCaravanFight(slot, cv);
   }
 }
-// ---------- 1.37 (Aşama 4): HAYDUT SIĞINAKLARI ----------
-// Ormanlık ve dağlık yerlerde kazıklı çit, çadırlar ve kamp ateşi. İçeride kalabalık bir çete bekler;
-// temizlenince ölçülü ganimet ve %55 olasılıkla 2–5 esir askerin kurtarılması. 6 dakika sonra başka bir yerde yeniden kurulur.
-const HIDEOUT_N = 7;
-// İlk 7 yer başlangıçta doludur; diğerleri yeniden kurulma yerleri (dünya konumu, ölçeklenmez)
-const HIDEOUT_SPOTS = [
-  { id: 1, name: 'Karaorman Sığınağı', x: -390, z: -210 },
-  { id: 2, name: 'Kurtboğazı İni', x: 320, z: -280 },
-  { id: 3, name: 'Bozkır Çukuru', x: -240, z: 360 },
-  { id: 4, name: 'Kızılvadi Sığınağı', x: 460, z: 220 },
-  { id: 5, name: 'Ayaztepe Kampı', x: 580, z: -610 },
-  { id: 6, name: 'Gölgepınar İni', x: -640, z: 420 },
-  { id: 7, name: 'Taşlıgeçit Sığınağı', x: 110, z: 680 },
-  { id: 8, name: 'Sisliorman İni', x: -560, z: -700 },
-  { id: 9, name: 'Kartalkaya Kampı', x: 800, z: 720 },
-  { id: 10, name: 'Yılanlıdere Sığınağı', x: -820, z: -300 },
-  { id: 11, name: 'Kuzgunyuva', x: 40, z: -860 }
+// ---------- 1.38: 5 BÖLGESEL HAYDUT KAMPI (KEŞİF VE BÖLGE İÇİ YENİDEN KURULMA) ----------
+// Her kamp bir ormana / tematik bölgeye bağlıdır. Başta gizlidir (mini haritada yok); oyuncu 180 m'ye yaklaşınca keşfedilir.
+// Temizlenince ölçülü ganimet ve %55 olasılıkla 2–5 esir askerin kurtarılması; 6 dakika sonra aynı bölgede başka bir yerde, yine gizli kurulur.
+const CAMP_REGIONS = [
+  { id: 1, name: 'Batı Karaorman Kampı', rx: -980, rz: -160, rad: 260, tpl: 1 },   // Arion ormanları
+  { id: 2, name: 'Kuzeybatı Meşe İni', rx: -860, rz: -960, rad: 260, tpl: 1 },     // Valen ormanları
+  { id: 3, name: 'Kuzeydoğu Çamlık Kampı', rx: 880, rz: -940, rad: 260, tpl: 3 },  // Severia taygası
+  { id: 4, name: 'Doğu Bozkır Sığınağı', rx: 980, rz: 120, rad: 260, tpl: 2 },     // Kayra bozkırı
+  { id: 5, name: 'Güney Kaya Geçidi İni', rx: -120, rz: 980, rad: 260, tpl: 4 }    // Safarid kayalıkları
 ];
-const HO_ROSTER = { inf1: 8, inf2: 7, rng1: 5, rng2: 4, cav1: 2 }; // 26 haydut
-// Sığınak yeri: çete kampı kuralları + şehir/kaleden en az 70 m, köyden 40 m uzak; ormanlık ve yüksek yer yeğlenir
-const hoSpotCache = {};
-function hideoutSpot(def) {
-  if (hoSpotCache[def.id]) return hoSpotCache[def.id];
-  const ok = (x, z) => banditCampOk(x, z) && SETTLEMENTS.every(s => Math.hypot(s.x - x, s.z - z) >= (s.type === 'village' ? 40 : 70));
-  let best = null, bs = -1e9;
-  for (let r = 0; r < 140; r += 6) for (let a = 0; a < (r ? 16 : 1); a++) {
-    const x = def.x + Math.cos(a * TAU / 16) * r, z = def.z + Math.sin(a * TAU / 16) * r;
-    if (!ok(x, z)) continue;
-    const sc = forestN(x, z) * 3 + HW(x, z) * 0.08 - r * 0.02;
-    if (sc > bs) { bs = sc; best = [Math.round(x), Math.round(z)]; }
+const HO_ROSTER = { inf1: 7, inf2: 6, rng1: 5, rng2: 4, cav1: 2 }; // 24 haydut + Sığınak Reisi
+const CAMP_DISCOVER_R = 180;
+// Bölge içinde rastgele geçerli nokta: kuru, yoldan uzak, yerleşkelerden uzak; birkaç aday içinden en ormanlık olanı
+function pickRegionCampPos(reg) {
+  let best = null, bs = -1e9, found = 0;
+  for (let i = 0; i < 80 && found < 10; i++) {
+    const a = Math.random() * TAU, r = 40 + Math.random() * (reg.rad - 40);
+    const px = Math.round(clamp(reg.rx + Math.cos(a) * r, -WORLD_HALF + 110, WORLD_HALF - 110));
+    const pz = Math.round(clamp(reg.rz + Math.sin(a) * r, -WORLD_HALF + 110, WORLD_HALF - 110));
+    if (wet(px, pz, 12) || distRoad(px, pz) <= 14 || SETTLEMENTS.some(s => Math.hypot(s.x - px, s.z - pz) < (s.type === 'village' ? 42 : 60))) continue;
+    if (worldState && (worldState.hideouts || []).some(o => o.regId !== reg.id && Math.hypot(o.x - px, o.z - pz) < 80)) continue;
+    found++;
+    const sc = forestN(px, pz) + Math.random() * 0.3;
+    if (sc > bs) { bs = sc; best = [px, pz]; }
   }
-  return (hoSpotCache[def.id] = best || banditCamp(def.x, def.z));
+  return best || banditCamp(reg.rx, reg.rz).map(Math.round);
 }
-// Ağaçlar sığınak alanının (çit halkası) içine dikilmez — tüm olası yerler için
-function nearHideout(x, z, r) {
-  for (const d of HIDEOUT_SPOTS) { const [hx, hz] = hideoutSpot(d); if (Math.abs(hx - x) < r && Math.abs(hz - z) < r && Math.hypot(hx - x, hz - z) < r) return true; }
-  return false;
-}
-function createHideout(def) {
-  const [x, z] = hideoutSpot(def);
+function createRegionalCamp(reg) {
+  const [x, z] = pickRegionCampPos(reg);
   const roster = createEmptyRoster();
   for (const k in HO_ROSTER) roster[k] = HO_ROSTER[k];
-  return { id: def.id, spot: def.id, name: def.name, x, z, roster, power: calcRosterPower(roster, 70), cleared: 0, respawn: 0, heal: 0 };
-}
-// Sığınağı başka (boş) bir yerde yeniden kurar
-function relocateHideout(h) {
-  const used = new Set(worldState.hideouts.filter(o => o !== h && !o.cleared).map(o => o.spot));
-  const free = HIDEOUT_SPOTS.filter(d => d.id !== h.spot && !used.has(d.id));
-  const def = free.length ? free[Math.floor(Math.random() * free.length)] : HIDEOUT_SPOTS.find(d => d.id === h.spot);
-  const fresh = createHideout(def);
-  Object.assign(h, fresh, { id: h.id });
+  return { id: reg.id, regId: reg.id, name: reg.name, x, z, roster, power: calcRosterPower(roster, 70), discovered: false, cleared: 0, respawn: 0, heal: 0 };
 }
 function stepHideouts(dt) {
   const W = worldState;
-  if (!W.hideouts) W.hideouts = HIDEOUT_SPOTS.slice(0, HIDEOUT_N).map(d => createHideout(d));
+  if (!W.hideouts || !W.hideouts.length) W.hideouts = CAMP_REGIONS.map(createRegionalCamp);
+  const slots = mode === 'solo' ? [0] : [0, 1];
   for (const h of W.hideouts) {
     if (h.cleared) {
       h.respawn -= dt;
-      if (h.respawn <= 0) {
-        relocateHideout(h);
-        if (nearAnyPlayer(h.x, h.z)) wnews(`💀 Yakınlarda yeni bir haydut sığınağı kuruldu: ${h.name}.`);
-      }
+      if (h.respawn <= 0) Object.assign(h, createRegionalCamp(CAMP_REGIONS.find(r => r.id === h.regId) || CAMP_REGIONS[0])); // aynı bölgede, yeniden gizli
       continue;
     }
-    // Kayıp veren sığınak zamanla eski kalabalığına döner
+    // Keşif: oyuncu birliği 180 m'ye girince kamp haritaya işlenir
+    if (!h.discovered) {
+      for (const sl of slots) {
+        const p = W.parties[sl];
+        if (PL(sl).captive > 0 || Math.hypot(p.x - h.x, p.z - h.z) > CAMP_DISCOVER_R) continue;
+        h.discovered = true;
+        wnews(`🏕️ Haydut kampı keşfedildi: ${h.name}!`, 1);
+        break;
+      }
+    }
+    // Kayıp veren kamp zamanla eski kalabalığına döner
     h.heal = (h.heal || 0) + dt;
     if (h.heal > 20) {
       h.heal = 0;
       for (const k in HO_ROSTER) if ((h.roster[k] || 0) < HO_ROSTER[k]) { h.roster[k] = (h.roster[k] || 0) + 1; break; }
       h.power = calcRosterPower(h.roster, 70);
     }
-    // Sığınağa kilitlenip yetişen oyuncu: baskın kararı
-    for (const sl of mode === 'solo' ? [0] : [0, 1]) {
+    // Kampa kilitlenip yetişen oyuncu: baskın kararı
+    for (const sl of slots) {
       const p = W.parties[sl];
       if (PL(sl).captive > 0 || p.inS || !(p.fol && p.fol.k === 'ho' && p.fol.id === h.id)) continue;
       const d = Math.hypot(p.x - h.x, p.z - h.z);
@@ -9287,7 +9370,7 @@ function worldSnap() {
     L: W.lords.filter(l => full || nearAnyPlayer(l.x, l.z)).map(l => [l.id, l.k, l.n, r2(l.x), r2(l.z), l.power, l.st, l.dead, partyCount(l), r2(l.yaw || 0), l.tgt, l.inS || 0]),
     // 1.37: kervanlar ve haydut sığınakları
     cv: (W.caravans || []).filter(c => full || nearAnyPlayer(c.x, c.z)).map(c => [c.id, c.name, c.k, r2(c.x), r2(c.z), r2(c.yaw || 0), c.power, c.dead ? 1 : 0, partyCount(c), c.toId, c.goods || 0, c.food || 0]),
-    ho: full ? (W.hideouts || []).map(h => [h.id, h.spot, h.name, h.x, h.z, h.power, h.cleared ? 1 : 0, partyCount(h)]) : null
+    ho: (W.hideouts || []).map(h => [h.id, h.regId, h.name, h.x, h.z, h.power, h.cleared ? 1 : 0, partyCount(h), h.discovered ? 1 : 0]) // 1.38: 5 küçük kayıt, her mesajda
   };
 }
 function snapshot() {
@@ -9381,7 +9464,7 @@ function applySnapshot(s) {
       if (!c) { c = { id: ca[0], x: ca[3], z: ca[4], roster: {} }; worldState.caravans.push(c); }
       Object.assign(c, { name: ca[1], k: ca[2], tx: ca[3], tz: ca[4], yaw: ca[5], power: ca[6], dead: ca[7], count: ca[8], toId: ca[9], goods: ca[10], food: ca[11] });
     }
-    if (s.w.ho) worldState.hideouts = s.w.ho.map(a => ({ id: a[0], spot: a[1], name: a[2], x: a[3], z: a[4], power: a[5], cleared: a[6], count: a[7], roster: {} }));
+    if (s.w.ho) worldState.hideouts = s.w.ho.map(a => ({ id: a[0], regId: a[1], name: a[2], x: a[3], z: a[4], power: a[5], cleared: a[6], count: a[7], discovered: !!a[8], roster: {} }));
   }
 
   const seen = new Set();
@@ -9572,7 +9655,7 @@ const STORIES = {
 };
 // 1.26: dört sayfalık giriş; her sayfanın arkasında oyunun kendi haritası görünür
 const INTRO = [
-  ['Diyar', 'Yıl 1250. Diyar üç sancak arasında bölünmüş: güneyde Kayra Beyliği, doğuda Safarid Sultanlığı, kuzeyde Arion Krallığı.\n\nHükümdarlar birbirine kılıç çekerken yollar eşkıyaya kaldı. Köylüyü koruyan yok.'],
+  ['Diyar', 'Yıl 1250. Diyar beş sancak arasında bölünmüş: doğuda Kayra Beyliği, güneyde Safarid Sultanlığı, batıda Arion Krallığı, kuzeyde Severia Knezliği ile Valen Krallığı.\n\nHükümdarlar birbirine kılıç çekerken yollar eşkıyaya kaldı. Köylüyü koruyan yok.'],
   ['Ocak', 'Yeşilova, Kayra toprağında küçük bir köy. {tam}, sen burada büyüdün.\n\nBabandan sana iki şey kaldı: eski bir kılıç ve ocağının adı: {hanedan}.'],
   ['Kül', 'Bir gece Kara Sancak Kaçakları köyü bastı. Ambarlar yandı, sürüler dağıldı.\n\nSabah olduğunda geride yalnız kül ve birkaç öfkeli genç kalmıştı.'],
   ['Yemin', 'Küllerin başında ant içtin: bu ocak sönmeyecek. Bir gün {hanedan} adı diyarın dört bir yanında anılacak.\n\nYanında {dost}. Yola koyul, {ad} {unvan}: köylerden gönüllü topla, on kişilik bir birlik kur.']
@@ -10417,21 +10500,17 @@ function renderMinimap() {
   ctx.clearRect(0, 0, W, Hc);
   const toM = (wx, wz) => [((wx + WORLD_HALF) / (WORLD_HALF * 2)) * W, ((wz + WORLD_HALF) / (WORLD_HALF * 2)) * Hc];
 
-  // Yollar
-  ctx.strokeStyle = 'rgba(214,180,112,.35)'; ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (const [ax, az, bx, bz] of ROADS) { const [x1, y1] = toM(ax, az), [x2, y2] = toM(bx, bz); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); }
-  ctx.stroke();
-  // 1.21: ırmaklar (mavi), köprüler (açık kare), sığ geçitler (açık mavi)
+  // 1.38: sade mini harita — yol ve köy çizilmez; ırmaklar (mavi), köprüler (beyaz nokta), sığ geçitler (açık mavi nokta)
   ctx.strokeStyle = 'rgba(86,146,206,.95)'; ctx.lineCap = 'round';
   const msc = W / (WORLD_HALF * 2);
   for (const { pts } of RV.lines) for (let i = 0; i < pts.length - 1; i += 5) {
     const a = pts[i], b = pts[Math.min(i + 5, pts.length - 1)], [x1, y1] = toM(a.x, a.z), [x2, y2] = toM(b.x, b.z);
     ctx.lineWidth = Math.max(1.3, a.w * msc * 1.6); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
   }
-  for (const c of RV.cross) { const [mx, my] = toM(c.x, c.z); ctx.fillStyle = c.ford ? '#bfe6ee' : '#efe3c4'; ctx.fillRect(mx - 1.6, my - 1.6, 3.2, 3.2); }
-  // Yerleşkeler (sahibinin renginde)
+  for (const c of RV.cross) { const [mx, my] = toM(c.x, c.z); ctx.fillStyle = c.ford ? '#9fd3e0' : '#ffffff'; ctx.beginPath(); ctx.arc(mx, my, c.ford ? 1.5 : 2.1, 0, TAU); ctx.fill(); }
+  // Şehir ve kaleler (sahibinin renginde)
   for (const s of SETTLEMENTS) {
+    if (s.type === 'village') continue;
     const [mx, my] = toM(s.x, s.z);
     ctx.fillStyle = s.type === 'village' ? (s.raid > 0 ? '#7a4a2a' : '#d8b25a') : ownerCol(s.owner);
     const sz = s.type === 'city' ? 6 : (s.type === 'castle' ? 4.5 : 2.5);
@@ -10441,10 +10520,10 @@ function renderMinimap() {
   // 1.5: kralların oturduğu yerler (altın çerçeve)
   ctx.strokeStyle = '#f6e05e'; ctx.lineWidth = 1.2;
   for (const k of AI_KS) { const s = kingSeat(k); if (!s) continue; const [mx, my] = toM(s.x, s.z); ctx.strokeRect(mx - 5, my - 5, 10, 10); }
-  // 1.37: haydut sığınakları (turuncu çarpı) ve görüş alanındaki kervanlar (sahibinin renginde baklava)
+  // 1.38: yalnız keşfedilmiş haydut kampları (turuncu çarpı) ve görüş alanındaki kervanlar (sahibinin renginde baklava)
   ctx.lineWidth = 1.6;
   for (const h of worldState.hideouts || []) {
-    if (h.cleared) continue;
+    if (!h.discovered || h.cleared) continue;
     const [mx, my] = toM(h.x, h.z);
     ctx.strokeStyle = '#e07b39'; ctx.beginPath(); ctx.moveTo(mx - 3, my - 3); ctx.lineTo(mx + 3, my + 3); ctx.moveTo(mx + 3, my - 3); ctx.lineTo(mx - 3, my + 3); ctx.stroke();
   }
@@ -10618,17 +10697,17 @@ function renderWorldMap(elapsed) {
   }
   // 1.37: haydut sığınakları (kazıklı çit, çadır, kamp ateşi) — yer olduğu için sis altında da görünür
   for (const h of worldState.hideouts || []) {
-    if (h.cleared || Math.hypot(h.x - cx, h.z - cz) > 420) continue;
-    const k = 'ho' + h.id + '_' + h.spot;
+    if (!h.discovered || h.cleared || Math.hypot(h.x - cx, h.z - cz) > 420) continue;
+    const k = 'ho' + h.id + '_' + Math.round(h.x) + '_' + Math.round(h.z); // kamp yer değiştirince yeni görünüm
     seen.add(k);
-    const g = getView(k, makeHideoutMesh);
+    const g = getView(k, () => { clearTreesAt(h.x, h.z, 14); return makeHideoutMesh(); }); // kamp açıklığındaki ağaçlar kalkar
     g.position.set(h.x, HW(h.x, h.z), h.z);
     if (g.userData.fire) g.userData.fire.scale.set(1, 0.8 + 0.35 * Math.abs(Math.sin(elapsed * 9 + h.id)), 1);
     if (!near(h.x, h.z)) continue;
     const cnt = h.count !== undefined ? h.count : partyCount(h);
     seen.add(k + 'L');
     projectWorldLabel(k + 'L', h.x, HW(h.x, h.z) + 4.6, h.z,
-      `<span style="color:#e2a36b">🔥 ${h.name}</span> (${cnt}) · ⚡${h.power}<br><span style="font-size:9.5px">Haydut sığınağı · dokun: baskın</span>`, '#c0753e');
+      `<span style="color:#e2a36b">🔥 ${h.name}</span> (${cnt}) · ⚡${h.power}<br><span style="font-size:9.5px">Haydut kampı · dokun: baskın</span>`, '#c0753e');
   }
 
   for (const [k, v] of views) if (!seen.has(k)) { scene.remove(v); v.userData.skel?.dispose(); if (v.userData.trail) { v.userData.trail.owner = null; v.userData.trail.m.visible = false; } views.delete(k); }
@@ -11963,7 +12042,7 @@ function pickWorldParty(cx, cy) {
   for (const L of worldState.lords) if (!L.dead && !L.inS && seesMap(L.x, L.z)) test(L.x, L.z, 'L', L.id, L.n);
   for (const b of worldState.bandits) if (!b.dead && !b.hid && seesMap(b.x, b.z)) test(b.x, b.z, 'b', b.id, b.name);
   for (const c of worldState.caravans || []) if (!c.dead && seesMap(c.x, c.z)) test(c.x, c.z, 'cv', c.id, c.name); // 1.37
-  for (const h of worldState.hideouts || []) if (!h.cleared) test(h.x, h.z, 'ho', h.id, h.name);
+  for (const h of worldState.hideouts || []) if (h.discovered && !h.cleared) test(h.x, h.z, 'ho', h.id, h.name); // 1.38: yalnız keşfedilmiş kamp
   return best;
 }
 cvs.addEventListener('pointerdown', e => {
@@ -12769,7 +12848,7 @@ function buildSave() {
   const W = worldState;
   if (mode === 'host' && guestUid) campUids[1] = guestUid;
   return JSON.parse(JSON.stringify({
-    v: VERSION, wv: 2, kv: 3, id: campId, title: campTitle(), names: [...names], uids: [...campUids], updated: Date.now(),
+    v: VERSION, wv: 3, kv: 3, id: campId, title: campTitle(), names: [...names], uids: [...campUids], updated: Date.now(),
     w: {
       pl: W.pl, quest: W.quest, won: W.won, day: W.day || 0, dyn: W.dyn || { n: 'Sancak', c: 'mavi' },
       parties: W.parties.map(p => ({ slot: p.slot, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), roster: p.roster, txp: p.txp || {} })),
@@ -12778,7 +12857,7 @@ function buildSave() {
       war: W.war, kw: W.kw, warT: r2(W.warT || 0), realm: W.realm || 0, truce: W.truce || kArr(), wars: W.wars || kArr(),
       vl: W.lords.filter(l => l.id >= 100).map(l => ({ id: l.id, k: l.k, n: l.n })),
       // 1.37: sığınaklar (yeri, temizlendi mi, kalan çete); kervanlar kaydedilmez, açılışta yeniden yola çıkar
-      ho: (W.hideouts || []).map(h => ({ id: h.id, spot: h.spot, cleared: h.cleared || 0, respawn: r2(h.respawn || 0), roster: h.roster }))
+      ho: (W.hideouts || []).map(h => ({ id: h.id, regId: h.regId, x: h.x, z: h.z, disc: h.discovered ? 1 : 0, cleared: h.cleared || 0, respawn: r2(h.respawn || 0), roster: h.roster }))
     },
     st: SETTLEMENTS.map(s => [s.id, s.owner, s.stock, Math.ceil(s.regenCd), s.pool, s.gar || {}, Math.ceil(s.raid || 0), s.fief || 0])
   }));
@@ -12798,15 +12877,18 @@ function applySave(sv) {
   parties.forEach((p, i) => { p.slot = i; });
   // 0.7 kaydı: harita 2 kat büyüdü; konumlar ölçeklenir, krallıklar ve çeteler yeni haritadan gelir
   const old = !W.lords;
-  const ws = sv.wv >= 2 ? 1 : WS; // 1.21: harita büyüdü
+  const ws = sv.wv >= 2 ? 1 : 1.5; // 1.21: harita büyüdü
   const kv2 = (sv.kv || 1) >= 2; // 1.24: yeni krallıklar — eski kayıtta oyuncunun yerleri ve tımarları korunur, gerisi yeni sahibine döner
   const sc = (old ? 2 : 1) * ws;
+  // 1.38: dünya yeniden çizildi (wv 3). Eski kayıtta oyuncu, ordusu, görevleri, diplomasi ve elindeki kale/şehirler korunur;
+  // konumlar, lordlar, çeteler ve köyler yeni dünyadan gelir, birlik Yeşilova'nın yanından başlar
+  const relayout = (sv.wv || 1) < 3, freshParties = worldState.parties;
   worldState.pl = pl;
   for (const p of pl) p.call = null; // sefer çağrıları kayıtla taşınmaz (lordlar evinde başlar)
-  worldState.parties = parties.map(p => { const [x, z] = dryPt(p.x * sc, p.z * sc); return { ...p, x, z, tx: x, tz: z, cap: 30, txp: p.txp || {} }; });
+  worldState.parties = parties.map((p, i) => { const [x, z] = relayout ? [freshParties[i].x, freshParties[i].z] : dryPt(p.x * sc, p.z * sc); return { ...p, x, z, tx: x, tz: z, cap: 30, txp: p.txp || {} }; });
   worldState.quest = { step: 0, done: 0, cnt: 0, ...(W.quest || {}), hold: 0 };
   worldState.won = W.won || 0;
-  if (!old) {
+  if (!old && !relayout) {
     const fresh0 = worldState.bandits;
     worldState.bandits = W.bandits.map(b => {
       const fresh = spawnBanditGroup(b.id, b.ox * ws, b.oz * ws, b.tplIdx);
@@ -12814,21 +12896,24 @@ function applySave(sv) {
       return Object.assign(fresh, { x: bx, z: bz, roster: b.roster || fresh.roster, dead: b.dead || 0, respawn: b.respawn || 0 });
     });
     for (const f of fresh0) if (!worldState.bandits.some(b => b.id === f.id)) worldState.bandits.push(f); // eski kayıtta olmayan kelle avcıları
+    // 1.38: kayıttaki haydut kampları (bölgesi, yeri, keşfedildi mi)
+    for (const o of W.ho || []) {
+      const h = worldState.hideouts.find(x => x.id === o.id);
+      if (!h || o.regId === undefined) continue;
+      Object.assign(h, { x: o.x, z: o.z, discovered: !!o.disc, cleared: o.cleared || 0, respawn: o.respawn || 0 });
+      if (o.roster) { h.roster = { ...createEmptyRoster(), ...o.roster }; h.power = calcRosterPower(h.roster, 70); }
+    }
+  }
+  if (!old) {
     worldState.war = W.war || worldState.war;
     worldState.kw = W.kw || worldState.kw;
     worldState.wars = W.wars || kArr();
     worldState.warT = W.warT || 0;
-    // 1.37: kayıttaki sığınaklar (eski kayıtta yoksa yeni sefer başındaki yerler kalır)
-    for (const o of W.ho || []) {
-      const h = worldState.hideouts.find(x => x.id === o.id), def = HIDEOUT_SPOTS.find(d => d.id === o.spot);
-      if (!h || !def) continue;
-      Object.assign(h, createHideout(def), { id: o.id, cleared: o.cleared || 0, respawn: o.respawn || 0 });
-      if (o.roster) { h.roster = { ...createEmptyRoster(), ...o.roster }; h.power = calcRosterPower(h.roster, 70); }
-    }
   }
   for (const a of sv.st || []) {
     const s = SETTLEMENTS.find(x => x.id === a[0]);
     if (!s) continue;
+    if (relayout && (s.type === 'village' || !(a[1] === 0 || a[7]))) continue; // 1.38: eski kayıtta yalnız oyuncunun kale/şehirleri taşınır
     // 0.7'de yalnızca "bizim / düşman" vardı: bizim olanlar Sancak'ta kalır, düşmanlar krallıklara döner
     const keep = !old && (kv2 || a[1] === 0 || a[7]);
     s.owner = old ? (a[1] === 0 ? 0 : s.k) : keep ? a[1] : s.k;
@@ -12846,7 +12931,7 @@ function applySave(sv) {
   worldState.day = W.day || 0;
   // 1.0: atanmış vasal lordları yeniden kur
   for (const d of W.vl || []) if (!worldState.lords.some(x => x.id === d.id)) worldState.lords.push(spawnLord(d, 10));
-  if (!old) {
+  if (!old && !relayout) {
     for (const l of W.lords) {
       const L = worldState.lords.find(x => x.id === l.id);
       if (L) Object.assign(L, { x: l.x * ws, z: l.z * ws, roster: l.roster || L.roster, dead: l.dead || 0, respawn: l.respawn || 0, home: l.home ?? L.home, st: 'idle' });
@@ -12854,9 +12939,9 @@ function applySave(sv) {
     for (const L of worldState.lords) [L.x, L.z] = dryPt(L.x, L.z);
     if (!kv2) for (const L of worldState.lords) { const h = SETTLEMENTS.find(x => x.id === L.home); if (L.k > 0 && (!h || h.owner !== L.k)) { const n = nearestSeat(L.k, L.x, L.z); if (n) L.home = n.id; } }
     for (const sl of [0, 1]) { const a = worldState.pl[sl] && worldState.pl[sl].army; if (a) for (const id of a.l) { const L = lordById(id); if (L) { L.army = sl + 1; L.st = 'army'; } } }
-  } else {
+  } else if (old) {
     worldState.lords = LORD_DEFS.map(d => spawnLord(d, 14 + Math.floor(Math.random() * 5)));
-  }
+  } else for (const sl of [0, 1]) { const a = worldState.pl[sl] && worldState.pl[sl].army; if (a) for (const id of a.l) { const L = lordById(id); if (L) { L.army = sl + 1; L.st = 'army'; } } }
   names[1] = nm[1] || names[1];
 }
 async function saveCampaign() {

@@ -30,7 +30,7 @@ const STORIES = {
 };
 // 1.26: dört sayfalık giriş; her sayfanın arkasında oyunun kendi haritası görünür
 const INTRO = [
-  ['Diyar', 'Yıl 1250. Diyar üç sancak arasında bölünmüş: güneyde Kayra Beyliği, doğuda Safarid Sultanlığı, kuzeyde Arion Krallığı.\n\nHükümdarlar birbirine kılıç çekerken yollar eşkıyaya kaldı. Köylüyü koruyan yok.'],
+  ['Diyar', 'Yıl 1250. Diyar beş sancak arasında bölünmüş: doğuda Kayra Beyliği, güneyde Safarid Sultanlığı, batıda Arion Krallığı, kuzeyde Severia Knezliği ile Valen Krallığı.\n\nHükümdarlar birbirine kılıç çekerken yollar eşkıyaya kaldı. Köylüyü koruyan yok.'],
   ['Ocak', 'Yeşilova, Kayra toprağında küçük bir köy. {tam}, sen burada büyüdün.\n\nBabandan sana iki şey kaldı: eski bir kılıç ve ocağının adı: {hanedan}.'],
   ['Kül', 'Bir gece Kara Sancak Kaçakları köyü bastı. Ambarlar yandı, sürüler dağıldı.\n\nSabah olduğunda geride yalnız kül ve birkaç öfkeli genç kalmıştı.'],
   ['Yemin', 'Küllerin başında ant içtin: bu ocak sönmeyecek. Bir gün {hanedan} adı diyarın dört bir yanında anılacak.\n\nYanında {dost}. Yola koyul, {ad} {unvan}: köylerden gönüllü topla, on kişilik bir birlik kur.']

@@ -1,12 +1,13 @@
-// ---------- 0.8 / 1.37: KRALLIKLAR VE 77 YERLEŞKE (20 ŞEHİR, 25 KALE, 32 KÖY) ----------
+// ---------- 1.38: KRALLIKLAR VE 85 YERLEŞKE (5 krallık × 3 şehir + 5 kale + 9 köy) ----------
 // Sahip: 0 = oyuncuların Sancak'ı, 1-5 = krallıklar
+// Coğrafya: Kayra doğu, Safarid güney, Arion batı, Severia kuzeydoğu, Valen kuzeybatı
 const KINGDOMS = [
   { n: 'Sancak', c: '#6d9ae6' },
-  { n: 'Kayra Beyliği', c: '#2ec4b6' },
-  { n: 'Safarid Sultanlığı', c: '#f2a93b' },
-  { n: 'Arion Krallığı', c: '#d04a5c' },
-  { n: 'Severia Knezliği', c: '#4a86c8' }, // 1.37: 4 — Slav / Step (kuzey-kuzeydoğu)
-  { n: 'Valen Krallığı', c: '#38a169' }    // 1.37: 5 — Roma / Galya (güneybatı)
+  { n: 'Kayra Beyliği', c: '#2ec4b6' },       // doğu bozkırı
+  { n: 'Safarid Sultanlığı', c: '#f2a93b' },  // güney
+  { n: 'Arion Krallığı', c: '#d04a5c' },      // batı
+  { n: 'Severia Knezliği', c: '#4a86c8' },    // kuzeydoğu — Slav / step
+  { n: 'Valen Krallığı', c: '#38a169' }       // kuzeybatı — Roma / Galya
 ];
 const ownerCol = o => (KINGDOMS[o] || KINGDOMS[0]).c;
 // 1.36.9: garnizonlardaki arbaletçilerin ~%45'i ağır arbaletçi (savunan orduda da görünsün)
@@ -17,95 +18,88 @@ const mkS = (id, type, name, k, x, z, garrison0, garrison = splitXb(garrison0)) 
   regenCd: 0, regenTime: type === 'city' ? 35 : (type === 'castle' ? 30 : 22), pool: [],
   garrison, gar: garrison ? { ...garrison } : {}, raid: 0, bs: 0, mesh: null
 });
-const SETTLEMENTS = [
-  // Şehirler (her krallığın bir başkenti ve bir şehri)
-  mkS(0, 'city', 'Kayıbalık', 1, -84, 96, { inf3: 8, rng3: 7, cav3: 5 }),
-  mkS(16, 'city', 'Otağkent', 1, -340, 320, { inf2: 8, rng2: 7, cav3: 5 }),
-  mkS(1, 'city', 'Kızılkale', 2, 236, -192, { inf4: 10, rng3: 6, cav4: 4 }),
-  mkS(15, 'city', 'Ribatkent', 2, 310, 330, { inf3: 10, rng2: 6, cav3: 4 }),
-  mkS(2, 'city', 'Arkadya', 3, -256, -224, { inf4: 12, rng3: 6, cav3: 3 }),
-  mkS(21, 'city', 'Monemva', 3, -120, -390, { inf3: 11, rng3: 6, cav2: 3 }),
-  // Kaleler (her krallığa üç)
-  mkS(3, 'castle', 'Akhisar', 1, 76, 124, { inf2: 8, rng2: 4 }),
-  mkS(18, 'castle', 'Kurtkale', 1, -30, 360, { inf2: 7, rng2: 5, cav2: 2 }),
-  mkS(20, 'castle', 'Taşlıbel', 1, -380, -40, { inf2: 8, rng2: 5, cav2: 2 }),
-  mkS(4, 'castle', 'Burçkale', 2, 96, -72, { inf3: 9, rng2: 5 }),
-  mkS(19, 'castle', 'Sancakburç', 2, 380, 40, { inf3: 9, rng2: 5 }),
-  mkS(17, 'castle', 'Kumhisar', 2, 330, -370, { inf3: 9, rng3: 5, cav2: 2 }),
-  mkS(5, 'castle', 'Kastron', 3, -112, -96, { inf2: 9, rng2: 5 }),
-  mkS(6, 'castle', 'Sideron', 3, 28, -268, { inf4: 10, rng3: 6 }),
-  mkS(30, 'castle', 'Mermerhisar', 3, -330, -170, { inf3: 9, rng2: 5 }),
-  // Köyler (sahibi en yakın kale ya da şehirdir)
-  mkS(7, 'village', 'Yeşilova Köyü', 1, -144, 48),
-  mkS(8, 'village', 'Pınarbaşı Köyü', 1, -12, 68),
-  mkS(9, 'village', 'Taşlıca Köyü', 1, 152, 56),
-  mkS(10, 'village', 'Gümüşdere Köyü', 1, -168, 172),
-  mkS(11, 'village', 'Çamlıbel Köyü', 1, 176, 184),
-  mkS(12, 'village', 'Nahle Köyü', 2, 4, -44),
-  mkS(13, 'village', 'Elaion Köyü', 3, -192, -152),
-  mkS(14, 'village', 'Zeytuniye Köyü', 2, 188, -116),
-  mkS(22, 'village', 'Rabiye Köyü', 2, 240, 400),
-  mkS(23, 'village', 'Ilıca Köyü', 1, 90, 300),
-  mkS(24, 'village', 'Karaağaç Köyü', 1, -250, 380),
-  mkS(25, 'village', 'Hurmalık Köyü', 2, 320, -40),
-  mkS(26, 'village', 'Kervanbaşı Köyü', 2, 200, -330),
-  mkS(27, 'village', 'Kumluk Köyü', 1, -330, 120),
-  mkS(28, 'village', 'Petrion Köyü', 3, -300, -300),
-  mkS(29, 'village', 'Kalavrya Köyü', 3, -10, -400),
-  // ---------- 1.37 (Aşama 4): her krallık 4 şehir + 5 kale; iki yeni krallık ve bağlı köyler ----------
-  // 1: Kayra Beyliği ekleri (+2 şehir, +2 kale)
-  mkS(31, 'city', 'Akşehir', 1, -210, 440, { inf3: 8, rng3: 7, cav3: 5 }),
-  mkS(32, 'city', 'Tonyuk', 1, -500, 180, { inf3: 8, rng3: 7, cav4: 5 }),
-  mkS(33, 'castle', 'Karataş', 1, -460, 440, { inf2: 8, rng2: 5, cav2: 2 }),
-  mkS(34, 'castle', 'Bozhisar', 1, -110, 520, { inf3: 8, rng2: 5, cav2: 2 }),
-  // 2: Safarid Sultanlığı ekleri (+2 şehir, +2 kale)
-  mkS(35, 'city', 'Akbelde', 2, 510, 160, { inf4: 9, rng3: 6, cav4: 5 }),
-  mkS(36, 'city', 'Kumkent', 2, 480, -210, { inf3: 9, rng3: 6, cav4: 5 }),
-  mkS(37, 'castle', 'Kızılburç', 2, 540, -30, { inf3: 9, rng2: 5, cav2: 2 }),
-  mkS(38, 'castle', 'Kalavun', 2, 460, 430, { inf3: 9, rng3: 5, cav2: 2 }),
-  // 3: Arion Krallığı ekleri (+2 şehir, +2 kale)
-  mkS(39, 'city', 'Vespera', 3, -440, -420, { inf4: 11, rng3: 6, cav3: 3 }),
-  mkS(58, 'city', 'Aetolya', 3, 120, -490, { inf4: 11, rng3: 6, cav3: 3 }),
-  mkS(59, 'castle', 'Heliopol', 3, -240, -520, { inf3: 10, rng3: 5 }),
-  mkS(60, 'castle', 'Korint', 3, -520, -250, { inf3: 10, rng2: 6 }),
-  // 4: Severia Knezliği (4 şehir, 5 kale — kuzey / kuzeydoğu step ve orman hattı)
-  mkS(40, 'city', 'Severgrad', 4, 240, -540, { inf4: 10, rng3: 5, cav4: 6 }),
-  mkS(41, 'city', 'Ladograd', 4, 520, -490, { inf3: 10, rng2: 6, cav3: 5 }),
-  mkS(42, 'city', 'Tver', 4, 410, -570, { inf3: 9, rng3: 5, cav3: 5 }),
-  mkS(43, 'city', 'Belozersk', 4, 580, -350, { inf3: 9, rng3: 5, cav3: 5 }),
-  mkS(44, 'castle', 'Akorman', 4, 150, -570, { inf3: 9, rng2: 5, cav2: 3 }),
-  mkS(45, 'castle', 'Ayazkale', 4, 340, -460, { inf3: 8, rng2: 5, cav2: 3 }),
-  mkS(46, 'castle', 'Çamhisar', 4, 560, -560, { inf3: 8, rng2: 5, cav2: 3 }),
-  mkS(47, 'castle', 'Buzkale', 4, 480, -390, { inf3: 9, rng2: 5, cav2: 2 }),
-  mkS(48, 'castle', 'Kurtburcu', 4, 590, -220, { inf3: 9, rng2: 5, cav2: 3 }),
-  // 5: Valen Krallığı (4 şehir, 5 kale — güneybatı / güney orta hat)
-  mkS(49, 'city', 'Valenburg', 5, -540, 390, { inf4: 11, hxb: 6, cav4: 4 }),
-  mkS(50, 'city', 'Eisenstad', 5, -570, 50, { inf4: 10, hxb: 6, cav3: 4 }),
-  mkS(51, 'city', 'Ostarad', 5, -350, 540, { inf3: 10, hxb: 5, cav3: 4 }),
-  mkS(52, 'city', 'Kronstan', 5, 60, 540, { inf3: 10, hxb: 5, cav3: 4 }),
-  mkS(53, 'castle', 'Demirhisar', 5, -580, 240, { inf3: 9, hxb: 5, cav2: 2 }),
-  mkS(54, 'castle', 'Aslanburcu', 5, -560, -110, { inf3: 9, hxb: 5, cav2: 2 }),
-  mkS(55, 'castle', 'Taşköprü', 5, -450, 560, { inf3: 9, hxb: 4, cav2: 2 }),
-  mkS(56, 'castle', 'Şahinkaya', 5, -180, 570, { inf3: 9, hxb: 5, cav2: 2 }),
-  mkS(57, 'castle', 'Kızılsancak', 5, 190, 550, { inf3: 9, hxb: 5, cav2: 2 }),
-  // Yeni bölgelere bağlı 16 köy (linkVillages() en yakın kale/şehre bağlar)
-  mkS(61, 'village', 'Bozkırköy', 1, -430, 250),
-  mkS(62, 'village', 'Söğütlü', 1, -180, 370),
-  mkS(63, 'village', 'Vahaköy', 2, 460, 70),
-  mkS(64, 'village', 'Tuzluköy', 2, 420, -150),
-  mkS(65, 'village', 'Zeytinlik', 3, -380, -470),
-  mkS(66, 'village', 'Kayaaltı', 3, 50, -520),
-  mkS(67, 'village', 'Kuzeyova', 4, 290, -560),
-  mkS(68, 'village', 'Kavakdere', 4, 470, -530),
-  mkS(69, 'village', 'Karlıbel', 4, 540, -420),
-  mkS(70, 'village', 'Gölbaşı', 4, 520, -290),
-  mkS(71, 'village', 'Meşelik', 5, -520, 300),
-  mkS(72, 'village', 'Demirözü', 5, -540, 120),
-  mkS(73, 'village', 'Aladağ Köyü', 5, -400, 490),
-  mkS(74, 'village', 'Yeşilvadi', 5, -70, 550),
-  mkS(75, 'village', 'Kızılpınar', 5, 130, 520),
-  mkS(76, 'village', 'Akçaköy', 2, 400, 380)
+const mkCity = (id, name, k, x, z, gar) => mkS(id, 'city', name, k, x, z, gar);
+const mkCast = (id, name, k, x, z, gar) => mkS(id, 'castle', name, k, x, z, gar);
+// Konumlar krallık biriminde (dünyada × WS)
+const CORE_SETTLEMENTS = [
+  // 1: KAYRA BEYLİĞİ — DOĞU
+  mkCity(0, 'Kayıbalık', 1, 560, 40, { inf3: 9, rng3: 7, cav4: 6 }),
+  mkCity(31, 'Akşehir', 1, 840, -140, { inf3: 8, rng3: 7, cav3: 5 }),
+  mkCity(32, 'Tonyuk', 1, 780, 260, { inf3: 8, rng3: 7, cav4: 5 }),
+  mkCast(3, 'Akhisar', 1, 440, -110, { inf2: 8, rng2: 5, cav2: 2 }),
+  mkCast(18, 'Kurtkale', 1, 660, -240, { inf2: 8, rng2: 5, cav2: 2 }),
+  mkCast(20, 'Taşlıbel', 1, 940, 70, { inf2: 8, rng2: 5, cav2: 2 }),
+  mkCast(33, 'Karataş', 1, 610, 340, { inf2: 8, rng2: 5, cav2: 2 }),
+  mkCast(34, 'Bozhisar', 1, 910, 360, { inf3: 8, rng2: 5, cav2: 2 }),
+  // 2: SAFARİD SULTANLIĞI — GÜNEY
+  mkCity(1, 'Kızılkale', 2, -40, 680, { inf4: 10, rng3: 6, cav4: 5 }),
+  mkCity(35, 'Akbelde', 2, 240, 860, { inf4: 9, rng3: 6, cav4: 5 }),
+  mkCity(36, 'Kumkent', 2, -320, 890, { inf3: 9, rng3: 6, cav4: 5 }),
+  mkCast(4, 'Burçkale', 2, 80, 520, { inf3: 9, rng2: 5, cav2: 2 }),
+  mkCast(19, 'Sancakburç', 2, -190, 610, { inf3: 9, rng2: 5, cav2: 2 }),
+  mkCast(17, 'Kumhisar', 2, 460, 740, { inf3: 9, rng3: 5, cav2: 2 }),
+  mkCast(37, 'Kızılburç', 2, 60, 940, { inf3: 9, rng2: 5, cav2: 2 }),
+  mkCast(38, 'Kalavun', 2, -480, 760, { inf3: 9, rng3: 5, cav2: 2 }),
+  // 3: ARİON KRALLIĞI — BATI
+  mkCity(2, 'Arkadya', 3, -680, 60, { inf4: 12, rng3: 6, cav3: 3 }),
+  mkCity(39, 'Vespera', 3, -880, -140, { inf4: 11, rng3: 6, cav3: 3 }),
+  mkCity(58, 'Aetolya', 3, -840, 290, { inf4: 11, rng3: 6, cav3: 3 }),
+  mkCast(5, 'Kastron', 3, -520, -80, { inf3: 9, rng2: 5 }),
+  mkCast(6, 'Sideron', 3, -560, 240, { inf4: 10, rng3: 6 }),
+  mkCast(30, 'Mermerhisar', 3, -950, 80, { inf3: 9, rng2: 5 }),
+  mkCast(59, 'Heliopol', 3, -720, -260, { inf3: 10, rng3: 5 }),
+  mkCast(60, 'Korint', 3, -760, 440, { inf3: 10, rng2: 6 }),
+  // 4: SEVERİA KNEZLİĞİ — KUZEYDOĞU
+  mkCity(40, 'Severgrad', 4, 480, -680, { inf4: 10, rng3: 5, cav4: 6 }),
+  mkCity(41, 'Ladograd', 4, 820, -620, { inf3: 10, rng2: 6, cav3: 5 }),
+  mkCity(42, 'Tver', 4, 660, -890, { inf3: 9, rng3: 5, cav3: 5 }),
+  mkCast(44, 'Akorman', 4, 340, -540, { inf3: 9, rng2: 5, cav2: 3 }),
+  mkCast(45, 'Ayazkale', 4, 420, -880, { inf3: 8, rng2: 5, cav2: 3 }),
+  mkCast(46, 'Çamhisar', 4, 920, -460, { inf3: 8, rng2: 5, cav2: 3 }),
+  mkCast(47, 'Buzkale', 4, 910, -840, { inf3: 9, rng2: 5, cav2: 2 }),
+  mkCast(48, 'Kurtburcu', 4, 640, -520, { inf3: 9, rng2: 5, cav2: 3 }),
+  // 5: VALEN KRALLIĞI — KUZEYBATI
+  mkCity(49, 'Valenburg', 5, -520, -680, { inf4: 11, hxb: 6, cav4: 4 }),
+  mkCity(50, 'Eisenstad', 5, -840, -620, { inf4: 10, hxb: 6, cav3: 4 }),
+  mkCity(51, 'Ostarad', 5, -660, -890, { inf3: 10, hxb: 5, cav3: 4 }),
+  mkCast(53, 'Demirhisar', 5, -360, -560, { inf3: 9, hxb: 5, cav2: 2 }),
+  mkCast(54, 'Aslanburcu', 5, -420, -880, { inf3: 9, hxb: 5, cav2: 2 }),
+  mkCast(55, 'Taşköprü', 5, -930, -450, { inf3: 9, hxb: 4, cav2: 2 }),
+  mkCast(56, 'Şahinkaya', 5, -910, -840, { inf3: 9, hxb: 5, cav2: 2 }),
+  mkCast(57, 'Kızılsancak', 5, -640, -500, { inf3: 9, hxb: 5, cav2: 2 })
 ];
+// Her krallığa 9 köy (toplam 45): başkente 2, diğer iki şehre 1'er, beş kaleye 1'er köy
+const VILLAGE_NAMES_BY_K = {
+  1: ['Yeşilova', 'Pınarbaşı', 'Taşlıca', 'Gümüşdere', 'Çamlıbel', 'Bozkırköy', 'Söğütlü', 'Kızılpınar', 'Akçaköy'],
+  2: ['Nahle', 'Zeytuniye', 'Rabiye', 'Hurmalık', 'Kervanbaşı', 'Vahaköy', 'Tuzluköy', 'Kumluk', 'Ilıca'],
+  3: ['Elaion', 'Petrion', 'Kalavrya', 'Zeytinlik', 'Kayaaltı', 'Mermerköy', 'Defneova', 'Limanköy', 'Koruköy'],
+  4: ['Kuzeyova', 'Kavakdere', 'Karlıbel', 'Gölbaşı', 'Ayazköy', 'Buzdere', 'Çamlıköy', 'Kuzeyburç', 'Kışlaköy'],
+  5: ['Meşelik', 'Demirözü', 'Aladağ', 'Yeşilvadi', 'Taşlıköy', 'Aslanova', 'Kızılkoru', 'Vadibaşı', 'Sancakköy']
+};
+const SETTLEMENTS = (() => {
+  const all = [...CORE_SETTLEMENTS];
+  let vid = 100;
+  for (let k = 1; k <= K_MAX; k++) {
+    const seats = CORE_SETTLEMENTS.filter(s => s.k === k); // ilk 3'ü şehir, sonraki 5'i kale
+    const parents = [seats[0], seats[0], seats[1], seats[2], seats[3], seats[4], seats[5], seats[6], seats[7]];
+    parents.forEach((par, idx) => {
+      const dist = par.type === 'city' ? 58 : 48, px = par.x / WS, pz = par.z / WS;
+      // Komşu yerleşkelere en az 34 birim (dünyada ~46 m) kalacak açıyı ara
+      let vx = 0, vz = 0;
+      for (let tr = 0; tr < 24; tr++) {
+        const ang = idx * 2.35 + k * 0.7 + tr * 0.27;
+        vx = Math.round(clamp(px + Math.cos(ang) * dist, -960, 960)); vz = Math.round(clamp(pz + Math.sin(ang) * dist, -960, 960));
+        if (all.every(o => Math.hypot(o.x / WS - vx, o.z / WS - vz) >= 34)) break;
+      }
+      // Hikâyenin köyü Yeşilova 7 numarasını korur (giriş sahnesi ve görevler ona bakar)
+      const id = k === 1 && idx === 0 ? 7 : vid++;
+      const v = mkS(id, 'village', VILLAGE_NAMES_BY_K[k][idx] + ' Köyü', k, vx, vz);
+      v.parentId = par.id;
+      all.push(v);
+    });
+  }
+  return all;
+})();
 
 // Yollar: her yerleşke en yakın iki komşusuna (ve en yakın kale/şehre) bağlanır
 // 1.37: yerleşkeler ırmaktan uzaklaştırıldıktan sonra kurulur (buildRivers içinde); ROAD_ADJ kervanların yol ağıdır
@@ -177,21 +171,32 @@ const terrainSpeed = (x, z, forestMul = 0.85) => distRoad(x, z) < 4 ? 1.45 : atF
 // ---------- 1.21: IRMAKLAR — dağdan doğar, kıvrılarak ovaya iner; yalnız köprüden ve sığ geçitten geçilir ----------
 // Kontrol noktaları kabaca çizilir; arası yumuşak eğriyle doldurulur, üstüne menderes (kıvrım) eklenir.
 const RIVER_DEF = [
-  // 1.37: üç ırmağın uçları ±1020'ye (yeni kenar dağlarına) uzadı; kuzeyde Severia ile Arion arasından Buzçay iner
-  { n: 'Ulu Irmak', w0: 9, w1: 22, fords: [0.22, 0.5, 0.8], pts: [[1020, -430], [880, -400], [730, -370], [610, -330], [505, -385], [420, -405], [320, -385], [230, -358], [125, -300], [40, -235], [-60, -255], [-150, -300], [-255, -335], [-330, -405], [-420, -505], [-525, -560], [-620, -588], [-735, -630], [-870, -690], [-1020, -730]] },
-  { n: 'Gümüşdere', w0: 6, w1: 12, join: 0, fords: [0.3, 0.62], pts: [[-1020, 230], [-880, 245], [-735, 255], [-640, 278], [-560, 300], [-480, 306], [-400, 290], [-305, 212], [-292, 110], [-300, 0], [-276, -100], [-232, -180], [-208, -255], [-196, -318]] },
-  { n: 'Akçay', w0: 7, w1: 15, fords: [0.2, 0.45, 0.85], pts: [[380, 1020], [345, 880], [300, 735], [312, 640], [330, 560], [250, 420], [190, 320], [168, 230], [172, 150], [178, 62], [228, -18], [300, -38], [420, -12], [520, 88], [612, 130], [735, 160], [880, 185], [1020, 205]] },
-  { n: 'Buzçay', w0: 5, w1: 10, join: 0, fords: [0.35, 0.7], pts: [[300, -1020], [292, -930], [300, -850], [286, -760], [272, -660], [258, -560], [244, -460], [233, -374]] }
+  // 1.38: üç ana hat (kullanıcı krokisi). Koordinatlar doğrudan dünya metresi.
+  // 0: Kuzeybatıdan (Valen) doğar, merkeze iner, güneybatıya (Arion/Safarid sınırı) kıvrılır
+  { n: 'Batı Ulu Irmak', w0: 11, w1: 24, fords: [0.35, 0.78], pts: [[-1380, -980], [-1020, -760], [-680, -560], [-360, -420], [-260, -180], [-310, 140], [-420, 420], [-680, 620], [-1060, 740], [-1420, 820]] },
+  // 1: Kuzeydoğudan (Severia) doğar, merkezde Batı Ulu Irmak'a katılır
+  { n: 'Kuzey Buzçay', w0: 9, w1: 15, join: 0, fords: [0.45], pts: [[320, -1420], [260, -1040], [180, -680], [20, -510], [-220, -455], [-360, -420]] },
+  // 2: Doğudan (Kayra) gelip merkezden güneye (Safarid) iner
+  { n: 'Doğu ve Güney Çayı', w0: 10, w1: 20, fords: [0.28, 0.72], pts: [[1380, -340], [1020, -290], [660, -240], [320, -140], [160, 120], [220, 480], [290, 860], [340, 1180], [380, 1420]] }
 ];
-const RV_CELL = 6, RV_MIN = -1080, RV_N = 360; // 1.37: -1080 .. +1080
+const RV_CELL = 8, RV_MIN = -1560, RV_N = 390; // 1.38: -1560 .. +1560
 var RV = { segs: [], cell: null, cross: [], ready: false }; // var: HW erken çağrılırsa hata vermesin
-const RQ = { d: 0, w: 0, y: 0, ri: 0 };
+const RQ = { d: 0, w: 0, y: 0, ri: 0 }, RQ2 = { d: 0, w: 0, y: 0, ri: 0 };
+var RQother = null; // var: HW erken çağrılabilir. 1.38: aynı noktaya yakın ikinci ırmak (kol ile ana ırmağın buluştuğu yer)
 function rivQ(x, z) {
+  RQother = null;
   if (!RV || !RV.ready) return null;
   const cx = Math.floor((x - RV_MIN) / RV_CELL), cz = Math.floor((z - RV_MIN) / RV_CELL);
   if (cx < 0 || cz < 0 || cx >= RV_N || cz >= RV_N) return null;
-  const s0 = RV.cell[cz * RV_N + cx];
+  const k = cz * RV_N + cx, s0 = RV.cell[k];
   if (s0 < 0) return null;
+  const a = rivSeg(s0, x, z, RQ), s1 = RV.cell2[k];
+  if (s1 < 0) return a;
+  const b = rivSeg(s1, x, z, RQ2);
+  if (b.d - b.w / 2 < a.d - a.w / 2) { RQother = a; return b; }
+  RQother = b; return a;
+}
+function rivSeg(s0, x, z, out) {
   const S = RV.segs, r = S[s0].r;
   let bd = 1e9, bs = null, bt = 0;
   for (let i = s0 - 4; i <= s0 + 4; i++) {
@@ -202,8 +207,8 @@ function rivQ(x, z) {
     const d = Math.hypot(x - s.ax - dx * t, z - s.az - dz * t);
     if (d < bd) { bd = d; bs = s; bt = t; }
   }
-  RQ.d = bd; RQ.w = bs.wa + (bs.wb - bs.wa) * bt; RQ.y = bs.ya + (bs.yb - bs.ya) * bt; RQ.ri = r;
-  return RQ;
+  out.d = bd; out.w = bs.wa + (bs.wb - bs.wa) * bt; out.y = bs.ya + (bs.yb - bs.ya) * bt; out.ri = r;
+  return out;
 }
 // Köprü ya da sığ geçit: geçiş ekseni boyunca bir kapsül
 function crossAt(x, z) {
@@ -275,14 +280,33 @@ function buildRivers() {
     });
     RL.push({ R, pts, L });
   });
-  // Kol ırmak ana ırmağa aynı seviyede katılır
-  for (const { R, pts } of RL) {
+  // 1.38: kol ırmak ana ırmağın tam orta çizgisinde biter; suyu son 160 m'de ana ırmağın seviyesine iner, taşmaz
+  for (const L of RL) {
+    const { R, pts } = L;
     if (R.join === undefined) continue;
-    const M = RL[R.join].pts, e = pts[pts.length - 1];
-    let ty = 0, bd = 1e9;
-    for (const p of M) { const d = Math.hypot(p.x - e.x, p.z - e.z); if (d < bd) { bd = d; ty = p.y; } }
-    const Lt = pts[pts.length - 1].s;
-    for (const p of pts) { const k = clamp(1 - (Lt - p.s) / 90, 0, 1); p.y = p.y + (Math.max(ty, Math.min(p.y, ty + 0.4)) - p.y) * k; }
+    const M = RL[R.join].pts;
+    const nearM = p => { let bd = 1e9, bp = M[0]; for (const m of M) { const d = Math.hypot(m.x - p.x, m.z - p.z); if (d < bd) { bd = d; bp = m; } } return [bd, bp]; };
+    // ana ırmağın suyuna ilk girdiği nokta (yoksa en yakın nokta): sonrası kırpılır
+    let cut = -1, bestI = pts.length - 1, bestD = 1e9;
+    for (let i = 0; i < pts.length; i++) {
+      const [d, m] = nearM(pts[i]);
+      if (d < bestD) { bestD = d; bestI = i; }
+      if (d < m.w * 0.5) { cut = i; break; }
+    }
+    if (cut < 0) cut = bestI;
+    pts.length = cut + 1;
+    const [, mp] = nearM(pts[cut]);
+    const e = pts[cut]; e.x = mp.x; e.z = mp.z;
+    // son birkaç noktayı birleşim noktasına doğru yumuşakça çek (kıvrım kırığı kalmasın)
+    for (let j = 1; j <= 6 && cut - j > 0; j++) { const p = pts[cut - j], k = (7 - j) / 7 * 0.5; p.x += (mp.x - p.x) * k * 0.25; p.z += (mp.z - p.z) * k * 0.25; }
+    let s0 = 0; pts.forEach((p, i) => { if (i) s0 += Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z); p.s = s0; });
+    L.L = s0;
+    const ty = mp.y, Lt = s0;
+    for (const p of pts) {
+      const k = smooth(clamp(1 - (Lt - p.s) / 160, 0, 1));
+      p.y = p.y + (ty - p.y) * k;
+      if (Lt - p.s < 35) p.w = Math.min(p.w, mp.w); // kolun ağzı ana ırmaktan geniş olmaz
+    }
   }
   RL.forEach(({ pts }, ri) => {
     for (let i = 0; i < pts.length - 1; i++) {
@@ -293,6 +317,7 @@ function buildRivers() {
   RV.segs = segs; RV.lines = RL;
   // Izgara: her hücre en yakın ırmak parçasını bilir (vadi kenarına kadar)
   const N = RV_N, best = new Float32Array(N * N).fill(1e9), cell = new Int32Array(N * N).fill(-1);
+  const best2 = new Float32Array(N * N).fill(1e9), cell2 = new Int32Array(N * N).fill(-1); // 1.38: başka ırmağın en yakın parçası
   segs.forEach((s, i) => {
     const M = Math.max(s.wa, s.wb) / 2 + 48;
     const x0 = Math.max(0, Math.floor((Math.min(s.ax, s.bx) - M - RV_MIN) / RV_CELL)), x1 = Math.min(N - 1, Math.floor((Math.max(s.ax, s.bx) + M - RV_MIN) / RV_CELL));
@@ -303,10 +328,14 @@ function buildRivers() {
       const t = clamp(((x - s.ax) * dx + (z - s.az) * dz) / L, 0, 1);
       const d = Math.hypot(x - s.ax - dx * t, z - s.az - dz * t);
       const k = cz * N + cx;
-      if (d < M && d < best[k]) { best[k] = d; cell[k] = i; }
+      if (d >= M) continue;
+      if (d < best[k]) {
+        if (cell[k] >= 0 && segs[cell[k]].r !== s.r) { best2[k] = best[k]; cell2[k] = cell[k]; }
+        best[k] = d; cell[k] = i;
+      } else if (segs[cell[k]].r !== s.r && d < best2[k]) { best2[k] = d; cell2[k] = i; }
     }
   });
-  RV.cell = cell; RV.ready = true;
+  RV.cell = cell; RV.cell2 = cell2; RV.ready = true;
   // 1.37: hiçbir yerleşke ırmağın içine ya da dibine düşmez (şehir surları daha geniş); yollar ondan sonra çizilir
   for (const s of SETTLEMENTS) {
     const pad = s.type === 'city' ? 18 : 12;
@@ -320,26 +349,83 @@ function buildRivers() {
     }
   }
   buildRoads();
-  // Köprüler: yolun ırmağı kestiği her yer
-  const cross = [];
-  for (const [ax, az, bx, bz] of ROADS) {
-    const rdx = bx - ax, rdz = bz - az, rl = Math.hypot(rdx, rdz);
+  // 1.38: köprüler kıyıya tam dik ve kısa; aynı ırmakta 120 m içinde tek köprü — yol o köprüye yönlenir
+  const cross = [], routed = [];
+  const hitsOf = (ax, az, bx, bz) => {
+    const rdx = bx - ax, rdz = bz - az, out = [];
     for (const s of segs) {
       const sdx = s.bx - s.ax, sdz = s.bz - s.az, den = rdx * sdz - rdz * sdx;
       if (Math.abs(den) < 1e-6) continue;
       const t = ((s.ax - ax) * sdz - (s.az - az) * sdx) / den, u = ((s.ax - ax) * rdz - (s.az - az) * rdx) / den;
       if (t < 0 || t > 1 || u < 0 || u > 1) continue;
-      const x = ax + rdx * t, z = az + rdz * t;
-      if (cross.some(c => Math.hypot(c.x - x, c.z - z) < 14)) continue;
-      const q = rivQ(x, z), dx = rdx / rl, dz = rdz / rl;
-      const sl = Math.hypot(sdx, sdz), sin = Math.abs(dx * sdz / sl - dz * sdx / sl);
-      cross.push({ x, z, dx, dz, w: q.w, y: q.y + 1.5, hl: Math.min(44, (q.w / 2 + 7) / Math.max(sin, 0.4)), hw: 4.5, ford: 0 });
+      out.push({ t, u, s, x: ax + rdx * t, z: az + rdz * t });
     }
-  }
+    return out.sort((p, q) => p.t - q.t);
+  };
+  const route = (ax, az, bx, bz, depth) => {
+    if (Math.hypot(bx - ax, bz - az) < 0.5) return; // sıfır uzunluklu parça olmasın
+    const H = hitsOf(ax, az, bx, bz);
+    if (!H.length || depth > 5) {
+      // Irmağı kesmeden suyun içinden (kıyıya paralel) geçen yol kıyının dışına itilir
+      if (depth <= 5) {
+        const L = Math.hypot(bx - ax, bz - az); let worst = null, wv = 0;
+        for (let t = 3; t < L - 3; t += 3) {
+          const x = ax + (bx - ax) * t / L, z = az + (bz - az) * t / L, q = rivQ(x, z);
+          if (q && q.d - q.w / 2 - 3 < wv) { wv = q.d - q.w / 2 - 3; worst = [x, z, q.w]; }
+        }
+        if (worst) {
+          let bs = null, bd = 1e9, bt = 0;
+          for (const sg of segs) { const dx = sg.bx - sg.ax, dz = sg.bz - sg.az, LL = dx * dx + dz * dz || 1, t = clamp(((worst[0] - sg.ax) * dx + (worst[1] - sg.az) * dz) / LL, 0, 1), d = Math.hypot(worst[0] - sg.ax - dx * t, worst[1] - sg.az - dz * t); if (d < bd) { bd = d; bs = sg; bt = t; } }
+          const cx = bs.ax + (bs.bx - bs.ax) * bt, cz = bs.az + (bs.bz - bs.az) * bt;
+          let nx = worst[0] - cx, nz = worst[1] - cz, nl = Math.hypot(nx, nz);
+          if (nl < 0.5) { nx = -(bz - az); nz = bx - ax; nl = Math.hypot(nx, nz); }
+          const off = worst[2] / 2 + 12, qx = cx + nx / nl * off, qz = cz + nz / nl * off;
+          route(ax, az, qx, qz, depth + 1); route(qx, qz, bx, bz, depth + 1); return;
+        }
+      }
+      routed.push([ax, az, bx, bz]); return;
+    }
+    const h = H[0], s = h.s;
+    // Yol ırmağın bir kıvrımını kesip az sonra geri dönüyorsa köprü kurulmaz: yol kıvrımın dışından dolaşır
+    const h2 = H.find(o => o !== h && o.s.r === s.r && Math.hypot(o.x - h.x, o.z - h.z) < 260);
+    if (h2) {
+      const P = RL[s.r].pts, s0 = Math.min(h.s.s, h2.s.s), s1 = Math.max(h.s.s, h2.s.s) + 6;
+      const L = Math.hypot(bx - ax, bz - az) || 1, px = -(bz - az) / L, pz = (bx - ax) / L;
+      let ap = null, ad = 0;
+      for (const p of P) { if (p.s < s0 || p.s > s1) continue; const sd = (p.x - ax) * px + (p.z - az) * pz; if (Math.abs(sd) > Math.abs(ad)) { ad = sd; ap = p; } }
+      if (ap) {
+        const sg = Math.sign(ad) || 1, off = ap.w / 2 + 16;
+        const qx = ap.x + px * sg * off, qz = ap.z + pz * sg * off;
+        route(ax, az, qx, qz, depth + 1); route(qx, qz, bx, bz, depth + 1); return;
+      }
+    }
+    let c = cross.find(o => o.r === s.r && Math.hypot(o.x - h.x, o.z - h.z) < 120);
+    // Yakındaki köprünün iki ağzından birine ırmağı kesmeden varılabilmeli; yoksa burada yeni köprü gerekir
+    const clean = (x1, z1) => !hitsOf(ax, az, x1, z1).some(o => o.s.r === s.r);
+    let flip = 0;
+    if (c) {
+      const sa0 = (ax - c.x) * c.dx + (az - c.z) * c.dz >= 0 ? 1 : -1;
+      if (!clean(c.x + c.dx * c.hl * sa0, c.z + c.dz * c.hl * sa0)) { if (clean(c.x - c.dx * c.hl * sa0, c.z - c.dz * c.hl * sa0)) flip = 1; else c = null; }
+    }
+    if (!c) {
+      const sdx = s.bx - s.ax, sdz = s.bz - s.az, sl = Math.hypot(sdx, sdz) || 1;
+      const w = s.wa + (s.wb - s.wa) * h.u, y = s.ya + (s.yb - s.ya) * h.u;
+      c = { x: h.x, z: h.z, dx: -sdz / sl, dz: sdx / sl, w, y: y + 1.45, hl: w / 2 + 5.8, hw: 4.5, ford: 0, r: s.r };
+      cross.push(c);
+    }
+    // Yol, köprünün kendi yakasındaki ağzına gider, köprüden geçer, öbür ağızdan yoluna devam eder
+    const sa = ((ax - c.x) * c.dx + (az - c.z) * c.dz >= 0 ? 1 : -1) * (flip ? -1 : 1);
+    const eAx = c.x + c.dx * c.hl * sa, eAz = c.z + c.dz * c.hl * sa, eBx = c.x - c.dx * c.hl * sa, eBz = c.z - c.dz * c.hl * sa;
+    route(ax, az, eAx, eAz, depth + 1);
+    routed.push([eAx, eAz, eBx, eBz]);
+    route(eBx, eBz, bx, bz, depth + 1);
+  };
+  for (const [ax, az, bx, bz] of ROADS) route(ax, az, bx, bz, 0);
+  ROADS.length = 0; ROADS.push(...routed);
   // Sığ geçitler: köprüden uzak, ırmağın belli yerlerinde
   RL.forEach(({ R, pts, L }) => {
     for (const f of R.fords || []) {
-      let i = pts.findIndex(p => p.s >= f * L);
+      let i = Math.max(1, Math.min(pts.length - 2, pts.findIndex(p => p.s >= f * L)));
       for (let tries = 0; tries < 40 && cross.some(c => Math.hypot(c.x - pts[i].x, c.z - pts[i].z) < 70); tries++) i = Math.min(pts.length - 2, i + 6);
       const p = pts[i], a = pts[i - 1], b = pts[i + 1];
       let tx = b.x - a.x, tz = b.z - a.z; const tl = Math.hypot(tx, tz); tx /= tl; tz /= tl;
@@ -351,7 +437,7 @@ function buildRivers() {
 }
 
 // ---------- 1.21: YOL BULMA — ırmağı köprüden ya da geçitten aşacak yolu bulur ----------
-const NV_C = 8, NV_MIN = -1024, NV_N = 256; // 1.37: -1024 .. +1024 (8 m hücre: büyük haritada mobilde hızlı A*)
+const NV_C = 10, NV_MIN = -1536, NV_N = 308; // 1.38: -1536 .. +1544 (10 m hücre: büyük haritada mobilde hızlı A*)
 let NVblk = null, NV = null, NVg = null, NVfrom = null, NVst = null, NVcl = null, NVgen = 0, navBudget = 3;
 function buildNav() {
   NV = new Uint8Array(NV_N * NV_N);
@@ -360,7 +446,7 @@ function buildNav() {
   for (let cz = 0; cz < NV_N; cz++) for (let cx = 0; cx < NV_N; cx++) {
     const x = NV_MIN + (cx + 0.5) * NV_C, z = NV_MIN + (cz + 0.5) * NV_C;
     const q = rivQ(x, z);
-    if ((q && q.d < q.w / 2 + 3 && !crossAt(x, z)) || Math.max(Math.abs(x), Math.abs(z)) > WORLD_HALF) NV[cz * NV_N + cx] = 1;
+    if ((q && q.d < q.w / 2 + 3 && !navCross(x, z)) || Math.max(Math.abs(x), Math.abs(z)) > WORLD_HALF) NV[cz * NV_N + cx] = 1;
   }
   // 1.27: iki açık hücrenin arasından ince bir su dili geçiyorsa o geçiş kapalıdır
   NVblk = new Uint16Array(NV_N * NV_N);
@@ -369,9 +455,19 @@ function buildNav() {
     if (NV[k] || !q || q.d > q.w / 2 + 14) continue;
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
       if ((!dx && !dz) || NV[k + dz * NV_N + dx]) continue;
+      const nc = navCross(x, z); if (nc && nc === navCross(x + dx * NV_C, z + dz * NV_C)) continue; // köprü boyunca açık
       for (let t = 0.125; t < 1; t += 0.125) if (wet(x + dx * NV_C * t, z + dz * NV_C * t)) { NVblk[k] |= 1 << ((dz + 1) * 3 + dx + 1); break; }
     }
   }
+}
+// 1.38: 10 m hücreli ızgarada dar (9 m) ve dik köprünün hücreleri kaçmasın diye köprü yol bulucuya biraz geniş görünür
+function navCross(x, z) {
+  for (const c of RV.cross) {
+    const ex = x - c.x, ez = z - c.z, al = ex * c.dx + ez * c.dz;
+    if (al > c.hl + 2 || al < -c.hl - 2) continue;
+    if (Math.abs(ez * c.dx - ex * c.dz) < c.hw + NV_C * 0.75) return c;
+  }
+  return null;
 }
 const nvCell = (x, z) => clamp(Math.floor((z - NV_MIN) / NV_C), 0, NV_N - 1) * NV_N + clamp(Math.floor((x - NV_MIN) / NV_C), 0, NV_N - 1);
 function nvOpenNear(k) {
@@ -437,7 +533,12 @@ function findPath(sx, sz, gx, gz) {
   const cells = [];
   for (let k = g; k !== -1; k = NVfrom[k]) cells.push(k);
   cells.reverse();
-  const P = cells.map(k => ({ x: NV_MIN + (k % NV_N + 0.5) * NV_C, z: NV_MIN + (((k / NV_N) | 0) + 0.5) * NV_C }));
+  const P = cells.map(k => {
+    let x = NV_MIN + (k % NV_N + 0.5) * NV_C, z = NV_MIN + (((k / NV_N) | 0) + 0.5) * NV_C;
+    const c = navCross(x, z); // köprü hücresi: noktayı köprünün orta çizgisine oturt (suya basmasın)
+    if (c) { const al = clamp((x - c.x) * c.dx + (z - c.z) * c.dz, -c.hl, c.hl); x = c.x + c.dx * al; z = c.z + c.dz * al; }
+    return { x, z };
+  });
   const [ex, ez] = dryPt(gx, gz);
   P.push({ x: ex, z: ez });
   // İpi gerer gibi: görebildiği en uzak noktaya doğrudan gider

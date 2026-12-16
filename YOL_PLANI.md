@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 16 Aralık 2026 · Şu anki sürüm: 1.37.0 (2 kat büyük dünya, 5 krallık, kervanlar, haydut sığınakları) · Sıradaki: Aşama 2 — Diplomasi (pakt ve ittifak)*
+*Son güncelleme: 16 Aralık 2026 · Şu anki sürüm: 1.38.0 (harita kenarı +%50, krallıklar bölgelere yerleşti, dik köprüler, gizli haydut kampları) · Sıradaki: Aşama 2 — Diplomasi (pakt ve ittifak)*
 
 ## Temel kararlar
 
@@ -12,7 +12,20 @@
 
 ---
 
-## ✅ Büyük dünya, 5 krallık, kervanlar, sığınaklar — 1.37.0 (yayınlanmadı)
+## ✅ Yeniden çizilen dünya — 1.38.0 (yayınlanmadı)
+
+- **Harita kenarı %50 uzadı:** 2880 x 2880 m (kenar dağları ±1350'den sonra). Arazi, ırmak ve yol bulma ızgaraları, kamera ve mini harita yeni boyuta göre.
+- **Krallıklar bölgelere yerleşti:** Kayra doğuda, Safarid güneyde, Arion batıda, Severia kuzeydoğuda, Valen kuzeybatıda. Her krallıkta tam 3 şehir, 5 kale, 9 köy (toplam 85 yerleşke). Başkente 2, diğer şehirlere ve her kaleye 1 köy bağlı; köy her zaman bağlı olduğu kalenin/şehrin sahibini alır.
+- Tablo krallık biriminde; dünyaya 1,35 ile çarpılarak yerleşir (1,5 ile çarpınca en uçtaki kaleler kenar dağlarının içine düşüyordu). Irmağa denk gelen 5 yerleşke birkaç metre kuruya kaydı.
+- Oyun Yeşilova Köyü'nün (Kayıbalık'a bağlı, doğu) yanında başlar. Zayıf çeteler başlangıç çevresinde, güçlüler uzakta. Başlangıçta komşu krallıklar savaşta: Kayra–Safarid, Safarid–Arion, Severia–Valen, Arion–Valen.
+- **Irmaklar:** 3 ana hat (Batı Ulu Irmak, Kuzey Buzçay, Doğu ve Güney Çayı). Kol ırmak ana ırmağın tam ortasında biter, suyu son 160 m'de ana ırmağın seviyesine iner, ağzı ana ırmaktan geniş olmaz; buluşma yerinde iki yatak birlikte oyulur, su taşmaz.
+- **Köprüler kıyıya dik ve kısa** (22–37 m); aynı ırmakta 120 m içinde tek köprü. Yollar köprü ağzına yönlenir; ırmak kıvrımını kesen ya da kıyıya paralel giden yollar kıvrımın dışından dolaşır (hiçbir yol suya girmez). 5 köprü, 5 sığ geçit.
+- **Mini harita sadeleşti:** yol ve köy yok; şehir, kale, ırmak, beyaz nokta köprüler, açık mavi geçitler, kervanlar ve keşfedilmiş kamplar.
+- **5 bölgesel haydut kampı** (Batı Karaorman, Kuzeybatı Meşe, Kuzeydoğu Çamlık, Doğu Bozkır, Güney Kaya Geçidi): başta gizli, 180 m'ye yaklaşınca keşfedilir (haber çıkar, mini haritaya işlenir). Temizlenince 6 dk sonra kendi bölgesinde başka bir yerde, yine gizli kurulur. Kamp yerindeki ağaçlar kalkar.
+- **Eski kayıtlar:** oyuncunun kendisi, ordusu, görevleri, diplomasi ve elindeki kale/şehirler korunur; birlik Yeşilova'nın yanına gelir, lordlar ve çeteler yeni dünyadan başlar.
+- Bilinen: yollar arazide soluk görünür (eskisi gibi). Büyük haritanın telefondaki performansı ölçülmedi.
+
+## ✅ Büyük dünya, 5 krallık, kervanlar, sığınaklar — 1.37.0 (yayınlandı)
 
 - **Harita 2 kat:** dünya 1920 m kare (eskiden 1350). Eski yerleşkeler yerinde kaldı, harita dışa doğru büyüdü. 3 ırmak kenarlara kadar uzadı, kuzeyde yeni **Buzçay** ırmağı akıyor (2 geçit). 77 yerleşke, yol ağı en yakın komşulara göre yeniden kuruldu ve hepsi birbirine bağlı. Suya düşen 2 yerleşke (Tonyuk, Vespera) birkaç metre kuruya kaydırıldı.
 - **Yeni krallıklar:** Severia Knezliği (Knez Yaropolk, başkent Severgrad, buz mavisi, çift balta sancağı; ağır piyade + atlı okçu) ve Valen Krallığı (Kral Lothar, başkent Valenburg, zümrüt yeşili, taçlı kalkan sancağı; lejyon piyadesi + ağır arbaletçi + şövalye).

@@ -1,76 +1,65 @@
-// ---------- 1.37 (Aşama 4): HAYDUT SIĞINAKLARI ----------
-// Ormanlık ve dağlık yerlerde kazıklı çit, çadırlar ve kamp ateşi. İçeride kalabalık bir çete bekler;
-// temizlenince ölçülü ganimet ve %55 olasılıkla 2–5 esir askerin kurtarılması. 6 dakika sonra başka bir yerde yeniden kurulur.
-const HIDEOUT_N = 7;
-// İlk 7 yer başlangıçta doludur; diğerleri yeniden kurulma yerleri (dünya konumu, ölçeklenmez)
-const HIDEOUT_SPOTS = [
-  { id: 1, name: 'Karaorman Sığınağı', x: -390, z: -210 },
-  { id: 2, name: 'Kurtboğazı İni', x: 320, z: -280 },
-  { id: 3, name: 'Bozkır Çukuru', x: -240, z: 360 },
-  { id: 4, name: 'Kızılvadi Sığınağı', x: 460, z: 220 },
-  { id: 5, name: 'Ayaztepe Kampı', x: 580, z: -610 },
-  { id: 6, name: 'Gölgepınar İni', x: -640, z: 420 },
-  { id: 7, name: 'Taşlıgeçit Sığınağı', x: 110, z: 680 },
-  { id: 8, name: 'Sisliorman İni', x: -560, z: -700 },
-  { id: 9, name: 'Kartalkaya Kampı', x: 800, z: 720 },
-  { id: 10, name: 'Yılanlıdere Sığınağı', x: -820, z: -300 },
-  { id: 11, name: 'Kuzgunyuva', x: 40, z: -860 }
+// ---------- 1.38: 5 BÖLGESEL HAYDUT KAMPI (KEŞİF VE BÖLGE İÇİ YENİDEN KURULMA) ----------
+// Her kamp bir ormana / tematik bölgeye bağlıdır. Başta gizlidir (mini haritada yok); oyuncu 180 m'ye yaklaşınca keşfedilir.
+// Temizlenince ölçülü ganimet ve %55 olasılıkla 2–5 esir askerin kurtarılması; 6 dakika sonra aynı bölgede başka bir yerde, yine gizli kurulur.
+const CAMP_REGIONS = [
+  { id: 1, name: 'Batı Karaorman Kampı', rx: -980, rz: -160, rad: 260, tpl: 1 },   // Arion ormanları
+  { id: 2, name: 'Kuzeybatı Meşe İni', rx: -860, rz: -960, rad: 260, tpl: 1 },     // Valen ormanları
+  { id: 3, name: 'Kuzeydoğu Çamlık Kampı', rx: 880, rz: -940, rad: 260, tpl: 3 },  // Severia taygası
+  { id: 4, name: 'Doğu Bozkır Sığınağı', rx: 980, rz: 120, rad: 260, tpl: 2 },     // Kayra bozkırı
+  { id: 5, name: 'Güney Kaya Geçidi İni', rx: -120, rz: 980, rad: 260, tpl: 4 }    // Safarid kayalıkları
 ];
-const HO_ROSTER = { inf1: 8, inf2: 7, rng1: 5, rng2: 4, cav1: 2 }; // 26 haydut
-// Sığınak yeri: çete kampı kuralları + şehir/kaleden en az 70 m, köyden 40 m uzak; ormanlık ve yüksek yer yeğlenir
-const hoSpotCache = {};
-function hideoutSpot(def) {
-  if (hoSpotCache[def.id]) return hoSpotCache[def.id];
-  const ok = (x, z) => banditCampOk(x, z) && SETTLEMENTS.every(s => Math.hypot(s.x - x, s.z - z) >= (s.type === 'village' ? 40 : 70));
-  let best = null, bs = -1e9;
-  for (let r = 0; r < 140; r += 6) for (let a = 0; a < (r ? 16 : 1); a++) {
-    const x = def.x + Math.cos(a * TAU / 16) * r, z = def.z + Math.sin(a * TAU / 16) * r;
-    if (!ok(x, z)) continue;
-    const sc = forestN(x, z) * 3 + HW(x, z) * 0.08 - r * 0.02;
-    if (sc > bs) { bs = sc; best = [Math.round(x), Math.round(z)]; }
+const HO_ROSTER = { inf1: 7, inf2: 6, rng1: 5, rng2: 4, cav1: 2 }; // 24 haydut + Sığınak Reisi
+const CAMP_DISCOVER_R = 180;
+// Bölge içinde rastgele geçerli nokta: kuru, yoldan uzak, yerleşkelerden uzak; birkaç aday içinden en ormanlık olanı
+function pickRegionCampPos(reg) {
+  let best = null, bs = -1e9, found = 0;
+  for (let i = 0; i < 80 && found < 10; i++) {
+    const a = Math.random() * TAU, r = 40 + Math.random() * (reg.rad - 40);
+    const px = Math.round(clamp(reg.rx + Math.cos(a) * r, -WORLD_HALF + 110, WORLD_HALF - 110));
+    const pz = Math.round(clamp(reg.rz + Math.sin(a) * r, -WORLD_HALF + 110, WORLD_HALF - 110));
+    if (wet(px, pz, 12) || distRoad(px, pz) <= 14 || SETTLEMENTS.some(s => Math.hypot(s.x - px, s.z - pz) < (s.type === 'village' ? 42 : 60))) continue;
+    if (worldState && (worldState.hideouts || []).some(o => o.regId !== reg.id && Math.hypot(o.x - px, o.z - pz) < 80)) continue;
+    found++;
+    const sc = forestN(px, pz) + Math.random() * 0.3;
+    if (sc > bs) { bs = sc; best = [px, pz]; }
   }
-  return (hoSpotCache[def.id] = best || banditCamp(def.x, def.z));
+  return best || banditCamp(reg.rx, reg.rz).map(Math.round);
 }
-// Ağaçlar sığınak alanının (çit halkası) içine dikilmez — tüm olası yerler için
-function nearHideout(x, z, r) {
-  for (const d of HIDEOUT_SPOTS) { const [hx, hz] = hideoutSpot(d); if (Math.abs(hx - x) < r && Math.abs(hz - z) < r && Math.hypot(hx - x, hz - z) < r) return true; }
-  return false;
-}
-function createHideout(def) {
-  const [x, z] = hideoutSpot(def);
+function createRegionalCamp(reg) {
+  const [x, z] = pickRegionCampPos(reg);
   const roster = createEmptyRoster();
   for (const k in HO_ROSTER) roster[k] = HO_ROSTER[k];
-  return { id: def.id, spot: def.id, name: def.name, x, z, roster, power: calcRosterPower(roster, 70), cleared: 0, respawn: 0, heal: 0 };
-}
-// Sığınağı başka (boş) bir yerde yeniden kurar
-function relocateHideout(h) {
-  const used = new Set(worldState.hideouts.filter(o => o !== h && !o.cleared).map(o => o.spot));
-  const free = HIDEOUT_SPOTS.filter(d => d.id !== h.spot && !used.has(d.id));
-  const def = free.length ? free[Math.floor(Math.random() * free.length)] : HIDEOUT_SPOTS.find(d => d.id === h.spot);
-  const fresh = createHideout(def);
-  Object.assign(h, fresh, { id: h.id });
+  return { id: reg.id, regId: reg.id, name: reg.name, x, z, roster, power: calcRosterPower(roster, 70), discovered: false, cleared: 0, respawn: 0, heal: 0 };
 }
 function stepHideouts(dt) {
   const W = worldState;
-  if (!W.hideouts) W.hideouts = HIDEOUT_SPOTS.slice(0, HIDEOUT_N).map(d => createHideout(d));
+  if (!W.hideouts || !W.hideouts.length) W.hideouts = CAMP_REGIONS.map(createRegionalCamp);
+  const slots = mode === 'solo' ? [0] : [0, 1];
   for (const h of W.hideouts) {
     if (h.cleared) {
       h.respawn -= dt;
-      if (h.respawn <= 0) {
-        relocateHideout(h);
-        if (nearAnyPlayer(h.x, h.z)) wnews(`💀 Yakınlarda yeni bir haydut sığınağı kuruldu: ${h.name}.`);
-      }
+      if (h.respawn <= 0) Object.assign(h, createRegionalCamp(CAMP_REGIONS.find(r => r.id === h.regId) || CAMP_REGIONS[0])); // aynı bölgede, yeniden gizli
       continue;
     }
-    // Kayıp veren sığınak zamanla eski kalabalığına döner
+    // Keşif: oyuncu birliği 180 m'ye girince kamp haritaya işlenir
+    if (!h.discovered) {
+      for (const sl of slots) {
+        const p = W.parties[sl];
+        if (PL(sl).captive > 0 || Math.hypot(p.x - h.x, p.z - h.z) > CAMP_DISCOVER_R) continue;
+        h.discovered = true;
+        wnews(`🏕️ Haydut kampı keşfedildi: ${h.name}!`, 1);
+        break;
+      }
+    }
+    // Kayıp veren kamp zamanla eski kalabalığına döner
     h.heal = (h.heal || 0) + dt;
     if (h.heal > 20) {
       h.heal = 0;
       for (const k in HO_ROSTER) if ((h.roster[k] || 0) < HO_ROSTER[k]) { h.roster[k] = (h.roster[k] || 0) + 1; break; }
       h.power = calcRosterPower(h.roster, 70);
     }
-    // Sığınağa kilitlenip yetişen oyuncu: baskın kararı
-    for (const sl of mode === 'solo' ? [0] : [0, 1]) {
+    // Kampa kilitlenip yetişen oyuncu: baskın kararı
+    for (const sl of slots) {
       const p = W.parties[sl];
       if (PL(sl).captive > 0 || p.inS || !(p.fol && p.fol.k === 'ho' && p.fol.id === h.id)) continue;
       const d = Math.hypot(p.x - h.x, p.z - h.z);

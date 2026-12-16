@@ -453,21 +453,17 @@ function renderMinimap() {
   ctx.clearRect(0, 0, W, Hc);
   const toM = (wx, wz) => [((wx + WORLD_HALF) / (WORLD_HALF * 2)) * W, ((wz + WORLD_HALF) / (WORLD_HALF * 2)) * Hc];
 
-  // Yollar
-  ctx.strokeStyle = 'rgba(214,180,112,.35)'; ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (const [ax, az, bx, bz] of ROADS) { const [x1, y1] = toM(ax, az), [x2, y2] = toM(bx, bz); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); }
-  ctx.stroke();
-  // 1.21: ırmaklar (mavi), köprüler (açık kare), sığ geçitler (açık mavi)
+  // 1.38: sade mini harita — yol ve köy çizilmez; ırmaklar (mavi), köprüler (beyaz nokta), sığ geçitler (açık mavi nokta)
   ctx.strokeStyle = 'rgba(86,146,206,.95)'; ctx.lineCap = 'round';
   const msc = W / (WORLD_HALF * 2);
   for (const { pts } of RV.lines) for (let i = 0; i < pts.length - 1; i += 5) {
     const a = pts[i], b = pts[Math.min(i + 5, pts.length - 1)], [x1, y1] = toM(a.x, a.z), [x2, y2] = toM(b.x, b.z);
     ctx.lineWidth = Math.max(1.3, a.w * msc * 1.6); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
   }
-  for (const c of RV.cross) { const [mx, my] = toM(c.x, c.z); ctx.fillStyle = c.ford ? '#bfe6ee' : '#efe3c4'; ctx.fillRect(mx - 1.6, my - 1.6, 3.2, 3.2); }
-  // Yerleşkeler (sahibinin renginde)
+  for (const c of RV.cross) { const [mx, my] = toM(c.x, c.z); ctx.fillStyle = c.ford ? '#9fd3e0' : '#ffffff'; ctx.beginPath(); ctx.arc(mx, my, c.ford ? 1.5 : 2.1, 0, TAU); ctx.fill(); }
+  // Şehir ve kaleler (sahibinin renginde)
   for (const s of SETTLEMENTS) {
+    if (s.type === 'village') continue;
     const [mx, my] = toM(s.x, s.z);
     ctx.fillStyle = s.type === 'village' ? (s.raid > 0 ? '#7a4a2a' : '#d8b25a') : ownerCol(s.owner);
     const sz = s.type === 'city' ? 6 : (s.type === 'castle' ? 4.5 : 2.5);
@@ -477,10 +473,10 @@ function renderMinimap() {
   // 1.5: kralların oturduğu yerler (altın çerçeve)
   ctx.strokeStyle = '#f6e05e'; ctx.lineWidth = 1.2;
   for (const k of AI_KS) { const s = kingSeat(k); if (!s) continue; const [mx, my] = toM(s.x, s.z); ctx.strokeRect(mx - 5, my - 5, 10, 10); }
-  // 1.37: haydut sığınakları (turuncu çarpı) ve görüş alanındaki kervanlar (sahibinin renginde baklava)
+  // 1.38: yalnız keşfedilmiş haydut kampları (turuncu çarpı) ve görüş alanındaki kervanlar (sahibinin renginde baklava)
   ctx.lineWidth = 1.6;
   for (const h of worldState.hideouts || []) {
-    if (h.cleared) continue;
+    if (!h.discovered || h.cleared) continue;
     const [mx, my] = toM(h.x, h.z);
     ctx.strokeStyle = '#e07b39'; ctx.beginPath(); ctx.moveTo(mx - 3, my - 3); ctx.lineTo(mx + 3, my + 3); ctx.moveTo(mx + 3, my - 3); ctx.lineTo(mx - 3, my + 3); ctx.stroke();
   }
@@ -654,17 +650,17 @@ function renderWorldMap(elapsed) {
   }
   // 1.37: haydut sığınakları (kazıklı çit, çadır, kamp ateşi) — yer olduğu için sis altında da görünür
   for (const h of worldState.hideouts || []) {
-    if (h.cleared || Math.hypot(h.x - cx, h.z - cz) > 420) continue;
-    const k = 'ho' + h.id + '_' + h.spot;
+    if (!h.discovered || h.cleared || Math.hypot(h.x - cx, h.z - cz) > 420) continue;
+    const k = 'ho' + h.id + '_' + Math.round(h.x) + '_' + Math.round(h.z); // kamp yer değiştirince yeni görünüm
     seen.add(k);
-    const g = getView(k, makeHideoutMesh);
+    const g = getView(k, () => { clearTreesAt(h.x, h.z, 14); return makeHideoutMesh(); }); // kamp açıklığındaki ağaçlar kalkar
     g.position.set(h.x, HW(h.x, h.z), h.z);
     if (g.userData.fire) g.userData.fire.scale.set(1, 0.8 + 0.35 * Math.abs(Math.sin(elapsed * 9 + h.id)), 1);
     if (!near(h.x, h.z)) continue;
     const cnt = h.count !== undefined ? h.count : partyCount(h);
     seen.add(k + 'L');
     projectWorldLabel(k + 'L', h.x, HW(h.x, h.z) + 4.6, h.z,
-      `<span style="color:#e2a36b">🔥 ${h.name}</span> (${cnt}) · ⚡${h.power}<br><span style="font-size:9.5px">Haydut sığınağı · dokun: baskın</span>`, '#c0753e');
+      `<span style="color:#e2a36b">🔥 ${h.name}</span> (${cnt}) · ⚡${h.power}<br><span style="font-size:9.5px">Haydut kampı · dokun: baskın</span>`, '#c0753e');
   }
 
   for (const [k, v] of views) if (!seen.has(k)) { scene.remove(v); v.userData.skel?.dispose(); if (v.userData.trail) { v.userData.trail.owner = null; v.userData.trail.m.visible = false; } views.delete(k); }

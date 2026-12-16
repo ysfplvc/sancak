@@ -428,7 +428,7 @@ function buildEnvironment() {
 // Dünya haritası 8 x 8 parçaya bölünür; yalnızca kameraya yakın parçalar çizilir
 const worldChunks = [];
 function buildWorldTerrain() {
-  const CS = 128, NCH = 16, SEG = 28; // 1.37: -1024 .. +1024 arası 16 x 16 parça
+  const CS = 192, NCH = 16, SEG = 32; // 1.38: -1536 .. +1536 arası 16 x 16 parça
   const tMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 });
   const pineM = M(0x3f6b3a), roundM = M(0x5b8a3c), rockM = M(0x8b877a);
   const pineG = PINE_G, roundG = ROUND_G, trunkG = CYL(0.17, 0.27, 2.3, 6), rockG = new THREE.IcosahedronGeometry(1, 0);
@@ -436,7 +436,7 @@ function buildWorldTerrain() {
   const c = new THREE.Color(), tc = new THREE.Color(), o = new THREE.Object3D(), dryW = new THREE.Color(0xb3a95c), bedC = new THREE.Color(0x9e9068), lushC = new THREE.Color(0x4c7a30);
   const nearSettle = (x, z, r) => SETTLEMENTS.some(s => Math.hypot(x - s.x, z - s.z) < r + (s.type === 'city' ? 16 : s.type === 'castle' ? 6 : 6));
   for (let cx = 0; cx < NCH; cx++) for (let cz = 0; cz < NCH; cz++) {
-    const ox = -1024 + CS / 2 + cx * CS, oz = -1024 + CS / 2 + cz * CS;
+    const ox = -1536 + CS / 2 + cx * CS, oz = -1536 + CS / 2 + cz * CS;
     const tg = new THREE.PlaneGeometry(CS, CS, SEG, SEG); tg.rotateX(-Math.PI / 2); tg.translate(ox, 0, oz);
     const p = tg.attributes.position, cols = [], r = rng(500 + cx * 13 + cz);
     for (let i = 0; i < p.count; i++) {
@@ -448,7 +448,7 @@ function buildWorldTerrain() {
       if (inForest(x, z)) c.lerp(fl, 0.55);
       const rq = rivQ(x, z), dRd = distRoad(x, z);
       if (rq) { const e = rq.d - rq.w / 2; if (e < 2.5) c.lerp(bedC, 0.8); else if (e < 16) c.lerp(lushC, 0.5 * (1 - (e - 2.5) / 13.5)); }
-      if (dRd < 3.4) c.lerp(dirt, 0.8);
+      if (dRd < 4.4) c.lerp(dirt, dRd < 3 ? 0.85 : 0.6); // 1.38: 6 m arazi aralığında yol kaybolmasın
       if (y > 9) c.lerp(rockC, clamp((y - 9) / 8, 0, 0.8));
       cols.push(c.r, c.g, c.b);
     }
@@ -460,7 +460,7 @@ function buildWorldTerrain() {
     for (let n = 0; n < 260; n++) {
       const x = ox + (r() - 0.5) * CS, z = oz + (r() - 0.5) * CS;
       if (!(forestN(x, z) > 0.62 || r() < 0.035)) continue;
-      if (Math.max(Math.abs(x), Math.abs(z)) > 940 || nearSettle(x, z, 13) || distRoad(x, z) < 5 || nearRiver(x, z, 4) || nearHideout(x, z, 14)) continue;
+      if (Math.max(Math.abs(x), Math.abs(z)) > 1340 || nearSettle(x, z, 13) || distRoad(x, z) < 5 || nearRiver(x, z, 4)) continue;
       (r() < 0.55 ? pines : rounds).push([x, z, 0.8 + r() * 0.7, r() * TAU, r()]);
     }
     for (let n = 0; n < 12; n++) {
@@ -468,7 +468,7 @@ function buildWorldTerrain() {
       if (nearSettle(x, z, 12) || distRoad(x, z) < 5 || nearRiver(x, z, 3)) continue;
       rocksL.push([x, z, 0.5 + r() * r() * 2.5, r() * 3, r() * 3]);
     }
-    const trees = pines.length + rounds.length;
+    const trees = pines.length + rounds.length, treeRefs = []; // 1.38: kamp kurulunca ağaç kaldırmak için
     if (trees) {
       const trunk = new THREE.InstancedMesh(trunkG, mat.wood, trees);
       let ti = 0;
@@ -477,7 +477,7 @@ function buildWorldTerrain() {
         const im = new THREE.InstancedMesh(g, mt, list.length);
         list.forEach(([x, z, s, rot, rr], i) => {
           const y = HW(x, z);
-          o.position.set(x, y + 1.0 * s, z); o.rotation.set(0, rot, 0); o.scale.setScalar(s); o.updateMatrix(); trunk.setMatrixAt(ti++, o.matrix);
+          o.position.set(x, y + 1.0 * s, z); o.rotation.set(0, rot, 0); o.scale.setScalar(s); o.updateMatrix(); treeRefs.push([x, z, trunk, ti, im, i]); trunk.setMatrixAt(ti++, o.matrix);
           o.position.y = y + (isPine ? 3.7 : 3.3) * s; o.updateMatrix(); im.setMatrixAt(i, o.matrix);
           tc.setHSL(isPine ? 0.32 : 0.26 + rr * 0.04, 0.4, 0.28 + rr * 0.1); im.setColorAt(i, tc);
         });
@@ -491,10 +491,23 @@ function buildWorldTerrain() {
       rk.castShadow = true; grp.add(rk);
     }
     worldTerrainGroup.add(grp);
-    worldChunks.push({ g: grp, t: tm, x: ox, z: oz });
+    worldChunks.push({ g: grp, t: tm, x: ox, z: oz, trees: treeRefs });
   }
   buildRiverMeshes(rockG, rockM);
   worldTerrainGroup.visible = false;
+}
+// 1.38: bir noktanın çevresindeki dünya ağaçlarını kaldırır (haydut kampı kurulan açıklık)
+const ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
+function clearTreesAt(x, z, r) {
+  for (const ch of worldChunks) {
+    if (Math.abs(ch.x - x) > 96 + r || Math.abs(ch.z - z) > 96 + r || !ch.trees) continue;
+    const dirty = new Set();
+    for (const t of ch.trees) {
+      if (t[6] || Math.hypot(t[0] - x, t[1] - z) > r) continue;
+      t[2].setMatrixAt(t[3], ZERO_M); t[4].setMatrixAt(t[5], ZERO_M); t[6] = 1; dirty.add(t[2]); dirty.add(t[4]);
+    }
+    for (const m of dirty) m.instanceMatrix.needsUpdate = true;
+  }
 }
 // 1.21: ırmak suyu (geçitlerde açık renkli sığlık), taş köprüler ve geçit taşları
 let riverMat = null;

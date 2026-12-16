@@ -53,8 +53,10 @@ function calcRosterPower(roster, morale = 75) {
 const K_MAX = 5; // 1.37: 5 yapay zekâ krallığı (1..5), 0 = oyuncuların hanedanı
 const AI_KS = Array.from({ length: K_MAX }, (_, i) => i + 1);
 const kArr = (v = 0) => Array(K_MAX + 1).fill(v);
-const WS = 1.5; // 1.21: harita 1,5 kat büyüdü — eski konumlar bu oranla çarpılır
-const WORLD_HALF = 960; // 1.37: eski 675; eski yerleşkeler yerinde kalır, yeni krallıklar dış halkaya kurulur
+// 1.38: yerleşke tablosu 'krallık birimi' ile yazılır, dünyaya WS ile çarpılarak yerleşir.
+// 1,35: tablonun en uçtaki kalesi (±950) dünyada ±1283'e düşer; kenar dağları ±1350'de başlar.
+const WS = 1.35;
+const WORLD_HALF = 1440; // 1.38: kenar %50 uzadı (2880 x 2880)
 const BATTLE_BOUND = 110;
 let isSiegeMode = false;
 
@@ -94,13 +96,18 @@ const roadZ = x => 14 * Math.sin(x * 0.022) - 4;
 function HW0(x, z) {
   const b = Math.sin(x * 0.011) * 2.4 + Math.cos(z * 0.0105) * 2.2 + Math.sin((x + z) * 0.0225) * 0.9 + Math.cos((x - z) * 0.018) * 1.3;
   const ridge = Math.max(0, Math.sin(x * 0.0062 + 1.3) * Math.cos(z * 0.0071 - 0.4));
-  const e = clamp((Math.max(Math.abs(x), Math.abs(z)) - 890) / 75, 0, 1);
+  const e = clamp((Math.max(Math.abs(x), Math.abs(z)) - 1350) / 90, 0, 1);
   return b * 0.8 + ridge * ridge * 13 + e * e * 34;
 }
 // 1.21: ırmak yatağı araziye oyulur; kıyılar yamaçla yumuşakça iner
 function HW(x, z) {
   const h = HW0(x, z), q = rivQ(x, z);
   if (!q) return h;
+  const o = RQother; // 1.38: kolun ana ırmağa katıldığı yerde iki yatak birlikte oyulur (arada set kalmaz)
+  const v = rivCarve(h, q, x, z);
+  return o ? Math.min(v, rivCarve(h, o, x, z)) : v;
+}
+function rivCarve(h, q, x, z) {
   const hw = q.w / 2;
   if (q.d < hw) {
     const c = crossAt(x, z), dep = c && c.ford ? 0.8 : 2.4;

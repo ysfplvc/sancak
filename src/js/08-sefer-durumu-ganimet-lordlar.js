@@ -199,7 +199,7 @@ let worldState = {
 // 1.37: 6 x 6 savaş tablosu — başlangıçta Kayra↔Safarid, Safarid↔Arion, Severia↔Arion ve Valen↔Kayra savaşta
 function initWarMatrix() {
   const w = Array.from({ length: K_MAX + 1 }, () => kArr());
-  for (const [a, b] of [[1, 2], [2, 3], [4, 3], [5, 1]]) w[a][b] = w[b][a] = 1;
+  for (const [a, b] of [[1, 2], [2, 3], [4, 5], [3, 5]]) w[a][b] = w[b][a] = 1;
   return w;
 }
 // 1.37: eski kayıtlarda (3 krallık) eksik dizileri güvenli varsayılanlarla tamamla
@@ -359,20 +359,19 @@ function playerCanSiege(slot, k) {
   const m = PL(slot).sworn || PL(slot).merc;
   return !m || (m !== k && atWar(m, k));
 }
+// 1.38: her köy kendi parentId kale/şehrinin sahibini alır (krallıklar arası köy sayısı bozulmaz)
 function linkVillages() {
-  const seats = SETTLEMENTS.filter(s => s.type !== 'village');
   for (const v of SETTLEMENTS) {
     if (v.type !== 'village') continue;
-    let best = null, bd = 1e9;
-    for (const s of seats) { const d = Math.hypot(s.x - v.x, s.z - v.z); if (d < bd) { bd = d; best = s; } }
-    if (best) v.owner = best.owner;
+    const par = vilSeat(v);
+    if (par) v.owner = par.owner;
   }
 }
-// 1.35: köyün bağlı olduğu kale ya da şehir (en yakın yerleşke; yerler değişmediği için bir kez bulunur)
+// 1.35: köyün bağlı olduğu kale ya da şehir (1.38: parentId; yoksa en yakın yerleşke)
 function vilSeat(v) {
   if (v._seat === undefined) {
-    let best = null, bd = 1e9;
-    for (const s of SETTLEMENTS) if (s.type !== 'village') { const d = Math.hypot(s.x - v.x, s.z - v.z); if (d < bd) { bd = d; best = s; } }
+    let best = v.parentId !== undefined ? SETTLEMENTS.find(s => s.id === v.parentId) : null, bd = 1e9;
+    if (!best) for (const s of SETTLEMENTS) if (s.type !== 'village') { const d = Math.hypot(s.x - v.x, s.z - v.z); if (d < bd) { bd = d; best = s; } }
     v._seat = best;
   }
   return v._seat;

@@ -297,6 +297,16 @@ function stepDiplomacy(dt) {
   }
 }
 
+// [kimlik, x, z, şablon] — dünya metresi. 0: acemi, 1-2: orta, 3-4: güçlü, 5-7: kelle avcıları
+const BANDIT_LAYOUT = [
+  [1, 700, 160, 0], [2, 880, -60, 0], [10, 980, 220, 0], [20, 640, -20, 0],
+  [3, 480, 60, 1], [8, 1150, 350, 1], [9, 560, 520, 1], [21, 1020, -160, 1], [22, 420, 300, 1], [32, 860, 720, 1], [34, 300, 1250, 1],
+  [5, 380, -120, 3], // Kara Sancak Kaçakları (ana görev): Kayra'nın batı ucunda
+  [4, 300, -300, 2], [7, -300, -200, 2], [11, -200, 600, 2], [14, 700, 1100, 2], [23, 100, 200, 2], [24, -700, 0, 2], [26, 1200, 700, 2], [29, 1200, -600, 2], [30, -900, 800, 2], [35, -100, -700, 2],
+  [12, 900, -1000, 3], [13, -1000, -300, 3], [28, 600, -650, 3], [31, -500, 1150, 3],
+  [6, 200, -900, 4], [15, -1100, 200, 4], [16, 0, -1150, 4], [25, -300, -1000, 4], [27, -1150, -1100, 4], [33, -700, -750, 4],
+  [17, 200, 400, 5], [18, -200, -400, 6], [19, -500, 600, 7]
+];
 function resetWorldCampaign() {
   KINGDOMS[0].n = 'Sancak Hanesi';
   for (const s of SETTLEMENTS) {
@@ -313,65 +323,29 @@ function resetWorldCampaign() {
 
   const r0 = createEmptyRoster(); r0.inf1 = 4; r0.rng1 = 2; r0.cav1 = 1;
   const r1 = createEmptyRoster(); r1.inf1 = 3; r1.rng1 = 2; r1.cav1 = 1;
+  // 1.38: başlangıç Yeşilova Köyü'nün (Kayra, doğu) hemen yanında
+  const home = SETTLEMENTS.find(x => x.id === 7), [sx0, sz0] = dryPt(home.x + 22, home.z + 14), [sx1, sz1] = dryPt(home.x + 34, home.z + 20);
 
   worldState = {
     pl: [newPlayerState(), newPlayerState()],
     foodTick: 0,
     parties: [
-      { slot: 0, x: -102, z: 138, tx: -102, tz: 138, yaw: 0, roster: r0, cap: 30, txp: {} },
-      { slot: 1, x: -87, z: 147, tx: -87, tz: 147, yaw: 0, roster: r1, cap: 30, txp: {} }
+      { slot: 0, x: sx0, z: sz0, tx: sx0, tz: sz0, yaw: 0, roster: r0, cap: 30, txp: {} },
+      { slot: 1, x: sx1, z: sz1, tx: sx1, tz: sz1, yaw: 0, roster: r1, cap: 30, txp: {} }
     ],
-    // Başlangıç bölgesinde zayıf, uzakta güçlü çeteler
-    bandits: [
-      spawnBanditGroup(1, -75, 45, 0),
-      spawnBanditGroup(2, 75, 60, 0),
-      spawnBanditGroup(3, -180, -30, 1),
-      spawnBanditGroup(4, 105, -30, 2),
-      spawnBanditGroup(5, -54, -222, 3),   // Kara Sancak Kaçakları (ana görev)
-      spawnBanditGroup(6, 234, -204, 4),
-      spawnBanditGroup(7, -312, -108, 2),
-      spawnBanditGroup(8, -330, 225, 1),
-      spawnBanditGroup(9, 345, 180, 1),
-      spawnBanditGroup(10, 180, 375, 0),
-      spawnBanditGroup(11, -180, 450, 2),
-      spawnBanditGroup(12, 450, -330, 3),
-      spawnBanditGroup(13, -450, -300, 3),
-      spawnBanditGroup(14, 390, 495, 2),
-      spawnBanditGroup(15, -540, 90, 4),
-      spawnBanditGroup(16, 0, -495, 4),
-      // 1.36.7: devriye gezen çete sayısı %50 arttı (16 → 24); kampları geçerli kara noktalarına yerleşir
-      spawnBanditGroup(20, -240, 120, 0),
-      spawnBanditGroup(21, 210, 90, 1),
-      spawnBanditGroup(22, -60, 330, 1),
-      spawnBanditGroup(23, 300, -60, 2),
-      spawnBanditGroup(24, -420, -30, 2),
-      spawnBanditGroup(25, 120, -330, 4),
-      spawnBanditGroup(26, 540, 240, 2),
-      spawnBanditGroup(27, -330, -450, 4),
-      spawnBanditGroup(17, 60, 240, 5),    // kelle avcıları
-      spawnBanditGroup(18, 420, -150, 6),
-      spawnBanditGroup(19, -300, 60, 7),
-      // 1.37: büyüyen haritanın dış halkasında (Severia, Valen ve yeni şehirler arasında) devriye gezen çeteler
-      spawnBanditGroup(28, 450, -720, 3),
-      spawnBanditGroup(29, 780, -420, 2),
-      spawnBanditGroup(30, -720, 210, 2),
-      spawnBanditGroup(31, -420, 720, 3),
-      spawnBanditGroup(32, 690, 390, 1),
-      spawnBanditGroup(33, -660, -480, 4),
-      spawnBanditGroup(34, 210, 690, 1),
-      spawnBanditGroup(35, -120, -690, 2)
-    ],
+    // 1.38: başlangıç bölgesinde (doğu, Kayra) zayıf; uzaklaştıkça güçlü çeteler
+    bandits: BANDIT_LAYOUT.map(([id, x, z, t]) => spawnBanditGroup(id, x, z, t)),
     activeEncounter: null,
     allyReinforced: false,
     quest: { step: 0, done: 0, cnt: 0 },
     won: 0,
     lords: LORD_DEFS.map(d => spawnLord(d, 14 + Math.floor(Math.random() * 5))),
-    war: initWarMatrix(), // 1.37: 6 x 6 — Kayra↔Safarid, Safarid↔Arion, Severia↔Arion, Valen↔Kayra savaşta
+    war: initWarMatrix(), // 1.38: komşular savaşta — Kayra↔Safarid, Safarid↔Arion, Severia↔Valen, Arion↔Valen
     kw: kArr(), // krallıkların oyunculara düşmanlığı
     truce: kArr(), dipCd: kArr(), offer: kArr(), wars: kArr(),
     warT: 0, garT: 0,
     caravans: [], // 1.37: stepCaravans ilk adımda 10 kervanı kurar
-    hideouts: HIDEOUT_SPOTS.slice(0, HIDEOUT_N).map(d => createHideout(d))
+    hideouts: CAMP_REGIONS.map(createRegionalCamp) // 1.38: 5 bölgesel haydut kampı (başta gizli)
   };
 }
 
