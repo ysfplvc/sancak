@@ -1,9 +1,22 @@
 // ---------- Three.js Renderer ----------
-const renderer = new THREE.WebGLRenderer({ antialias: !isTouch || devicePixelRatio < 2, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.5 : 2));
+// 1.45: ısı ve güç ayarları. Kalite (çözünürlük + gölge), kare sınırı ve "yüksek performans" tercihi hatırlanır.
+// pr: [telefon, bilgisayar] çözünürlük çarpanı üst sınırı · sh: gölge haritası (0 = gölge yok; [telefon, bilgisayar]) · soft: yumuşak gölge · ev: gölge kaç karede bir yenilenir
+const QUALITY = {
+  d: { n: 'Düşük', pr: [1, 1.25], sh: 0, soft: 0, ev: 1 },
+  o: { n: 'Orta', pr: [1, 1.5], sh: [1024, 1024], soft: 0, ev: 2 },
+  y: { n: 'Yüksek', pr: [1.25, 2], sh: [1024, 2048], soft: 0, ev: 2 },
+  u: { n: 'Ultra', pr: [1.5, 2], sh: [1024, 2048], soft: 1, ev: 1 }
+};
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+let qual = QUALITY[lsGet('sancak-q')] ? lsGet('sancak-q') : (isTouch ? 'y' : 'u'); // telefonda varsayılan Yüksek (daha az ısınır), bilgisayarda Ultra
+let fpsCap = { '30': 30, '60': 60, '0': 0 }[lsGet('sancak-fps')] ?? 60; // 0 = sınırsız
+const hpPref = (lsGet('sancak-hp') ?? (isTouch ? '0' : '1')) === '1'; // yalnız oyun açılırken uygulanabilir
+const renderer = new THREE.WebGLRenderer({ antialias: !isTouch || devicePixelRatio < 2, powerPreference: hpPref ? 'high-performance' : 'default' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, QUALITY[qual].pr[isTouch ? 0 : 1]));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = QUALITY[qual].soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
@@ -26,9 +39,25 @@ const sun = new THREE.DirectionalLight(0xffe6c4, 2.5);
 sun.castShadow = true;
 const SC = sun.shadow.camera;
 SC.left = -56; SC.right = 56; SC.top = 56; SC.bottom = -56; SC.near = 1; SC.far = 260; SC.updateProjectionMatrix();
-sun.shadow.mapSize.set(isTouch ? 1024 : 2048, isTouch ? 1024 : 2048);
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
 scene.add(sun, sun.target);
+// 1.45: kalite ayarını uygular (açılışta ve ayarlardan değişince). Gölge türü değişince malzemeler yeniden derlenir.
+let shEvery = 1, shN = 0;
+function applyQuality(q, live) {
+  const Q = QUALITY[q] || QUALITY.y; qual = q;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, Q.pr[isTouch ? 0 : 1]));
+  renderer.setSize(innerWidth, innerHeight);
+  const sz = Q.sh ? Q.sh[isTouch ? 0 : 1] : 1024;
+  if (sun.shadow.mapSize.x !== sz) { sun.shadow.mapSize.set(sz, sz); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  sun.castShadow = !!Q.sh;
+  const type = Q.soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+  const typeChanged = renderer.shadowMap.type !== type;
+  renderer.shadowMap.type = type;
+  shEvery = Q.sh ? Q.ev : 1; shN = 0;
+  renderer.shadowMap.autoUpdate = shEvery <= 1; renderer.shadowMap.needsUpdate = true;
+  if (live && typeChanged) scene.traverse(o => { const m = o.material; if (m) for (const x of Array.isArray(m) ? m : [m]) x.needsUpdate = true; });
+}
+applyQuality(qual, false);
 // 1.7: hava durumu — ışık, sis ve yağmur çizgileri
 let skyDome = null;
 // 1.36.5: gc: yer (sekme) ışığı rengi, fi: dolgu ışığı, ex: pozlama. Gölgeler ve sisli günler artık boğuk/karanlık değil

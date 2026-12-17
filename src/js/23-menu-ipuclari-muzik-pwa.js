@@ -417,8 +417,18 @@ function layoutPerf() {
   const p = cand.find(([x, y]) => !hit(x, y)) || cand[cand.length - 1];
   el.style.left = Math.round(p[0]) + 'px'; el.style.top = Math.round(p[1]) + 'px';
 }
+// 1.45: kare sınırı. Hiçbir şey olmayan anlarda (ana menü, ortak oyun duraklaması, telefon dikeyken tek kişilik duraklama) çok daha seyrek çizilir.
+let lastDraw = 0;
+function effCap() {
+  const idle = gameState === 'menu' || gameState === 'lobby' ? 24
+    : (mode === 'solo' && portraitMQ.matches) || !$('netPause').classList.contains('hidden') ? 8 : 0;
+  return idle ? (fpsCap ? Math.min(fpsCap, idle) : idle) : fpsCap;
+}
 function frame(now) {
   requestAnimationFrame(frame);
+  const cap = effCap();
+  if (cap && now - lastDraw < 1000 / cap - 4) return; // 4 ms: ekran yenileme titreşimi payı
+  lastDraw = now;
   lastFrameAt = performance.now();
   perfTick(now);
   const dt = Math.min(0.05, (now - last) / 1000);
@@ -626,6 +636,7 @@ function frame(now) {
     camera.lookAt(0, 2, 0);
   }
 
+  if (shEvery > 1) renderer.shadowMap.needsUpdate = ++shN % shEvery === 0; // 1.45: gölge her karede değil, birkaç karede bir yenilenir
   renderer.render(scene, camera);
 }
 

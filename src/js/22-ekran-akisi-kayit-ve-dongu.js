@@ -109,7 +109,7 @@ function buildSave() {
       pcv: (W.caravans || []).filter(c => !c.dead && c.owner >= 0).map(c => ({ owner: c.owner, cityA: c.cityA, cityB: c.cityB, fromId: c.fromId, toId: c.toId, x: r2(c.x), z: r2(c.z), cap: c.cap || 0, cargo: c.cargo || { gk: '', qty: 0, cost: 0 }, roster: c.roster, wait: c.wait ? 1 : 0 })),
       biz: (W.biz || []).map(b => ({ sid: b.sid, ty: b.ty, own: b.own, last: b.last || 0, loss: b.loss || 0 }))
     },
-    st: SETTLEMENTS.map(s => [s.id, s.owner, s.stock, Math.ceil(s.regenCd), s.pool, s.gar || {}, Math.ceil(s.raid || 0), s.fief || 0, s.rel || 0])
+    st: SETTLEMENTS.map(s => [s.id, s.owner, s.stock, Math.ceil(s.regenCd), s.pool, s.gar || {}, Math.ceil(s.raid || 0), s.fief || 0, s.rel || 0, s.bld ? [s.bld.o, s.bld.m, r2(s.bld.t), s.bld.j || []] : 0])
   }));
 }
 function applySave(sv) {
@@ -165,7 +165,7 @@ function applySave(sv) {
   for (const a of sv.st || []) {
     const s = SETTLEMENTS.find(x => x.id === a[0]);
     if (!s) continue;
-    s.bld = null; // 1.45: kuşatma hazırlığı kayda girmez
+    s.bld = null;
     if (relayout && (s.type === 'village' || !(a[1] === 0 || a[7]))) continue; // 1.38: eski kayıtta yalnız oyuncunun kale/şehirleri taşınır
     // 0.7'de yalnızca "bizim / düşman" vardı: bizim olanlar Sancak'ta kalır, düşmanlar krallıklara döner
     const keep = !old && (kv2 || a[1] === 0 || a[7]);
@@ -175,6 +175,7 @@ function applySave(sv) {
     s.raid = old ? 0 : (a[6] || 0);
     s.fief = old ? 0 : (a[7] || 0);
     s.rel = old ? 0 : (a[8] || 0);
+    { const b = a[9]; if (b && !old && keep && s.owner !== 0 && BUILD_T[b[1]]) s.bld = { o: swapped ? 1 - b[0] : b[0], m: b[1], t: Math.min(BUILD_T[b[1]], +b[2] || 0), j: (b[3] || []).map(x => swapped ? 1 - x : x) }; } // 1.45: kuşatma hazırlığı (kuran, yöntem, ilerleme, katılanlar) kayıttan sürer
   }
   linkVillages();
   updateCastleColors();

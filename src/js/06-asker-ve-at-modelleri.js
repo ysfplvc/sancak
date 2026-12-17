@@ -250,10 +250,11 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   sh.add(trainSh);
   foreL.add(sh);
 
+  const xbM = isXbK(troopKey) || (isPlayer && !!eqv(ownerSlot, 'b', 'hxb')); // 1.45: ağır arbalet kuşanan komutanın elinde de arbalet görünür
   const bowGroup = new THREE.Group(); bowGroup.position.set(0, -0.32, 0); // 1.17: yay elin içinde; yönü her karede ayarlanır
   {
     const P = partList();
-    if (isXbK(troopKey)) { // 1.36.8: ağır arbalet — dipçikli kundak, çelik yay kolu, kurma üzengisi, takılı ok ve tetik
+    if (xbM) { // 1.36.8: ağır arbalet — dipçikli kundak, çelik yay kolu, kurma üzengisi, takılı ok ve tetik
       P.add('wood', BOX(0.09, 0.1, 0.96), 0, 0, 0.08);                                         // kundak
       P.add('wood', BOX(0.07, 0.15, 0.28), 0, -0.04, -0.44, 0.18, 0, 0);                       // omuz dipçiği
       P.add('steelDark', BOX(0.98, 0.055, 0.065), 0, 0.025, 0.46);                             // çelik yay kolu
@@ -267,8 +268,8 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
       P.add('leather', CYL(0.034, 0.034, 0.14, 6), 0, 0, 0.03);
     }
     delete P.add;
-    addParts(bowGroup, 'bow' + (isXbK(troopKey) ? 'x' : 'b'), P, R);
-    if (!isXbK(troopKey)) {
+    addParts(bowGroup, 'bow' + (xbM ? 'x' : 'b'), P, R);
+    if (!xbM) {
       // 1.17: kiriş iki parça — gerilince V olur; yayın üstünde takılı ok
       if (!SGEO.bstr) { SGEO.bstr = new THREE.BoxGeometry(0.01, 1, 0.01).translate(0, 0.5, 0); SGEO.narr = bakeGeo([[CYL(0.016, 0.016, 0.82, 5), 0, 0, 0.41, Math.PI / 2], [CONE(0.03, 0.09, 4), 0, 0, 0.86, Math.PI / 2], [BOX(0.1, 0.012, 0.13), 0, 0, 0.1]]); }
       const strU = new THREE.Mesh(SGEO.bstr, R('feather')), strL = new THREE.Mesh(SGEO.bstr, R('feather')), nArr = new THREE.Mesh(SGEO.narr, mat.arrow);

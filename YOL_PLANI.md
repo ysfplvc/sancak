@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 17 Aralık 2026 · Şu anki sürüm: 1.44.0 (köprüler, paneller, co-op seyirci ve ortak kuşatma; yayında değil) · Sıradaki: Aşama 7 — Ekonomi (yapılacaklar listesi)*
+*Son güncelleme: 17 Aralık 2026 · Şu anki sürüm: 1.45.0 (ısı ve güç ayarları, küçük düzeltmeler; yayında değil) · 1.44.0 yayında · Sıradaki: Aşama 7 — Ekonomi (yapılacaklar listesi)*
 
 ## Temel kararlar
 
@@ -40,11 +40,9 @@
 - ❌ **Ses:** ertelendi (gerçek ses kayıtlarıyla yapılacak).
 
 ### Bilinen eksikler ve denenmeyenler
-- Telefonda hız (FPS) iyi (S24 Ultra, co-op ve arena dahil) ama **telefon aşırı ısınıyor**: ayrı plan → [ISI_PLANI.md](ISI_PLANI.md) (kare sınırı, gölge, çözünürlük).
+- Telefonda hız (FPS) iyi (S24 Ultra) ama telefon aşırı ısınıyordu: 1.45'te ısı ayarları eklendi, **gerçek telefonda denenmeli** → [ISI_PLANI.md](ISI_PLANI.md).
 - İki gerçek telefonla 1.38.1'in yabancı şehirde gezinti renkleri denenmedi.
-- Arena sınırsız tekrar edilebildiği için altın kasılabiliyor.
-- Ağır Arbalet kuşanınca oyuncunun elinde yay görünüyor.
-- Kervanlar kayda girmiyor (açılışta yeniden yola çıkıyor).
+- Arena altın ödülü kapalı (1.45); arena güncellemesi ayrıca yapılacak.
 - Blender evi yalnız şehirde; köylerde gezinti yok.
 
 ### Bekleyen iş
@@ -52,7 +50,20 @@
 
 ---
 
-## ✅ Köprüler, paneller, co-op seyirci ve ortak kuşatma — 1.44.0 (yayında değil)
+## ✅ Isı ve güç ayarları, küçük düzeltmeler — 1.45.0 (yayında değil)
+
+- **Güç tasarrufu (kare sınırı):** Ayarlar → 🔋 Güç tasarrufu: 60 FPS (varsayılan) / 30 FPS / Sınırsız. 120 Hz ekranda gereksiz kareler atlanır; ısıyı en çok bu düşürür. FPS göstergesi gerçekten çizilen kareyi gösterir.
+- **Boşta az çizme:** ana menüde en çok 24, ortak oyun duraklayınca ve tek kişilik oyunda telefon dikeyken 8 kare/sn çizilir. Oyun sürerken etkilenmez.
+- **Kalite:** Ayarlar → ✨ Kalite: Düşük / Orta / Yüksek / Ultra. Düşük gölgesiz; Orta ve Yüksek sade gölge (PCF) ve gölgeyi iki karede bir yeniler; Ultra eski görüntü (yumuşak gölge, her kare). Çözünürlük üst sınırı (telefon / bilgisayar): Düşük 1 / 1,25 · Orta 1 / 1,5 · Yüksek 1,25 / 2 · Ultra 1,5 / 2. Varsayılan: telefonda Yüksek, bilgisayarda Ultra. Kalite anında uygulanır.
+- **Yüksek performans modu:** Ayarlar → ⚡ Açık/Kapalı. Telefona "tam güç ver" ya da "kendin karar ver" der; yalnız oyun yeniden açılınca geçerli olur. Varsayılan: telefonda Kapalı, bilgisayarda Açık.
+- **Arena altını kapalı:** arena ödülü şimdilik 0; silah ustalığı kazanılır. Arena güncellemesinde yeniden düzenlenecek (`ARENA_PRIZE`, 11-gezinti-mekanlari.js).
+- **Ağır Arbalet:** kuşanan komutanın elinde artık yay değil arbalet görünür.
+- **Kuşatma hazırlığı kayda girer** (kuran, yöntem, ilerleme, katılanlar). Kervanlar zaten kayıtlıydı; eski "kayda girmiyor" notu yanlıştı, kaldırıldı.
+- **Not:** ısı etkisi yalnız gerçek telefonda ölçülebilir; bilgisayarda yalnız ayarların çalıştığı doğrulandı (kare sınırı, kalite, kayıt).
+
+---
+
+## ✅ Köprüler, paneller, co-op seyirci ve ortak kuşatma — 1.44.0 (yayınlandı)
 
 - **Nehir ve köprü:** kolun ağzı ana nehre dikişsiz bağlanır (su opak, renk geçişli). Köprüler kısa, kemerli taş köprü: kambur kaldırım güverte, taş korkuluk, sudaki ayaklar ve akıntıyı yaran taş burunlar. Birlikler kamburun üstünden yürür.
 - **Yerleşke paneli:** ✕ yanında − / + (küçült) düğmesi. Kuşatma hazırlığı başlayınca panel kendiliğinden küçülür; başlıkta yöntem, yüzde, kalan gün ve ilerleme çubuğu durur.

@@ -198,7 +198,9 @@ const SMITH_STOCK = { t: ['w2', 'w3', 'a2', 'a3', 'h2', 'b2', 'b4'], c: ['w2', '
 const upgCost = (sl, lv) => priceOf(sl, 140 + 110 * lv);
 const FOOD_PACK = 10, foodBuyP = sl => priceOf(sl, 22), foodSellP = sl => Math.max(8, Math.round(foodBuyP(sl) * 0.55));
 const feastCost = p => Math.max(35, partyCount(p) * 3);
-const ARENA_PRIZE = { solo1: 80, solo3: 140, coopTeam: 160, coopPvp: 60 };
+// 1.45: arena altını şimdilik kapalı (sınırsız tekrarla altın kasılıyordu); arena güncellemesinde yeniden düzenlenecek. Anahtarlar doğrulama için kalır.
+const ARENA_PRIZE = { solo1: 0, solo3: 0, coopTeam: 0, coopPvp: 0 };
+const prizeTxt = k => ARENA_PRIZE[k] ? `Ödül: ${ARENA_PRIZE[k]}🪙 + ` : "Ödül: ";
 function renderVenue() {
   const m = $('venueModal'); if (!m || !venueOpen) return;
   const v = walkVenues.find(q => q.id === venueOpen); if (!v) return closeVenue();
@@ -250,11 +252,11 @@ function renderVenue() {
     h += row('🏅 Lonca kasasına bağış (+5 ün)', 'Şehirdeki nüfuzunu artırır.', bt(`Bağış (${priceOf(sl, 150)}🪙)`, 'donate', 1, 'btn xs'));
   } else if (v.id === 'arena') {
     const pp = walkPlayersIn(), coop = mode !== 'solo' && !!(pp[0] && pp[1]) && isCoopConnected();
-    sub = 'Tahta talim silahlarıyla dövüş. Canı biten bayılır, kalkıp arenadan çıkar; kimse ölmez. Kazanan altın ve silah ustalığı alır. Gerçek teçhizatın yerinde kalır.';
-    h += row('🤺 Düello (1’e 1)', `Arena şampiyonuna karşı. Ödül: ${ARENA_PRIZE.solo1}🪙 + silah ustalığı`, bt('Başla', 'arena', 'solo1'));
-    h += row('🛡️ Grup talimi (sen + 2 muhafız, 3 gladyatöre karşı)', `Ödül: ${ARENA_PRIZE.solo3}🪙 + silah ustalığı`, bt('Başla', 'arena', 'solo3'));
-    h += row(`🤝 Co-op düello: ${names[0]} ↔ ${names[1] || 'Müttefik'}`, `İki oyuncu karşı karşıya. Kazanana ${ARENA_PRIZE.coopPvp}🪙`, bt(coop ? 'Düelloyu başlat' : '2P co-op gerekir', 'arena', 'coopPvp', 'btn xs info', !coop));
-    h += row('👑 Co-op turnuva (2 oyuncu, 4 şampiyona karşı)', `Kişi başı ${ARENA_PRIZE.coopTeam}🪙 + silah ustalığı`, bt(coop ? 'Turnuvaya gir' : '2P co-op gerekir', 'arena', 'coopTeam', 'btn xs info', !coop));
+    sub = 'Tahta talim silahlarıyla dövüş. Canı biten bayılır, kalkıp arenadan çıkar; kimse ölmez. Kazanan silah ustalığı alır. Gerçek teçhizatın yerinde kalır.';
+    h += row('🤺 Düello (1’e 1)', `Arena şampiyonuna karşı. ${prizeTxt("solo1")}silah ustalığı`, bt('Başla', 'arena', 'solo1'));
+    h += row('🛡️ Grup talimi (sen + 2 muhafız, 3 gladyatöre karşı)', `${prizeTxt("solo3")}silah ustalığı`, bt('Başla', 'arena', 'solo3'));
+    h += row(`🤝 Co-op düello: ${names[0]} ↔ ${names[1] || 'Müttefik'}`, `İki oyuncu karşı karşıya. ${ARENA_PRIZE.coopPvp ? "Kazanana " + ARENA_PRIZE.coopPvp + "🪙" : "Kazanan silah ustalığı alır"}`, bt(coop ? 'Düelloyu başlat' : '2P co-op gerekir', 'arena', 'coopPvp', 'btn xs info', !coop));
+    h += row('👑 Co-op turnuva (2 oyuncu, 4 şampiyona karşı)', `${ARENA_PRIZE.coopTeam ? "Kişi başı " + ARENA_PRIZE.coopTeam + "🪙 + " : ""}Silah ustalığı kazanılır`, bt(coop ? 'Turnuvaya gir' : '2P co-op gerekir', 'arena', 'coopTeam', 'btn xs info', !coop));
   }
   $('venTitle').textContent = `${v.ic} ${v.n.toLocaleUpperCase('tr-TR')}`; $('venSub').textContent = sub;
   const body = $('venBody'); if (body.dataset.h !== h) { body.dataset.h = h; body.innerHTML = h; }
@@ -392,7 +394,7 @@ function endArenaMatch(win) {
     const prize = w ? ARENA_PRIZE[A.sub] : 0;
     if (prize) PL(u.player).gold += prize;
     gainWs(u, w ? 60 : 20); // silah ustalığı (kazanan daha çok)
-    ev(['k', w ? `🏆 ${names[u.player]} arenada kazandı! +${prize}🪙 ve silah ustalığı` : `⚔️ ${names[u.player]} arenada yenildi; yine de biraz ustalık kazandı.`]);
+    ev(['k', w ? `🏆 ${names[u.player]} arenada kazandı!${prize ? ` +${prize}🪙 ve` : ""} silah ustalığı` : `⚔️ ${names[u.player]} arenada yenildi; yine de biraz ustalık kazandı.`]);
   }
 }
 // Nöbetçi davranışı: devriye noktaları arasında yürür ya da yerinde durur

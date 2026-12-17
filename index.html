@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.44.0">
-<title>Sancak v1.44.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.45.0">
+<title>Sancak v1.45.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -790,6 +790,11 @@ body.spec #specBox{display:block;position:absolute;top:44px;left:50%;transform:t
     <button class="btn" id="btnCtl">🎮 Mobil kontrol: İki parmak</button>
     <label class="set-l" for="lookSens">👁️ Bakış hassasiyeti: <b id="lookVal">%100</b></label>
     <input type="range" id="lookSens" min="40" max="200" step="10" value="100">
+    <div class="set-h">🔋 Performans ve ısı</div>
+    <button class="btn" id="btnQual">✨ Kalite: Yüksek</button>
+    <button class="btn" id="btnFps">🔋 Güç tasarrufu: 60 FPS</button>
+    <button class="btn" id="btnHp">⚡ Yüksek performans modu: Kapalı</button>
+    <div class="set-l" id="perfNote" style="font-size:12px;opacity:.75"></div>
     <div class="set-h">🎵 Oyun</div>
     <button class="btn" id="btnMusic">🎵 Müzik: Açık</button>
     <button class="btn" id="btnTipsReset">🎓 İpuçlarını yeniden göster</button>
@@ -1040,7 +1045,7 @@ body.spec #specBox{display:block;position:absolute;top:44px;left:50%;transform:t
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.44.0';
+const VERSION = '1.45.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -1357,11 +1362,24 @@ function worldBiome(x, z) {
 }
 
 // ---------- Three.js Renderer ----------
-const renderer = new THREE.WebGLRenderer({ antialias: !isTouch || devicePixelRatio < 2, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.5 : 2));
+// 1.45: ısı ve güç ayarları. Kalite (çözünürlük + gölge), kare sınırı ve "yüksek performans" tercihi hatırlanır.
+// pr: [telefon, bilgisayar] çözünürlük çarpanı üst sınırı · sh: gölge haritası (0 = gölge yok; [telefon, bilgisayar]) · soft: yumuşak gölge · ev: gölge kaç karede bir yenilenir
+const QUALITY = {
+  d: { n: 'Düşük', pr: [1, 1.25], sh: 0, soft: 0, ev: 1 },
+  o: { n: 'Orta', pr: [1, 1.5], sh: [1024, 1024], soft: 0, ev: 2 },
+  y: { n: 'Yüksek', pr: [1.25, 2], sh: [1024, 2048], soft: 0, ev: 2 },
+  u: { n: 'Ultra', pr: [1.5, 2], sh: [1024, 2048], soft: 1, ev: 1 }
+};
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+let qual = QUALITY[lsGet('sancak-q')] ? lsGet('sancak-q') : (isTouch ? 'y' : 'u'); // telefonda varsayılan Yüksek (daha az ısınır), bilgisayarda Ultra
+let fpsCap = { '30': 30, '60': 60, '0': 0 }[lsGet('sancak-fps')] ?? 60; // 0 = sınırsız
+const hpPref = (lsGet('sancak-hp') ?? (isTouch ? '0' : '1')) === '1'; // yalnız oyun açılırken uygulanabilir
+const renderer = new THREE.WebGLRenderer({ antialias: !isTouch || devicePixelRatio < 2, powerPreference: hpPref ? 'high-performance' : 'default' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, QUALITY[qual].pr[isTouch ? 0 : 1]));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = QUALITY[qual].soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
@@ -1384,9 +1402,25 @@ const sun = new THREE.DirectionalLight(0xffe6c4, 2.5);
 sun.castShadow = true;
 const SC = sun.shadow.camera;
 SC.left = -56; SC.right = 56; SC.top = 56; SC.bottom = -56; SC.near = 1; SC.far = 260; SC.updateProjectionMatrix();
-sun.shadow.mapSize.set(isTouch ? 1024 : 2048, isTouch ? 1024 : 2048);
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
 scene.add(sun, sun.target);
+// 1.45: kalite ayarını uygular (açılışta ve ayarlardan değişince). Gölge türü değişince malzemeler yeniden derlenir.
+let shEvery = 1, shN = 0;
+function applyQuality(q, live) {
+  const Q = QUALITY[q] || QUALITY.y; qual = q;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, Q.pr[isTouch ? 0 : 1]));
+  renderer.setSize(innerWidth, innerHeight);
+  const sz = Q.sh ? Q.sh[isTouch ? 0 : 1] : 1024;
+  if (sun.shadow.mapSize.x !== sz) { sun.shadow.mapSize.set(sz, sz); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  sun.castShadow = !!Q.sh;
+  const type = Q.soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+  const typeChanged = renderer.shadowMap.type !== type;
+  renderer.shadowMap.type = type;
+  shEvery = Q.sh ? Q.ev : 1; shN = 0;
+  renderer.shadowMap.autoUpdate = shEvery <= 1; renderer.shadowMap.needsUpdate = true;
+  if (live && typeChanged) scene.traverse(o => { const m = o.material; if (m) for (const x of Array.isArray(m) ? m : [m]) x.needsUpdate = true; });
+}
+applyQuality(qual, false);
 // 1.7: hava durumu — ışık, sis ve yağmur çizgileri
 let skyDome = null;
 // 1.36.5: gc: yer (sekme) ışığı rengi, fi: dolgu ışığı, ex: pozlama. Gölgeler ve sisli günler artık boğuk/karanlık değil
@@ -4400,10 +4434,11 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   sh.add(trainSh);
   foreL.add(sh);
 
+  const xbM = isXbK(troopKey) || (isPlayer && !!eqv(ownerSlot, 'b', 'hxb')); // 1.45: ağır arbalet kuşanan komutanın elinde de arbalet görünür
   const bowGroup = new THREE.Group(); bowGroup.position.set(0, -0.32, 0); // 1.17: yay elin içinde; yönü her karede ayarlanır
   {
     const P = partList();
-    if (isXbK(troopKey)) { // 1.36.8: ağır arbalet — dipçikli kundak, çelik yay kolu, kurma üzengisi, takılı ok ve tetik
+    if (xbM) { // 1.36.8: ağır arbalet — dipçikli kundak, çelik yay kolu, kurma üzengisi, takılı ok ve tetik
       P.add('wood', BOX(0.09, 0.1, 0.96), 0, 0, 0.08);                                         // kundak
       P.add('wood', BOX(0.07, 0.15, 0.28), 0, -0.04, -0.44, 0.18, 0, 0);                       // omuz dipçiği
       P.add('steelDark', BOX(0.98, 0.055, 0.065), 0, 0.025, 0.46);                             // çelik yay kolu
@@ -4417,8 +4452,8 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
       P.add('leather', CYL(0.034, 0.034, 0.14, 6), 0, 0, 0.03);
     }
     delete P.add;
-    addParts(bowGroup, 'bow' + (isXbK(troopKey) ? 'x' : 'b'), P, R);
-    if (!isXbK(troopKey)) {
+    addParts(bowGroup, 'bow' + (xbM ? 'x' : 'b'), P, R);
+    if (!xbM) {
       // 1.17: kiriş iki parça — gerilince V olur; yayın üstünde takılı ok
       if (!SGEO.bstr) { SGEO.bstr = new THREE.BoxGeometry(0.01, 1, 0.01).translate(0, 0.5, 0); SGEO.narr = bakeGeo([[CYL(0.016, 0.016, 0.82, 5), 0, 0, 0.41, Math.PI / 2], [CONE(0.03, 0.09, 4), 0, 0, 0.86, Math.PI / 2], [BOX(0.1, 0.012, 0.13), 0, 0, 0.1]]); }
       const strU = new THREE.Mesh(SGEO.bstr, R('feather')), strL = new THREE.Mesh(SGEO.bstr, R('feather')), nArr = new THREE.Mesh(SGEO.narr, mat.arrow);
@@ -7179,7 +7214,9 @@ const SMITH_STOCK = { t: ['w2', 'w3', 'a2', 'a3', 'h2', 'b2', 'b4'], c: ['w2', '
 const upgCost = (sl, lv) => priceOf(sl, 140 + 110 * lv);
 const FOOD_PACK = 10, foodBuyP = sl => priceOf(sl, 22), foodSellP = sl => Math.max(8, Math.round(foodBuyP(sl) * 0.55));
 const feastCost = p => Math.max(35, partyCount(p) * 3);
-const ARENA_PRIZE = { solo1: 80, solo3: 140, coopTeam: 160, coopPvp: 60 };
+// 1.45: arena altını şimdilik kapalı (sınırsız tekrarla altın kasılıyordu); arena güncellemesinde yeniden düzenlenecek. Anahtarlar doğrulama için kalır.
+const ARENA_PRIZE = { solo1: 0, solo3: 0, coopTeam: 0, coopPvp: 0 };
+const prizeTxt = k => ARENA_PRIZE[k] ? `Ödül: ${ARENA_PRIZE[k]}🪙 + ` : "Ödül: ";
 function renderVenue() {
   const m = $('venueModal'); if (!m || !venueOpen) return;
   const v = walkVenues.find(q => q.id === venueOpen); if (!v) return closeVenue();
@@ -7231,11 +7268,11 @@ function renderVenue() {
     h += row('🏅 Lonca kasasına bağış (+5 ün)', 'Şehirdeki nüfuzunu artırır.', bt(`Bağış (${priceOf(sl, 150)}🪙)`, 'donate', 1, 'btn xs'));
   } else if (v.id === 'arena') {
     const pp = walkPlayersIn(), coop = mode !== 'solo' && !!(pp[0] && pp[1]) && isCoopConnected();
-    sub = 'Tahta talim silahlarıyla dövüş. Canı biten bayılır, kalkıp arenadan çıkar; kimse ölmez. Kazanan altın ve silah ustalığı alır. Gerçek teçhizatın yerinde kalır.';
-    h += row('🤺 Düello (1’e 1)', `Arena şampiyonuna karşı. Ödül: ${ARENA_PRIZE.solo1}🪙 + silah ustalığı`, bt('Başla', 'arena', 'solo1'));
-    h += row('🛡️ Grup talimi (sen + 2 muhafız, 3 gladyatöre karşı)', `Ödül: ${ARENA_PRIZE.solo3}🪙 + silah ustalığı`, bt('Başla', 'arena', 'solo3'));
-    h += row(`🤝 Co-op düello: ${names[0]} ↔ ${names[1] || 'Müttefik'}`, `İki oyuncu karşı karşıya. Kazanana ${ARENA_PRIZE.coopPvp}🪙`, bt(coop ? 'Düelloyu başlat' : '2P co-op gerekir', 'arena', 'coopPvp', 'btn xs info', !coop));
-    h += row('👑 Co-op turnuva (2 oyuncu, 4 şampiyona karşı)', `Kişi başı ${ARENA_PRIZE.coopTeam}🪙 + silah ustalığı`, bt(coop ? 'Turnuvaya gir' : '2P co-op gerekir', 'arena', 'coopTeam', 'btn xs info', !coop));
+    sub = 'Tahta talim silahlarıyla dövüş. Canı biten bayılır, kalkıp arenadan çıkar; kimse ölmez. Kazanan silah ustalığı alır. Gerçek teçhizatın yerinde kalır.';
+    h += row('🤺 Düello (1’e 1)', `Arena şampiyonuna karşı. ${prizeTxt("solo1")}silah ustalığı`, bt('Başla', 'arena', 'solo1'));
+    h += row('🛡️ Grup talimi (sen + 2 muhafız, 3 gladyatöre karşı)', `${prizeTxt("solo3")}silah ustalığı`, bt('Başla', 'arena', 'solo3'));
+    h += row(`🤝 Co-op düello: ${names[0]} ↔ ${names[1] || 'Müttefik'}`, `İki oyuncu karşı karşıya. ${ARENA_PRIZE.coopPvp ? "Kazanana " + ARENA_PRIZE.coopPvp + "🪙" : "Kazanan silah ustalığı alır"}`, bt(coop ? 'Düelloyu başlat' : '2P co-op gerekir', 'arena', 'coopPvp', 'btn xs info', !coop));
+    h += row('👑 Co-op turnuva (2 oyuncu, 4 şampiyona karşı)', `${ARENA_PRIZE.coopTeam ? "Kişi başı " + ARENA_PRIZE.coopTeam + "🪙 + " : ""}Silah ustalığı kazanılır`, bt(coop ? 'Turnuvaya gir' : '2P co-op gerekir', 'arena', 'coopTeam', 'btn xs info', !coop));
   }
   $('venTitle').textContent = `${v.ic} ${v.n.toLocaleUpperCase('tr-TR')}`; $('venSub').textContent = sub;
   const body = $('venBody'); if (body.dataset.h !== h) { body.dataset.h = h; body.innerHTML = h; }
@@ -7373,7 +7410,7 @@ function endArenaMatch(win) {
     const prize = w ? ARENA_PRIZE[A.sub] : 0;
     if (prize) PL(u.player).gold += prize;
     gainWs(u, w ? 60 : 20); // silah ustalığı (kazanan daha çok)
-    ev(['k', w ? `🏆 ${names[u.player]} arenada kazandı! +${prize}🪙 ve silah ustalığı` : `⚔️ ${names[u.player]} arenada yenildi; yine de biraz ustalık kazandı.`]);
+    ev(['k', w ? `🏆 ${names[u.player]} arenada kazandı!${prize ? ` +${prize}🪙 ve` : ""} silah ustalığı` : `⚔️ ${names[u.player]} arenada yenildi; yine de biraz ustalık kazandı.`]);
   }
 }
 // Nöbetçi davranışı: devriye noktaları arasında yürür ya da yerinde durur
@@ -13876,7 +13913,21 @@ function setLook(k) {
   $('lookSens').value = Math.round(lookK * 100); $('lookVal').textContent = '%' + Math.round(lookK * 100);
 }
 $('lookSens').oninput = () => setLook(+$('lookSens').value / 100);
-setCtlMode(ctlMode); setCamFar(camFar); setTempo(tempo); setLook(lookK);
+// 1.45: ısı ayarları — kalite, kare sınırı, yüksek performans tercihi (hatırlanır)
+const QKEYS = ['d', 'o', 'y', 'u'], QNOTE = { d: 'gölgesiz, düşük çözünürlük', o: 'sade gölge, düşük çözünürlük', y: 'sade gölge, orta çözünürlük', u: 'yumuşak gölge, en keskin görüntü (en çok ısınır)' };
+function perfLabels() {
+  $('btnQual').textContent = '✨ Kalite: ' + QUALITY[qual].n;
+  $('btnFps').textContent = '🔋 Güç tasarrufu: ' + (fpsCap ? fpsCap + ' FPS' : 'Sınırsız');
+  $('btnHp').textContent = '⚡ Yüksek performans modu: ' + (hpPref ? 'Açık' : 'Kapalı') + (hpWant !== hpPref ? ' (yeniden açınca)' : '');
+  $('perfNote').textContent = QNOTE[qual] + '. Telefon çok ısınıyorsa kaliteyi ve kare sınırını düşür.';
+}
+let hpWant = hpPref;
+function setQuality(q) { lsSet('sancak-q', q); applyQuality(q, true); perfLabels(); }
+function setFpsCap(c) { fpsCap = c; lsSet('sancak-fps', String(c)); perfLabels(); }
+$('btnQual').onclick = () => { setQuality(QKEYS[(QKEYS.indexOf(qual) + 1) % 4]); showToast('✨ Kalite: ' + QUALITY[qual].n); };
+$('btnFps').onclick = () => { setFpsCap({ 60: 30, 30: 0, 0: 60 }[fpsCap]); showToast('🔋 ' + (fpsCap ? fpsCap + ' FPS sınırı' : 'Kare sınırı yok (ısınabilir)')); };
+$('btnHp').onclick = () => { hpWant = !hpWant; lsSet('sancak-hp', hpWant ? '1' : '0'); perfLabels(); showToast(hpWant === hpPref ? '⚡ Değişmedi' : '⚡ Oyunu kapatıp yeniden açınca geçerli olur'); };
+setCtlMode(ctlMode); setCamFar(camFar); setTempo(tempo); setLook(lookK); perfLabels();
 // 1.23: ayarlar ekranı — açılış ekranından ve oyun menüsünden açılır
 const openSettings = () => $('setScreen').classList.remove('hidden');
 $('btnSettings').onclick = openSettings;
@@ -14596,7 +14647,7 @@ function buildSave() {
       pcv: (W.caravans || []).filter(c => !c.dead && c.owner >= 0).map(c => ({ owner: c.owner, cityA: c.cityA, cityB: c.cityB, fromId: c.fromId, toId: c.toId, x: r2(c.x), z: r2(c.z), cap: c.cap || 0, cargo: c.cargo || { gk: '', qty: 0, cost: 0 }, roster: c.roster, wait: c.wait ? 1 : 0 })),
       biz: (W.biz || []).map(b => ({ sid: b.sid, ty: b.ty, own: b.own, last: b.last || 0, loss: b.loss || 0 }))
     },
-    st: SETTLEMENTS.map(s => [s.id, s.owner, s.stock, Math.ceil(s.regenCd), s.pool, s.gar || {}, Math.ceil(s.raid || 0), s.fief || 0, s.rel || 0])
+    st: SETTLEMENTS.map(s => [s.id, s.owner, s.stock, Math.ceil(s.regenCd), s.pool, s.gar || {}, Math.ceil(s.raid || 0), s.fief || 0, s.rel || 0, s.bld ? [s.bld.o, s.bld.m, r2(s.bld.t), s.bld.j || []] : 0])
   }));
 }
 function applySave(sv) {
@@ -14652,7 +14703,7 @@ function applySave(sv) {
   for (const a of sv.st || []) {
     const s = SETTLEMENTS.find(x => x.id === a[0]);
     if (!s) continue;
-    s.bld = null; // 1.45: kuşatma hazırlığı kayda girmez
+    s.bld = null;
     if (relayout && (s.type === 'village' || !(a[1] === 0 || a[7]))) continue; // 1.38: eski kayıtta yalnız oyuncunun kale/şehirleri taşınır
     // 0.7'de yalnızca "bizim / düşman" vardı: bizim olanlar Sancak'ta kalır, düşmanlar krallıklara döner
     const keep = !old && (kv2 || a[1] === 0 || a[7]);
@@ -14662,6 +14713,7 @@ function applySave(sv) {
     s.raid = old ? 0 : (a[6] || 0);
     s.fief = old ? 0 : (a[7] || 0);
     s.rel = old ? 0 : (a[8] || 0);
+    { const b = a[9]; if (b && !old && keep && s.owner !== 0 && BUILD_T[b[1]]) s.bld = { o: swapped ? 1 - b[0] : b[0], m: b[1], t: Math.min(BUILD_T[b[1]], +b[2] || 0), j: (b[3] || []).map(x => swapped ? 1 - x : x) }; } // 1.45: kuşatma hazırlığı (kuran, yöntem, ilerleme, katılanlar) kayıttan sürer
   }
   linkVillages();
   updateCastleColors();
@@ -15409,8 +15461,18 @@ function layoutPerf() {
   const p = cand.find(([x, y]) => !hit(x, y)) || cand[cand.length - 1];
   el.style.left = Math.round(p[0]) + 'px'; el.style.top = Math.round(p[1]) + 'px';
 }
+// 1.45: kare sınırı. Hiçbir şey olmayan anlarda (ana menü, ortak oyun duraklaması, telefon dikeyken tek kişilik duraklama) çok daha seyrek çizilir.
+let lastDraw = 0;
+function effCap() {
+  const idle = gameState === 'menu' || gameState === 'lobby' ? 24
+    : (mode === 'solo' && portraitMQ.matches) || !$('netPause').classList.contains('hidden') ? 8 : 0;
+  return idle ? (fpsCap ? Math.min(fpsCap, idle) : idle) : fpsCap;
+}
 function frame(now) {
   requestAnimationFrame(frame);
+  const cap = effCap();
+  if (cap && now - lastDraw < 1000 / cap - 4) return; // 4 ms: ekran yenileme titreşimi payı
+  lastDraw = now;
   lastFrameAt = performance.now();
   perfTick(now);
   const dt = Math.min(0.05, (now - last) / 1000);
@@ -15618,6 +15680,7 @@ function frame(now) {
     camera.lookAt(0, 2, 0);
   }
 
+  if (shEvery > 1) renderer.shadowMap.needsUpdate = ++shN % shEvery === 0; // 1.45: gölge her karede değil, birkaç karede bir yenilenir
   renderer.render(scene, camera);
 }
 

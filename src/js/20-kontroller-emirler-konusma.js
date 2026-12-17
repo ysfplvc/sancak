@@ -637,7 +637,21 @@ function setLook(k) {
   $('lookSens').value = Math.round(lookK * 100); $('lookVal').textContent = '%' + Math.round(lookK * 100);
 }
 $('lookSens').oninput = () => setLook(+$('lookSens').value / 100);
-setCtlMode(ctlMode); setCamFar(camFar); setTempo(tempo); setLook(lookK);
+// 1.45: ısı ayarları — kalite, kare sınırı, yüksek performans tercihi (hatırlanır)
+const QKEYS = ['d', 'o', 'y', 'u'], QNOTE = { d: 'gölgesiz, düşük çözünürlük', o: 'sade gölge, düşük çözünürlük', y: 'sade gölge, orta çözünürlük', u: 'yumuşak gölge, en keskin görüntü (en çok ısınır)' };
+function perfLabels() {
+  $('btnQual').textContent = '✨ Kalite: ' + QUALITY[qual].n;
+  $('btnFps').textContent = '🔋 Güç tasarrufu: ' + (fpsCap ? fpsCap + ' FPS' : 'Sınırsız');
+  $('btnHp').textContent = '⚡ Yüksek performans modu: ' + (hpPref ? 'Açık' : 'Kapalı') + (hpWant !== hpPref ? ' (yeniden açınca)' : '');
+  $('perfNote').textContent = QNOTE[qual] + '. Telefon çok ısınıyorsa kaliteyi ve kare sınırını düşür.';
+}
+let hpWant = hpPref;
+function setQuality(q) { lsSet('sancak-q', q); applyQuality(q, true); perfLabels(); }
+function setFpsCap(c) { fpsCap = c; lsSet('sancak-fps', String(c)); perfLabels(); }
+$('btnQual').onclick = () => { setQuality(QKEYS[(QKEYS.indexOf(qual) + 1) % 4]); showToast('✨ Kalite: ' + QUALITY[qual].n); };
+$('btnFps').onclick = () => { setFpsCap({ 60: 30, 30: 0, 0: 60 }[fpsCap]); showToast('🔋 ' + (fpsCap ? fpsCap + ' FPS sınırı' : 'Kare sınırı yok (ısınabilir)')); };
+$('btnHp').onclick = () => { hpWant = !hpWant; lsSet('sancak-hp', hpWant ? '1' : '0'); perfLabels(); showToast(hpWant === hpPref ? '⚡ Değişmedi' : '⚡ Oyunu kapatıp yeniden açınca geçerli olur'); };
+setCtlMode(ctlMode); setCamFar(camFar); setTempo(tempo); setLook(lookK); perfLabels();
 // 1.23: ayarlar ekranı — açılış ekranından ve oyun menüsünden açılır
 const openSettings = () => $('setScreen').classList.remove('hidden');
 $('btnSettings').onclick = openSettings;

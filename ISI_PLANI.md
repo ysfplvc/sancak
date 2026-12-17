@@ -1,6 +1,6 @@
 # Sancak — Isınma ve Güç Tasarrufu Planı
 
-*Hazırlandığı sürüm: 1.43.0 · 17 Aralık 2026 · Durum: ❌ henüz yapılmadı (kullanıcı onayı bekleniyor)*
+*Hazırlandığı sürüm: 1.43.0 · 17 Aralık 2026 · Durum: 🟡 1.45.0'da adım 1–5 yapıldı (kare sınırı, gölge, kalite ayarı, yüksek performans ayarı, boşta az çizme); gerçek telefonda denenmedi. Adım 6 (ısı algılama) ve ağaç/kaya azaltma yapılmadı.*
 
 ## Sorun
 

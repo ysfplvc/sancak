@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.44.0**
+**Version: 1.45.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,14 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.45.0
+- Settings: Power saving frame cap (60 / 30 / unlimited, default 60) and idle drawing (menu 24 fps, paused 8 fps)
+- Settings: Quality Low / Medium / High / Ultra (resolution cap, shadow type and size, shadows refreshed every 2nd frame); defaults High on phones, Ultra on desktop
+- Settings: High performance mode toggle (applies on next launch; off by default on phones)
+- Arena gold prize turned off for now (weapon mastery only); arena rework comes later
+- Heavy Crossbow equipped on the commander is now shown as a crossbow instead of a bow
+- Siege preparation (owner, method, progress, joiners) is now stored in saves
 
 ### 1.44.0
 - Short stone arch bridges with humped cobble deck, parapets, piers and cutwaters; units walk the hump
