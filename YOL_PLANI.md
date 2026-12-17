@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 17 Aralık 2026 · Şu anki sürüm: 1.43.0 (izohips arazisi ve yeni yerleşim; yayınlanmadı) · Sıradaki: Aşama 7 — Ekonomi (yapılacaklar listesi)*
+*Son güncelleme: 17 Aralık 2026 · Şu anki sürüm: 1.43.0 (izohips arazisi ve yeni yerleşim; yayında) · Sıradaki: Aşama 7 — Ekonomi (yapılacaklar listesi)*
 
 ## Temel kararlar
 
@@ -40,7 +40,7 @@
 - ❌ **Ses:** ertelendi (gerçek ses kayıtlarıyla yapılacak).
 
 ### Bilinen eksikler ve denenmeyenler
-- Telefonda hız (FPS) büyük haritayla ve yeni modellerle ölçülmedi.
+- Telefonda hız (FPS) iyi (S24 Ultra, co-op ve arena dahil) ama **telefon aşırı ısınıyor**: ayrı plan → [ISI_PLANI.md](ISI_PLANI.md) (kare sınırı, gölge, çözünürlük).
 - İki gerçek telefonla 1.38.1'in yabancı şehirde gezinti renkleri denenmedi.
 - Arena sınırsız tekrar edilebildiği için altın kasılabiliyor.
 - Ağır Arbalet kuşanınca oyuncunun elinde yay görünüyor.
@@ -52,7 +52,7 @@
 
 ---
 
-## ✅ İzohips arazisi ve yeni yerleşim — 1.43.0 (yayınlanmadı)
+## ✅ İzohips arazisi ve yeni yerleşim — 1.43.0 (yayınlandı)
 
 - Arazi, kullanıcının gri tonlu yükseklik haritasından (siyah = vadi, beyaz = tepe) okunan 128 × 128 yükseklik tablosundan gelir. Ova ve tepeler yumuşak; 560 m üstünde dağ sertçe yükselir, 1200 m zirve ~100 birim. Yalnız zirveler (1000 m üstü) yürünemez; aradaki boyunlar ve geçitler açık, yollar zirveden geçmez.
 - Eski çizgisel sıradağlar (1.41.2) kaldırıldı. Irmaklar haritadaki vadilerden geçer.
