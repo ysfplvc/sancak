@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 16 Aralık 2026 · Şu anki sürüm: 1.41.0 (kendi kervanın; yayınlanmadı) · Sıradaki: Aşama 7 — Ekonomi (yapılacaklar listesi)*
+*Son güncelleme: 17 Aralık 2026 · Şu anki sürüm: 1.41.1 (harita çizimi yenilendi; yayınlanmadı) · Sıradaki: Aşama 7 — Ekonomi (yapılacaklar listesi)*
 
 ## Temel kararlar
 
@@ -51,6 +51,15 @@
 - Kullanıcı boş haritaya şehir, kale ve köy yerlerini çizecek; çizim oyuna işlenecek.
 
 ---
+
+## ✅ Harita çizimi yenilendi — 1.41.1 (yayınlanmadı, Antigravity)
+
+- Her krallık bölgesinin kendi toprak görünümü var: çayır, orman, bozkır, çöl.
+- Yamaçlar ve yükseklikler gölgeli; zeminde yumuşak doku var. Tepeler daha doğal.
+- Ağaçlar ve kayalar bölgeye göre değişir; çölde orman yok.
+- Ormanlar belirgin bölgeler oldu; ormanda yürüme yavaşlar (oyuncu, lord ve kervan).
+- ⚠️ Yolda hızlı gitme (1,45 kat) bu güncellemede kalktı; geri gelip gelmeyeceği kullanıcıya soruldu.
+- Telefonda hız (FPS) henüz ölçülmedi.
 
 ## ✅ Kendi kervanın — 1.41.0 (yayınlanmadı)
 
