@@ -168,3 +168,6 @@ function fitPanel() {
 }
 addEventListener('resize', () => requestAnimationFrame(fitPanel));
 $('settleClose').onclick = closeSettle;
+// 1.44: küçült / büyüt ve ticaret sayfasından geri
+$('settleMin').onclick = () => { spMin = !spMin; lastRenderedSettleKey = ''; };
+$('settleBack').onclick = () => { spPage = 'main'; cvPickCity = -1; bizPickSid = -1; lastRenderedSettleKey = ''; };

@@ -45,8 +45,9 @@ function resolveEncounter(choice) {
       p.tx = p.x; p.tz = p.z; p.nv = null;
     }
   };
-  const canBattle = slots.includes(0);
-  if (choice === 'battle' && canBattle) { beginCombatEncounter(pd.kind, target, pd.together === 1); return; }
+  // 1.44: ortak tek başına saldırıya uğradıysa savaşı o yapar (kurucunun cihazında yürür, kurucu izler)
+  const lead = slots.includes(0) ? 0 : 1, canBattle = lead === 0 || (mode === 'host' && isCoopConnected());
+  if (choice === 'battle' && canBattle) { beginCombatEncounter(pd.kind, target, pd.together === 1, { lead }); return; }
   if (choice === 'auto' || (choice === 'battle' && !canBattle)) { autoBattle(pd, target, slots); return; }
   const dropAtkCv = () => {
     const cv = (W.caravans || []).find(c => c.owner >= 0 && c.atk && c.atk.kind === pd.kind && c.atk.id === pd.id);
@@ -65,7 +66,7 @@ function resolveEncounter(choice) {
     }
     for (const s of slots) PL(s).morale = Math.max(10, PL(s).morale - 10);
     ev(['k', `❌ ${who} kaçamadı! ${pd.name} yetişti. Moral −10.`]);
-    if (canBattle) beginCombatEncounter(pd.kind, target, pd.together === 1);
+    if (canBattle) beginCombatEncounter(pd.kind, target, pd.together === 1, { lead });
     else autoBattle(pd, target, slots);
     return;
   }
@@ -298,7 +299,7 @@ function talkSay(slot, kd, id, m) { const ps = PL(slot); ps.tmsg = { key: kd + i
 function startLordFight(slot, L) {
   const P = worldState.parties, o = 1 - slot;
   const oFree = mode !== 'solo' && PL(o).captive <= 0 && !P[o].inS;
-  const together = oFree && Math.hypot(P[0].x - P[1].x, P[0].z - P[1].z) < 28;
+  const together = oFree && coDist() <= CO_NEAR;
   const d = Math.hypot(P[slot].x - L.x, P[slot].z - L.z);
   offerEncounter('lord', L, together, slot === 0 ? d : 1e9, slot === 1 ? d : 1e9);
 }
@@ -603,6 +604,7 @@ function finalizeBattleRewards(win, retreat) {
   const enc = worldState.activeEncounter;
   const slots = (enc && enc.slots) || (worldState.allyReinforced ? [0, 1] : [0]);
   const ag = (enc && enc.auto) ? [] : allyReport(enc);
+  if (!win) breakSiegesOf(slots); // 1.45: yenilen ya da çekilen kuşatanın kuşatması dağılır
   if (!(enc && enc.auto)) for (const s of slots) syncSurvivingRoster(worldState.parties[s], s);
   // 1.8: ordudaki lordların sağ kalan askerleri kendi birliklerine döner
   if (enc && enc.al && !enc.auto) for (const id of enc.al) {

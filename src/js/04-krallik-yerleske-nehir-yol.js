@@ -287,8 +287,12 @@ const atFord = (x, z) => { const c = crossAt(x, z); return !!c && c.ford && near
 function HWs(x, z) {
   const h = HW(x, z), c = crossAt(x, z);
   if (!c || c.ford) return h;
-  const al = Math.abs((x - c.x) * c.dx + (z - c.z) * c.dz);
-  return Math.max(h, c.y - Math.max(0, al - (c.hl - 5)) * 0.35);
+  return Math.max(h, bridgeTop(c, (x - c.x) * c.dx + (z - c.z) * c.dz));
+}
+// 1.44: taş kemer köprünün güvertesi — su üstünde hafif kambur, kıyıda yokuşla toprağa iner
+function bridgeTop(c, al) {
+  const a = Math.abs(al);
+  return a <= c.S ? c.y + c.hm * (1 - (a / c.S) ** 2) : c.y - (a - c.S) * 0.45;
 }
 function dryPt(x, z) {
   if (!wet(x, z, 2)) return [x, z];
@@ -467,7 +471,7 @@ function buildRivers() {
     if (!c) {
       const sdx = s.bx - s.ax, sdz = s.bz - s.az, sl = Math.hypot(sdx, sdz) || 1;
       const w = s.wa + (s.wb - s.wa) * h.u, y = s.ya + (s.yb - s.ya) * h.u;
-      c = { x: h.x, z: h.z, dx: -sdz / sl, dz: sdx / sl, w, y: y + 1.45, hl: w / 2 + 5.8, hw: 4.5, ford: 0, r: s.r };
+      c = { x: h.x, z: h.z, dx: -sdz / sl, dz: sdx / sl, w, y: y + 1.45, hl: w / 2 + 5.8, hw: 4.5, ford: 0, r: s.r, S: w / 2 + 2.5, hm: clamp(0.5 + w * 0.04, 0.6, 1.3) };
       cross.push(c);
     }
     // Yol, köprünün kendi yakasındaki ağzına gider, köprüden geçer, öbür ağızdan yoluna devam eder

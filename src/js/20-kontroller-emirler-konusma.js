@@ -376,6 +376,7 @@ function worldTap(cx, cy) {
   walkTo(clamp(hits[0].point.x, -WORLD_HALF, WORLD_HALF), clamp(hits[0].point.z, -WORLD_HALF, WORLD_HALF));
 }
 function walkTo(gx, gz, leg) {
+  if (coopHold) { showToast('⏳ Ortağın gezintiden dönene kadar harita duruyor.'); return [worldState.parties[1].x, worldState.parties[1].z]; }
   if (!leg) { settleGo = null; if (uiSettle) closeSettle(); }
   [gx, gz] = dryPt(gx, gz); // 1.21: ırmağa tıklanırsa en yakın kıyıya gider
   if (mode === 'client') {

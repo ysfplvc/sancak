@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 17 Aralık 2026 · Şu anki sürüm: 1.43.0 (izohips arazisi ve yeni yerleşim; yayında) · Sıradaki: Aşama 7 — Ekonomi (yapılacaklar listesi)*
+*Son güncelleme: 17 Aralık 2026 · Şu anki sürüm: 1.44.0 (köprüler, paneller, co-op seyirci ve ortak kuşatma; yayında değil) · Sıradaki: Aşama 7 — Ekonomi (yapılacaklar listesi)*
 
 ## Temel kararlar
 
@@ -49,6 +49,19 @@
 
 ### Bekleyen iş
 - Kullanıcı boş haritaya şehir, kale ve köy yerlerini çizecek; çizim oyuna işlenecek.
+
+---
+
+## ✅ Köprüler, paneller, co-op seyirci ve ortak kuşatma — 1.44.0 (yayında değil)
+
+- **Nehir ve köprü:** kolun ağzı ana nehre dikişsiz bağlanır (su opak, renk geçişli). Köprüler kısa, kemerli taş köprü: kambur kaldırım güverte, taş korkuluk, sudaki ayaklar ve akıntıyı yaran taş burunlar. Birlikler kamburun üstünden yürür.
+- **Yerleşke paneli:** ✕ yanında − / + (küçült) düğmesi. Kuşatma hazırlığı başlayınca panel kendiliğinden küçülür; başlıkta yöntem, yüzde, kalan gün ve ilerleme çubuğu durur.
+- **Şehir ticaret sayfası:** ana sayfada "⚖️ Ticaret" düğmesi. Ticaret sayfasında solda mal alım-satımı, sağda Kervan kur ve İşletme kur; sağ üstte ← Geri. Köy ve kalede işletme ana sayfada kalır.
+- **Co-op 20 birim kuralı:** iki birlik en çok 20 birim arayla "birlikte" sayılır (savaş, kuşatma hücumu, karşılaşma). Eskiden 28'di.
+- **Co-op seyirci:** ortak tek başına saldırıya uğrarsa savaşı gerçekten o yapar (sahne kurucunun cihazında yürür); kurucu yukarıdan, geniş açıyla izler. Kurucu tek başına savaşırken uzaktaki ortak da izler. Seyircide kontrol düğmeleri gizlenir; ekran sürüklenerek kamera çevrilir. Sonuç ekranında "izledin" yazar, seyircinin hanesine kayıp ya da ganimet yazılmaz. Savaşı misafir yaptıysa haritaya dönüşü o da başlatabilir.
+- **Co-op şehir gezintisi:** biri tek başına gezerken öbürü dünya haritasında bekler (misafir), harita donuktur. İkisi de aynı şehirde konaklıyorsa ikisi de tam kontrolle gezer. Misafir de gezinti başlatabilir (kurucu dışarıdaysa yukarıdan izler).
+- **Yerleşkede tek kuşatma:** kuşatma yerleşkeye aittir (kuran + katılanlar). Ortak ayrı kuşatma kuramaz, "Kuşatmaya katıl" ile katılır. Kuran vazgeçerse kuşatma herkes için kalkar; katılan yalnız kendisi ayrılır. Araya düşman girip meydan savaşı olursa: kazanılırsa kuşatma kaldığı yüzdeden sürer, kaybedilirse (ya da çekilinirse) dağılır. Hücumda katılanlar da birlikte savaşır. Aç bırakmaya da katılınabilir.
+- **Bilinmeyen:** iki gerçek telefonda co-op denenmedi (testler iki sekmeli tarayıcıda yapıldı). Kuşatma hazırlığı eskisi gibi kayda girmez.
 
 ---
 

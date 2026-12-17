@@ -70,16 +70,20 @@
     <canvas id="minimap" width="128" height="128"></canvas>
   </div>
   <div id="newsBox" class="hidden"></div>
+  <div id="coopHold" class="hidden"></div>
   <div id="settlementPanel" class="settlement-panel hidden">
     <div class="settlement-header">
       <div>
         <div id="settleTitle">Yeşilova Köyü</div>
         <div id="settleType">KÖY YERLEŞKESİ</div>
         <div id="settleSub"></div>
+        <div id="settleProg"></div>
       </div>
       <div class="settle-right">
         <div class="sp-top">
+          <button class="btn sm hidden" id="settleBack">← Geri</button>
           <button class="btn sm hidden" id="settleExit">🚪 Çık</button>
+          <button class="btn sm" id="settleMin" title="Küçült">−</button>
           <button class="btn sm" id="settleClose" title="Kapat">✕</button>
         </div>
         <div id="settleTimer"></div>
@@ -163,6 +167,7 @@
   </div>
   <div id="me"><div id="hpbar"><div id="hpfill"></div></div><div id="stabar"><div id="stafill"></div></div><div id="meinfo"></div></div>
   <div id="feed"></div>
+  <div id="specBox">👁️ SEYİRCİ · savaşı yukarıdan izliyorsun · ekranı sürükleyerek çevir</div>
   <div id="help" class="hidden">WASD hareket · Fare bak · Sol tık saldır/ok at · Sağ tık blok · R (ya da blokta sol tık) kalkanla it · E Yay/yakın silah · F At · G grup · V kamera yakın/uzak · 1-9 emir · 0 savaştan çekil · haritaya tık: git ve tut</div>
 </div>
 

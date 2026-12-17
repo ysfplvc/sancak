@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.43.0**
+**Version: 1.44.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,16 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.44.0
+- Short stone arch bridges with humped cobble deck, parapets, piers and cutwaters; units walk the hump
+- River tributary mouths blend into the main river without seams (opaque water, colour blend)
+- Settlement panel: minimize (−/+) button; siege progress (method, %, days) stays in the header and the panel minimizes when a siege starts
+- City trade page: goods on the left, caravan and business on the right, Back button
+- Co-op: players count as together only within 20 units (battles, sieges, encounters)
+- Co-op: a guest attacked alone fights a real battle on the host's device; the host watches from a high spectator camera (and vice versa)
+- Co-op city walk: the player outside stays frozen on the world map; both walk with full control when both lodge in the city; the guest can start a walk too
+- One siege per settlement: the partner joins instead of starting a second siege; owner's cancel ends it for everyone; a won battle keeps siege progress, a lost one breaks it; joiners fight in the assault
 
 ### 1.43.0
 - New terrain read from the grayscale height map (black = valley, white = peak): valleys, hills and peaks follow the drawing; hills are gentle but mountains rise steeply above ~560 m and only the summits (above 1000 m) are impassable; passes between peaks stay open

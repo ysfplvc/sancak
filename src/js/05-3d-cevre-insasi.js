@@ -688,9 +688,14 @@ let riverMat = null;
 function buildRiverMeshes(rockG, rockM) {
   const wc = new THREE.Color(0x3d7ca3), dc = new THREE.Color(0x2f6a90), fc = new THREE.Color(0x86bfc4), tmp = new THREE.Color();
   const fords = RV.cross.filter(c => c.ford);
-  riverMat = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.9, roughness: 0.15, metalness: 0.2, side: THREE.DoubleSide });
-  for (const { pts } of RV.lines) {
+  // 1.44: su opak — kolun ağzı ana ırmağın üstüne bindiğinde çift renk ve dikiş çizgisi kalmasın
+  riverMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.15, metalness: 0.2, side: THREE.DoubleSide });
+  const tribMat = riverMat.clone(); tribMat.polygonOffset = true; tribMat.polygonOffsetFactor = 2; tribMat.polygonOffsetUnits = 4;
+  for (const { R, pts, L } of RV.lines) {
     const pos = [], col = [], idx = [];
+    // kol: ağza yaklaştıkça rengi ana ırmağın rengine geçer, ucu ana suyun biraz altında kalır (ana su hep üstte çizilir)
+    let mw = 0;
+    if (R && R.join !== undefined) { const e = pts[pts.length - 1]; let bd = 1e9; for (const m of RV.lines[R.join].pts) { const d = Math.hypot(m.x - e.x, m.z - e.z); if (d < bd) { bd = d; mw = m.w; } } }
     pts.forEach((p, i) => {
       const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
       let tx = b.x - a.x, tz = b.z - a.z;
@@ -698,8 +703,10 @@ function buildRiverMeshes(rockG, rockM) {
       const hw = p.w / 2 + 1.8;
       let fk = 0;
       for (const f of fords) fk = Math.max(fk, clamp(1 - Math.hypot(f.x - p.x, f.z - p.z) / 16, 0, 1));
-      tmp.copy(wc).lerp(dc, clamp((p.w - 9) / 12, 0, 1)).lerp(fc, fk * 0.85);
-      pos.push(p.x - tz * hw, p.y, p.z + tx * hw, p.x + tz * hw, p.y, p.z - tx * hw);
+      const mk = mw ? clamp(1 - (L - p.s) / 45, 0, 1) : 0, cw = p.w + (mw - p.w) * mk;
+      tmp.copy(wc).lerp(dc, clamp((cw - 9) / 12, 0, 1)).lerp(fc, fk * 0.85);
+      const y = p.y - (mw && i === pts.length - 1 ? 0.3 : 0);
+      pos.push(p.x - tz * hw, y, p.z + tx * hw, p.x + tz * hw, y, p.z - tx * hw);
       col.push(tmp.r, tmp.g, tmp.b, tmp.r, tmp.g, tmp.b);
       if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); }
     });
@@ -707,32 +714,91 @@ function buildRiverMeshes(rockG, rockM) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.setIndex(idx); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, riverMat); m.receiveShadow = true; m.renderOrder = 1;
+    const m = new THREE.Mesh(g, mw ? tribMat : riverMat); m.receiveShadow = true;
     worldTerrainGroup.add(m);
   }
-  // Köprüler: taş gövde, ahşap döşeme, korkuluk ve sudaki ayaklar (hepsi iki parçada birleşik)
-  const st = [], wd = [];
-  const box = (list, w, h, l, x, y, z, yaw) => { const g = new THREE.BoxGeometry(w, h, l); g.rotateY(yaw); g.translate(x, y, z); list.push([g, 0, 0, 0]); };
+  // 1.44: Köprüler — kısa, kemerli taş köprü: suyun üstünde 1-3 kemer, aralarda su kesen ayaklar,
+  // kambur kaldırım güverte, iki yanda taş korkuluk, kıyıda toprağa oturan taş ayak (dayanak)
+  const BS = { a: [], u: [] }, BD = { a: [], u: [] }, BC = { a: [], u: [] };
   for (const c of RV.cross) {
     if (c.ford) continue;
-    const yaw = Math.atan2(c.dx, c.dz), L = c.hl * 2, lx = c.dz, lz = -c.dx;
-    box(st, 4.6, 0.6, L, c.x, c.y - 0.05, c.z, yaw);
-    box(wd, 3.9, 0.12, L - 0.4, c.x, c.y + 0.31, c.z, yaw);
-    for (const sd of [-1, 1]) box(st, 0.4, 0.75, L, c.x + lx * 2.1 * sd, c.y + 0.6, c.z + lz * 2.1 * sd, yaw);
-    for (const e of [-1, 1]) for (const sd of [-1, 1]) box(st, 0.75, 1.35, 0.75, c.x + c.dx * (c.hl - 0.4) * e + lx * 2.1 * sd, c.y + 0.75, c.z + c.dz * (c.hl - 0.4) * e + lz * 2.1 * sd, yaw);
-    for (let al = -c.hl + 5; al <= c.hl - 5; al += 6.5) {
-      const px = c.x + c.dx * al, pz = c.z + c.dz * al, q = rivQ(px, pz);
-      if (!q || q.d > q.w / 2) continue;
-      const bot = HW(px, pz) - 0.5, h = c.y - bot;
-      box(st, 3.8, h, 1.7, px, bot + h / 2 - 0.2, pz, yaw);
+    const lx = c.dz, lz = -c.dx, W = 2.3, PW = 0.45, PH = 0.85, OW = W + PW;
+    const wy = c.y - 1.45, bed = wy - 2.6, A = c.w / 2 + 0.8, n = Math.max(1, Math.round(2 * A / 10)), sp = 2 * A / n, half = sp / 2 - 0.6;
+    const Pend = Math.min(c.S + 1.2, c.hl - 0.3);
+    const P = (al, lat, y) => [c.x + c.dx * al + lx * lat, y, c.z + c.dz * al + lz * lat];
+    const top = al => bridgeTop(c, al);
+    const gH = (al, lat) => { const p = P(al, lat, 0); return HW(p[0], p[2]); };
+    const ground = al => Math.min(gH(al, OW), gH(al, -OW), gH(al, 0));
+    const under = al => {
+      const a = Math.abs(al);
+      if (a > A) return Math.min(ground(al), wy) - 1.2;
+      const k = clamp(Math.floor((al + A) / sp), 0, n - 1), ak = -A + sp * (k + 0.5), t = (al - ak) / half;
+      if (Math.abs(t) > 1) return bed;
+      const sprY = wy - 0.3, crown = top(ak) - 0.7;
+      return sprY + (crown - sprY) * Math.sqrt(1 - t * t);
+    };
+    const quad = (G, p0, p1, p2, p3, u0, u1, u2, u3) => { G.a.push(...p0, ...p1, ...p2, ...p0, ...p2, ...p3); G.u.push(...u0, ...u1, ...u2, ...u0, ...u2, ...u3); };
+    // istasyonlar: her 0,5 m + kemer ve korkuluk kırılma noktaları (dik yüzler keskin kalsın)
+    const stn = [];
+    for (let al = -c.hl; al <= c.hl + 1e-6; al += 0.5) stn.push(al);
+    for (let k = 0; k < n; k++) { const ak = -A + sp * (k + 0.5); for (const e of [-1, 1]) stn.push(ak + e * half, ak + e * (half + 0.01)); }
+    for (const e of [-1, 1]) stn.push(e * A, e * (A + 0.01), e * Pend, e * (Pend + 0.01));
+    const S = [...new Set(stn.filter(a => a >= -c.hl && a <= c.hl).map(a => Math.round(a * 1000) / 1000))].sort((a, b) => a - b);
+    const ptop = al => Math.abs(al) <= Pend ? top(al) + PH : top(al);
+    for (let i = 0; i < S.length - 1; i++) {
+      const a0 = S[i], a1 = S[i + 1], t0 = top(a0), t1 = top(a1), b0 = under(a0), b1 = under(a1);
+      // kaldırım güverte (tam genişlik)
+      quad(BC, P(a0, -OW, t0 + 0.03), P(a0, OW, t0 + 0.03), P(a1, OW, t1 + 0.03), P(a1, -OW, t1 + 0.03), [a0 / 3, -OW / 3], [a0 / 3, OW / 3], [a1 / 3, OW / 3], [a1 / 3, -OW / 3]);
+      // dış yüzler: kemer altından korkuluk tepesine
+      for (const sd of [-1, 1]) {
+        const q0 = ptop(a0), q1 = ptop(a1);
+        quad(BS, P(a0, sd * OW, b0), P(a1, sd * OW, b1), P(a1, sd * OW, q1), P(a0, sd * OW, q0), [a0 / 3, b0 / 3], [a1 / 3, b1 / 3], [a1 / 3, q1 / 3], [a0 / 3, q0 / 3]);
+        if (Math.abs(a0) < Pend && Math.abs(a1) <= Pend + 1e-6) {
+          // korkuluğun iç yüzü ve üst taşı
+          quad(BS, P(a0, sd * W, t0), P(a1, sd * W, t1), P(a1, sd * W, t1 + PH), P(a0, sd * W, t0 + PH), [a0 / 3, t0 / 3], [a1 / 3, t1 / 3], [a1 / 3, (t1 + PH) / 3], [a0 / 3, (t0 + PH) / 3]);
+          quad(BD, P(a0, sd * (W - 0.05), t0 + PH), P(a1, sd * (W - 0.05), t1 + PH), P(a1, sd * (OW + 0.05), t1 + PH + 0.08), P(a0, sd * (OW + 0.05), t0 + PH + 0.08), [a0 / 3, 0], [a1 / 3, 0], [a1 / 3, 0.17], [a0 / 3, 0.17]);
+        }
+      }
+      // kemer altı (alt yüz)
+      quad(BS, P(a0, -OW, b0), P(a1, -OW, b1), P(a1, OW, b1), P(a0, OW, b0), [a0 / 3, -OW / 3], [a1 / 3, -OW / 3], [a1 / 3, OW / 3], [a0 / 3, OW / 3]);
+    }
+    // uç yüzler ve korkuluk başları (kare taş baş)
+    for (const e of [-1, 1]) {
+      const al = e * c.hl, t = top(al), b = under(al);
+      quad(BS, P(al, -OW, b), P(al, OW, b), P(al, OW, t), P(al, -OW, t), [-OW / 3, b / 3], [OW / 3, b / 3], [OW / 3, t / 3], [-OW / 3, t / 3]);
+      const pa = e * Pend, pt = top(pa);
+      for (const sd of [-1, 1]) {
+        const x0 = pa - 0.4, x1 = pa + 0.4, i0 = sd * (W - 0.1), o0 = sd * (OW + 0.15), y0 = pt - 0.2, y1 = pt + PH + 0.35;
+        quad(BD, P(x0, i0, y0), P(x0, o0, y0), P(x0, o0, y1), P(x0, i0, y1), [0, 0], [0.3, 0], [0.3, 0.45], [0, 0.45]);
+        quad(BD, P(x1, i0, y0), P(x1, o0, y0), P(x1, o0, y1), P(x1, i0, y1), [0, 0], [0.3, 0], [0.3, 0.45], [0, 0.45]);
+        quad(BD, P(x0, i0, y0), P(x1, i0, y0), P(x1, i0, y1), P(x0, i0, y1), [0, 0], [0.3, 0], [0.3, 0.45], [0, 0.45]);
+        quad(BD, P(x0, o0, y0), P(x1, o0, y0), P(x1, o0, y1), P(x0, o0, y1), [0, 0], [0.3, 0], [0.3, 0.45], [0, 0.45]);
+        quad(BD, P(x0, i0, y1), P(x1, i0, y1), P(x1, o0, y1), P(x0, o0, y1), [0, 0], [0.3, 0], [0.3, 0.3], [0, 0.3]);
+      }
+    }
+    // kemerlerin arasındaki ayakların iki yanında akıntıyı yaran sivri taş burunlar
+    for (let k = 1; k < n; k++) {
+      const pa = -A + sp * k, yt = wy + 0.9;
+      for (const sd of [-1, 1]) {
+        const tip = P(pa, sd * (OW + 1.3), 0), l0 = P(pa - 0.6, sd * OW, 0), l1 = P(pa + 0.6, sd * OW, 0);
+        const v = (p, y) => [p[0], y, p[2]];
+        quad(BD, v(l0, bed), v(tip, bed), v(tip, yt), v(l0, yt), [0, bed / 3], [0.45, bed / 3], [0.45, yt / 3], [0, yt / 3]);
+        quad(BD, v(tip, bed), v(l1, bed), v(l1, yt), v(tip, yt), [0, bed / 3], [0.45, bed / 3], [0.45, yt / 3], [0, yt / 3]);
+        BD.a.push(...v(l0, yt), ...v(tip, yt + 0.35), ...v(l1, yt)); BD.u.push(0, 0, 0.2, 0.4, 0.4, 0);
+      }
     }
   }
-  if (st.length) {
-    const sm = new THREE.Mesh(mergeGeos(st), new THREE.MeshStandardMaterial({ color: 0x9a9281, roughness: 0.95, flatShading: true }));
-    const wm = new THREE.Mesh(mergeGeos(wd), mat.wood);
-    sm.castShadow = sm.receiveShadow = wm.receiveShadow = true;
-    worldTerrainGroup.add(sm, wm);
-  }
+  const bMesh = (G, m) => {
+    if (!G.a.length) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(G.a, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(G.u, 2));
+    g.computeVertexNormals();
+    const mm = m.clone(); mm.side = THREE.DoubleSide; mm.polygonOffset = false;
+    const o = new THREE.Mesh(g, mm); o.castShadow = o.receiveShadow = true;
+    worldTerrainGroup.add(o);
+  };
+  bMesh(BS, mat.stoneT); bMesh(BD, mat.stoneTD); bMesh(BC, mat.cobble);
   // Sığ geçit: suyun içinden geçen yolun iki yanında yassı taşlar
   const rk = [];
   for (const f of fords) for (let al = -f.hl + 2; al <= f.hl - 2; al += 3.2) for (const sd of [-1, 1]) {

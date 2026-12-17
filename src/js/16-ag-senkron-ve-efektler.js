@@ -15,8 +15,8 @@ function worldSnap() {
     ts: timeScale,
     dy: W.day || 0,
     kd: [W.war, W.kw, W.realm || 0, W.wars || 0, W.truce || 0, W.offer || 0, W.dipCd || 0, W.trust || kArr(50), W.pact || kArr(), W.ally || kArr(), W.mkt || {}],
-    st: SETTLEMENTS.map(x => [x.id, x.owner, x.stock, Math.ceil(x.regenCd), x.pool, x.type === 'village' ? 0 : garPow(x), Math.ceil(x.raid || 0), x.bs || 0, x.fief || 0, x.rel || 0, bizSnap(x.id)]),
-    p: W.parties.map(p => [p.slot, r2(p.x), r2(p.z), r2(p.tx), r2(p.tz), r2(p.yaw), p.roster, p.cap, p.txp || {}, p.inS || 0, p.stv || 0, p.bld ? [p.bld.s, p.bld.m, Math.round(p.bld.t)] : 0]),
+    st: SETTLEMENTS.map(x => [x.id, x.owner, x.stock, Math.ceil(x.regenCd), x.pool, x.type === 'village' ? 0 : garPow(x), Math.ceil(x.raid || 0), x.bs || 0, x.fief || 0, x.rel || 0, bizSnap(x.id), x.bld ? [x.bld.o, x.bld.m, Math.round(x.bld.t), x.bld.j || []] : 0]),
+    p: W.parties.map(p => [p.slot, r2(p.x), r2(p.z), r2(p.tx), r2(p.tz), r2(p.yaw), p.roster, p.cap, p.txp || {}, p.inS || 0, p.stv || 0]),
     fl: [W.flow || 0, W.wait || 0].concat(W.parties.map(p => { const s = p.stv && SETTLEMENTS.find(x => x.id === p.stv - 1); return s ? Math.round(s.hun || 0) : 0; })),
     b: W.bandits.filter(b => full || nearAnyPlayer(b.x, b.z)).map(b => [b.id, b.name, r2(b.x), r2(b.z), b.power, b.aiState, b.dead, partyCount(b), b.hid ? 1 : 0, b.hunt ? 1 : 0]),
     L: W.lords.filter(l => full || nearAnyPlayer(l.x, l.z)).map(l => [l.id, l.k, l.n, r2(l.x), r2(l.z), l.power, l.st, l.dead, partyCount(l), r2(l.yaw || 0), l.tgt, l.inS || 0]),
@@ -28,6 +28,8 @@ function worldSnap() {
 function snapshot() {
   const s = {
     t: 's', st: gameState, res: result, isSiege: isSiegeMode, bf: [BF.k, BF.sd, BF.w, BF.se], wv: waveInfo, jc: jointCmd, dp: deployT > 0 ? r2(deployT) : 0, mo: teamMor, ep: ePlan, bn: bossName, myId1: units.find(u => u.player === 1)?.id || 0, ak: inputs[1].seq || 0,
+    // 1.44: savaşa / gezintiye kimin katıldığı ve türü (katılmayan misafir ya bekler ya izler)
+    sl: gameState !== 'world' && worldState.activeEncounter ? (worldState.activeEncounter.slots || [0, 1]) : 0, ek: gameState !== 'world' && worldState.activeEncounter ? worldState.activeEncounter.kind : '',
     sg: siegeState.active ? [Math.round(siegeState.gateHp), siegeState.gateMax, siegeState.gateBroken ? 1 : 0, r2(siegeState.ramZ), siegeState.def, siegeState.meth, r2(siegeState.towZ), siegeState.towOn, Math.round(siegeState.brHp), siegeState.brOpen, siegeState.inner, Math.round(siegeState.igHp), siegeState.igOpen, siegeState.kule, siegeState.walk || 0, siegeState.bal ? [...siegeState.bal.flatMap(b => [r2(b.yaw), r2(b.pitch), r2(b.cd)]), r2(siegeState.oil.cd), r2(siegeState.oil.pour), r2(siegeState.oil.burn), ...(siegeState.stones ? siegeState.stones.flatMap(t => [t.n, r2(t.cd)]) : [])] : 0, siegeState.arena ? 1 : 0] : null,
     // Savaşta harita verisi saniyede 1 kez yeter (mobil veride bant genişliği tasarrufu)
     w: (gameState === 'battle' && (snapCounter++ % 20) !== 0) ? null : worldSnap(),
@@ -47,32 +49,38 @@ function snapshot() {
 
 // ---------- İSTEMCİ (CLIENT) DURUM GÜNCELLEME ----------
 const cUnits = new Map(), cHorses = new Map(), cArrows = new Map();
+let netSlots = 0, coopHold = ''; // 1.44: misafir tarafında: bu savaşın katılımcıları ve haritada bekleme durumu
 function applySnapshot(s) {
-  if (s.myId1 && mode === 'client') myId = s.myId1;
+  if (mode === 'client' && s.st !== 'world') myId = s.myId1 || 0;
+  netSlots = s.st !== 'world' ? s.sl : 0;
+  // Kurucu tek başına şehirde geziyorsa misafir dünya haritasında kalır; harita o dönene kadar durur
+  const hold = mode === 'client' && s.st !== 'world' && Array.isArray(s.sl) && !s.sl.includes(1) && s.ek === 'walk' ? 'walk' : '';
+  if (hold !== coopHold) { coopHold = hold; setCoopHold(hold); }
+  const st = hold ? 'world' : s.st;
   deployT = s.dp || 0;
   if (s.mo) teamMor = s.mo;
   ePlan = s.ep || ''; bossName = s.bn || '';
   if (s.wv) waveInfo = s.wv;
   if (s.jc !== undefined && s.jc !== jointCmd) { jointCmd = s.jc; refreshCmdUI(); }
-  if (s.bf && s.st !== 'world' && s.bf.join() !== bfKey) {
+  if (s.bf && st !== 'world' && s.bf.join() !== bfKey) {
     bfKey = s.bf.join();
     BF = { k: s.bf[0], sd: s.bf[1], w: s.bf[2], se: s.bf[3] };
     isSiegeMode = !!s.isSiege;
     updateTerrainGeometry();
     applyWeatherLook(false);
   }
-  if (typeof s.isSiege === 'boolean' && s.isSiege !== isSiegeMode) {
+  if (!hold && typeof s.isSiege === 'boolean' && s.isSiege !== isSiegeMode) {
     isSiegeMode = s.isSiege;
     updateTerrainGeometry();
   }
-  if (s.sg) sgDims(!!s.sg[10]);
-  siegeState = s.sg ? {
+  if (s.sg && !hold) sgDims(!!s.sg[10]);
+  siegeState = s.sg && !hold ? {
     active: true, gateHp: s.sg[0], gateMax: s.sg[1], gateBroken: !!s.sg[2], ramZ: s.sg[3], def: s.sg[4] || 0, sw: s.sg[4] ? -1 : 1, at: s.sg[4] ? 1 : 0,
     meth: s.sg[5] || 'ram', towX: -14, towZ: s.sg[6] || 0, towOn: s.sg[7] || 0, brX: 21, brHp: s.sg[8] || 0, brMax: 420, brOpen: s.sg[9] || 0,
     inner: s.sg[10] || 0, igHp: s.sg[11] || 0, igMax: 900, igOpen: s.sg[12] || 0, kule: s.sg[13] || 0, walk: s.sg[14] || 0, lb: [0, 0, 0, 0]
   } : { active: false, sw: 1, at: 0 };
-  if (s.sg && s.sg[15]) { const q = s.sg[15]; siegeState.bal = [0, 1].map(i => ({ yaw: q[i * 3], pitch: q[i * 3 + 1], cd: q[i * 3 + 2] })); siegeState.oil = { cd: q[6], pour: q[7], burn: q[8] }; if (q.length >= 15) siegeState.stones = [0, 1, 2].map(i => ({ n: q[9 + i * 2], cd: q[10 + i * 2] })); } // 1.36.9
-  if (s.sg) siegeState.arena = s.sg[16] ? 1 : null; // 1.36.10
+  if (s.sg && !hold && s.sg[15]) { const q = s.sg[15]; siegeState.bal = [0, 1].map(i => ({ yaw: q[i * 3], pitch: q[i * 3 + 1], cd: q[i * 3 + 2] })); siegeState.oil = { cd: q[6], pour: q[7], burn: q[8] }; if (q.length >= 15) siegeState.stones = [0, 1, 2].map(i => ({ n: q[9 + i * 2], cd: q[10 + i * 2] })); } // 1.36.9
+  if (s.sg && !hold) siegeState.arena = s.sg[16] ? 1 : null; // 1.36.10
 
   if (s.w) {
     if (s.w.pl) worldState.pl = s.w.pl;
@@ -92,6 +100,7 @@ function applySnapshot(s) {
           if (st.owner !== sa[1]) ownerChanged = true;
           st.owner = sa[1]; st.stock = sa[2]; st.regenCd = sa[3]; st.pool = sa[4] || [];
           st.gp = sa[5] || 0; st.raid = sa[6] || 0; st.bs = sa[7] || 0; st.fief = sa[8] || 0; st.rel = sa[9] || 0; syncBizSnap(st.id, sa[10]);
+          st.bld = sa[11] ? { o: sa[11][0], m: sa[11][1], t: sa[11][2], j: sa[11][3] || [] } : null;
         }
       }
       if (ownerChanged) updateCastleColors();
@@ -103,7 +112,7 @@ function applySnapshot(s) {
     }
     for (const pa of s.w.p) {
       const p = worldState.parties[pa[0]];
-      if (p) Object.assign(p, { tx: pa[1], tz: pa[2], goalX: pa[3], goalZ: pa[4], yaw: pa[5], roster: pa[6], cap: pa[7], txp: pa[8] || {}, inS: pa[9] || 0, stv: pa[10] || 0, bld: pa[11] ? { s: pa[11][0], m: pa[11][1], t: pa[11][2] } : null });
+      if (p) Object.assign(p, { tx: pa[1], tz: pa[2], goalX: pa[3], goalZ: pa[4], yaw: pa[5], roster: pa[6], cap: pa[7], txp: pa[8] || {}, inS: pa[9] || 0, stv: pa[10] || 0 });
     }
     if (s.w.fl) { worldState.flow = s.w.fl[0]; worldState.wait = s.w.fl[1]; worldState.stvH = [s.w.fl[2] || 0, s.w.fl[3] || 0]; }
     for (const ba of (s.w.b || [])) {
@@ -162,11 +171,15 @@ function applySnapshot(s) {
 
   for (const e of s.e) fx(e);
 
-  if (s.st !== gameState) {
-    gameState = s.st;
+  if (st !== gameState) {
+    const was = gameState;
+    gameState = st;
     result = s.res;
     if (gameState === 'world') enterWorldUI();
-    else if (gameState === 'battle') { clearViews(); enterBattleUI(); }
+    else if (gameState === 'battle') {
+      clearViews(); enterBattleUI();
+      if (was === 'world' && !myId) showToast(`👁️ ${names[0]} savaşa girdi. 20 birimden uzakta olduğun için katılamadın; savaş bitene kadar yukarıdan izliyorsun.`);
+    }
     else if (gameState === 'end') showResult();
   }
 }

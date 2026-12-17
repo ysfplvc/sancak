@@ -128,7 +128,7 @@ function encTarget(kind, id) {
 // Oyuncu birliği ortağıyla birlikte mi? (ikisi de serbest ve 28 m içinde)
 function encTogether() {
   const P = worldState.parties;
-  return mode !== 'solo' && PL(0).captive <= 0 && PL(1).captive <= 0 && !P[0].inS && !P[1].inS && Math.hypot(P[0].x - P[1].x, P[0].z - P[1].z) < 28;
+  return mode !== 'solo' && PL(0).captive <= 0 && PL(1).captive <= 0 && !P[0].inS && !P[1].inS && coDist() <= CO_NEAR;
 }
 const caravanCities = () => SETTLEMENTS.filter(s => s.type === 'city');
 function pickCaravanDest(from) {

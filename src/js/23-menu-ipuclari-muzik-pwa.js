@@ -471,6 +471,8 @@ function frame(now) {
     updateContactShadows(ulist, hmap); // 1.36.8
 
     let me = ulist.find(u => u.id === myId);
+    const spec = !myId || (mode !== 'client' && !me); // 1.44: bu savaşta birliğin yok (uzaktaydın ya da savaşı ortağın yapıyor)
+    document.body.classList.toggle('spec', spec);
     let tx = 0, tz = -32, ty = 2;
     if (me && me.dead && me.deadT > 2) me = ulist.find(u => !u.dead && u.team === 0) || me;
     if (me) {
@@ -483,6 +485,7 @@ function frame(now) {
     }
     // 1.4: sol omuz üstünden çapraz kamera; ekranın ortası (nişangâh) bakış yönünü gösterir
     // 1.9: iki kamera — yakın çekim (omuz üstü) ve biraz uzak çekim (askeri ve çevresini birlikte gösterir)
+    if (!spec) {
     meMounted = !!(me && me.mounted && !me.dead);
     let dist = (me && me.mounted ? 6.2 : 4.2) * (camFar ? 1.85 : 1);
     const cp = Math.cos(camPitch), dirX = Math.sin(camYaw) * cp, dirY = -Math.sin(camPitch), dirZ = Math.cos(camYaw) * cp;
@@ -524,6 +527,17 @@ function frame(now) {
       trY = amp * (Math.sin(trT * 7.3) * 0.7 + Math.sin(trT * 13.1) * 0.3); trP = amp * (Math.sin(trT * 5.9 + 1) * 0.6 + Math.sin(trT * 11.7) * 0.4);
       const kpx = innerHeight / (camera.fov * Math.PI / 180);
       const ch = $('crosshair'); ch.style.transform = dr ? `translate(${(-trY * kpx).toFixed(1)}px,${(-trP * kpx).toFixed(1)}px) scale(${(1.5 - 0.75 * dr).toFixed(2)})` : ''; ch.classList.toggle('full', dr >= 1 && amp < 0.02);
+    }
+    } else { // 1.44: seyirci — savaşan oyuncuyu yukarıdan, geniş açıyla izler (sürükleyerek çevrilir)
+      meMounted = false;
+      const fo = ulist.find(u => u.player >= 0 && !u.dead) || ulist.find(u => !u.dead && u.team === 0);
+      if (fo) { tx = fo.x; tz = fo.z; ty = H(tx, tz) + 1.5; }
+      const SP = 0.82, D = camFar ? 48 : 34, cpS = Math.cos(SP);
+      const sx = tx - Math.sin(camYaw) * cpS * D, sz = tz - Math.cos(camYaw) * cpS * D, sy = Math.max(ty + Math.sin(SP) * D, H(sx, sz) + 4);
+      const sv = new THREE.Vector3(sx, sy, sz);
+      if (camera.position.distanceTo(sv) > 60) camera.position.copy(sv); else camera.position.lerp(sv, Math.min(1, dt * 4));
+      camera.lookAt(tx, ty, tz);
+      if (Math.abs(camera.fov - 60) > 0.05) { camera.fov = 60; camera.updateProjectionMatrix(); }
     }
     fadeTrees(camera.position.x, camera.position.y, camera.position.z, tx, ty - 0.6, tz); // 1.11
     if (shakeT > 0) {

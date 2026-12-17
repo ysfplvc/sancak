@@ -350,6 +350,9 @@ function giveItem(slot, id) {
 const xpNeed = lvl => 60 + lvl * 40;
 const PL = slot => worldState.pl[slot] || worldState.pl[0];
 const mySlot = () => mode === 'client' ? 1 : 0;
+// 1.44: co-op'ta iki birlik en çok 20 birim arayla 'birlikte' sayılır (savaşa, kuşatmaya ve karşılaşmaya ikisi de girer)
+const CO_NEAR = 20;
+const coDist = () => { const P = worldState.parties; return Math.hypot(P[0].x - P[1].x, P[0].z - P[1].z); };
 const moraleOf = slot => PL(slot).morale;
 const moraleDmg = m => m >= 75 ? 1.15 : (m < 30 ? 0.8 : 1.0);
 const moraleSpdOf = m => m >= 75 ? 1.12 : (m < 30 ? 0.85 : 1.0);
@@ -625,7 +628,7 @@ function setOwner(s, owner) {
   if (prev === 0 && owner > 0) warNote(owner, 'ls', wv);
   s.owner = owner;
   s.gar = shrinkRoster({ ...gdefOf(s) }, 0.5);
-  s.bs = 0;
+  s.bs = 0; s.bld = null; // 1.45: el değiştiren yerde kuşatma biter
   if (s.fief) { wnews(`🏚️ ${names[s.fief - 1]}: tımarın ${s.name} düştü!`, 1); s.fief = 0; }
   const b = bizAt(s.id);
   if (b && owner > 0 && hostileToPlayer(owner, b.own)) {

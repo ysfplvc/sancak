@@ -135,6 +135,7 @@ function handleIncomingNetMessage(d) {
         sendCampInfo();
       }
     } else if (d.t === 'move') {
+      if (gameState !== 'world') return; // 1.44: savaş ya da gezinti sürerken misafirin haritası donuk
       const P1 = worldState.parties[1];
       if (P1.inS) exitSettlement(1);
       P1.fol = null; worldState.wait = 0;
@@ -181,7 +182,11 @@ function handleIncomingNetMessage(d) {
     } else if (d.t === 'ven') {
       venueAct(1, String(d.a || ''), String(d.g ?? '')); // 1.36.10: misafirin mekân işlemi
     } else if (d.t === 'wd') {
-      startWithdraw();
+      const en = worldState.activeEncounter; // 1.44: yalnız savaşa katılan misafir çekilme borusu çaldırabilir
+      if (!en || !en.slots || en.slots.includes(1)) startWithdraw();
+    } else if (d.t === 'ret') {
+      const en = worldState.activeEncounter; // 1.44: savaşı misafir yaptıysa sonuç ekranından haritaya o da döndürebilir
+      if (gameState === 'end' && (!en || (en.slots && !en.slots.includes(0)))) $('btnReturnMap').onclick();
     }
   } else if (mode === 'client') {
     if (d.t === 's') {

@@ -689,7 +689,7 @@ function renderWorldMap(elapsed) {
   // 1.38.5: kuşatılan kale ve şehirlerin yanında ordugâh (yalnız görünüm)
   for (const s of SETTLEMENTS) {
     if (s.type === 'village' || Math.hypot(s.x - cx, s.z - cz) > 420) continue;
-    if (!(s.bs || worldState.parties.some(p => (p.bld && p.bld.s === s.id) || p.stv === s.id + 1))) continue;
+    if (!(s.bs || s.bld || worldState.parties.some(p => p.stv === s.id + 1))) continue;
     let px = s.x, pz = s.z + 14;
     for (const [dx, dz] of [[0, 14], [14, 0], [-14, 0], [0, -14]]) if (!wet(s.x + dx, s.z + dz)) { px = s.x + dx; pz = s.z + dz; break; }
     const k = 'sc' + s.id;

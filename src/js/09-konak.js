@@ -32,10 +32,10 @@ function setFollow(slot, k, id) {
 function beginDefense(slot, s) {
   const L = besiegerOf(s), p = worldState.parties[slot];
   if (!L || p.inS !== s.id + 1 || gameState !== 'world' || worldState.pending || !hostileToPlayer(L.k, slot)) return;
-  const P = worldState.parties, allyJoined = P[1 - slot].inS === s.id + 1 || Math.hypot(P[0].x - P[1].x, P[0].z - P[1].z) < 28;
+  const P = worldState.parties, allyJoined = P[1 - slot].inS === s.id + 1 || coDist() <= CO_NEAR;
   // 1.6: surlarda savunma — sahne aynalanır, okçuların burçlarda, lord seçtiği yöntemle saldırır
   const allyLords = callAllyLords(s.x, s.z, slot, L.k);
-  beginCombatEncounter('lord', L, allyJoined, { def: s, allyLords });
+  beginCombatEncounter('lord', L, allyJoined, { def: s, allyLords, lead: slot });
   const gs = capRoster(s.gar || {}, 18);
   const before = units.length;
   spawnRosterUnits(gs, 0, slot, 10, -24, true);
@@ -147,7 +147,7 @@ function stepLords(dt) {
   }
 }
 // 1.33: oyuncu bu yerin önünde araç yapıyor ya da aç bırakıyorsa yer kuşatmada sayılır
-const playerBesieging = s => worldState.parties.some(p => (p.bld && p.bld.s === s.id) || p.stv === s.id + 1);
+const playerBesieging = s => !!s.bld || worldState.parties.some(p => p.stv === s.id + 1);
 function lordDecide(L, home) {
   const W = worldState, P = W.parties;
   // 1) Yakındaki düşman oyuncu birlikleri: güçlüyse kovala, zayıfsa çekil
@@ -155,7 +155,7 @@ function lordDecide(L, home) {
   if (near.length) {
     near.sort((a, b) => Math.hypot(P[a].x - L.x, P[a].z - L.z) - Math.hypot(P[b].x - L.x, P[b].z - L.z));
     const sl = near[0];
-    const together = PL(0).captive <= 0 && PL(1).captive <= 0 && Math.hypot(P[0].x - P[1].x, P[0].z - P[1].z) < 28;
+    const together = PL(0).captive <= 0 && PL(1).captive <= 0 && coDist() <= CO_NEAR;
     const pp = (together ? calcRosterPower(P[0].roster, moraleOf(0)) + calcRosterPower(P[1].roster, moraleOf(1)) + armyPow(0) + armyPow(1) : calcRosterPower(P[sl].roster, moraleOf(sl)) + armyPow(sl));
     if (L.power > pp * 1.15) {
       if (L.st === 'siege') { const s = SETTLEMENTS.find(x => x.id === L.tgt); if (s && s.bs === L.id) s.bs = 0; }
@@ -338,7 +338,7 @@ function addSRel(s, d) { if (s) s.rel = clamp((s.rel || 0) + d, -100, 100); }
 function resetWorldCampaign() {
   KINGDOMS[0].n = 'Sancak Hanesi';
   for (const s of SETTLEMENTS) {
-    s.owner = s.k;
+    s.owner = s.k; s.bld = null; s.stvO = undefined;
     s.stock = s.maxStock;
     s.regenCd = 0;
     s.pool = [];
@@ -421,7 +421,7 @@ function stepWorld(dt) {
   // 1.4: zaman yalnız oyuncu birliği yürürken (ya da Bekle açıkken) akar
   const humans = mode !== 'solo' && isCoopConnected() ? [0, 1] : [0];
   const moving = humans.some(sl => PL(sl).captive <= 0 && Math.hypot(worldState.parties[sl].tx - worldState.parties[sl].x, worldState.parties[sl].tz - worldState.parties[sl].z) > 0.35);
-  const building = humans.some(sl => { const b = worldState.parties[sl].bld; return b && b.t < BUILD_T[b.m]; }); // 1.31: yapım sürerken zaman akar
+  const building = humans.some(sl => { const s = sgOf(sl); return s && s.bld.t < BUILD_T[s.bld.m]; }); // 1.31: yapım sürerken zaman akar
   worldState.flow = moving || building || worldState.wait || humans.every(sl => PL(sl).captive > 0) ? 1 : 0;
   // Varış anında zaman durmuş olsa da yerleşkeye girilir
   for (const p of worldState.parties) if (!p.inS && !p.fol && PL(p.slot).captive <= 0 && Math.hypot(p.tx - p.x, p.tz - p.z) <= 0.35) tryEnterSettlement(p);
@@ -578,7 +578,7 @@ function stepWorld(dt) {
   const pow1 = calcRosterPower(p1.roster, moraleOf(1));
   // 1.4: yerleşkede konaklayan birlik haritada saldırıya açık değildir
   const cap0 = PL(0).captive > 0 || !!p0.inS, cap1 = PL(1).captive > 0 || !!p1.inS;
-  const playersTogether = !cap0 && !cap1 && Math.hypot(p0.x - p1.x, p0.z - p1.z) < 28;
+  const playersTogether = !cap0 && !cap1 && coDist() <= CO_NEAR;
 
   // Krallıklar ve lord orduları
   stepDiplomacy(dt);

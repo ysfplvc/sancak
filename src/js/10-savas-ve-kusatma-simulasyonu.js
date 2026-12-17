@@ -139,7 +139,9 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
   updateTerrainGeometry();
   applyWeatherLook(false);
 
-  if (allyJoined && PL(1).captive > 0) allyJoined = false;
+  // 1.44: savaşı 'lider' birlik yapar (ortak tek başına saldırıya uğrarsa lider odur; kurucu seyirci olur)
+  const lead = opt.lead === 1 && mode === 'host' ? 1 : 0, other = 1 - lead;
+  if (allyJoined && (mode === 'solo' || PL(other).captive > 0)) allyJoined = false;
   const isLord = kind === 'lord';
   const encName = isLord ? targetObj.n : targetObj.name;
   const eRoster = isAtk ? (rosterTotal(targetObj.gar || {}) > 0 ? targetObj.gar : { inf1: 3 }) : targetObj.roster;
@@ -147,10 +149,11 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
   worldState.activeEncounter = {
     kind, targetId: targetObj.id, name: encName,
     pre: worldState.parties.map(p => ({ ...p.roster })),
-    orig: { ...eRoster }, spawn: { ...eRoster }, epow: isAtk ? garPow(targetObj) : (targetObj.power || 100)
+    orig: { ...eRoster }, spawn: { ...eRoster }, epow: isAtk ? garPow(targetObj) : (targetObj.power || 100),
+    slots: allyJoined ? [0, 1] : [lead]
   };
   // Bir krallığın kalesine saldırmak o krallıkla savaş demektir
-  for (const p of worldState.parties) { p.stv = 0; p.bld = null; } // 1.6: savaş başlayınca aç bırakma kuşatması ve araç yapımı biter
+  // 1.45: savaş başlayınca kuşatma durur (dünya zamanı akmaz); kazanılırsa kaldığı yerden sürer, kaybedilirse dağılır (finalizeBattleRewards)
   if (isAtk && targetObj.owner > 0 && !worldState.kw[targetObj.owner]) {
     warTrust(targetObj.owner, (worldState.truce || [])[targetObj.owner] > 0);
     worldState.kw[targetObj.owner] = 1; if (worldState.truce) worldState.truce[targetObj.owner] = 0;
@@ -164,8 +167,8 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
   ordS = [{}, {}]; ordT = [{}, {}]; jointLive = false;
   siegeState = newSiegeState(isSiege, opt, isAtk ? targetObj : opt.def);
 
-  addPlayer(0, isSiege);
-  if (allyJoined) addPlayer(1, isSiege);
+  addPlayer(lead, isSiege);
+  if (allyJoined) addPlayer(other, isSiege);
 
   const z0 = opt.def ? -30 : (isSiege ? -20 : -30); // savunmada (aynalı) avlunun içi
   // 1.7: her ordudan sahaya en çok 36 asker çıkar; kalanlar yedekte bekler, dalga dalga gelir
@@ -173,13 +176,12 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
   const restOf = (r, s) => { const o = {}; for (const k in r) { const n = (r[k] || 0) - (s[k] || 0); if (n > 0) o[k] = n; } return o; };
   const capW = (r, owner) => { const s = capRoster(r, 36); waves.push({ team: 0, owner, r: restOf(r, s), cd: 0 }); return s; };
   waves.push({ team: 1, owner: 2, r: restOf(eRoster, spawnR), cd: 0 });
-  spawnRosterUnits(capW(worldState.parties[0].roster, 0), 0, 0, -6, z0, isSiege);
-  if (allyJoined) spawnRosterUnits(capW(worldState.parties[1].roster, 1), 0, 1, 6, z0, isSiege);
+  for (const sl of allyJoined ? [0, 1] : [lead]) spawnRosterUnits(capW(worldState.parties[sl].roster, sl), 0, sl, sl ? 6 : -6, z0, isSiege);
   // 1.8: ordudaki lordlar: her biri sahaya birkaç asker çıkarır, kalanı yedekte bekler
   {
     const als = [];
-    for (const sl of allyJoined ? [0, 1] : [0]) for (const L of armyLords(sl)) als.push([sl, L]);
-    if (opt.allyLords) for (const L of opt.allyLords) if (!als.some(([, o]) => o.id === L.id)) als.push([0, L]);
+    for (const sl of allyJoined ? [0, 1] : [lead]) for (const L of armyLords(sl)) als.push([sl, L]);
+    if (opt.allyLords) for (const L of opt.allyLords) if (!als.some(([, o]) => o.id === L.id)) als.push([lead, L]);
     const per = als.length ? Math.max(6, Math.floor(24 / als.length)) : 0;
     als.forEach(([sl, L], i) => {
       const sp = capRoster(L.roster, per), before = units.length;
@@ -210,35 +212,40 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
   initBattleMorale(kind);
   pickEnemyPlan(kind);
   assignGroupSlots();
-  myId = units.find(u => u.player === 0).id;
+  myId = (units.find(u => u.player === 0) || {}).id || 0; // 0: kurucu bu savaşta seyirci
   enterBattleUI();
   sendStartBattle();
 
-  if (deployT > 0) showToast(`⚑ Diziliş: grubunu seç, haritaya dokunup yerleştir.`);
+  if (!myId) showToast(`👁️ ${names[lead]} savaşıyor (${encName}). Uzakta olduğun için yukarıdan izliyorsun.`);
+  else if (deployT > 0) showToast(`⚑ Diziliş: grubunu seç, haritaya dokunup yerleştir.`);
   else if (isSiege) showToast(`🏰 ${encName} Kuşatması Başladı!`);
   else if (allyJoined) showToast(`🤝 ${names[1]} takviye olarak savaşa katıldı!`);
   else showToast(`⚔️ ${encName} ile savaş başladı!`);
 }
 
 // 1.34: GEZİNTİ — kendi kalende ya da şehrinde yürü. Savaş yok; garnizon nöbette. Yerleşkedeki ortak da katılır.
-function beginWalk(s) {
+// 1.44: gezintiyi iki oyuncudan biri başlatır (lead). Öbürü de aynı şehirde konaklıyorsa ikisi de tam kontrolle gezer;
+// değilse öbürü dünya haritasında bekler (misafir) ya da yukarıdan izler (kurucu: sahne onun cihazında yürür)
+function beginWalk(s, lead = 0) {
   if (gameState !== 'world' || mode === 'client') return;
-  const P = worldState.parties, ally = mode !== 'solo' && P[1].inS === s.id + 1 && PL(1).captive <= 0;
+  if (lead === 1 && mode !== 'host') return;
+  const P = worldState.parties, other = 1 - lead, ally = mode !== 'solo' && P[other].inS === s.id + 1 && PL(other).captive <= 0;
+  const slots = ally ? [0, 1] : [lead];
   pickBattlefield('siege', s, true);
   isSiegeMode = true;
   updateTerrainGeometry();
   applyWeatherLook(false);
-  worldState.activeEncounter = { kind: 'walk', targetId: s.id, name: s.name, pre: P.map(p => ({ ...p.roster })), orig: {}, spawn: {}, epow: 0, slots: ally ? [0, 1] : [0] };
+  worldState.activeEncounter = { kind: 'walk', targetId: s.id, name: s.name, pre: P.map(p => ({ ...p.roster })), orig: {}, spawn: {}, epow: 0, slots };
   worldState.allyReinforced = ally;
   bxp = { cmd: [0, 0], kills: [0, 0], troop: [{}, {}], tk: [{}, {}] };
   units = []; horses = []; arrows = []; nextId = 1; evQueue = []; waves = [];
   inputs[0] = blankInput(); inputs[1] = blankInput();
   ordS = [{}, {}]; ordT = [{}, {}]; jointLive = false;
-  walkKingdom = s.owner > 0 && s.fief !== 1 ? s.owner : 0;
+  walkKingdom = s.owner > 0 && !(s.fief && slots.includes(s.fief - 1)) ? s.owner : 0;
   siegeState = newSiegeState(true, { meth: 'none' }, s);
   Object.assign(siegeState, { walk: 1, gateBroken: true, gateHp: 0, igOpen: 1, igHp: 0 });
   const W = SG;
-  for (const sl of ally ? [0, 1] : [0]) { const u = addPlayer(sl, true); u.x = sl ? 2 : -2; u.z = u.plz = W.WZ + W.WT + 4; }
+  for (const sl of slots) { const u = addPlayer(sl, true); u.x = sl ? 2 : -2; u.z = u.plz = W.WZ + W.WT + 4; }
   // Garnizon: okçular surlarda nöbette, piyadenin yarısı avluda devriye, yarısı kapıda
   const gr = capRoster(rosterTotal(s.gar || {}) > 0 ? s.gar : { inf1: 6, rng1: 4 }, 24), before = units.length;
   spawnRosterUnits(gr, 0, 0, 0, W.WZ + 10, true);
@@ -280,7 +287,8 @@ function beginWalk(s) {
   gameState = 'battle'; result = ''; deployT = 0;
   initBattleMorale('siege');
   assignGroupSlots();
-  myId = units.find(u => u.player === 0).id;
+  myId = (units.find(u => u.player === 0) || {}).id || 0;
   enterBattleUI();
   sendStartBattle();
+  if (!myId) showToast(`👁️ ${names[lead]} ${s.name} içinde geziyor. Dönene kadar yukarıdan izliyorsun.`);
 }
