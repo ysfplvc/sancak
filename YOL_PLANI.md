@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 17 Aralık 2026 · Şu anki sürüm: 1.42.0 (işletmeler; yayınlanmadı) · Sıradaki: Aşama 7 — Ekonomi (yapılacaklar listesi)*
+*Son güncelleme: 17 Aralık 2026 · Şu anki sürüm: 1.43.0 (izohips arazisi ve yeni yerleşim; yayınlanmadı) · Sıradaki: Aşama 7 — Ekonomi (yapılacaklar listesi)*
 
 ## Temel kararlar
 
@@ -51,6 +51,15 @@
 - Kullanıcı boş haritaya şehir, kale ve köy yerlerini çizecek; çizim oyuna işlenecek.
 
 ---
+
+## ✅ İzohips arazisi ve yeni yerleşim — 1.43.0 (yayınlanmadı)
+
+- Arazi, kullanıcının gri tonlu yükseklik haritasından (siyah = vadi, beyaz = tepe) okunan 128 × 128 yükseklik tablosundan gelir. Ova ve tepeler yumuşak; 560 m üstünde dağ sertçe yükselir, 1200 m zirve ~100 birim. Yalnız zirveler (1000 m üstü) yürünemez; aradaki boyunlar ve geçitler açık, yollar zirveden geçmez.
+- Eski çizgisel sıradağlar (1.41.2) kaldırıldı. Irmaklar haritadaki vadilerden geçer.
+- Dağ başları kayalık. Kuzeydoğu (Severia) karlı. Ova ve tepeler krallığın kimliğine göre renklenir: Valen gür yeşil, Arion zeytin, Kayra bozkır, Safarid kum, Severia ayaz.
+- Yerleşim geçici (kullanıcı ayrıca düzenleyecek): şehirler vadide ve ırmağa yakın, kaleler tepede, köyler ova ve eteklerde. Aetolya ortadaki vadide (haritadaki Şehir), Kastron Kale tepesinde; haritadaki 4 köyün yerine birer köy taşındı.
+- Zemin rengi yüksekliğe göre: yeşil vadi, kuru ot, toprak, kaya. Tepe yamaçlarında çam, meşe ve kaya. Mini haritada kabartma ve eş yükselti çizgileri.
+- Eski kayıtlarda birlikler eski yerlerinde açılabilir. Telefonda hız ölçülmedi.
 
 ## ✅ İşletmeler — 1.42.0 (yayınlanmadı)
 

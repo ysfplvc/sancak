@@ -497,6 +497,15 @@ function buildWorldTerrain() {
   const BM_F = [new THREE.Color(0x59622e), new THREE.Color(0x6b7f3a), new THREE.Color(0x466128), new THREE.Color(0x4a6050), new THREE.Color(0x365221)];
   const BM_R = [new THREE.Color(0x827762), new THREE.Color(0x9e7b52), new THREE.Color(0xa89f8c), new THREE.Color(0x5d6670), new THREE.Color(0x757268)];
   const BM_D = [new THREE.Color(0x9e8455), new THREE.Color(0xb48e58), new THREE.Color(0xa68e62), new THREE.Color(0x7c786e), new THREE.Color(0x8c7550)];
+  // 1.43: izohips renk basamakları (metre, renk)
+  const ELEV_COL = [[0, 0x5f8f3c], [150, 0x7d9d47], [280, 0x98a356], [420, 0xaca463], [560, 0xb09468], [720, 0x9a7d5c], [900, 0x86725f], [1100, 0x7a6d63]].map(([m, h]) => [m, new THREE.Color(h)]);
+  const hillRockC = new THREE.Color(0x857d74);
+  const tVarK = (a, b) => clamp(a * 0.72 + b * 0.28, 0, 1);
+  const elevCol = (out, m) => {
+    if (m <= ELEV_COL[0][0]) return out.copy(ELEV_COL[0][1]);
+    for (let i = 0; i < ELEV_COL.length - 1; i++) if (m < ELEV_COL[i + 1][0]) return out.copy(ELEV_COL[i][1]).lerp(ELEV_COL[i + 1][1], (m - ELEV_COL[i][0]) / (ELEV_COL[i + 1][0] - ELEV_COL[i][0]));
+    return out.copy(ELEV_COL[ELEV_COL.length - 1][1]);
+  };
   const snowC = new THREE.Color(0xdce5ec), bedC = new THREE.Color(0x9e9068), lushC = new THREE.Color(0x487d32), oasisC = new THREE.Color(0x4f8a36);
   const c = new THREE.Color(), rkC = new THREE.Color(), flC = new THREE.Color(), drC = new THREE.Color(), tc = new THREE.Color(), o = new THREE.Object3D();
   const mix5 = (out, arr, w) => out.setRGB(
@@ -521,55 +530,35 @@ function buildWorldTerrain() {
     }
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), z = p.getZ(i), y = p.getY(i);
-      const w = worldBiome(x, z);
+      const w = worldBiome(x, z), m = izoM(x, z);
       const n1 = fbm2(x * 0.0085 + 7.3, z * 0.0085 - 4.1, 3);
       const n2 = fbm2(x * 0.028 - 2.1, z * 0.028 + 5.7, 2);
-      // Biyom temel rengi (A/B organik gürültü karışımı + hafif kuzey kar yoğunluğu)
-      const tVar = clamp(n1 * 0.72 + n2 * 0.28 + (r() - 0.5) * 0.06, 0, 1);
-      mix5(c, BM_A, w);
-      mix5(tc, BM_B, w);
-      c.lerp(tc, tVar);
-      // Derin kuzeyde (Severia içleri) kar örtüsünü belirginleştir
-      if (w[3] > 0.05) {
-        const deepSnow = _sstep(-720, -1080, z + (n1 - 0.5) * 180) * w[3];
-        c.lerp(snowC, deepSnow * 0.62);
-      }
-      // Orman altı koyulaştırma (belirgin ormanlık alan sınırı; çölde yok)
+      // 1.43: zemin rengi izohips yüksekliğine göre (vadi yeşil → kuru ot → toprak → kaya), krallık tonu hafif
+      const mm = m + (n1 - 0.5) * 110 + (n2 - 0.5) * 40;
+      elevCol(c, mm);
+      // Krallık kimliği: Valen gür yeşil, Arion zeytin, Kayra bozkır, Safarid kum, Severia ayaz — ova ve tepelerde belirgin
+      mix5(tc, BM_A, w); mix5(drC, BM_B, w); tc.lerp(drC, tVarK(n1, n2));
+      c.lerp(tc, (0.55 + (r() - 0.5) * 0.04) * (1 - _sstep(650, 950, m)));
+      // Orman altı koyulaştırma
       const fnV = forestN(x, z);
       if (fnV > 0.54 && w[1] < 0.55) {
         mix5(flC, BM_F, w);
-        const fk = _sstep(0.54, 0.65, fnV);
-        c.lerp(flC, fk * 0.62 * (1 - w[1] * 0.7));
+        c.lerp(flC, _sstep(0.54, 0.65, fnV) * 0.5 * (1 - w[1] * 0.7));
       }
-      // Nehir yatağı ve kıyı yeşilliği (çölde vaha kuşağı)
+      // Nehir yatağı ve kıyı yeşilliği
       const rq = rivQ(x, z);
       if (rq) {
         const e = rq.d - rq.w / 2;
         if (e < 2.6) c.lerp(bedC, 0.78);
-        else if (e < 18) {
-          const kRiv = 1 - (e - 2.6) / 15.4;
-          c.lerp(w[1] > 0.35 ? oasisC : lushC, kRiv * (w[1] > 0.35 ? 0.72 : 0.45) * (1 - w[3] * 0.55));
-        }
+        else if (e < 18) c.lerp(w[1] > 0.35 ? oasisC : lushC, (1 - (e - 2.6) / 15.4) * 0.45);
       }
-      // Eğim ve yükseklik boyaması (dağ eteklerinden kayalık yamaçlara ve zirvelere doğal geçiş)
-      const ny = clamp(nor.getY(i), 0, 1);
-      const slope = Math.sqrt(Math.max(0, 1 - ny * ny));
-      mix5(rkC, BM_R, w);
-      const mq = mtnQuery(x, z);
-      const strata = 0.84 + 0.28 * fbm2(x * 0.035 + y * 0.06, z * 0.035 - y * 0.05, 2);
-      const slopeK = _sstep(0.18, 0.46, slope) * 0.92;
-      const elevK = _sstep(8.5, 19.5, y) * 0.82;
-      const rockK = Math.max(slopeK, elevK);
-      if (rockK > 0.01) {
-        tc.copy(rkC).multiplyScalar(strata);
-        c.lerp(tc, rockK);
-      }
-      // Yüksek zirve karı: dik uçurum yüzleri çıplak kaya kalır, üst sırt ve yamaçlarda kar birikir
-      const snowLine = 17.5 - w[3] * 6.5 - mq.snow * 3.8 + w[1] * 6.0 + (n1 - 0.5) * 3.0;
-      if (y > snowLine && slope < 0.62) {
-        const sk = _sstep(snowLine, snowLine + 6.5, y) * (1 - _sstep(0.32, 0.62, slope));
-        c.lerp(snowC, sk * 0.9);
-      }
+      // Dik yamaçta çıplak kaya
+      const ny = clamp(nor.getY(i), 0, 1), slope = Math.sqrt(Math.max(0, 1 - ny * ny));
+      // Dağ başları çıplak, katmanlı kaya
+      const rockK = Math.max(_sstep(0.28, 0.58, slope) * 0.75, _sstep(760, 960, mm));
+      if (rockK > 0.01) { mix5(rkC, BM_R, w); rkC.lerp(hillRockC, 0.5); tc.copy(rkC).multiplyScalar(0.8 + 0.34 * fbm2(x * 0.035 + y * 0.06, z * 0.035 - y * 0.05, 2)); c.lerp(tc, rockK); }
+      // Kuzeydoğu (Severia) karlı: ovada ince kar, yükseklerde kalın; dik kaya yüzü açık kalır
+      if (w[3] > 0.02) c.lerp(snowC, w[3] * clamp(0.32 + 0.68 * _sstep(420, 820, mm), 0, 1) * (1 - _sstep(0.5, 0.8, slope) * 0.55) * 0.92);
       cols.push(c.r, c.g, c.b);
     }
     tg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
@@ -588,9 +577,11 @@ function buildWorldTerrain() {
         continue;
       }
       // Belirgin ormanlık alanlar (inForest): içeride sık ağaçlık, dışarıda açık ova/bozkır (yalnız çok tek tük ağaç)
-      const inF = fn > 0.58;
+      // 1.43: tepe yamaçları (300–800 m) çam ve meşeyle kaplı; dağlar kel kalmaz
+      const hm = izoM(x, z), inF = fn > 0.58 || (hm > 300 && hm < 820 && fn > 0.4);
+      if (hm > 880) continue; // kayalık dağ başında ağaç yok
       if (!inF && r() > 0.022) continue;
-      if (inF && r() > clamp((fn - 0.55) * 4.2, 0.35, 0.92)) continue;
+      if (inF && r() > clamp((fn - 0.55) * 4.2, hm > 300 ? 0.45 : 0.35, 0.92)) continue;
       // Kayra bozkırı: orman koruları biraz daha havadar
       if (w[0] > 0.45 && !nearRiv && r() < 0.35) continue;
       const sc = 0.8 + r() * 0.7, rot = r() * TAU, rr = r();
@@ -615,7 +606,7 @@ function buildWorldTerrain() {
       const x = ox + (r() - 0.5) * CS, z = oz + (r() - 0.5) * CS;
       if (nearSettle(x, z, 12) || nearRiver(x, z, 3)) continue;
       const w = worldBiome(x, z), mqR = mtnQuery(x, z);
-      const onMtnFoot = mqR.foot > 0.14;
+      const onMtnFoot = mqR.foot > 0.14 || izoM(x, z) > 640; // 1.43: dağ yamacında ve başında büyük kayalar
       // Dağ eteklerinde ve geçit kenarlarında daha sık büyük kayalıklar
       if (n >= 12 && !onMtnFoot) continue;
       if (n >= 10 && n < 12 && w[1] < 0.35 && w[3] < 0.35 && !onMtnFoot) continue;

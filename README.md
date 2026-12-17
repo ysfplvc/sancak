@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.42.0**
+**Version: 1.43.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,13 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.43.0
+- New terrain read from the grayscale height map (black = valley, white = peak): valleys, hills and peaks follow the drawing; hills are gentle but mountains rise steeply above ~560 m and only the summits (above 1000 m) are impassable; passes between peaks stay open
+- Rivers follow the map's valleys; roads avoid summits; rocky peaks, snowy northeast and kingdom-colored ground (green Valen, olive Arion, steppe Kayra, sand Safarid, frost Severia)
+- Cities sit in low valleys near rivers, castles on hills, villages on plains and hill feet; Aetolya is in the central valley and Kastron on the castle hill
+- Ground color follows height: green valleys, dry grass on hills, earth and rock on peaks; hill slopes have pine and oak woods and rocks
+- The minimap shows the relief with contour lines
 
 ### 1.42.0
 - Businesses: build a mill, smithy, weaving workshop or inn in your own settlement or one with relation 30+ (one per settlement, at most 4)

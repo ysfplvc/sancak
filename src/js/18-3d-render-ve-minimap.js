@@ -445,6 +445,7 @@ function projectWorldLabel(key, wx, wy, wz, html, borderCol) {
   el.style.top = `${(-v.y * 0.5 + 0.5) * innerHeight}px`;
 }
 
+let mmRelief = null;
 function renderMinimap() {
   const cvsM = $('minimap');
   if (!cvsM || document.body.classList.contains('mm-off')) return;
@@ -454,41 +455,22 @@ function renderMinimap() {
   const toM = (wx, wz) => [((wx + WORLD_HALF) / (WORLD_HALF * 2)) * W, ((wz + WORLD_HALF) / (WORLD_HALF * 2)) * Hc];
 
   // 1.38: sade mini harita — ırmaklar (mavi), köprüler (beyaz nokta), sığ geçitler (açık mavi nokta)
-  // 1.41.2: geçilmez sıradağlar ve doğal geçit boğazları
-  if (typeof MOUNTAIN_DEF !== 'undefined') {
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    const sc = W / (WORLD_HALF * 2);
-    for (const m of MOUNTAIN_DEF) {
-      // Geniş yumuşak dağ eteği gölgesi
-      ctx.strokeStyle = m.snow ? 'rgba(84,96,108,.48)' : 'rgba(72,60,46,.50)';
-      ctx.lineWidth = Math.max(7, (m.w + 48) * sc);
-      ctx.beginPath();
-      m.pts.forEach(([px, pz], i) => { const [mx, my] = toM(px, pz); if (i === 0) ctx.moveTo(mx, my); else ctx.lineTo(mx, my); });
-      ctx.stroke();
-      // Ana kayalık sırt
-      ctx.strokeStyle = m.snow ? 'rgba(130,142,154,.72)' : 'rgba(116,100,80,.72)';
-      ctx.lineWidth = Math.max(3.5, m.w * sc * 0.72);
-      ctx.stroke();
-      // Geçit boşluğunu temizle (sarı kutu yerine doğal geçit aralığı)
-      if (m.pass) {
-        const [px, py] = toM(m.pass[0], m.pass[1]);
-        ctx.fillStyle = '#181c22';
-        ctx.beginPath(); ctx.arc(px, py, Math.max(3.6, m.pass[2] * sc * 0.8), 0, TAU); ctx.fill();
-      }
-      // Zirve üçgenleri (uçlarda ve geçit kenarında küçülen doğal sıra)
-      for (let i = 0; i < m.pts.length - 1; i++) {
-        const [x0, z0] = m.pts[i], [x1, z1] = m.pts[i + 1], segL = Math.hypot(x1 - x0, z1 - z0);
-        const n = Math.max(2, Math.floor(segL / 135));
-        for (let k = 0; k <= n; k++) {
-          const t = k / n, px = x0 + (x1 - x0) * t, pz = z0 + (z1 - z0) * t;
-          if (m.pass && Math.hypot(px - m.pass[0], pz - m.pass[1]) < m.pass[2] * 0.95) continue;
-          const [mx, my] = toM(px, pz), sz = 2.0 + ((i + k) % 2) * 0.6;
-          ctx.fillStyle = m.snow ? '#e8eef2' : '#b8a890';
-          ctx.beginPath(); ctx.moveTo(mx, my - sz * 1.15); ctx.lineTo(mx + sz, my + sz * 0.7); ctx.lineTo(mx - sz, my + sz * 0.7); ctx.closePath(); ctx.fill();
-        }
-      }
+  // 1.43: izohips kabartması (bir kez çizilir): vadiler yeşil, tepeler kahverengi
+  if (!mmRelief) {
+    const N = 160; mmRelief = document.createElement('canvas'); mmRelief.width = mmRelief.height = N;
+    const g = mmRelief.getContext('2d'), im = g.createImageData(N, N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const x = (i + 0.5) / N * WORLD_HALF * 2 - WORLD_HALF, z = (j + 0.5) / N * WORLD_HALF * 2 - WORLD_HALF, m = izoM(x, z), t = clamp((m - 120) / 900, 0, 1), k = (j * N + i) * 4;
+      const band = Math.abs(((m / 100) % 1) - 0.5) > 0.45 && m > 150 ? 0.75 : 1; // eş yükselti çizgisi
+      let R = (70 + t * 90) * band, G = (105 + t * 20) * band, B = (60 + t * 15) * band, A = 110 + t * 90;
+      if (m > PEAK_M) { R = 150; G = 146; B = 140; A = 235; } // yürünemez zirve
+      const sv = worldBiome(x, z)[3];
+      if (sv > 0.05) { const sk = sv * (0.35 + 0.65 * clamp((m - 420) / 400, 0, 1)) * 0.8; R += (225 - R) * sk; G += (232 - G) * sk; B += (238 - B) * sk; A += (220 - A) * sk; }
+      im.data[k] = R; im.data[k + 1] = G; im.data[k + 2] = B; im.data[k + 3] = A;
     }
+    g.putImageData(im, 0, 0);
   }
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(mmRelief, 0, 0, W, Hc);
   ctx.strokeStyle = 'rgba(86,146,206,.95)'; ctx.lineCap = 'round';
   const msc = W / (WORLD_HALF * 2);
   for (const { pts } of RV.lines) for (let i = 0; i < pts.length - 1; i += 5) {

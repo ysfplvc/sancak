@@ -78,7 +78,52 @@ const VILLAGE_NAMES_BY_K = {
   4: ['Kuzeyova', 'Kavakdere', 'Karlıbel', 'Gölbaşı', 'Ayazköy', 'Buzdere', 'Çamlıköy', 'Kuzeyburç', 'Kışlaköy'],
   5: ['Meşelik', 'Demirözü', 'Aladağ', 'Yeşilvadi', 'Taşlıköy', 'Aslanova', 'Kızılkoru', 'Vadibaşı', 'Sancakköy']
 };
+// ---------- 1.43: YERLEŞİM ARAZİYE GÖRE — şehir vadide, kale tepede, köy ova ve etekte ----------
+const RIVER_PTS = [[[-1420, -974], [-1151, -845], [-861, -652], [-587, -507], [-330, -394], [-282, -233], [-266, -105], [-314, 56], [-394, 249], [-523, 426], [-716, 571], [-990, 668], [-1231, 764], [-1420, 845]], [[330, -1420], [314, -1151], [249, -877], [153, -684], [-24, -555], [-169, -459], [-316, -346]], [[1420, -354], [1022, -298], [620, -169], [298, -56], [105, 105], [153, 298], [233, 539], [298, 780], [330, 1022], [426, 1420]]];
+function rivNear0(x, z) { // ırmak orta hattına uzaklık ve hangi yakada olduğu
+  let bd = 1e9, side = [0, 0, 0];
+  RIVER_PTS.forEach((P, ri) => {
+    let rb = 1e9;
+    for (let i = 0; i < P.length - 1; i++) {
+      const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1;
+      const t = clamp(((x - ax) * dx + (z - az) * dz) / L, 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+      if (d < rb) { rb = d; side[ri] = (dx * (z - az) - dz * (x - ax)) >= 0 ? 1 : -1; }
+    }
+    if (rb > 420) side[ri] = 0; // uzak ırmağın yakası önemsiz
+    if (rb < bd) bd = rb;
+  });
+  return { d: bd, side };
+}
+// İzohips haritasındaki yerler: ortadaki Şehir vadisi ve Kale tepesi
+const SETTLE_PIN = { Aetolya: [-175, -85], Kastron: [-548, -60] };
+const VILLAGE_PIN = [[264, -951], [288, 70], [291, 1057], [-1045, -591]]; // Dere Köy, Yamaç Köy, Ova Köy, Köy
+function fitSettle(s, placed) {
+  const pin = SETTLE_PIN[s.name];
+  const vil = s.type === 'village', R = pin ? 70 : s.pin ? 50 : vil ? 110 : s.type === 'city' ? 260 : 170, ox = pin ? pin[0] : s.x, oz = pin ? pin[1] : s.z;
+  const side0 = rivNear0(s.x, s.z).side, minRiv = s.type === 'city' ? 72 : vil ? 40 : 52;
+  let best = null, bs = 1e9;
+  for (let dx = -R; dx <= R; dx += 10) for (let dz = -R; dz <= R; dz += 10) {
+    const d = Math.hypot(dx, dz); if (d > R) continue;
+    const x = ox + dx, z = oz + dz;
+    if (Math.max(Math.abs(x), Math.abs(z)) > 1260) continue;
+    if (izoM(x, z) > PEAK_M - 160) continue; // zirveye yerleşke kurulmaz
+    const rv = rivNear0(x, z);
+    if (rv.d < minRiv) continue;
+    if (!pin && rv.side.some((sd, i) => sd && side0[i] && sd !== side0[i])) continue; // ırmağın öbür yakasına geçmez
+    if (placed.some(o => Math.hypot(o.x - x, o.z - z) < (vil && o.type === 'village' ? 52 : vil || o.type === 'village' ? 72 : 125))) continue;
+    const m = izoM(x, z), sl = izoSlope(x, z);
+    let sc;
+    if (s.type === 'city') sc = m * 1.4 + sl * 420 + d * 0.45 - (rv.d < 200 ? 60 : 0);
+    else if (vil) sc = Math.max(0, m - 120) * 0.6 + sl * 500 + d * 0.9 - (rv.d < 150 ? 25 : 0);
+    else sc = -Math.min(m, 700) * 0.7 + sl * 260 + d * 0.8;
+    if (sc < bs) { bs = sc; best = [x, z]; }
+  }
+  if (best) { s.x = Math.round(best[0]); s.z = Math.round(best[1]); }
+  placed.push(s);
+}
 const SETTLEMENTS = (() => {
+  const placed = [];
+  for (const t of ['city', 'castle']) for (const s of CORE_SETTLEMENTS) if (s.type === t) fitSettle(s, placed);
   const all = [...CORE_SETTLEMENTS];
   let vid = 100;
   for (let k = 1; k <= K_MAX; k++) {
@@ -100,6 +145,13 @@ const SETTLEMENTS = (() => {
       all.push(v);
     });
   }
+  // İzohips haritasındaki dört köy yerine en yakın köy taşınır; sonra bütün köyler araziye oturur
+  const vils = all.filter(v => v.type === 'village');
+  for (const [px, pz] of VILLAGE_PIN) {
+    const v = vils.filter(v => v.id !== 7 && !v.pin).sort((a, b) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz))[0];
+    if (v && Math.hypot(v.x - px, v.z - pz) < 320) { v.x = px; v.z = pz; v.pin = 1; }
+  }
+  for (const v of vils) fitSettle(v, placed);
   return all;
 })();
 
@@ -114,6 +166,9 @@ function buildRoads() {
     if (!b) return;
     const key = a.id < b.id ? a.id + '_' + b.id : b.id + '_' + a.id;
     if (seen.has(key)) return;
+    // 1.43: yol yürünemez zirveden geçmez
+    const L = Math.hypot(b.x - a.x, b.z - a.z);
+    for (let t = 12; t < L - 12; t += 12) if (inMountain(a.x + (b.x - a.x) * t / L, a.z + (b.z - a.z) * t / L, 4)) return;
     seen.add(key); ROADS.push([a.x, a.z, b.x, b.z, a.type !== 'village' && b.type !== 'village' ? 1 : 0]); link(a, b); link(b, a);
   };
   for (const s of SETTLEMENTS) {
@@ -173,13 +228,13 @@ const terrainSpeed = (x, z, forestMul = 0.65) => atFord(x, z) ? 0.55 : (inForest
 // ---------- 1.21: IRMAKLAR — dağdan doğar, kıvrılarak ovaya iner; yalnız köprüden ve sığ geçitten geçilir ----------
 // Kontrol noktaları kabaca çizilir; arası yumuşak eğriyle doldurulur, üstüne menderes (kıvrım) eklenir.
 const RIVER_DEF = [
-  // 1.38: üç ana hat (kullanıcı krokisi). Koordinatlar doğrudan dünya metresi.
+  // 1.43: üç ana hat izohips haritasındaki vadilerden geçer. Koordinatlar doğrudan dünya metresi.
   // 0: Kuzeybatıdan (Valen) doğar, merkeze iner, güneybatıya (Arion/Safarid sınırı) kıvrılır
-  { n: 'Batı Ulu Irmak', w0: 11, w1: 24, fords: [0.35, 0.78], pts: [[-1380, -980], [-1020, -760], [-680, -560], [-360, -420], [-260, -180], [-310, 140], [-420, 420], [-680, 620], [-1060, 740], [-1420, 820]] },
+  { n: 'Batı Ulu Irmak', w0: 11, w1: 24, fords: [0.35, 0.78], pts: RIVER_PTS[0] },
   // 1: Kuzeydoğudan (Severia) doğar, merkezde Batı Ulu Irmak'a katılır
-  { n: 'Kuzey Buzçay', w0: 9, w1: 15, join: 0, fords: [0.45], pts: [[320, -1420], [260, -1040], [180, -680], [20, -510], [-220, -455], [-360, -420]] },
+  { n: 'Kuzey Buzçay', w0: 9, w1: 15, join: 0, fords: [0.45], pts: RIVER_PTS[1] },
   // 2: Doğudan (Kayra) gelip merkezden güneye (Safarid) iner
-  { n: 'Doğu ve Güney Çayı', w0: 10, w1: 20, fords: [0.28, 0.72], pts: [[1380, -340], [1020, -290], [660, -240], [320, -140], [160, 120], [220, 480], [290, 860], [340, 1180], [380, 1420]] }
+  { n: 'Doğu ve Güney Çayı', w0: 10, w1: 20, fords: [0.28, 0.72], pts: RIVER_PTS[2] }
 ];
 const RV_CELL = 8, RV_MIN = -1560, RV_N = 390; // 1.38: -1560 .. +1560
 var RV = { segs: [], cell: null, cross: [], ready: false }; // var: HW erken çağrılırsa hata vermesin
@@ -347,7 +402,7 @@ function buildRivers() {
       const px = Math.round(s.x + Math.cos(a * TAU / 24) * r), pz = Math.round(s.z + Math.sin(a * TAU / 24) * r);
       if (wet(px, pz, pad) || Math.max(Math.abs(px), Math.abs(pz)) > WORLD_HALF - 70) continue;
       if (SETTLEMENTS.some(o => o !== s && Math.hypot(o.x - px, o.z - pz) < 40)) continue;
-      s.moved = [s.x, s.z]; s.x = px; s.z = pz; done = true; break;
+      s.moved = [s.x, s.z]; s.x = px; s.z = pz; s._h = undefined; done = true; break;
     }
   }
   buildRoads();

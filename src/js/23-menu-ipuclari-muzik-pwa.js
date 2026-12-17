@@ -456,7 +456,8 @@ function frame(now) {
     const yaw = ic ? clock * 0.06 : worldYaw, tilt = ic ? ic[3] : worldTilt;
     { // 1.33: kamera hedefe tam bağlı; alçak eğimde bakış ufka kalkar, kamera yere gömülmez
       const cx = tx + Math.sin(yaw) * dist * 0.85, cz = tz + Math.cos(yaw) * dist * 0.85;
-      camera.position.set(cx, Math.max(ty + dist * tilt, HWs(cx, cz) + 2.5), cz);
+      // 1.43: kamera ile birlik arasındaki dağ yamacına da gömülmez
+      camera.position.set(cx, Math.max(ty + dist * tilt, HWs(cx, cz) + 2.5, HW((cx + tx) / 2, (cz + tz) / 2) + 4), cz);
       const lift = ic ? -dist * 0.2 : Math.max(0, 0.62 - tilt) * dist * 0.75;
       camera.lookAt(tx, ty + lift, tz); // hikayede manzara kartın üstünde kalsın
     }
