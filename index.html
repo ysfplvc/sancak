@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.41.1">
-<title>Sancak v1.41.1 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.42.0">
+<title>Sancak v1.42.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1013,7 +1013,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.41.1';
+const VERSION = '1.42.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -1149,6 +1149,69 @@ const fieldForestN = (x, z) => Math.sin(x * 0.09 + BF.se) * Math.cos(z * 0.08 + 
 const bfForest = (x, z) => BF.k === 'orman' && !isSiegeMode && fieldForestN(x, z) > 0.35 && Math.hypot(x, z) < 52;
 const roadZ = x => 14 * Math.sin(x * 0.022) - 4;
 
+// ---------- 1.41.2: GEÇİLMEZ SIRADAĞLAR VE DAĞ GEÇİTLERİ (Versiyon 1 — Doğal Etekli & Vadili) ----------
+const MOUNTAIN_DEF = [
+  { n: 'Buzul Sıradağları', snow: 1, w: 68, h: 42, pts: [[-130, -1380], [-140, -1160], [-115, -940], [-140, -760]], pass: [-125, -940, 58] },
+  { n: 'Kuzey Zirveleri', snow: 1, w: 72, h: 44, pts: [[-1380, -1360], [-950, -1370], [-560, -1340], [160, -1360], [620, -1380], [1340, -1340]] },
+  { n: 'Kurtbeli Dağları', snow: 1, w: 60, h: 38, pts: [[480, -610], [720, -630], [1030, -610], [1340, -560]], pass: [910, -618, 58] },
+  { n: 'Orta Yayla Dağları', snow: 0, w: 56, h: 34, pts: [[-480, -160], [-450, 40], [-510, 210]] },
+  { n: 'Batı Mermer Dağları', snow: 0, w: 64, h: 36, pts: [[-1360, 60], [-1160, 130], [-980, 240]], pass: [-1140, 140, 58] },
+  { n: 'Kızılçöl Sırtı', snow: 0, w: 62, h: 35, pts: [[760, 860], [820, 1080], [870, 1310]], pass: [815, 1060, 58] },
+  { n: 'Güney Kumul Dağları', snow: 0, w: 65, h: 36, pts: [[-1360, 1290], [-940, 1340], [-680, 1360]] }
+];
+// Hızlı sınır kutusu (geniş etek payıyla)
+for (const m of MOUNTAIN_DEF) {
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (const [px, pz] of m.pts) { if (px < x0) x0 = px; if (px > x1) x1 = px; if (pz < z0) z0 = pz; if (pz > z1) z1 = pz; }
+  m.x0 = x0; m.x1 = x1; m.z0 = z0; m.z1 = z1;
+  m.e0 = Math.max(Math.abs(m.pts[0][0]), Math.abs(m.pts[0][1])) < 1260;
+  const lp = m.pts[m.pts.length - 1];
+  m.e1 = Math.max(Math.abs(lp[0]), Math.abs(lp[1])) < 1260;
+}
+function mtnQuery(x, z, pad = 0) {
+  // Organik kıvrımlı koordinatlar: düz şerit yerine doğal sırt ve etek uzantıları
+  const wx = x + (fbm2(x * 0.0042 + 2.3, z * 0.0042 - 1.9, 2) - 0.5) * 78;
+  const wz = z + (fbm2(x * 0.0042 - 4.1, z * 0.0042 + 3.7, 2) - 0.5) * 78;
+  let bestCore = 0, bestFoot = 0, bestH = 0, bestSnow = 0, blocked = false;
+  for (let mi = 0; mi < MOUNTAIN_DEF.length; mi++) {
+    const m = MOUNTAIN_DEF[mi], rFoot = m.w * 0.5 + 118 + pad;
+    if (wx < m.x0 - rFoot || wx > m.x1 + rFoot || wz < m.z0 - rFoot || wz > m.z1 + rFoot) continue;
+    let bd = 1e9;
+    const P = m.pts;
+    for (let i = 0; i < P.length - 1; i++) {
+      const ax = P[i][0], az = P[i][1], bx = P[i + 1][0], bz = P[i + 1][1];
+      const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1;
+      const t = clamp(((wx - ax) * dx + (wz - az) * dz) / L, 0, 1);
+      const d = Math.hypot(wx - ax - dx * t, wz - az - dz * t);
+      if (d < bd) bd = d;
+    }
+    // İç uçlarda ani yarım daire yerine yumuşak alçalan sırt ucu
+    let endMul = 1;
+    if (m.e0) endMul = Math.min(endMul, 0.25 + 0.75 * _sstep(0, 110, Math.hypot(wx - P[0][0], wz - P[0][1])));
+    if (m.e1) { const lp = P[P.length - 1]; endMul = Math.min(endMul, 0.25 + 0.75 * _sstep(0, 110, Math.hypot(wx - lp[0], wz - lp[1]))); }
+    // Geçit: keskin oyuk yerine iki yandan kademeli inen geniş doğal vadi boğazı
+    let passCore = 1, passFoot = 1, dPass = 1e9;
+    if (m.pass) {
+      dPass = Math.hypot(wx - m.pass[0], wz - m.pass[1]);
+      passCore = _sstep(m.pass[2] * 0.45, m.pass[2] * 1.95, dPass);
+      passFoot = 0.18 + 0.82 * _sstep(m.pass[2] * 0.35, m.pass[2] * 1.65, dPass);
+    }
+    const rF = m.w * 0.5 + 112;
+    if (bd < rF) {
+      const uF = _sstep(rF, 0, bd);
+      const foot = uF * uF * passFoot * endMul;
+      const uC = _sstep(m.w * 0.92, 0, bd);
+      const core = Math.pow(uC, 1.55) * passCore * endMul;
+      if (foot > bestFoot) bestFoot = foot;
+      if (core > bestCore) { bestCore = core; bestH = m.h * core; bestSnow = m.snow; }
+    }
+    // Geçilmez çekirdek: yalnız geçit boğazının dışındaki gerçek yüksek sırt kapalıdır
+    if (bd < m.w * 0.42 + pad && (!m.pass || dPass > m.pass[2] * 0.72)) blocked = true;
+  }
+  return { k: bestCore, foot: bestFoot, h: bestH, snow: bestSnow, blocked };
+}
+const inMountain = (x, z, pad = 0) => mtnQuery(x, z, pad).blocked;
+
 // ---------- 0.8 + 1.41 Adım 4: BÜYÜK DÜNYA HARİTASI ARAZİSİ (domain-warped FBM, sıradağlar, ormanlık alanlar) ----------
 function HW0(x, z) {
   const w = worldBiome(x, z);
@@ -1165,22 +1228,35 @@ function HW0(x, z) {
   ridge *= bioMul;
   // Safarid çölünde rüzgârla şekillenmiş yumuşak kumul dalgaları
   const dune = w[1] > 0.05 ? Math.sin(x * 0.022 + z * 0.011 + baseN * 4.2) * 1.05 * w[1] : 0;
-  // Şehir ve kalelerin çevresinde geniş, doğal vadi açılır (krater/çukur oluşmaz)
-  if (ridge > 0.3 && typeof CORE_SETTLEMENTS !== 'undefined') {
-    for (let i = 0; i < CORE_SETTLEMENTS.length; i++) {
-      const s = CORE_SETTLEMENTS[i], dx = x - s.x, dz = z - s.z;
-      if (dx > -135 && dx < 135 && dz > -135 && dz < 135) {
+  // Geçilmez sıradağlar: önce geniş etekler yavaşça yükselir, ortada çoklu kayalık zirveler yükselir
+  const mq = mtnQuery(x, z);
+  let mtnH = 0;
+  if (mq.foot > 0.001) {
+    const peakN = 1 - Math.abs(fbm2(wqx * 0.0085 + 1.4, wqz * 0.0085 - 2.8, 3) * 2 - 1);
+    const spurN = fbm2(wqx * 0.014 - 7.1, wqz * 0.014 + 5.3, 2);
+    const footH = mq.foot * (5.2 + 5.6 * spurN);
+    const coreH = mq.h * (0.58 + 0.62 * peakN + 0.22 * rn);
+    mtnH = footH + coreH;
+  }
+  // Şehir, kale ve köylerin altı yumuşak vadiye/eteğe oturur
+  let settleDamp = 1;
+  if ((ridge > 0.3 || mtnH > 0.5) && typeof SETTLEMENTS !== 'undefined') {
+    for (let i = 0; i < SETTLEMENTS.length; i++) {
+      const s = SETTLEMENTS[i], rad = s.type === 'village' ? 72 : 135, dx = x - s.x, dz = z - s.z;
+      if (dx > -rad && dx < rad && dz > -rad && dz < rad) {
         const d = Math.hypot(dx, dz);
-        if (d < 135) ridge *= 0.12 + 0.88 * _sstep(28, 135, d);
+        if (d < rad) settleDamp = Math.min(settleDamp, 0.14 + 0.86 * _sstep(s.type === 'village' ? 16 : 28, rad, d));
       }
     }
   }
+  ridge *= settleDamp;
+  mtnH *= settleDamp;
   // Doğal kıta sınırı sıradağları (yapay kare duvar yerine girintili çıkıntılı dağ halkası)
   const edgeNoise = (fbm2(x * 0.0035 - 6.1, z * 0.0035 + 2.7, 2) - 0.5) * 110;
   const edgeD = Math.max(Math.abs(x), Math.abs(z)) + edgeNoise;
   const e = _sstep(1300, 1475, edgeD);
   const borderPeak = e * e * (26 + 22 * (0.4 + 0.6 * rn));
-  return baseN * (6.8 * (0.65 + 0.35 * bioMul)) + micro + ridge + dune + borderPeak;
+  return baseN * (6.8 * (0.65 + 0.35 * bioMul)) + micro + ridge + dune + mtnH + borderPeak;
 }
 // 1.21: ırmak yatağı araziye oyulur; kıyılar yamaçla yumuşakça iner
 function HW(x, z) {
@@ -1964,10 +2040,10 @@ function crossAt(x, z) {
   }
   return null;
 }
-// Suya girilebilir mi? (köprü ve geçitte su engel değildir)
+// Suya veya geçilmez dağa girilebilir mi? (köprü, sığ geçit ve dağ geçidi açıktır)
 function wet(x, z, pad = 0) {
   const q = rivQ(x, z);
-  return !!q && q.d < q.w / 2 + 1 + pad && !crossAt(x, z);
+  return (!!q && q.d < q.w / 2 + 1 + pad && !crossAt(x, z)) || inMountain(x, z, pad);
 }
 const nearRiver = (x, z, m) => { const q = rivQ(x, z); return !!q && q.d < q.w / 2 + m; };
 const atFord = (x, z) => { const c = crossAt(x, z); return !!c && c.ford && nearRiver(x, z, 1); };
@@ -2191,13 +2267,13 @@ function buildNav() {
   for (let cz = 0; cz < NV_N; cz++) for (let cx = 0; cx < NV_N; cx++) {
     const x = NV_MIN + (cx + 0.5) * NV_C, z = NV_MIN + (cz + 0.5) * NV_C;
     const q = rivQ(x, z);
-    if ((q && q.d < q.w / 2 + 3 && !navCross(x, z)) || Math.max(Math.abs(x), Math.abs(z)) > WORLD_HALF) NV[cz * NV_N + cx] = 1;
+    if ((q && q.d < q.w / 2 + 3 && !navCross(x, z)) || inMountain(x, z, 2) || Math.max(Math.abs(x), Math.abs(z)) > WORLD_HALF) NV[cz * NV_N + cx] = 1;
   }
-  // 1.27: iki açık hücrenin arasından ince bir su dili geçiyorsa o geçiş kapalıdır
+  // 1.27: iki açık hücrenin arasından ince bir su veya dağ engeli geçiyorsa o geçiş kapalıdır
   NVblk = new Uint16Array(NV_N * NV_N);
   for (let cz = 1; cz < NV_N - 1; cz++) for (let cx = 1; cx < NV_N - 1; cx++) {
     const k = cz * NV_N + cx, x = NV_MIN + (cx + 0.5) * NV_C, z = NV_MIN + (cz + 0.5) * NV_C, q = rivQ(x, z);
-    if (NV[k] || !q || q.d > q.w / 2 + 14) continue;
+    if (NV[k] || ((!q || q.d > q.w / 2 + 14) && !inMountain(x, z, 16))) continue;
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
       if ((!dx && !dz) || NV[k + dz * NV_N + dx]) continue;
       const nc = navCross(x, z); if (nc && nc === navCross(x + dx * NV_C, z + dz * NV_C)) continue; // köprü boyunca açık
@@ -2870,6 +2946,13 @@ function buildWorldTerrain() {
     for (let i = 0; i < p.count; i++) p.setY(i, HW(p.getX(i), p.getZ(i)));
     tg.computeVertexNormals();
     const nor = tg.attributes.normal;
+    // 1.41.2: Parça sınırlarında dikiş izi kalmasın diye kesintisiz yükseklik eğimi normalleri
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i);
+      const gx = HW(x - 3, z) - HW(x + 3, z), gz = HW(x, z - 3) - HW(x, z + 3), gy = 6;
+      const gl = Math.hypot(gx, gy, gz) || 1;
+      nor.setXYZ(i, gx / gl, gy / gl, gz / gl);
+    }
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), z = p.getZ(i), y = p.getY(i);
       const w = worldBiome(x, z);
@@ -2902,19 +2985,24 @@ function buildWorldTerrain() {
           c.lerp(w[1] > 0.35 ? oasisC : lushC, kRiv * (w[1] > 0.35 ? 0.72 : 0.45) * (1 - w[3] * 0.55));
         }
       }
-      // Eğim ve yükseklik boyaması (dik yamaçlar kaya, yüksek zirveler karlı kaya)
+      // Eğim ve yükseklik boyaması (dağ eteklerinden kayalık yamaçlara ve zirvelere doğal geçiş)
       const ny = clamp(nor.getY(i), 0, 1);
       const slope = Math.sqrt(Math.max(0, 1 - ny * ny));
       mix5(rkC, BM_R, w);
-      const slopeK = _sstep(0.20, 0.54, slope) * 0.86;
-      const elevK = _sstep(9.5, 19.0, y) * 0.72;
+      const mq = mtnQuery(x, z);
+      const strata = 0.84 + 0.28 * fbm2(x * 0.035 + y * 0.06, z * 0.035 - y * 0.05, 2);
+      const slopeK = _sstep(0.18, 0.46, slope) * 0.92;
+      const elevK = _sstep(8.5, 19.5, y) * 0.82;
       const rockK = Math.max(slopeK, elevK);
-      if (rockK > 0.01) c.lerp(rkC, rockK);
-      // Yüksek zirve karı (kuzeyde daha alçak kotta, güneyde yalnız en yüksek tepelerde)
-      const snowLine = 18.5 - w[3] * 7.5 + w[1] * 5.0 + (n1 - 0.5) * 2.5;
-      if (y > snowLine && slope < 0.58) {
-        const sk = _sstep(snowLine, snowLine + 5.5, y) * (1 - _sstep(0.38, 0.58, slope));
-        c.lerp(snowC, sk * 0.85);
+      if (rockK > 0.01) {
+        tc.copy(rkC).multiplyScalar(strata);
+        c.lerp(tc, rockK);
+      }
+      // Yüksek zirve karı: dik uçurum yüzleri çıplak kaya kalır, üst sırt ve yamaçlarda kar birikir
+      const snowLine = 17.5 - w[3] * 6.5 - mq.snow * 3.8 + w[1] * 6.0 + (n1 - 0.5) * 3.0;
+      if (y > snowLine && slope < 0.62) {
+        const sk = _sstep(snowLine, snowLine + 6.5, y) * (1 - _sstep(0.32, 0.62, slope));
+        c.lerp(snowC, sk * 0.9);
       }
       cols.push(c.r, c.g, c.b);
     }
@@ -2924,7 +3012,7 @@ function buildWorldTerrain() {
     const pines = [], snowPines = [], rounds = [], cypresses = [], palms = [], rocksL = [];
     for (let n = 0; n < 340; n++) {
       const x = ox + (r() - 0.5) * CS, z = oz + (r() - 0.5) * CS;
-      if (Math.max(Math.abs(x), Math.abs(z)) > 1340 || nearSettle(x, z, 13) || nearRiver(x, z, 4)) continue;
+      if (Math.max(Math.abs(x), Math.abs(z)) > 1340 || nearSettle(x, z, 13) || nearRiver(x, z, 4) || inMountain(x, z, 4)) continue;
       const w = worldBiome(x, z), fn = forestN(x, z), nearRiv = nearRiver(x, z, 36);
       // Safarid çölü: açık kumda ağaç yok, yalnız ırmak/vaha kenarında palmiye
       if (w[1] > 0.45) {
@@ -2957,13 +3045,16 @@ function buildWorldTerrain() {
         (r() < 0.52 ? pines : rounds).push([x, z, sc * 1.04, rot, rr, 4]);
       }
     }
-    for (let n = 0; n < 14; n++) {
+    for (let n = 0; n < 26; n++) {
       const x = ox + (r() - 0.5) * CS, z = oz + (r() - 0.5) * CS;
-      if (nearSettle(x, z, 12) || distRoad(x, z) < 5.2 || nearRiver(x, z, 3)) continue;
-      const w = worldBiome(x, z);
-      // Çölde ve kuzey kayalıklarında biraz daha belirgin kaya kümeleri
-      if (n >= 11 && w[1] < 0.35 && w[3] < 0.35) continue;
-      rocksL.push([x, z, 0.55 + r() * r() * 2.5, r() * 3, r() * 3, w[0], w[1], w[2], w[3], w[4]]);
+      if (nearSettle(x, z, 12) || nearRiver(x, z, 3)) continue;
+      const w = worldBiome(x, z), mqR = mtnQuery(x, z);
+      const onMtnFoot = mqR.foot > 0.14;
+      // Dağ eteklerinde ve geçit kenarlarında daha sık büyük kayalıklar
+      if (n >= 12 && !onMtnFoot) continue;
+      if (n >= 10 && n < 12 && w[1] < 0.35 && w[3] < 0.35 && !onMtnFoot) continue;
+      const sc = onMtnFoot ? (0.9 + r() * r() * 3.4) : (0.55 + r() * r() * 2.5);
+      rocksL.push([x, z, sc, r() * 3, r() * 3, w[0], w[1], w[2], w[3], w[4]]);
     }
     const trees = pines.length + snowPines.length + rounds.length + cypresses.length + palms.length, treeRefs = []; // 1.38: kamp kurulunca ağaç kaldırmak için
     if (trees) {
@@ -4622,6 +4713,117 @@ function tradeGood(slot, s, gk, qty, isBuy, notify) {
   }
   lastRenderedSettleKey = '';
 }
+const BIZ_MAX = 4;
+const BIZ_TYPES = {
+  mill:  { k: 'mill',  n: 'Değirmen',        ic: '🌾', cost: 500, gk: 'tahil', qty: 12, upkeep: 40, where: ['village', 'city'] },
+  smith: { k: 'smith', n: 'Demirhane',       ic: '⚒️', cost: 900, gk: 'demir', qty: 4,  upkeep: 60, where: ['castle', 'city'] },
+  loom:  { k: 'loom',  n: 'Dokuma atölyesi', ic: '🧵', cost: 900, gk: 'kumas', qty: 2,  upkeep: 70, where: ['village', 'city'] },
+  inn:   { k: 'inn',   n: 'Han',             ic: '🍺', cost: 700, gk: '',      qty: 0,  upkeep: 50, where: ['castle', 'city'] }
+};
+const bizList = () => (worldState.biz = worldState.biz || []);
+const bizAt = sid => bizList().find(b => b.sid === sid) || null;
+const bizCountOf = slot => bizList().filter(b => b.own === slot).length;
+const bizSnap = sid => { const b = bizAt(sid); return b ? [b.ty, b.own, b.last || 0, b.loss || 0] : 0; };
+function syncBizSnap(sid, d) {
+  const list = bizList(), i = list.findIndex(b => b.sid === sid);
+  if (!d) { if (i >= 0) list.splice(i, 1); return; }
+  const rec = { sid, ty: d[0], own: d[1], last: d[2] || 0, loss: d[3] || 0 };
+  if (i >= 0) list[i] = rec; else list.push(rec);
+}
+function nearestCityOf(s) {
+  if (!s) return null;
+  if (s.type === 'city') return s;
+  let best = null, bd = 1e9;
+  for (const c of SETTLEMENTS) {
+    if (c.type !== 'city') continue;
+    const d = Math.hypot(c.x - s.x, c.z - s.z);
+    if (d < bd) { bd = d; best = c; }
+  }
+  return best;
+}
+function estimateBizNet(s, ty) {
+  const bt = BIZ_TYPES[ty];
+  if (!bt || !s) return 0;
+  if (ty === 'inn') {
+    const relB = Math.max(0, s.rel || 0);
+    const cvB = Math.min(10, (worldState.cvVis && worldState.cvVis[s.id]) || 0) * 8;
+    return 40 + relB + cvB - bt.upkeep;
+  }
+  const city = nearestCityOf(s);
+  if (!city) return -bt.upkeep;
+  const gi = TRADE_GOODS.findIndex(x => x.k === bt.gk);
+  if (gi < 0) return -bt.upkeep;
+  const base = TRADE_GOODS[gi].base;
+  const regMul = (REGION_TRADE[city.k] && REGION_TRADE[city.k][bt.gk]) || 1.0;
+  const varOff = (((city.id * 7 + gi * 3) % 17) / 16 - 0.5) * 0.16;
+  let sh = clamp(goodShift(city.id, bt.gk), -0.4, 0.4), rev = 0;
+  for (let i = 0; i < bt.qty; i++) {
+    const bp = Math.max(1, Math.round(base * (regMul + varOff) * (1 + sh)));
+    rev += Math.max(1, Math.round(bp * 0.85));
+    sh = clamp(Math.round((sh - 0.01) * 1000) / 1000, -0.4, 0.4);
+  }
+  return rev - bt.upkeep;
+}
+function bizBuildBlock(slot, s) {
+  if (mode === 'solo' && slot === 1) return 'Yapay zekâ müttefik işletme kuramaz';
+  if (!canEnter(slot, s) || s.bs) return 'Kapılar kapalı';
+  if (s.raid > 0) return 'Yerleşke yağmalanmış';
+  if (bizAt(s.id)) return 'Burada zaten işletme var';
+  if (bizCountOf(slot) >= BIZ_MAX) return `En çok ${BIZ_MAX} işletme kurulabilir`;
+  const own = s.owner === 0 || s.fief === slot + 1;
+  if (!own && (s.rel || 0) < 30) return 'İlişki en az 30 olmalı (veya kendi yerleşken)';
+  return '';
+}
+function bizTick() {
+  const list = bizList();
+  if (!list.length) { worldState.cvVis = {}; return; }
+  const sum = [0, 0], cnt = [0, 0];
+  for (let i = list.length - 1; i >= 0; i--) {
+    const b = list[i], bt = BIZ_TYPES[b.ty], s = SETTLEMENTS.find(x => x.id === b.sid);
+    if (!bt || !s) { list.splice(i, 1); continue; }
+    let rev = 0;
+    if (!(s.raid > 0)) {
+      if (b.ty === 'inn') {
+        const relB = Math.max(0, s.rel || 0);
+        const cvB = Math.min(10, (worldState.cvVis && worldState.cvVis[s.id]) || 0) * 8;
+        rev = 40 + relB + cvB;
+      } else {
+        const city = nearestCityOf(s);
+        if (city) {
+          worldState.mkt = worldState.mkt || {};
+          const m = worldState.mkt[city.id] || (worldState.mkt[city.id] = { tahil: 0, demir: 0, kumas: 0 });
+          for (let q = 0; q < bt.qty; q++) {
+            rev += goodSellPrice(b.own, city, bt.gk);
+            m[bt.gk] = clamp(Math.round(((m[bt.gk] || 0) - 0.01) * 1000) / 1000, -0.4, 0.4);
+          }
+        }
+      }
+    }
+    const net = rev - bt.upkeep;
+    const ps = PL(b.own);
+    ps.gold = Math.max(0, ps.gold + net);
+    b.last = net;
+    sum[b.own] += net;
+    cnt[b.own]++;
+    if (net < 0) {
+      b.loss = (b.loss || 0) + 1;
+      if (b.loss >= 3) {
+        list.splice(i, 1);
+        wnews(`🏭 ${s.name} — ${bt.n} üst üste 3 ay zarar ettiği için kapandı.`, 1);
+      }
+    } else {
+      b.loss = 0;
+    }
+  }
+  worldState.cvVis = {};
+  for (const sl of [0, 1]) {
+    if (cnt[sl] > 0 && !(mode === 'solo' && sl === 1)) {
+      const sign = sum[sl] >= 0 ? '+' : '';
+      wnews(`🏭 İşletmeler (${names[sl]}): ${sign}${sum[sl]}🪙 (${cnt[sl]} işletme)`, 1);
+    }
+  }
+  lastRenderedSettleKey = '';
+}
 const MERC_RENOWN = 10, MERC_TIME = 600; // 1.8: klan kademesi 1
 const mercWage = p => Math.round(3 + partyCount(p) * 0.3);
 // ---------- 1.8: KLAN, MAAŞ, TAKVİM ----------
@@ -5004,6 +5206,12 @@ function setOwner(s, owner) {
   s.gar = shrinkRoster({ ...gdefOf(s) }, 0.5);
   s.bs = 0;
   if (s.fief) { wnews(`🏚️ ${names[s.fief - 1]}: tımarın ${s.name} düştü!`, 1); s.fief = 0; }
+  const b = bizAt(s.id);
+  if (b && owner > 0 && hostileToPlayer(owner, b.own)) {
+    const bt = BIZ_TYPES[b.ty];
+    worldState.biz = bizList().filter(x => x !== b);
+    wnews(`🏭 ${s.name} düşman eline geçti: ${names[b.own]} işletmesi (${bt ? bt.n : 'işletme'}) kapandı.`, 1);
+  }
   linkVillages();
   updateCastleColors();
   checkDefeat();
@@ -5544,6 +5752,7 @@ function stepWorld(dt) {
     if (soloBot) PL(0).gold += income;
     else { PL(0).gold += Math.floor(income / 2); PL(1).gold += Math.ceil(income / 2); }
     fiefTick();
+    if (worldState.day % 30 === 0) bizTick();
     // 1.8: asker maaşı, nüfuz ve ordu birliği
     const seats0 = SETTLEMENTS.filter(x => x.type !== 'village' && x.owner === 0).length;
     for (const p of worldState.parties) {
@@ -6087,6 +6296,8 @@ function stepCaravans(dt) {
     if (Math.hypot(cv.x - ox, cv.z - oz) > 1e-3) cv.yaw = turnTo(cv.yaw || 0, Math.atan2(cv.x - ox, cv.z - oz), 7 * dt);
     // Hedef şehre ulaştı: mallarını sattı, yeni yöne döner
     if (Math.hypot(dest.x - cv.x, dest.z - cv.z) < 7) {
+      worldState.cvVis = worldState.cvVis || {};
+      worldState.cvVis[dest.id] = Math.min(10, (worldState.cvVis[dest.id] || 0) + 1);
       const full = caravanRoster();
       for (const k in full) cv.roster[k] = Math.max(cv.roster[k] || 0, full[k]);
       cv.power = calcRosterPower(cv.roster, 75);
@@ -10214,7 +10425,7 @@ function worldSnap() {
     ts: timeScale,
     dy: W.day || 0,
     kd: [W.war, W.kw, W.realm || 0, W.wars || 0, W.truce || 0, W.offer || 0, W.dipCd || 0, W.trust || kArr(50), W.pact || kArr(), W.ally || kArr(), W.mkt || {}],
-    st: SETTLEMENTS.map(x => [x.id, x.owner, x.stock, Math.ceil(x.regenCd), x.pool, x.type === 'village' ? 0 : garPow(x), Math.ceil(x.raid || 0), x.bs || 0, x.fief || 0, x.rel || 0]),
+    st: SETTLEMENTS.map(x => [x.id, x.owner, x.stock, Math.ceil(x.regenCd), x.pool, x.type === 'village' ? 0 : garPow(x), Math.ceil(x.raid || 0), x.bs || 0, x.fief || 0, x.rel || 0, bizSnap(x.id)]),
     p: W.parties.map(p => [p.slot, r2(p.x), r2(p.z), r2(p.tx), r2(p.tz), r2(p.yaw), p.roster, p.cap, p.txp || {}, p.inS || 0, p.stv || 0, p.bld ? [p.bld.s, p.bld.m, Math.round(p.bld.t)] : 0]),
     fl: [W.flow || 0, W.wait || 0].concat(W.parties.map(p => { const s = p.stv && SETTLEMENTS.find(x => x.id === p.stv - 1); return s ? Math.round(s.hun || 0) : 0; })),
     b: W.bandits.filter(b => full || nearAnyPlayer(b.x, b.z)).map(b => [b.id, b.name, r2(b.x), r2(b.z), b.power, b.aiState, b.dead, partyCount(b), b.hid ? 1 : 0, b.hunt ? 1 : 0]),
@@ -10290,7 +10501,7 @@ function applySnapshot(s) {
         if (st) {
           if (st.owner !== sa[1]) ownerChanged = true;
           st.owner = sa[1]; st.stock = sa[2]; st.regenCd = sa[3]; st.pool = sa[4] || [];
-          st.gp = sa[5] || 0; st.raid = sa[6] || 0; st.bs = sa[7] || 0; st.fief = sa[8] || 0; st.rel = sa[9] || 0;
+          st.gp = sa[5] || 0; st.raid = sa[6] || 0; st.bs = sa[7] || 0; st.fief = sa[8] || 0; st.rel = sa[9] || 0; syncBizSnap(st.id, sa[10]);
         }
       }
       if (ownerChanged) updateCastleColors();
@@ -11358,7 +11569,42 @@ function renderMinimap() {
   ctx.clearRect(0, 0, W, Hc);
   const toM = (wx, wz) => [((wx + WORLD_HALF) / (WORLD_HALF * 2)) * W, ((wz + WORLD_HALF) / (WORLD_HALF * 2)) * Hc];
 
-  // 1.38: sade mini harita — yol ve köy çizilmez; ırmaklar (mavi), köprüler (beyaz nokta), sığ geçitler (açık mavi nokta)
+  // 1.38: sade mini harita — ırmaklar (mavi), köprüler (beyaz nokta), sığ geçitler (açık mavi nokta)
+  // 1.41.2: geçilmez sıradağlar ve doğal geçit boğazları
+  if (typeof MOUNTAIN_DEF !== 'undefined') {
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const sc = W / (WORLD_HALF * 2);
+    for (const m of MOUNTAIN_DEF) {
+      // Geniş yumuşak dağ eteği gölgesi
+      ctx.strokeStyle = m.snow ? 'rgba(84,96,108,.48)' : 'rgba(72,60,46,.50)';
+      ctx.lineWidth = Math.max(7, (m.w + 48) * sc);
+      ctx.beginPath();
+      m.pts.forEach(([px, pz], i) => { const [mx, my] = toM(px, pz); if (i === 0) ctx.moveTo(mx, my); else ctx.lineTo(mx, my); });
+      ctx.stroke();
+      // Ana kayalık sırt
+      ctx.strokeStyle = m.snow ? 'rgba(130,142,154,.72)' : 'rgba(116,100,80,.72)';
+      ctx.lineWidth = Math.max(3.5, m.w * sc * 0.72);
+      ctx.stroke();
+      // Geçit boşluğunu temizle (sarı kutu yerine doğal geçit aralığı)
+      if (m.pass) {
+        const [px, py] = toM(m.pass[0], m.pass[1]);
+        ctx.fillStyle = '#181c22';
+        ctx.beginPath(); ctx.arc(px, py, Math.max(3.6, m.pass[2] * sc * 0.8), 0, TAU); ctx.fill();
+      }
+      // Zirve üçgenleri (uçlarda ve geçit kenarında küçülen doğal sıra)
+      for (let i = 0; i < m.pts.length - 1; i++) {
+        const [x0, z0] = m.pts[i], [x1, z1] = m.pts[i + 1], segL = Math.hypot(x1 - x0, z1 - z0);
+        const n = Math.max(2, Math.floor(segL / 135));
+        for (let k = 0; k <= n; k++) {
+          const t = k / n, px = x0 + (x1 - x0) * t, pz = z0 + (z1 - z0) * t;
+          if (m.pass && Math.hypot(px - m.pass[0], pz - m.pass[1]) < m.pass[2] * 0.95) continue;
+          const [mx, my] = toM(px, pz), sz = 2.0 + ((i + k) % 2) * 0.6;
+          ctx.fillStyle = m.snow ? '#e8eef2' : '#b8a890';
+          ctx.beginPath(); ctx.moveTo(mx, my - sz * 1.15); ctx.lineTo(mx + sz, my + sz * 0.7); ctx.lineTo(mx - sz, my + sz * 0.7); ctx.closePath(); ctx.fill();
+        }
+      }
+    }
+  }
   ctx.strokeStyle = 'rgba(86,146,206,.95)'; ctx.lineCap = 'round';
   const msc = W / (WORLD_HALF * 2);
   for (const { pts } of RV.lines) for (let i = 0; i < pts.length - 1; i += 5) {
@@ -11853,10 +12099,12 @@ function beginSiege(slot, s, j, meth = '') {
   } else if (s.owner > 0) for (const sl of allyJoined ? [0, 1] : [slot]) addKRel(sl, s.owner, -5);
 }
 let cvPickCity = -1;
+let bizPickSid = -1;
 function updateSettlementPanel(s) {
   const panel = $('settlementPanel');
   if (!s) {
     cvPickCity = -1;
+    bizPickSid = -1;
     panel.classList.add('hidden');
     lastRenderedSettleKey = '';
     return;
@@ -11872,8 +12120,10 @@ function updateSettlementPanel(s) {
   const lordsIn = worldState.lords.filter(l => !l.dead && l.inS === s.id + 1);
   const myCv = playerCaravan(ms);
   const cvSig = myCv ? `${myCv.cap}_${myCv.toId}_${myCv.cargo ? myCv.cargo.qty : 0}_${myCv.atk ? 1 : 0}_${myCv.wait ? 1 : 0}` : `0_${cvPickCity === s.id ? 1 : 0}`;
+  const sBiz = bizAt(s.id);
+  const bizSig = `${sBiz ? `${sBiz.ty}_${sBiz.own}_${sBiz.last || 0}` : '0'}_${bizCountOf(ms)}_${bizPickSid === s.id ? 1 : 0}_${worldState.day || 0}`;
   const g0 = plGoods(ps), mSig = s.type === 'city' ? TRADE_GOODS.map(t => `${g0[t.k] || 0}:${goodShift(s.id, t.k)}`).join(',') : '';
-  const key = `${enterOk}_${srel}_${mSig}_${cvSig}_${worldState.parties[ms].inS}_${lordsIn.map(l => l.id).join('.')}_${worldState.realm}_${worldState.lords.length}_${s.id}_${s.owner}_${s.stock}_${ps.gold}_${ps.tr.tic}_${poolSig}_${ps.merc}_${Math.ceil((ps.mercT || 0) / 30)}_${(worldState.kw || []).join('')}_${(worldState.war || []).join('')}_${ps.renown}_${s.bs}_${s.raid > 0}_${ps.sworn}_${s.fief}_${ps.task ? ps.task.tgt : 0}_${ps.food >= 20}_${Math.round(garPowShown(s) / 20)}_${partyCount(worldState.parties[ms])}_${(b => b ? b.m + Math.round(b.t) : '')(worldState.parties[ms].bld)}`;
+  const key = `${enterOk}_${srel}_${mSig}_${cvSig}_${bizSig}_${worldState.parties[ms].inS}_${lordsIn.map(l => l.id).join('.')}_${worldState.realm}_${worldState.lords.length}_${s.id}_${s.owner}_${s.stock}_${ps.gold}_${ps.tr.tic}_${poolSig}_${ps.merc}_${Math.ceil((ps.mercT || 0) / 30)}_${(worldState.kw || []).join('')}_${(worldState.war || []).join('')}_${ps.renown}_${s.bs}_${s.raid > 0}_${ps.sworn}_${s.fief}_${ps.task ? ps.task.tgt : 0}_${ps.food >= 20}_${Math.round(garPowShown(s) / 20)}_${partyCount(worldState.parties[ms])}_${(b => b ? b.m + Math.round(b.t) : '')(worldState.parties[ms].bld)}`;
   if (key === lastRenderedSettleKey) return;
   lastRenderedSettleKey = key;
   requestAnimationFrame(fitPanel);
@@ -12081,6 +12331,39 @@ function updateSettlementPanel(s) {
       addAct('🐫 Kervan kur (800🪙 · 200🪙 sermaye)', PCARAVAN_COST, false, () => { cvPickCity = s.id; lastRenderedSettleKey = ''; updateSettlementPanel(s); }, 'btn primary sm');
     }
   }
+  if (enterOk && !s.bs && !(s.raid > 0)) {
+    const daysLeft = 30 - ((worldState.day || 0) % 30);
+    if (sBiz) {
+      const bt = BIZ_TYPES[sBiz.ty];
+      const lastStr = (sBiz.last || 0) >= 0 ? `+${sBiz.last || 0}🪙` : `${sBiz.last}🪙`;
+      if (sBiz.own === ms) {
+        const sellVal = Math.round(bt.cost * 0.5);
+        addAct(`🏭 ${bt.n} — Sat (${names[sBiz.own]} · geçen ay ${lastStr} · ${daysLeft} gün · +${sellVal}🪙)`, 0, false, () => {
+          if (confirm(`${s.name} — ${bt.n} işletmesi ${sellVal}🪙 karşılığında satılacak. Emin misin?`)) sendSettleAction(s.id, 'biz_x');
+        });
+      } else {
+        addAct(`🏭 ${bt.n} (${names[sBiz.own]} · geçen ay ${lastStr} · ${daysLeft} gün)`, 0, true, () => { });
+      }
+    } else {
+      const bBlock = bizBuildBlock(ms, s);
+      if (bBlock) {
+        addAct(`🏭 İşletme kur (${bBlock})`, 0, true, () => { });
+      } else if (bizPickSid === s.id) {
+        const bBox = document.createElement('div'); bBox.className = 'sp-cvpick';
+        const hd = document.createElement('b'); hd.textContent = `🏭 ${s.name} — İşletme seç (${bizCountOf(ms)}/${BIZ_MAX}) · tahmini aylık net`; bBox.appendChild(hd);
+        $('spTrade').appendChild(bBox);
+        for (const bt of Object.values(BIZ_TYPES)) {
+          if (!bt.where.includes(s.type)) continue;
+          const est = estimateBizNet(s, bt.k);
+          const estStr = (est >= 0 ? '+' : '') + est + '🪙/ay';
+          addAct(`🏭 ${bt.n} (${bt.cost}🪙 · tahmini ${estStr})`, bt.cost, false, () => { bizPickSid = -1; sendSettleAction(s.id, 'biz_b_' + bt.k); }, 'btn primary sm', bBox);
+        }
+        addAct('✖️ Vazgeç (işletme kurma)', 0, false, () => { bizPickSid = -1; lastRenderedSettleKey = ''; updateSettlementPanel(s); }, 'btn sm', bBox);
+      } else {
+        addAct(`🏭 İşletme kur (${bizCountOf(ms)}/${BIZ_MAX} işletme)`, 0, false, () => { bizPickSid = s.id; lastRenderedSettleKey = ''; updateSettlementPanel(s); }, 'btn primary sm');
+      }
+    }
+  }
   if (enterOk && s.type === 'city' && !s.bs) {
     const used = goodsTotal(ps), cap = goodsCap(ms);
     const box = document.createElement('div');
@@ -12259,6 +12542,28 @@ function handleSettlementAction(slot, settleId, action) {
     ps.gold -= PCARAVAN_COST;
     const cv = createPlayerCaravan(slot, s, dest);
     wnews(`🐫 ${cv.name} kuruldu: ${s.name} ↔ ${dest.name} (${caravanCargoText(cv)} · sermaye ${cv.cap}🪙).`, 1);
+    lastRenderedSettleKey = '';
+    return;
+  }
+  if (action === 'biz_x') {
+    const b = bizAt(s.id);
+    if (!b || b.own !== slot) return notify('Burada sana ait bir işletme yok.');
+    const bt = BIZ_TYPES[b.ty], val = Math.round(bt.cost * 0.5);
+    ps.gold += val;
+    worldState.biz = bizList().filter(x => x !== b);
+    wnews(`🏭 ${names[slot]}, ${s.name} — ${bt.n} işletmesini ${val}🪙 karşılığında sattı.`, 1);
+    lastRenderedSettleKey = '';
+    return;
+  }
+  if (action.startsWith('biz_b_')) {
+    const ty = action.slice(6), bt = BIZ_TYPES[ty];
+    if (!bt || !bt.where.includes(s.type)) return notify('Bu işletme burada kurulamaz.');
+    const err = bizBuildBlock(slot, s);
+    if (err) return notify(`🚫 ${err}.`);
+    if (ps.gold < bt.cost) return notify(`🪙 ${bt.n} için ${bt.cost}🪙 gerekir.`);
+    ps.gold -= bt.cost;
+    bizList().push({ sid: s.id, ty, own: slot, last: 0, loss: 0 });
+    wnews(`🏭 ${names[slot]}, ${s.name} yerleşkesinde ${bt.n} kurdu (−${bt.cost}🪙).`, 1);
     lastRenderedSettleKey = '';
     return;
   }
@@ -14020,7 +14325,8 @@ function buildSave() {
       vl: W.lords.filter(l => l.id >= 100).map(l => ({ id: l.id, k: l.k, n: l.n })),
       // 1.37: sığınaklar (yeri, temizlendi mi, kalan çete); NPC kervanları kaydedilmez, oyuncu kervanları kaydedilir
       ho: (W.hideouts || []).map(h => ({ id: h.id, regId: h.regId, x: h.x, z: h.z, disc: h.discovered ? 1 : 0, cleared: h.cleared || 0, respawn: r2(h.respawn || 0), roster: h.roster })),
-      pcv: (W.caravans || []).filter(c => !c.dead && c.owner >= 0).map(c => ({ owner: c.owner, cityA: c.cityA, cityB: c.cityB, fromId: c.fromId, toId: c.toId, x: r2(c.x), z: r2(c.z), cap: c.cap || 0, cargo: c.cargo || { gk: '', qty: 0, cost: 0 }, roster: c.roster, wait: c.wait ? 1 : 0 }))
+      pcv: (W.caravans || []).filter(c => !c.dead && c.owner >= 0).map(c => ({ owner: c.owner, cityA: c.cityA, cityB: c.cityB, fromId: c.fromId, toId: c.toId, x: r2(c.x), z: r2(c.z), cap: c.cap || 0, cargo: c.cargo || { gk: '', qty: 0, cost: 0 }, roster: c.roster, wait: c.wait ? 1 : 0 })),
+      biz: (W.biz || []).map(b => ({ sid: b.sid, ty: b.ty, own: b.own, last: b.last || 0, loss: b.loss || 0 }))
     },
     st: SETTLEMENTS.map(s => [s.id, s.owner, s.stock, Math.ceil(s.regenCd), s.pool, s.gar || {}, Math.ceil(s.raid || 0), s.fief || 0, s.rel || 0])
   }));
@@ -14092,6 +14398,8 @@ function applySave(sv) {
   updateCastleColors();
   worldState.dyn = W.dyn ? { n: cleanName(W.dyn.n, 14) || 'Sancak', c: DYN_COL[W.dyn.c] ? W.dyn.c : 'mavi' } : { n: 'Sancak', c: 'mavi' };
   worldState.realm = W.realm || 0; worldState.truce = W.truce || kArr(); worldState.trust = W.trust || kArr(50); worldState.pact = W.pact || kArr(); worldState.ally = W.ally || kArr(); worldState.mkt = W.mkt || {};
+  worldState.biz = (W.biz || []).filter(b => BIZ_TYPES[b.ty] && SETTLEMENTS.some(x => x.id === b.sid)).map(b => ({ sid: b.sid, ty: b.ty, own: swapped ? 1 - b.own : b.own, last: b.last || 0, loss: b.loss || 0 }));
+  worldState.cvVis = {};
   padKingdomArrays(worldState); // 1.37: 3 krallıklı eski kayıtta Severia ve Valen için eksik diziler tamamlanır
   syncRealmName();
   worldState.day = W.day || 0;

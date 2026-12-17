@@ -134,6 +134,117 @@ function tradeGood(slot, s, gk, qty, isBuy, notify) {
   }
   lastRenderedSettleKey = '';
 }
+const BIZ_MAX = 4;
+const BIZ_TYPES = {
+  mill:  { k: 'mill',  n: 'Değirmen',        ic: '🌾', cost: 500, gk: 'tahil', qty: 12, upkeep: 40, where: ['village', 'city'] },
+  smith: { k: 'smith', n: 'Demirhane',       ic: '⚒️', cost: 900, gk: 'demir', qty: 4,  upkeep: 60, where: ['castle', 'city'] },
+  loom:  { k: 'loom',  n: 'Dokuma atölyesi', ic: '🧵', cost: 900, gk: 'kumas', qty: 2,  upkeep: 70, where: ['village', 'city'] },
+  inn:   { k: 'inn',   n: 'Han',             ic: '🍺', cost: 700, gk: '',      qty: 0,  upkeep: 50, where: ['castle', 'city'] }
+};
+const bizList = () => (worldState.biz = worldState.biz || []);
+const bizAt = sid => bizList().find(b => b.sid === sid) || null;
+const bizCountOf = slot => bizList().filter(b => b.own === slot).length;
+const bizSnap = sid => { const b = bizAt(sid); return b ? [b.ty, b.own, b.last || 0, b.loss || 0] : 0; };
+function syncBizSnap(sid, d) {
+  const list = bizList(), i = list.findIndex(b => b.sid === sid);
+  if (!d) { if (i >= 0) list.splice(i, 1); return; }
+  const rec = { sid, ty: d[0], own: d[1], last: d[2] || 0, loss: d[3] || 0 };
+  if (i >= 0) list[i] = rec; else list.push(rec);
+}
+function nearestCityOf(s) {
+  if (!s) return null;
+  if (s.type === 'city') return s;
+  let best = null, bd = 1e9;
+  for (const c of SETTLEMENTS) {
+    if (c.type !== 'city') continue;
+    const d = Math.hypot(c.x - s.x, c.z - s.z);
+    if (d < bd) { bd = d; best = c; }
+  }
+  return best;
+}
+function estimateBizNet(s, ty) {
+  const bt = BIZ_TYPES[ty];
+  if (!bt || !s) return 0;
+  if (ty === 'inn') {
+    const relB = Math.max(0, s.rel || 0);
+    const cvB = Math.min(10, (worldState.cvVis && worldState.cvVis[s.id]) || 0) * 8;
+    return 40 + relB + cvB - bt.upkeep;
+  }
+  const city = nearestCityOf(s);
+  if (!city) return -bt.upkeep;
+  const gi = TRADE_GOODS.findIndex(x => x.k === bt.gk);
+  if (gi < 0) return -bt.upkeep;
+  const base = TRADE_GOODS[gi].base;
+  const regMul = (REGION_TRADE[city.k] && REGION_TRADE[city.k][bt.gk]) || 1.0;
+  const varOff = (((city.id * 7 + gi * 3) % 17) / 16 - 0.5) * 0.16;
+  let sh = clamp(goodShift(city.id, bt.gk), -0.4, 0.4), rev = 0;
+  for (let i = 0; i < bt.qty; i++) {
+    const bp = Math.max(1, Math.round(base * (regMul + varOff) * (1 + sh)));
+    rev += Math.max(1, Math.round(bp * 0.85));
+    sh = clamp(Math.round((sh - 0.01) * 1000) / 1000, -0.4, 0.4);
+  }
+  return rev - bt.upkeep;
+}
+function bizBuildBlock(slot, s) {
+  if (mode === 'solo' && slot === 1) return 'Yapay zekâ müttefik işletme kuramaz';
+  if (!canEnter(slot, s) || s.bs) return 'Kapılar kapalı';
+  if (s.raid > 0) return 'Yerleşke yağmalanmış';
+  if (bizAt(s.id)) return 'Burada zaten işletme var';
+  if (bizCountOf(slot) >= BIZ_MAX) return `En çok ${BIZ_MAX} işletme kurulabilir`;
+  const own = s.owner === 0 || s.fief === slot + 1;
+  if (!own && (s.rel || 0) < 30) return 'İlişki en az 30 olmalı (veya kendi yerleşken)';
+  return '';
+}
+function bizTick() {
+  const list = bizList();
+  if (!list.length) { worldState.cvVis = {}; return; }
+  const sum = [0, 0], cnt = [0, 0];
+  for (let i = list.length - 1; i >= 0; i--) {
+    const b = list[i], bt = BIZ_TYPES[b.ty], s = SETTLEMENTS.find(x => x.id === b.sid);
+    if (!bt || !s) { list.splice(i, 1); continue; }
+    let rev = 0;
+    if (!(s.raid > 0)) {
+      if (b.ty === 'inn') {
+        const relB = Math.max(0, s.rel || 0);
+        const cvB = Math.min(10, (worldState.cvVis && worldState.cvVis[s.id]) || 0) * 8;
+        rev = 40 + relB + cvB;
+      } else {
+        const city = nearestCityOf(s);
+        if (city) {
+          worldState.mkt = worldState.mkt || {};
+          const m = worldState.mkt[city.id] || (worldState.mkt[city.id] = { tahil: 0, demir: 0, kumas: 0 });
+          for (let q = 0; q < bt.qty; q++) {
+            rev += goodSellPrice(b.own, city, bt.gk);
+            m[bt.gk] = clamp(Math.round(((m[bt.gk] || 0) - 0.01) * 1000) / 1000, -0.4, 0.4);
+          }
+        }
+      }
+    }
+    const net = rev - bt.upkeep;
+    const ps = PL(b.own);
+    ps.gold = Math.max(0, ps.gold + net);
+    b.last = net;
+    sum[b.own] += net;
+    cnt[b.own]++;
+    if (net < 0) {
+      b.loss = (b.loss || 0) + 1;
+      if (b.loss >= 3) {
+        list.splice(i, 1);
+        wnews(`🏭 ${s.name} — ${bt.n} üst üste 3 ay zarar ettiği için kapandı.`, 1);
+      }
+    } else {
+      b.loss = 0;
+    }
+  }
+  worldState.cvVis = {};
+  for (const sl of [0, 1]) {
+    if (cnt[sl] > 0 && !(mode === 'solo' && sl === 1)) {
+      const sign = sum[sl] >= 0 ? '+' : '';
+      wnews(`🏭 İşletmeler (${names[sl]}): ${sign}${sum[sl]}🪙 (${cnt[sl]} işletme)`, 1);
+    }
+  }
+  lastRenderedSettleKey = '';
+}
 const MERC_RENOWN = 10, MERC_TIME = 600; // 1.8: klan kademesi 1
 const mercWage = p => Math.round(3 + partyCount(p) * 0.3);
 // ---------- 1.8: KLAN, MAAŞ, TAKVİM ----------
@@ -516,6 +627,12 @@ function setOwner(s, owner) {
   s.gar = shrinkRoster({ ...gdefOf(s) }, 0.5);
   s.bs = 0;
   if (s.fief) { wnews(`🏚️ ${names[s.fief - 1]}: tımarın ${s.name} düştü!`, 1); s.fief = 0; }
+  const b = bizAt(s.id);
+  if (b && owner > 0 && hostileToPlayer(owner, b.own)) {
+    const bt = BIZ_TYPES[b.ty];
+    worldState.biz = bizList().filter(x => x !== b);
+    wnews(`🏭 ${s.name} düşman eline geçti: ${names[b.own]} işletmesi (${bt ? bt.n : 'işletme'}) kapandı.`, 1);
+  }
   linkVillages();
   updateCastleColors();
   checkDefeat();

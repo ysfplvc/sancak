@@ -92,6 +92,69 @@ const fieldForestN = (x, z) => Math.sin(x * 0.09 + BF.se) * Math.cos(z * 0.08 + 
 const bfForest = (x, z) => BF.k === 'orman' && !isSiegeMode && fieldForestN(x, z) > 0.35 && Math.hypot(x, z) < 52;
 const roadZ = x => 14 * Math.sin(x * 0.022) - 4;
 
+// ---------- 1.41.2: GEÇİLMEZ SIRADAĞLAR VE DAĞ GEÇİTLERİ (Versiyon 1 — Doğal Etekli & Vadili) ----------
+const MOUNTAIN_DEF = [
+  { n: 'Buzul Sıradağları', snow: 1, w: 68, h: 42, pts: [[-130, -1380], [-140, -1160], [-115, -940], [-140, -760]], pass: [-125, -940, 58] },
+  { n: 'Kuzey Zirveleri', snow: 1, w: 72, h: 44, pts: [[-1380, -1360], [-950, -1370], [-560, -1340], [160, -1360], [620, -1380], [1340, -1340]] },
+  { n: 'Kurtbeli Dağları', snow: 1, w: 60, h: 38, pts: [[480, -610], [720, -630], [1030, -610], [1340, -560]], pass: [910, -618, 58] },
+  { n: 'Orta Yayla Dağları', snow: 0, w: 56, h: 34, pts: [[-480, -160], [-450, 40], [-510, 210]] },
+  { n: 'Batı Mermer Dağları', snow: 0, w: 64, h: 36, pts: [[-1360, 60], [-1160, 130], [-980, 240]], pass: [-1140, 140, 58] },
+  { n: 'Kızılçöl Sırtı', snow: 0, w: 62, h: 35, pts: [[760, 860], [820, 1080], [870, 1310]], pass: [815, 1060, 58] },
+  { n: 'Güney Kumul Dağları', snow: 0, w: 65, h: 36, pts: [[-1360, 1290], [-940, 1340], [-680, 1360]] }
+];
+// Hızlı sınır kutusu (geniş etek payıyla)
+for (const m of MOUNTAIN_DEF) {
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (const [px, pz] of m.pts) { if (px < x0) x0 = px; if (px > x1) x1 = px; if (pz < z0) z0 = pz; if (pz > z1) z1 = pz; }
+  m.x0 = x0; m.x1 = x1; m.z0 = z0; m.z1 = z1;
+  m.e0 = Math.max(Math.abs(m.pts[0][0]), Math.abs(m.pts[0][1])) < 1260;
+  const lp = m.pts[m.pts.length - 1];
+  m.e1 = Math.max(Math.abs(lp[0]), Math.abs(lp[1])) < 1260;
+}
+function mtnQuery(x, z, pad = 0) {
+  // Organik kıvrımlı koordinatlar: düz şerit yerine doğal sırt ve etek uzantıları
+  const wx = x + (fbm2(x * 0.0042 + 2.3, z * 0.0042 - 1.9, 2) - 0.5) * 78;
+  const wz = z + (fbm2(x * 0.0042 - 4.1, z * 0.0042 + 3.7, 2) - 0.5) * 78;
+  let bestCore = 0, bestFoot = 0, bestH = 0, bestSnow = 0, blocked = false;
+  for (let mi = 0; mi < MOUNTAIN_DEF.length; mi++) {
+    const m = MOUNTAIN_DEF[mi], rFoot = m.w * 0.5 + 118 + pad;
+    if (wx < m.x0 - rFoot || wx > m.x1 + rFoot || wz < m.z0 - rFoot || wz > m.z1 + rFoot) continue;
+    let bd = 1e9;
+    const P = m.pts;
+    for (let i = 0; i < P.length - 1; i++) {
+      const ax = P[i][0], az = P[i][1], bx = P[i + 1][0], bz = P[i + 1][1];
+      const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1;
+      const t = clamp(((wx - ax) * dx + (wz - az) * dz) / L, 0, 1);
+      const d = Math.hypot(wx - ax - dx * t, wz - az - dz * t);
+      if (d < bd) bd = d;
+    }
+    // İç uçlarda ani yarım daire yerine yumuşak alçalan sırt ucu
+    let endMul = 1;
+    if (m.e0) endMul = Math.min(endMul, 0.25 + 0.75 * _sstep(0, 110, Math.hypot(wx - P[0][0], wz - P[0][1])));
+    if (m.e1) { const lp = P[P.length - 1]; endMul = Math.min(endMul, 0.25 + 0.75 * _sstep(0, 110, Math.hypot(wx - lp[0], wz - lp[1]))); }
+    // Geçit: keskin oyuk yerine iki yandan kademeli inen geniş doğal vadi boğazı
+    let passCore = 1, passFoot = 1, dPass = 1e9;
+    if (m.pass) {
+      dPass = Math.hypot(wx - m.pass[0], wz - m.pass[1]);
+      passCore = _sstep(m.pass[2] * 0.45, m.pass[2] * 1.95, dPass);
+      passFoot = 0.18 + 0.82 * _sstep(m.pass[2] * 0.35, m.pass[2] * 1.65, dPass);
+    }
+    const rF = m.w * 0.5 + 112;
+    if (bd < rF) {
+      const uF = _sstep(rF, 0, bd);
+      const foot = uF * uF * passFoot * endMul;
+      const uC = _sstep(m.w * 0.92, 0, bd);
+      const core = Math.pow(uC, 1.55) * passCore * endMul;
+      if (foot > bestFoot) bestFoot = foot;
+      if (core > bestCore) { bestCore = core; bestH = m.h * core; bestSnow = m.snow; }
+    }
+    // Geçilmez çekirdek: yalnız geçit boğazının dışındaki gerçek yüksek sırt kapalıdır
+    if (bd < m.w * 0.42 + pad && (!m.pass || dPass > m.pass[2] * 0.72)) blocked = true;
+  }
+  return { k: bestCore, foot: bestFoot, h: bestH, snow: bestSnow, blocked };
+}
+const inMountain = (x, z, pad = 0) => mtnQuery(x, z, pad).blocked;
+
 // ---------- 0.8 + 1.41 Adım 4: BÜYÜK DÜNYA HARİTASI ARAZİSİ (domain-warped FBM, sıradağlar, ormanlık alanlar) ----------
 function HW0(x, z) {
   const w = worldBiome(x, z);
@@ -108,22 +171,35 @@ function HW0(x, z) {
   ridge *= bioMul;
   // Safarid çölünde rüzgârla şekillenmiş yumuşak kumul dalgaları
   const dune = w[1] > 0.05 ? Math.sin(x * 0.022 + z * 0.011 + baseN * 4.2) * 1.05 * w[1] : 0;
-  // Şehir ve kalelerin çevresinde geniş, doğal vadi açılır (krater/çukur oluşmaz)
-  if (ridge > 0.3 && typeof CORE_SETTLEMENTS !== 'undefined') {
-    for (let i = 0; i < CORE_SETTLEMENTS.length; i++) {
-      const s = CORE_SETTLEMENTS[i], dx = x - s.x, dz = z - s.z;
-      if (dx > -135 && dx < 135 && dz > -135 && dz < 135) {
+  // Geçilmez sıradağlar: önce geniş etekler yavaşça yükselir, ortada çoklu kayalık zirveler yükselir
+  const mq = mtnQuery(x, z);
+  let mtnH = 0;
+  if (mq.foot > 0.001) {
+    const peakN = 1 - Math.abs(fbm2(wqx * 0.0085 + 1.4, wqz * 0.0085 - 2.8, 3) * 2 - 1);
+    const spurN = fbm2(wqx * 0.014 - 7.1, wqz * 0.014 + 5.3, 2);
+    const footH = mq.foot * (5.2 + 5.6 * spurN);
+    const coreH = mq.h * (0.58 + 0.62 * peakN + 0.22 * rn);
+    mtnH = footH + coreH;
+  }
+  // Şehir, kale ve köylerin altı yumuşak vadiye/eteğe oturur
+  let settleDamp = 1;
+  if ((ridge > 0.3 || mtnH > 0.5) && typeof SETTLEMENTS !== 'undefined') {
+    for (let i = 0; i < SETTLEMENTS.length; i++) {
+      const s = SETTLEMENTS[i], rad = s.type === 'village' ? 72 : 135, dx = x - s.x, dz = z - s.z;
+      if (dx > -rad && dx < rad && dz > -rad && dz < rad) {
         const d = Math.hypot(dx, dz);
-        if (d < 135) ridge *= 0.12 + 0.88 * _sstep(28, 135, d);
+        if (d < rad) settleDamp = Math.min(settleDamp, 0.14 + 0.86 * _sstep(s.type === 'village' ? 16 : 28, rad, d));
       }
     }
   }
+  ridge *= settleDamp;
+  mtnH *= settleDamp;
   // Doğal kıta sınırı sıradağları (yapay kare duvar yerine girintili çıkıntılı dağ halkası)
   const edgeNoise = (fbm2(x * 0.0035 - 6.1, z * 0.0035 + 2.7, 2) - 0.5) * 110;
   const edgeD = Math.max(Math.abs(x), Math.abs(z)) + edgeNoise;
   const e = _sstep(1300, 1475, edgeD);
   const borderPeak = e * e * (26 + 22 * (0.4 + 0.6 * rn));
-  return baseN * (6.8 * (0.65 + 0.35 * bioMul)) + micro + ridge + dune + borderPeak;
+  return baseN * (6.8 * (0.65 + 0.35 * bioMul)) + micro + ridge + dune + mtnH + borderPeak;
 }
 // 1.21: ırmak yatağı araziye oyulur; kıyılar yamaçla yumuşakça iner
 function HW(x, z) {

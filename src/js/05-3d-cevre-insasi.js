@@ -512,6 +512,13 @@ function buildWorldTerrain() {
     for (let i = 0; i < p.count; i++) p.setY(i, HW(p.getX(i), p.getZ(i)));
     tg.computeVertexNormals();
     const nor = tg.attributes.normal;
+    // 1.41.2: Parça sınırlarında dikiş izi kalmasın diye kesintisiz yükseklik eğimi normalleri
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i);
+      const gx = HW(x - 3, z) - HW(x + 3, z), gz = HW(x, z - 3) - HW(x, z + 3), gy = 6;
+      const gl = Math.hypot(gx, gy, gz) || 1;
+      nor.setXYZ(i, gx / gl, gy / gl, gz / gl);
+    }
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), z = p.getZ(i), y = p.getY(i);
       const w = worldBiome(x, z);
@@ -544,19 +551,24 @@ function buildWorldTerrain() {
           c.lerp(w[1] > 0.35 ? oasisC : lushC, kRiv * (w[1] > 0.35 ? 0.72 : 0.45) * (1 - w[3] * 0.55));
         }
       }
-      // Eğim ve yükseklik boyaması (dik yamaçlar kaya, yüksek zirveler karlı kaya)
+      // Eğim ve yükseklik boyaması (dağ eteklerinden kayalık yamaçlara ve zirvelere doğal geçiş)
       const ny = clamp(nor.getY(i), 0, 1);
       const slope = Math.sqrt(Math.max(0, 1 - ny * ny));
       mix5(rkC, BM_R, w);
-      const slopeK = _sstep(0.20, 0.54, slope) * 0.86;
-      const elevK = _sstep(9.5, 19.0, y) * 0.72;
+      const mq = mtnQuery(x, z);
+      const strata = 0.84 + 0.28 * fbm2(x * 0.035 + y * 0.06, z * 0.035 - y * 0.05, 2);
+      const slopeK = _sstep(0.18, 0.46, slope) * 0.92;
+      const elevK = _sstep(8.5, 19.5, y) * 0.82;
       const rockK = Math.max(slopeK, elevK);
-      if (rockK > 0.01) c.lerp(rkC, rockK);
-      // Yüksek zirve karı (kuzeyde daha alçak kotta, güneyde yalnız en yüksek tepelerde)
-      const snowLine = 18.5 - w[3] * 7.5 + w[1] * 5.0 + (n1 - 0.5) * 2.5;
-      if (y > snowLine && slope < 0.58) {
-        const sk = _sstep(snowLine, snowLine + 5.5, y) * (1 - _sstep(0.38, 0.58, slope));
-        c.lerp(snowC, sk * 0.85);
+      if (rockK > 0.01) {
+        tc.copy(rkC).multiplyScalar(strata);
+        c.lerp(tc, rockK);
+      }
+      // Yüksek zirve karı: dik uçurum yüzleri çıplak kaya kalır, üst sırt ve yamaçlarda kar birikir
+      const snowLine = 17.5 - w[3] * 6.5 - mq.snow * 3.8 + w[1] * 6.0 + (n1 - 0.5) * 3.0;
+      if (y > snowLine && slope < 0.62) {
+        const sk = _sstep(snowLine, snowLine + 6.5, y) * (1 - _sstep(0.32, 0.62, slope));
+        c.lerp(snowC, sk * 0.9);
       }
       cols.push(c.r, c.g, c.b);
     }
@@ -566,7 +578,7 @@ function buildWorldTerrain() {
     const pines = [], snowPines = [], rounds = [], cypresses = [], palms = [], rocksL = [];
     for (let n = 0; n < 340; n++) {
       const x = ox + (r() - 0.5) * CS, z = oz + (r() - 0.5) * CS;
-      if (Math.max(Math.abs(x), Math.abs(z)) > 1340 || nearSettle(x, z, 13) || nearRiver(x, z, 4)) continue;
+      if (Math.max(Math.abs(x), Math.abs(z)) > 1340 || nearSettle(x, z, 13) || nearRiver(x, z, 4) || inMountain(x, z, 4)) continue;
       const w = worldBiome(x, z), fn = forestN(x, z), nearRiv = nearRiver(x, z, 36);
       // Safarid çölü: açık kumda ağaç yok, yalnız ırmak/vaha kenarında palmiye
       if (w[1] > 0.45) {
@@ -599,13 +611,16 @@ function buildWorldTerrain() {
         (r() < 0.52 ? pines : rounds).push([x, z, sc * 1.04, rot, rr, 4]);
       }
     }
-    for (let n = 0; n < 14; n++) {
+    for (let n = 0; n < 26; n++) {
       const x = ox + (r() - 0.5) * CS, z = oz + (r() - 0.5) * CS;
-      if (nearSettle(x, z, 12) || distRoad(x, z) < 5.2 || nearRiver(x, z, 3)) continue;
-      const w = worldBiome(x, z);
-      // Çölde ve kuzey kayalıklarında biraz daha belirgin kaya kümeleri
-      if (n >= 11 && w[1] < 0.35 && w[3] < 0.35) continue;
-      rocksL.push([x, z, 0.55 + r() * r() * 2.5, r() * 3, r() * 3, w[0], w[1], w[2], w[3], w[4]]);
+      if (nearSettle(x, z, 12) || nearRiver(x, z, 3)) continue;
+      const w = worldBiome(x, z), mqR = mtnQuery(x, z);
+      const onMtnFoot = mqR.foot > 0.14;
+      // Dağ eteklerinde ve geçit kenarlarında daha sık büyük kayalıklar
+      if (n >= 12 && !onMtnFoot) continue;
+      if (n >= 10 && n < 12 && w[1] < 0.35 && w[3] < 0.35 && !onMtnFoot) continue;
+      const sc = onMtnFoot ? (0.9 + r() * r() * 3.4) : (0.55 + r() * r() * 2.5);
+      rocksL.push([x, z, sc, r() * 3, r() * 3, w[0], w[1], w[2], w[3], w[4]]);
     }
     const trees = pines.length + snowPines.length + rounds.length + cypresses.length + palms.length, treeRefs = []; // 1.38: kamp kurulunca ağaç kaldırmak için
     if (trees) {

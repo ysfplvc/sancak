@@ -98,7 +98,8 @@ function buildSave() {
       vl: W.lords.filter(l => l.id >= 100).map(l => ({ id: l.id, k: l.k, n: l.n })),
       // 1.37: sığınaklar (yeri, temizlendi mi, kalan çete); NPC kervanları kaydedilmez, oyuncu kervanları kaydedilir
       ho: (W.hideouts || []).map(h => ({ id: h.id, regId: h.regId, x: h.x, z: h.z, disc: h.discovered ? 1 : 0, cleared: h.cleared || 0, respawn: r2(h.respawn || 0), roster: h.roster })),
-      pcv: (W.caravans || []).filter(c => !c.dead && c.owner >= 0).map(c => ({ owner: c.owner, cityA: c.cityA, cityB: c.cityB, fromId: c.fromId, toId: c.toId, x: r2(c.x), z: r2(c.z), cap: c.cap || 0, cargo: c.cargo || { gk: '', qty: 0, cost: 0 }, roster: c.roster, wait: c.wait ? 1 : 0 }))
+      pcv: (W.caravans || []).filter(c => !c.dead && c.owner >= 0).map(c => ({ owner: c.owner, cityA: c.cityA, cityB: c.cityB, fromId: c.fromId, toId: c.toId, x: r2(c.x), z: r2(c.z), cap: c.cap || 0, cargo: c.cargo || { gk: '', qty: 0, cost: 0 }, roster: c.roster, wait: c.wait ? 1 : 0 })),
+      biz: (W.biz || []).map(b => ({ sid: b.sid, ty: b.ty, own: b.own, last: b.last || 0, loss: b.loss || 0 }))
     },
     st: SETTLEMENTS.map(s => [s.id, s.owner, s.stock, Math.ceil(s.regenCd), s.pool, s.gar || {}, Math.ceil(s.raid || 0), s.fief || 0, s.rel || 0])
   }));
@@ -170,6 +171,8 @@ function applySave(sv) {
   updateCastleColors();
   worldState.dyn = W.dyn ? { n: cleanName(W.dyn.n, 14) || 'Sancak', c: DYN_COL[W.dyn.c] ? W.dyn.c : 'mavi' } : { n: 'Sancak', c: 'mavi' };
   worldState.realm = W.realm || 0; worldState.truce = W.truce || kArr(); worldState.trust = W.trust || kArr(50); worldState.pact = W.pact || kArr(); worldState.ally = W.ally || kArr(); worldState.mkt = W.mkt || {};
+  worldState.biz = (W.biz || []).filter(b => BIZ_TYPES[b.ty] && SETTLEMENTS.some(x => x.id === b.sid)).map(b => ({ sid: b.sid, ty: b.ty, own: swapped ? 1 - b.own : b.own, last: b.last || 0, loss: b.loss || 0 }));
+  worldState.cvVis = {};
   padKingdomArrays(worldState); // 1.37: 3 krallıklı eski kayıtta Severia ve Valen için eksik diziler tamamlanır
   syncRealmName();
   worldState.day = W.day || 0;

@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 17 Aralık 2026 · Şu anki sürüm: 1.41.1 (harita çizimi yenilendi; yayınlanmadı) · Sıradaki: Aşama 7 — Ekonomi (yapılacaklar listesi)*
+*Son güncelleme: 17 Aralık 2026 · Şu anki sürüm: 1.42.0 (işletmeler; yayınlanmadı) · Sıradaki: Aşama 7 — Ekonomi (yapılacaklar listesi)*
 
 ## Temel kararlar
 
@@ -31,7 +31,7 @@
 ### Yapılmayanlar
 - ✅ **Yenilgi sonu** (1.38.3).
 - ✅ **Aşama 2 — Diplomasi:** saldırmazlık paktı, ittifak, güven puanı, kral kişilikleri (1.38.7 – 1.38.9).
-- 🟡 **Aşama 4 — Ekonomi:** kervanlar var. Mal ticareti eklendi (1.39.0). Kendi kervanın, kervan koruma ve işletmeler yok.
+- 🟡 **Aşama 4 — Ekonomi:** kervanlar var. Mal ticareti (1.39.0), kendi kervanın (1.41.0) ve işletmeler (1.42.0) eklendi.
 - ✅ **Aşama 5 — Yerleşke ilişkisi** (1.38.5).
 - ❌ **Aşama 6 — NPC ve lord havuzu:** tüccar, doktor, mühendis, soylu NPC'ler ve lordları kendi tarafına çekme yok.
 - 🟡 **Aşama 7 — Yaşayan şehirler:** pazar, han, meşaleler var. NPC sohbeti ve gece ışıklı pencereler yok.
@@ -51,6 +51,13 @@
 - Kullanıcı boş haritaya şehir, kale ve köy yerlerini çizecek; çizim oyuna işlenecek.
 
 ---
+
+## ✅ İşletmeler — 1.42.0 (yayınlanmadı)
+
+- Değirmen (500), demirhane (900), dokuma atölyesi (900) ve han (700) kurulabilir. Kendi yerleşkende ya da ilişkisi 30 ve üstü olan yerde; yerleşke başına 1, oyuncu başına en çok 4.
+- Her 30 günde bir: mal üretenler malını en yakın şehrin pazar fiyatıyla satar (fiyatı da biraz düşürür), bakım gideri düşülür. Han, ilişkiden ve o ay uğrayan kervanlardan kazanır.
+- Üst üste 3 ay zarar eden işletme kapanır. Yağmalanan yerde gelir yok, gider var. Düşman krallık ele geçirirse kapanır. Satınca maliyetin yarısı geri gelir.
+- Kayda girer, co-op ortağına görünür. Yapay zekâ müttefik işletme kurmaz.
 
 ## ✅ Harita çizimi yenilendi — 1.41.1 (yayınlanmadı, Antigravity)
 

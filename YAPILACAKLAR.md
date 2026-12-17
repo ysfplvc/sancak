@@ -169,7 +169,7 @@ Not: Diplomasi ancak **kendi krallığını kurunca** yapılabiliyor (şimdiki k
 - **Dosyalar:** `09a-kervan.js` (tamamı), `12-…`, `22-…`
 - **Gemini'ye istek:** "09a-kervan.js'i temel alıp oyuncuya ait kervan ekle. Bu kervan kayda girsin."
 
-### 7C. İşletmeler
+### 7C. İşletmeler ✅ (1.42.0)
 - Değirmen (500), demirhane (900), dokuma atölyesi (900), han (700). Kendi ya da ilişkisi 30+ yerleşkede, yerleşke başına 1.
 - **Ayda (30 sefer günü)** bir gelir; yerleşke yağmalanırsa gelir durur, düşman eline geçerse işletme kapanır.
 - **Gemini'ye istek:** "İşletmeleri ekle. Geliri 09-konak.js'teki gün döngüsünde, fiefTick yanında öde."

@@ -221,10 +221,10 @@ function crossAt(x, z) {
   }
   return null;
 }
-// Suya girilebilir mi? (köprü ve geçitte su engel değildir)
+// Suya veya geçilmez dağa girilebilir mi? (köprü, sığ geçit ve dağ geçidi açıktır)
 function wet(x, z, pad = 0) {
   const q = rivQ(x, z);
-  return !!q && q.d < q.w / 2 + 1 + pad && !crossAt(x, z);
+  return (!!q && q.d < q.w / 2 + 1 + pad && !crossAt(x, z)) || inMountain(x, z, pad);
 }
 const nearRiver = (x, z, m) => { const q = rivQ(x, z); return !!q && q.d < q.w / 2 + m; };
 const atFord = (x, z) => { const c = crossAt(x, z); return !!c && c.ford && nearRiver(x, z, 1); };
@@ -448,13 +448,13 @@ function buildNav() {
   for (let cz = 0; cz < NV_N; cz++) for (let cx = 0; cx < NV_N; cx++) {
     const x = NV_MIN + (cx + 0.5) * NV_C, z = NV_MIN + (cz + 0.5) * NV_C;
     const q = rivQ(x, z);
-    if ((q && q.d < q.w / 2 + 3 && !navCross(x, z)) || Math.max(Math.abs(x), Math.abs(z)) > WORLD_HALF) NV[cz * NV_N + cx] = 1;
+    if ((q && q.d < q.w / 2 + 3 && !navCross(x, z)) || inMountain(x, z, 2) || Math.max(Math.abs(x), Math.abs(z)) > WORLD_HALF) NV[cz * NV_N + cx] = 1;
   }
-  // 1.27: iki açık hücrenin arasından ince bir su dili geçiyorsa o geçiş kapalıdır
+  // 1.27: iki açık hücrenin arasından ince bir su veya dağ engeli geçiyorsa o geçiş kapalıdır
   NVblk = new Uint16Array(NV_N * NV_N);
   for (let cz = 1; cz < NV_N - 1; cz++) for (let cx = 1; cx < NV_N - 1; cx++) {
     const k = cz * NV_N + cx, x = NV_MIN + (cx + 0.5) * NV_C, z = NV_MIN + (cz + 0.5) * NV_C, q = rivQ(x, z);
-    if (NV[k] || !q || q.d > q.w / 2 + 14) continue;
+    if (NV[k] || ((!q || q.d > q.w / 2 + 14) && !inMountain(x, z, 16))) continue;
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
       if ((!dx && !dz) || NV[k + dz * NV_N + dx]) continue;
       const nc = navCross(x, z); if (nc && nc === navCross(x + dx * NV_C, z + dz * NV_C)) continue; // köprü boyunca açık

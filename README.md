@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.41.1**
+**Version: 1.42.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,12 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.42.0
+- Businesses: build a mill, smithy, weaving workshop or inn in your own settlement or one with relation 30+ (one per settlement, at most 4)
+- Every 30 days a business sells its goods at the nearest city's market price and pays its upkeep; the inn earns from relation and visiting caravans
+- Three loss months in a row close a business; raided settlements earn nothing; capture by a hostile kingdom closes it; selling returns half the cost
+- Businesses are saved and shown to the co-op partner
 
 ### 1.41.1
 - World map overhaul: each of the 5 kingdoms has its own ground look (grassland, forest, steppe, desert)

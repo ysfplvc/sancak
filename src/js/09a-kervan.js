@@ -249,6 +249,8 @@ function stepCaravans(dt) {
     if (Math.hypot(cv.x - ox, cv.z - oz) > 1e-3) cv.yaw = turnTo(cv.yaw || 0, Math.atan2(cv.x - ox, cv.z - oz), 7 * dt);
     // Hedef şehre ulaştı: mallarını sattı, yeni yöne döner
     if (Math.hypot(dest.x - cv.x, dest.z - cv.z) < 7) {
+      worldState.cvVis = worldState.cvVis || {};
+      worldState.cvVis[dest.id] = Math.min(10, (worldState.cvVis[dest.id] || 0) + 1);
       const full = caravanRoster();
       for (const k in full) cv.roster[k] = Math.max(cv.roster[k] || 0, full[k]);
       cv.power = calcRosterPower(cv.roster, 75);
