@@ -430,6 +430,7 @@ function clearViews() {
 
 function projectWorldLabel(key, wx, wy, wz, html, borderCol) {
   let el = labelEls.get(key);
+  if (editMode && worldZoom > 9 && !key.startsWith('ed')) { if (el) el.style.display = 'none'; return; } // 1.47: uzaktan bakışta yalnız yerleşke adları
   if (!el) {
     el = document.createElement('div');
     el.className = 'wlabel';
@@ -569,7 +570,8 @@ function renderWorldMap(elapsed) {
   }
   const near = (x, z) => Math.hypot(x - cx, z - cz) < LR;
 
-  for (const s of SETTLEMENTS) {
+  if (editMode) edLabels(seen); // 1.47: düzenleme modunda etiketleri düzenleyici çizer
+  else for (const s of SETTLEMENTS) {
     if (!near(s.x, s.z)) continue;
     const k = 'settle' + s.id;
     seen.add(k);

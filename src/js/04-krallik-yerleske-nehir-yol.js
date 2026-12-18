@@ -121,7 +121,34 @@ function fitSettle(s, placed) {
   if (best) { s.x = Math.round(best[0]); s.z = Math.round(best[1]); }
   placed.push(s);
 }
+// 1.47: Yerleşim düzenleyicinin kaydı (localStorage). Varsa yerleşkeler otomatik yerleştirme yerine buradan kurulur.
+const SETTLE_LAYOUT_KEY = 'sancak_yerlesim';
+function loadSettleLayout() {
+  try {
+    const o = JSON.parse(localStorage.getItem(SETTLE_LAYOUT_KEY) || 'null');
+    if (!o || o.v !== 1 || !Array.isArray(o.list)) return null;
+    const ok = o.list.filter(e => e && ['city', 'castle', 'village'].includes(e.type) && e.k >= 1 && e.k <= 5 && Number.isFinite(e.x) && Number.isFinite(e.z) && Number.isFinite(e.id));
+    return ok.some(e => e.id === 7) ? ok : null; // hikâyenin köyü (Yeşilova) olmadan oyun kurulamaz
+  } catch (err) { return null; }
+}
+const DEFAULT_GARRISON = { city: { inf3: 9, rng3: 6, cav3: 4 }, castle: { inf2: 8, rng2: 5, cav2: 2 } };
 const SETTLEMENTS = (() => {
+  const lay = loadSettleLayout();
+  if (lay) {
+    const out = lay.map(e => {
+      const c = CORE_SETTLEMENTS.find(c => c.id === e.id);
+      const gar = e.type === 'village' ? undefined : (c && c.type === e.type && c.garrison ? { ...c.garrison } : { ...DEFAULT_GARRISON[e.type] });
+      const s = mkS(e.id, e.type, e.name || 'Yerleşke', e.k, e.x / WS, e.z / WS, null, gar);
+      if (e.st) s.style = e.st;
+      if (e.type === 'village') s.parentId = e.pid;
+      return s;
+    });
+    for (const v of out) if (v.type === 'village' && !out.some(o => o.id === v.parentId)) {
+      const n = out.filter(o => o.type !== 'village' && o.k === v.k).sort((a, b) => Math.hypot(a.x - v.x, a.z - v.z) - Math.hypot(b.x - v.x, b.z - v.z))[0];
+      v.parentId = n ? n.id : undefined;
+    }
+    return out;
+  }
   const placed = [];
   for (const t of ['city', 'castle']) for (const s of CORE_SETTLEMENTS) if (s.type === t) fitSettle(s, placed);
   const all = [...CORE_SETTLEMENTS];

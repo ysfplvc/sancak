@@ -21,6 +21,7 @@ function worldVillageKey(s) {
   return (villageJobCache[s.id] = MODELS[key] ? key : 'Village_' + (WORLD_KINGDOM_NAMES[s.k] || 'Arion'));
 }
 function worldModelKey(s) {
+  if (s.style && MODELS[s.style]) return s.style; // 1.47: düzenleyiciden seçilen görünüm
   if (s.type === 'village') return worldVillageKey(s);
   const kn = WORLD_KINGDOM_NAMES[s.k] || 'Arion';
   if (s.type === 'castle') return 'Castle_' + kn;

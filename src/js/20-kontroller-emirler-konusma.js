@@ -311,12 +311,12 @@ const ptrVec = new THREE.Vector2();
 
 cvs.addEventListener('wheel', e => {
   if (gameState === 'world') {
-    worldZoom = clamp(worldZoom + (e.deltaY > 0 ? 0.14 : -0.14), 0.7, 2.2);
+    worldZoom = editMode ? clamp(worldZoom * (e.deltaY > 0 ? 1.15 : 1 / 1.15), zMin(), zMax()) : clamp(worldZoom + (e.deltaY > 0 ? 0.14 : -0.14), 0.7, 2.2);
   }
 }, { passive: true });
 
-$('btnZoomIn').onclick = () => { worldZoom = clamp(worldZoom - 0.22, 0.7, 2.2); };
-$('btnZoomOut').onclick = () => { worldZoom = clamp(worldZoom + 0.22, 0.7, 2.2); };
+$('btnZoomIn').onclick = () => { worldZoom = editMode ? clamp(worldZoom / 1.35, zMin(), zMax()) : clamp(worldZoom - 0.22, 0.7, 2.2); };
+$('btnZoomOut').onclick = () => { worldZoom = editMode ? clamp(worldZoom * 1.35, zMin(), zMax()) : clamp(worldZoom + 0.22, 0.7, 2.2); };
 const nextTs = t => t === 1 ? 2 : (t === 2 ? 4 : 1);
 $('btnPause').onclick = () => requestTime(0);
 $('btnPlay').onclick = () => requestTime(1);
@@ -325,8 +325,10 @@ $('btnFast').onclick = () => requestTime(2);
 // 0.8.1: Harita kamerası döndürülebilir. Dokun = yürü, sürükle = döndür/eğ, iki parmak = yakınlaştır
 let worldYaw = 0, worldTilt = 1.05;
 const TILT_MIN = 0.16; // 1.33: ufka kadar eğilebilir
+// 1.47: düzenleme modunda eğim = bakış açısı (radyan, 1.5 = tam kuş bakışı) ve yakınlaşma sınırları çok geniş
+const zMin = () => editMode ? 0.25 : 0.7, zMax = () => editMode ? 70 : 2.2, tMin = () => editMode ? 0.15 : TILT_MIN, tMax = () => editMode ? 1.5 : 1.8;
 const VIS_R = 105; // 1.29: savaş sisi — birliğinin görebildiği yarıçap (1.36.7: 70 → 105, %50 geniş)
-const seesMap = (x, z) => { const p = worldState.parties[mySlot()]; return !p || Math.hypot(x - p.x, z - p.z) < VIS_R; };
+const seesMap = (x, z) => { if (editMode) return true; const p = worldState.parties[mySlot()]; return !p || Math.hypot(x - p.x, z - p.z) < VIS_R; };
 // 1.33: harita kaydırılınca kamera haritanın o noktasında durur (birlik yürüse de kaymaz): { x, z } dünya konumu
 let camAt = null, camT = null;
 function lookAtMap(x, z) { camAt = { x: clamp(x, -WORLD_HALF, WORLD_HALF), z: clamp(z, -WORLD_HALF, WORLD_HALF) }; }
@@ -336,7 +338,8 @@ let wPinch = 0, wTwist = 0, wMidY = 0;
 // 1.29: haritayı parmakla kaydır; görüntü parmağın altında kayar
 function panMap(dx, dy) {
   const me = worldState.parties[mySlot()]; if (!me) return;
-  const k = 42 * worldZoom * 1.9 / innerHeight * (worldTilt < 0.6 ? 1.6 : 1);
+  const k = editMode ? 42 * worldZoom * 1.2 / innerHeight : 42 * worldZoom * 1.9 / innerHeight * (worldTilt < 0.6 ? 1.6 : 1);
+  if (editMode) dy /= Math.max(0.35, Math.sin(worldTilt));
   const sy = Math.sin(worldYaw), cy = Math.cos(worldYaw);
   const o = { ...camGoal() };
   o.x += (-cy * dx - sy * dy) * k;
@@ -345,6 +348,7 @@ function panMap(dx, dy) {
   if (camT) { camT.x = camAt.x; camT.z = camAt.z; } // parmağın altında anında kayar
 }
 function worldTap(cx, cy) {
+  if (editMode) return edTap(cx, cy);
   ptrVec.x = (cx / innerWidth) * 2 - 1;
   ptrVec.y = -(cy / innerHeight) * 2 + 1;
   raycaster.setFromCamera(ptrVec, camera);
@@ -551,19 +555,19 @@ cvs.addEventListener('pointermove', e => {
   if (wPtr.size >= 2) {
     const [a, b] = [...wPtr.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
-    if (wPinch > 0 && d > 0) worldZoom = clamp(worldZoom * wPinch / d, 0.7, 2.2);
+    if (wPinch > 0 && d > 0) worldZoom = clamp(worldZoom * wPinch / d, zMin(), zMax());
     wPinch = d;
     const tw = Math.atan2(b.y - a.y, b.x - a.x);
     let da = tw - wTwist; if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU;
     worldYaw += da; wTwist = tw; // 1.33: harita parmaklarla aynı yöne döner
-    const my = (a.y + b.y) / 2; worldTilt = clamp(worldTilt + (my - wMidY) * 0.006, TILT_MIN, 1.8); wMidY = my; // iki parmak yukarı = ufka bak
+    const my = (a.y + b.y) / 2; worldTilt = clamp(worldTilt + (my - wMidY) * 0.006, tMin(), tMax()); wMidY = my; // iki parmak yukarı = ufka bak
     return;
   }
   if (!p.moved && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 10) p.moved = true;
   if (p.moved) {
     if (p.btn === 2 || p.btn === 1) { // fare: sağ ya da orta tuş döndürür ve eğer
       worldYaw -= dx * 0.008;
-      worldTilt = clamp(worldTilt + dy * 0.004, TILT_MIN, 1.8);
+      worldTilt = clamp(worldTilt + dy * 0.004, tMin(), tMax());
     } else panMap(dx, dy);
   }
 });

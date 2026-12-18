@@ -3,6 +3,7 @@ let botMode = 'FOLLOW';
 let timeScale = 1; // 0.8: harita zamanını hızlandırma (1x / 2x / 4x)
 let botPatrolAng = 0;
 let worldZoom = 1.0;
+var editMode = false; // 1.47: yerleşim düzenleme modu (kuş bakışı, savaş sisi yok)
 
 const BANDIT_TEMPLATES = [
   { name: 'Çapulcu Çetesi', roster: { inf1: 5, rng1: 2 } },

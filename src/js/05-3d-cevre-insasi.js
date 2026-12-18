@@ -824,6 +824,7 @@ function setWorldView(on) {
   const lo = on ? Math.max(0, 0.8 - worldTilt) * 420 : 0; // 1.33: ufka bakınca uzaklar sise gömülmesin
   scene.fog.near = on ? 90 + lo * 0.5 : 110;
   scene.fog.far = on ? 280 + lo : 460;
+  if (on && editMode) { scene.fog.near = 20000; scene.fog.far = 40000; } // 1.47: düzenleme modunda sis yok
   applyWeatherLook(on);
 }
 

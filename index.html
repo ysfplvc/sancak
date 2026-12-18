@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.46.1">
-<title>Sancak v1.46.1 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.47.0">
+<title>Sancak v1.47.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -632,6 +632,7 @@ body.spec #specBox{display:block;position:absolute;top:44px;left:50%;transform:t
       <button class="btn sm" id="btnHamEncy">📖 Ansiklopedi (N)</button>
       <button class="btn sm" id="btnHamEvents">📰 Olaylar</button>
       <button class="btn sm" id="btnHamSave">💾 Kayıtlar</button>
+      <button class="btn sm" id="btnHamEdit">🛠️ Yerleşim düzenle</button>
       <button class="btn sm" id="btnBotMode">Bot: Takip</button>
       <button class="btn sm" id="btnGameMenu">🚪 Ayarlar ve çıkış</button>
     </div>
@@ -1045,7 +1046,7 @@ body.spec #specBox{display:block;position:absolute;top:44px;left:50%;transform:t
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.46.1';
+const VERSION = '1.47.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -2042,7 +2043,34 @@ function fitSettle(s, placed) {
   if (best) { s.x = Math.round(best[0]); s.z = Math.round(best[1]); }
   placed.push(s);
 }
+// 1.47: Yerleşim düzenleyicinin kaydı (localStorage). Varsa yerleşkeler otomatik yerleştirme yerine buradan kurulur.
+const SETTLE_LAYOUT_KEY = 'sancak_yerlesim';
+function loadSettleLayout() {
+  try {
+    const o = JSON.parse(localStorage.getItem(SETTLE_LAYOUT_KEY) || 'null');
+    if (!o || o.v !== 1 || !Array.isArray(o.list)) return null;
+    const ok = o.list.filter(e => e && ['city', 'castle', 'village'].includes(e.type) && e.k >= 1 && e.k <= 5 && Number.isFinite(e.x) && Number.isFinite(e.z) && Number.isFinite(e.id));
+    return ok.some(e => e.id === 7) ? ok : null; // hikâyenin köyü (Yeşilova) olmadan oyun kurulamaz
+  } catch (err) { return null; }
+}
+const DEFAULT_GARRISON = { city: { inf3: 9, rng3: 6, cav3: 4 }, castle: { inf2: 8, rng2: 5, cav2: 2 } };
 const SETTLEMENTS = (() => {
+  const lay = loadSettleLayout();
+  if (lay) {
+    const out = lay.map(e => {
+      const c = CORE_SETTLEMENTS.find(c => c.id === e.id);
+      const gar = e.type === 'village' ? undefined : (c && c.type === e.type && c.garrison ? { ...c.garrison } : { ...DEFAULT_GARRISON[e.type] });
+      const s = mkS(e.id, e.type, e.name || 'Yerleşke', e.k, e.x / WS, e.z / WS, null, gar);
+      if (e.st) s.style = e.st;
+      if (e.type === 'village') s.parentId = e.pid;
+      return s;
+    });
+    for (const v of out) if (v.type === 'village' && !out.some(o => o.id === v.parentId)) {
+      const n = out.filter(o => o.type !== 'village' && o.k === v.k).sort((a, b) => Math.hypot(a.x - v.x, a.z - v.z) - Math.hypot(b.x - v.x, b.z - v.z))[0];
+      v.parentId = n ? n.id : undefined;
+    }
+    return out;
+  }
   const placed = [];
   for (const t of ['city', 'castle']) for (const s of CORE_SETTLEMENTS) if (s.type === t) fitSettle(s, placed);
   const all = [...CORE_SETTLEMENTS];
@@ -3419,6 +3447,7 @@ function setWorldView(on) {
   const lo = on ? Math.max(0, 0.8 - worldTilt) * 420 : 0; // 1.33: ufka bakınca uzaklar sise gömülmesin
   scene.fog.near = on ? 90 + lo * 0.5 : 110;
   scene.fog.far = on ? 280 + lo : 460;
+  if (on && editMode) { scene.fog.near = 20000; scene.fog.far = 40000; } // 1.47: düzenleme modunda sis yok
   applyWeatherLook(on);
 }
 
@@ -4257,6 +4286,7 @@ function worldVillageKey(s) {
   return (villageJobCache[s.id] = MODELS[key] ? key : 'Village_' + (WORLD_KINGDOM_NAMES[s.k] || 'Arion'));
 }
 function worldModelKey(s) {
+  if (s.style && MODELS[s.style]) return s.style; // 1.47: düzenleyiciden seçilen görünüm
   if (s.type === 'village') return worldVillageKey(s);
   const kn = WORLD_KINGDOM_NAMES[s.k] || 'Arion';
   if (s.type === 'castle') return 'Castle_' + kn;
@@ -4859,6 +4889,7 @@ let botMode = 'FOLLOW';
 let timeScale = 1; // 0.8: harita zamanını hızlandırma (1x / 2x / 4x)
 let botPatrolAng = 0;
 let worldZoom = 1.0;
+var editMode = false; // 1.47: yerleşim düzenleme modu (kuş bakışı, savaş sisi yok)
 
 const BANDIT_TEMPLATES = [
   { name: 'Çapulcu Çetesi', roster: { inf1: 5, rng1: 2 } },
@@ -11851,6 +11882,7 @@ function clearViews() {
 
 function projectWorldLabel(key, wx, wy, wz, html, borderCol) {
   let el = labelEls.get(key);
+  if (editMode && worldZoom > 9 && !key.startsWith('ed')) { if (el) el.style.display = 'none'; return; } // 1.47: uzaktan bakışta yalnız yerleşke adları
   if (!el) {
     el = document.createElement('div');
     el.className = 'wlabel';
@@ -11990,7 +12022,8 @@ function renderWorldMap(elapsed) {
   }
   const near = (x, z) => Math.hypot(x - cx, z - cz) < LR;
 
-  for (const s of SETTLEMENTS) {
+  if (editMode) edLabels(seen); // 1.47: düzenleme modunda etiketleri düzenleyici çizer
+  else for (const s of SETTLEMENTS) {
     if (!near(s.x, s.z)) continue;
     const k = 'settle' + s.id;
     seen.add(k);
@@ -13695,12 +13728,12 @@ const ptrVec = new THREE.Vector2();
 
 cvs.addEventListener('wheel', e => {
   if (gameState === 'world') {
-    worldZoom = clamp(worldZoom + (e.deltaY > 0 ? 0.14 : -0.14), 0.7, 2.2);
+    worldZoom = editMode ? clamp(worldZoom * (e.deltaY > 0 ? 1.15 : 1 / 1.15), zMin(), zMax()) : clamp(worldZoom + (e.deltaY > 0 ? 0.14 : -0.14), 0.7, 2.2);
   }
 }, { passive: true });
 
-$('btnZoomIn').onclick = () => { worldZoom = clamp(worldZoom - 0.22, 0.7, 2.2); };
-$('btnZoomOut').onclick = () => { worldZoom = clamp(worldZoom + 0.22, 0.7, 2.2); };
+$('btnZoomIn').onclick = () => { worldZoom = editMode ? clamp(worldZoom / 1.35, zMin(), zMax()) : clamp(worldZoom - 0.22, 0.7, 2.2); };
+$('btnZoomOut').onclick = () => { worldZoom = editMode ? clamp(worldZoom * 1.35, zMin(), zMax()) : clamp(worldZoom + 0.22, 0.7, 2.2); };
 const nextTs = t => t === 1 ? 2 : (t === 2 ? 4 : 1);
 $('btnPause').onclick = () => requestTime(0);
 $('btnPlay').onclick = () => requestTime(1);
@@ -13709,8 +13742,10 @@ $('btnFast').onclick = () => requestTime(2);
 // 0.8.1: Harita kamerası döndürülebilir. Dokun = yürü, sürükle = döndür/eğ, iki parmak = yakınlaştır
 let worldYaw = 0, worldTilt = 1.05;
 const TILT_MIN = 0.16; // 1.33: ufka kadar eğilebilir
+// 1.47: düzenleme modunda eğim = bakış açısı (radyan, 1.5 = tam kuş bakışı) ve yakınlaşma sınırları çok geniş
+const zMin = () => editMode ? 0.25 : 0.7, zMax = () => editMode ? 70 : 2.2, tMin = () => editMode ? 0.15 : TILT_MIN, tMax = () => editMode ? 1.5 : 1.8;
 const VIS_R = 105; // 1.29: savaş sisi — birliğinin görebildiği yarıçap (1.36.7: 70 → 105, %50 geniş)
-const seesMap = (x, z) => { const p = worldState.parties[mySlot()]; return !p || Math.hypot(x - p.x, z - p.z) < VIS_R; };
+const seesMap = (x, z) => { if (editMode) return true; const p = worldState.parties[mySlot()]; return !p || Math.hypot(x - p.x, z - p.z) < VIS_R; };
 // 1.33: harita kaydırılınca kamera haritanın o noktasında durur (birlik yürüse de kaymaz): { x, z } dünya konumu
 let camAt = null, camT = null;
 function lookAtMap(x, z) { camAt = { x: clamp(x, -WORLD_HALF, WORLD_HALF), z: clamp(z, -WORLD_HALF, WORLD_HALF) }; }
@@ -13720,7 +13755,8 @@ let wPinch = 0, wTwist = 0, wMidY = 0;
 // 1.29: haritayı parmakla kaydır; görüntü parmağın altında kayar
 function panMap(dx, dy) {
   const me = worldState.parties[mySlot()]; if (!me) return;
-  const k = 42 * worldZoom * 1.9 / innerHeight * (worldTilt < 0.6 ? 1.6 : 1);
+  const k = editMode ? 42 * worldZoom * 1.2 / innerHeight : 42 * worldZoom * 1.9 / innerHeight * (worldTilt < 0.6 ? 1.6 : 1);
+  if (editMode) dy /= Math.max(0.35, Math.sin(worldTilt));
   const sy = Math.sin(worldYaw), cy = Math.cos(worldYaw);
   const o = { ...camGoal() };
   o.x += (-cy * dx - sy * dy) * k;
@@ -13729,6 +13765,7 @@ function panMap(dx, dy) {
   if (camT) { camT.x = camAt.x; camT.z = camAt.z; } // parmağın altında anında kayar
 }
 function worldTap(cx, cy) {
+  if (editMode) return edTap(cx, cy);
   ptrVec.x = (cx / innerWidth) * 2 - 1;
   ptrVec.y = -(cy / innerHeight) * 2 + 1;
   raycaster.setFromCamera(ptrVec, camera);
@@ -13935,19 +13972,19 @@ cvs.addEventListener('pointermove', e => {
   if (wPtr.size >= 2) {
     const [a, b] = [...wPtr.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
-    if (wPinch > 0 && d > 0) worldZoom = clamp(worldZoom * wPinch / d, 0.7, 2.2);
+    if (wPinch > 0 && d > 0) worldZoom = clamp(worldZoom * wPinch / d, zMin(), zMax());
     wPinch = d;
     const tw = Math.atan2(b.y - a.y, b.x - a.x);
     let da = tw - wTwist; if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU;
     worldYaw += da; wTwist = tw; // 1.33: harita parmaklarla aynı yöne döner
-    const my = (a.y + b.y) / 2; worldTilt = clamp(worldTilt + (my - wMidY) * 0.006, TILT_MIN, 1.8); wMidY = my; // iki parmak yukarı = ufka bak
+    const my = (a.y + b.y) / 2; worldTilt = clamp(worldTilt + (my - wMidY) * 0.006, tMin(), tMax()); wMidY = my; // iki parmak yukarı = ufka bak
     return;
   }
   if (!p.moved && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 10) p.moved = true;
   if (p.moved) {
     if (p.btn === 2 || p.btn === 1) { // fare: sağ ya da orta tuş döndürür ve eğer
       worldYaw -= dx * 0.008;
-      worldTilt = clamp(worldTilt + dy * 0.004, TILT_MIN, 1.8);
+      worldTilt = clamp(worldTilt + dy * 0.004, tMin(), tMax());
     } else panMap(dx, dy);
   }
 });
@@ -15613,10 +15650,15 @@ function frame(now) {
     animIntroFire(clock);
     if (keys.has('KeyQ')) worldYaw += dt * 1.6;
     if (keys.has('KeyE')) worldYaw -= dt * 1.6;
-    if (keys.has('KeyR')) worldTilt = clamp(worldTilt - dt * 0.8, TILT_MIN, 1.8);
-    if (keys.has('KeyF')) worldTilt = clamp(worldTilt + dt * 0.8, TILT_MIN, 1.8);
+    if (keys.has('KeyR')) worldTilt = clamp(worldTilt - dt * 0.8, tMin(), tMax());
+    if (keys.has('KeyF')) worldTilt = clamp(worldTilt + dt * 0.8, tMin(), tMax());
     const yaw = ic ? clock * 0.06 : worldYaw, tilt = ic ? ic[3] : worldTilt;
-    { // 1.33: kamera hedefe tam bağlı; alçak eğimde bakış ufka kalkar, kamera yere gömülmez
+    if (editMode) { // 1.47: düzenleme kamerası: tilt = bakış açısı (radyan); yükseklik ve uzaklık serbest, kuş bakışına kadar
+      const pit = clamp(tilt, 0.15, 1.5), cx = tx + Math.sin(yaw) * dist * Math.cos(pit), cz = tz + Math.cos(yaw) * dist * Math.cos(pit);
+      camera.position.set(cx, Math.max(ty + dist * Math.sin(pit), HWs(cx, cz) + 3), cz);
+      camera.lookAt(tx, ty, tz);
+      edTick();
+    } else { // 1.33: kamera hedefe tam bağlı; alçak eğimde bakış ufka kalkar, kamera yere gömülmez
       const cx = tx + Math.sin(yaw) * dist * 0.85, cz = tz + Math.cos(yaw) * dist * 0.85;
       // 1.43: kamera ile birlik arasındaki dağ yamacına da gömülmez
       camera.position.set(cx, Math.max(ty + dist * tilt, HWs(cx, cz) + 2.5, HW((cx + tx) / 2, (cz + tz) / 2) + 4), cz);
@@ -15793,6 +15835,175 @@ function frame(now) {
 }
 
 requestAnimationFrame(frame);
+// ---------- 1.47: YERLEŞİM DÜZENLEME MODU ----------
+// Menüden (☰ → 🛠️ Yerleşim düzenle) açılır. Kuş bakışı kamera, savaş sisi yok, yerleşke ekle / sil / taşı / görünüm seç.
+// Oyun bu sırada durur ve gerçek yerleşkelere dokunulmaz: değişiklikler ED.list üzerinde yapılır, "Kaydet ve uygula" deyince
+// düzen localStorage'a yazılır ve oyun yeniden açılır (yollar, ağaç temizliği, zemin düzlemesi yeni yerlere göre kurulur).
+const ED = { list: [], sel: null, tool: 'sel', newK: 1, mesh: new Map(), ring: null, prev: null, ui: null, nextId: 200 };
+const ED_TYPE_TR = { city: 'Şehir', castle: 'Kale', village: 'Köy' };
+const ED_ICON = { city: '🏛️', castle: '🏰', village: '🏡' };
+const ED_JOB_TR = { Fishing: 'Balıkçı', GrainMill: 'Değirmen', Livestock: 'Hayvancılık', Lumber: 'Oduncu', Mining: 'Madenci' };
+const ED_R = { city: 34, castle: 28, village: 20 };
+
+function edStyleOptions(type) {
+  const opts = [['', 'Otomatik']];
+  for (const k of [1, 2, 3, 4, 5]) {
+    const kn = WORLD_KINGDOM_NAMES[k], key = type === 'city' ? 'City_' + kn + '_Flat' : type === 'castle' ? 'Castle_' + kn : 'Village_' + kn;
+    if (MODELS[key]) opts.push([key, (type === 'village' ? 'Köy · ' : '') + KINGDOMS[k].n.split(' ')[0] + ' tarzı']);
+  }
+  if (type === 'village') for (const j of WORLD_VILLAGE_JOBS) if (MODELS['Village_' + j]) opts.push(['Village_' + j, ED_JOB_TR[j] + ' köyü']);
+  return opts;
+}
+function edFake(e) { return { id: e.id, type: e.type, k: e.k, owner: e.k, x: e.x, z: e.z, name: e.name, style: e.st || undefined }; }
+function edBuild(e) {
+  const old = ED.mesh.get(e); if (old) worldDecorGroup.remove(old);
+  delete villageJobCache[e.id];
+  let m = makeWorldSettlementModel(edFake(e));
+  if (!m) { // model yoksa basit bir kutu
+    m = new THREE.Mesh(new THREE.BoxGeometry(16, 8, 16), new THREE.MeshStandardMaterial({ color: ownerCol(e.k) })); m.position.y = 4;
+    const g = new THREE.Group(); g.add(m); m = g;
+  }
+  m.position.set(e.x, HW(e.x, e.z), e.z);
+  worldDecorGroup.add(m); ED.mesh.set(e, m);
+}
+function edCounts() { const c = { city: 0, castle: 0, village: 0 }; for (const e of ED.list) c[e.type]++; return c; }
+function edCanPlace(x, z, self) {
+  if (Math.max(Math.abs(x), Math.abs(z)) > 1260) return 'Haritanın kenarına yerleşke kurulmaz.';
+  if (rivNear0(x, z).d < 36) return 'Nehire çok yakın.';
+  if (inMountain(x, z, 4)) return 'Geçilemez dağ zirvesi.';
+  for (const o of ED.list) if (o !== self && Math.hypot(o.x - x, o.z - z) < (o.type === 'village' || (self && self.type === 'village') ? 30 : 60)) return 'Başka bir yerleşkeye çok yakın.';
+  return '';
+}
+function edSelect(e) { ED.sel = e; edUI(); }
+function edNearest(x, z, mpp) {
+  let best = null, bd = 1e9;
+  for (const e of ED.list) { const d = Math.hypot(e.x - x, e.z - z); if (d < Math.max(ED_R[e.type], 22 * mpp) && d < bd) { bd = d; best = e; } }
+  return best;
+}
+function edTap(cx, cy) {
+  ptrVec.x = (cx / innerWidth) * 2 - 1; ptrVec.y = -(cy / innerHeight) * 2 + 1;
+  raycaster.setFromCamera(ptrVec, camera);
+  const hits = raycaster.intersectObjects(worldChunks.filter(c => c.g.visible).map(c => c.t), false);
+  if (!hits.length) return;
+  const p = hits[0].point, mpp = 2 * hits[0].distance * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / innerHeight;
+  const near = edNearest(p.x, p.z, mpp), t = ED.tool;
+  if (t === 'sel') return edSelect(near);
+  if (t === 'del') {
+    if (!near) return;
+    if (near.id === 7) return showToast('🏡 Yeşilova hikâyenin köyü: silinemez.');
+    ED.list.splice(ED.list.indexOf(near), 1);
+    const m = ED.mesh.get(near); if (m) worldDecorGroup.remove(m); ED.mesh.delete(near);
+    if (ED.sel === near) ED.sel = null;
+    showToast('🗑️ ' + near.name + ' silindi.'); return edUI();
+  }
+  if (t === 'move') {
+    if (near && near !== ED.sel) return edSelect(near);
+    if (!ED.sel) return showToast('Önce taşınacak yerleşkeye dokun.');
+    const why = edCanPlace(p.x, p.z, ED.sel); if (why) return showToast('⚠️ ' + why);
+    ED.sel.x = Math.round(p.x); ED.sel.z = Math.round(p.z); edBuild(ED.sel); return edUI();
+  }
+  // ekleme araçları: city / castle / village
+  const why = edCanPlace(p.x, p.z, { type: t }); if (why) return showToast('⚠️ ' + why);
+  const n = ED.list.filter(e => e.type === t).length + 1;
+  const e = { id: ED.nextId++, type: t, k: ED.newK, x: Math.round(p.x), z: Math.round(p.z), name: 'Yeni ' + ED_TYPE_TR[t] + ' ' + n, st: null, pid: undefined };
+  if (t === 'village') { const pr = ED.list.filter(o => o.type !== 'village' && o.k === e.k).sort((a, b) => Math.hypot(a.x - e.x, a.z - e.z) - Math.hypot(b.x - e.x, b.z - e.z))[0]; e.pid = pr && pr.id; }
+  ED.list.push(e); edBuild(e); ED.tool = 'sel'; edSelect(e);
+}
+// çerçeve başına: oyunu durdur, seçim halkası
+function edTick() {
+  if (worldState.wait) setTimeMode(0, 0);
+  if (!ED.ring) {
+    const g = new THREE.RingGeometry(0.92, 1, 40); g.rotateX(-Math.PI / 2);
+    ED.ring = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffd23c, depthTest: false, transparent: true })); ED.ring.renderOrder = 999;
+    worldDecorGroup.add(ED.ring);
+  }
+  const e = ED.sel; ED.ring.visible = !!e;
+  if (e) {
+    const y = HW(e.x, e.z) + 1.5; ED.ring.position.set(e.x, y, e.z);
+    const mpp = 2 * camera.position.distanceTo(ED.ring.position) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / innerHeight;
+    ED.ring.scale.setScalar(Math.max(ED_R[e.type] * 0.8, mpp * 20));
+  }
+}
+function edLabels(seen) {
+  for (const e of ED.list) {
+    const k = 'ed' + e.id; seen.add(k);
+    const sel = e === ED.sel, col = ownerCol(e.k), hOff = e.type === 'city' ? 15 : e.type === 'castle' ? 13 : 3.6;
+    projectWorldLabel(k, e.x, HW(e.x, e.z) + hOff, e.z, `${ED_ICON[e.type]} ${e.name}${sel ? ' ◀' : ''}`, sel ? '#ffd23c' : col);
+  }
+}
+// ---------- arayüz ----------
+function edUI() {
+  if (!ED.ui) {
+    const st = document.createElement('style');
+    st.textContent = '#edPanel{position:fixed;left:8px;top:54px;z-index:60;width:212px;max-height:calc(100vh - 130px);overflow:auto;background:rgba(22,18,12,.93);border:1px solid #d8b25a;border-radius:10px;padding:7px;color:#e9e4d8;font:12px system-ui,sans-serif}'
+      + '#edPanel button,#edPanel select{font:12px system-ui,sans-serif;background:#2c2418;color:#f0e6c8;border:1px solid #6b5a33;border-radius:6px;padding:5px 4px;cursor:pointer}'
+      + '#edPanel button.on{background:#a8802c;color:#fff;border-color:#ffd23c}#edPanel .g{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:4px 0}'
+      + '#edPanel select{width:100%;margin:2px 0}#edPanel .t{font-weight:700;color:#d8b25a;margin:2px 0}#edPanel small{opacity:.8;display:block;margin:3px 0}';
+    document.head.appendChild(st);
+    const d = document.createElement('div'); d.id = 'edPanel'; document.body.appendChild(d); ED.ui = d;
+    d.addEventListener('pointerdown', e => e.stopPropagation());
+  }
+  const d = ED.ui, c = edCounts(), e = ED.sel;
+  const tb = (id, label) => `<button data-t="${id}" class="${ED.tool === id ? 'on' : ''}">${label}</button>`;
+  const kOpts = [1, 2, 3, 4, 5].map(k => `<option value="${k}" ${(e ? e.k : ED.newK) === k ? 'selected' : ''}>${KINGDOMS[k].n}</option>`).join('');
+  const sOpts = e ? edStyleOptions(e.type).map(([v, l]) => `<option value="${v}" ${(e.st || '') === v ? 'selected' : ''}>${l}</option>`).join('') : '';
+  d.innerHTML = `<div class="t">🛠️ Yerleşim düzenleme</div>
+  <div class="g">${tb('sel', '👆 Seç')}${tb('move', '↔️ Taşı')}${tb('city', '➕ Şehir')}${tb('castle', '➕ Kale')}${tb('village', '➕ Köy')}${tb('del', '🗑️ Sil')}</div>
+  <div class="t">Krallık ${e ? '(seçili yerleşke)' : '(yeni eklenenler)'}</div><select id="edK">${kOpts}</select>
+  ${e ? `<div class="t">Görünüm</div><select id="edS">${sOpts}</select><button id="edName" style="width:100%">✏️ Adı değiştir</button>` : ''}
+  <small>${e ? `Seçili: ${ED_ICON[e.type]} <b>${e.name}</b> (${ED_TYPE_TR[e.type]})` : 'Hiçbir şey seçili değil.'}<br>Toplam: ${c.city} şehir · ${c.castle} kale · ${c.village} köy</small>
+  <div class="g"><button id="edTop">🦅 Kuş bakışı</button><button id="edAll">🗺️ Tüm harita</button></div>
+  <button id="edSave" style="width:100%;background:#2f6b34">💾 Kaydet ve uygula</button>
+  <div class="g"><button id="edReset">♻️ Varsayılan</button><button id="edExit">✖ Çık</button></div>
+  <small>Dokun: seç / yerleştir. Sürükle: kaydır. İki parmak ya da fare tekerleği: yakınlaş, eğ, döndür. Uygulayınca oyun yeniden açılır, yollar yeni yerlere göre kurulur.</small>`;
+  d.querySelectorAll('button[data-t]').forEach(b => b.onclick = () => { ED.tool = b.dataset.t; edUI(); });
+  $('edK').onchange = ev => { const k = +ev.target.value; if (e) { e.k = k; e.st = null; edBuild(e); } else ED.newK = k; ED.newK = k; edUI(); };
+  if (e) {
+    $('edS').onchange = ev => { e.st = ev.target.value || null; edBuild(e); edUI(); };
+    $('edName').onclick = () => { const n = prompt('Yerleşkenin adı:', e.name); if (n && n.trim()) { e.name = n.trim().slice(0, 28); edUI(); } };
+  }
+  $('edTop').onclick = () => { worldTilt = 1.5; };
+  $('edAll').onclick = () => { camAt = { x: 0, z: 0 }; worldYaw = 0; worldTilt = 1.5; worldZoom = 64; };
+  $('edSave').onclick = edSave;
+  $('edReset').onclick = () => { if (confirm('Düzenlemeler silinsin ve yerleşkeler varsayılan yerlerine dönsün? Oyun yeniden açılır.')) { localStorage.removeItem(SETTLE_LAYOUT_KEY); edReload(); } };
+  $('edExit').onclick = () => edExit();
+}
+async function edReload() { try { if (typeof saveCampaign === 'function') await saveCampaign(); } catch (e) { } location.reload(); }
+function edSave() {
+  const c = edCounts();
+  if (!ED.list.some(e => e.id === 7)) return showToast('Yeşilova silinmiş olamaz.');
+  if (!confirm(`Düzen kaydedilsin mi? (${c.city} şehir, ${c.castle} kale, ${c.village} köy)\nOyun otomatik kaydedilip yeniden açılacak; "Devam" ile kaldığın yerden sürdürebilirsin.`)) return;
+  localStorage.setItem(SETTLE_LAYOUT_KEY, JSON.stringify({ v: 1, list: ED.list.map(e => ({ id: e.id, type: e.type, k: e.k, x: e.x, z: e.z, name: e.name, st: e.st || undefined, pid: e.pid })) }));
+  edReload();
+}
+function edEnter() {
+  if (editMode) return;
+  if (gameState !== 'world') return showToast('Düzenleme modu yalnız dünya haritasında açılır.');
+  if (mode !== 'solo') return showToast('Yerleşim düzenleme yalnız tek kişilik oyunda açılır.');
+  if (typeof closeSettle === 'function' && uiSettle) closeSettle();
+  $('hamMenu').classList.add('hidden');
+  ED.list = SETTLEMENTS.map(s => ({ id: s.id, type: s.type, k: s.k, x: s.x, z: s.z, name: s.name, st: s.style || null, pid: s.parentId }));
+  ED.nextId = Math.max(200, ...ED.list.map(e => e.id + 1)); ED.sel = null; ED.tool = 'sel'; ED.newK = 1;
+  for (const s of SETTLEMENTS) if (s.mesh) s.mesh.visible = false;
+  ED.mesh.clear(); for (const e of ED.list) edBuild(e);
+  ED.prev = { zoom: worldZoom, tilt: worldTilt, yaw: worldYaw, camAt };
+  editMode = true;
+  camera.near = 1; camera.far = 9000; camera.updateProjectionMatrix();
+  worldZoom = 6; worldTilt = 1.1; setTimeMode(0, 0);
+  edUI(); ED.ui.style.display = 'block';
+  showToast('🛠️ Düzenleme modu: oyun durdu, sis kalktı. Kamera serbest.');
+}
+function edExit() {
+  if (!editMode) return;
+  editMode = false;
+  for (const m of ED.mesh.values()) worldDecorGroup.remove(m);
+  ED.mesh.clear(); if (ED.ring) ED.ring.visible = false;
+  for (const s of SETTLEMENTS) if (s.mesh) s.mesh.visible = true;
+  camera.near = 0.1; camera.far = 800; camera.updateProjectionMatrix();
+  if (ED.prev) { worldZoom = ED.prev.zoom; worldTilt = ED.prev.tilt; worldYaw = ED.prev.yaw; camAt = ED.prev.camAt; }
+  if (ED.ui) ED.ui.style.display = 'none';
+}
+$('btnHamEdit').onclick = edEnter;
 </script>
 </body>
 </html>

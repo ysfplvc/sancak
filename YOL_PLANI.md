@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 17 Aralık 2026 · Şu anki sürüm: 1.46.1 (dünya haritası Blender modelleri; yayında değil) · 1.45.0 yayında · Sıradaki: Aşama 7 — Ekonomi (yapılacaklar listesi)*
+*Son güncelleme: 17 Aralık 2026 · Şu anki sürüm: 1.47.0 (yerleşim düzenleme modu; yayında değil) · 1.45.0 yayında · Sıradaki: Aşama 7 — Ekonomi (yapılacaklar listesi)*
 
 ## Temel kararlar
 
@@ -47,6 +47,15 @@
 
 ### Bekleyen iş
 - Kullanıcı boş haritaya şehir, kale ve köy yerlerini çizecek; çizim oyuna işlenecek.
+
+---
+
+## ✅ Yerleşim düzenleme modu — 1.47.0 (yayında değil)
+
+- **Giriş:** ☰ menüsü → 🛠️ Yerleşim düzenle (yalnız tek kişilik oyun, dünya haritasında). Oyun durur, savaş sisi kalkar (bütün birlikler görünür), kamera serbest: tam kuş bakışı (eğim 86°), en çok ~2900 m yükseklik, 🗺️ Tüm harita düğmesi bütün haritayı gösterir.
+- **Araçlar:** Seç, Taşı, ➕ Şehir / Kale / Köy ekle, 🗑️ Sil; seçiliyken krallık, görünüm (model stili, köy mesleği) ve ad değiştirilir. Yeşilova (hikâye köyü) silinemez; nehire, dağ zirvesine ve başka yerleşkeye çok yakın yere konmaz.
+- **Kaydet ve uygula:** düzen localStorage'a yazılır (`sancak_yerlesim`), oyun otomatik kaydedilip yeniden açılır; yollar, ağaç temizliği ve zemin düzlemesi yeni yerlere göre kurulur. ♻️ Varsayılan düzeni geri getirir.
+- **Bilinen:** düzenleme sırasında yollar eski yerlere göre görünür (uygulayınca güncellenir); tüm haritayı gösteren görünüm telefonda ağır olabilir.
 
 ---
 

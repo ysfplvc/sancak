@@ -461,10 +461,15 @@ function frame(now) {
     animIntroFire(clock);
     if (keys.has('KeyQ')) worldYaw += dt * 1.6;
     if (keys.has('KeyE')) worldYaw -= dt * 1.6;
-    if (keys.has('KeyR')) worldTilt = clamp(worldTilt - dt * 0.8, TILT_MIN, 1.8);
-    if (keys.has('KeyF')) worldTilt = clamp(worldTilt + dt * 0.8, TILT_MIN, 1.8);
+    if (keys.has('KeyR')) worldTilt = clamp(worldTilt - dt * 0.8, tMin(), tMax());
+    if (keys.has('KeyF')) worldTilt = clamp(worldTilt + dt * 0.8, tMin(), tMax());
     const yaw = ic ? clock * 0.06 : worldYaw, tilt = ic ? ic[3] : worldTilt;
-    { // 1.33: kamera hedefe tam bağlı; alçak eğimde bakış ufka kalkar, kamera yere gömülmez
+    if (editMode) { // 1.47: düzenleme kamerası: tilt = bakış açısı (radyan); yükseklik ve uzaklık serbest, kuş bakışına kadar
+      const pit = clamp(tilt, 0.15, 1.5), cx = tx + Math.sin(yaw) * dist * Math.cos(pit), cz = tz + Math.cos(yaw) * dist * Math.cos(pit);
+      camera.position.set(cx, Math.max(ty + dist * Math.sin(pit), HWs(cx, cz) + 3), cz);
+      camera.lookAt(tx, ty, tz);
+      edTick();
+    } else { // 1.33: kamera hedefe tam bağlı; alçak eğimde bakış ufka kalkar, kamera yere gömülmez
       const cx = tx + Math.sin(yaw) * dist * 0.85, cz = tz + Math.cos(yaw) * dist * 0.85;
       // 1.43: kamera ile birlik arasındaki dağ yamacına da gömülmez
       camera.position.set(cx, Math.max(ty + dist * tilt, HWs(cx, cz) + 2.5, HW((cx + tx) / 2, (cz + tz) / 2) + 4), cz);
