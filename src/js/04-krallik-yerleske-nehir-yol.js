@@ -140,6 +140,7 @@ const SETTLEMENTS = (() => {
       const gar = e.type === 'village' ? undefined : (c && c.type === e.type && c.garrison ? { ...c.garrison } : { ...DEFAULT_GARRISON[e.type] });
       const s = mkS(e.id, e.type, e.name || 'Yerleşke', e.k, e.x / WS, e.z / WS, null, gar);
       if (e.st) s.style = e.st;
+      if (Number.isFinite(e.r)) s.yaw = e.r;
       if (e.type === 'village') s.parentId = e.pid;
       return s;
     });

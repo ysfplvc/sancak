@@ -33,6 +33,7 @@ function worldModelKey(s) {
 }
 // Ön yüz (kapı) yola baksın: yerleşkeye bağlanan yolun karşı ucuna döner. Yol yoksa s.id'ye göre sabit bir yön.
 function worldModelYaw(s) {
+  if (Number.isFinite(s.yaw)) return s.yaw; // 1.47.3: düzenleyiciden elle seçilen yön
   let best = null, bd = 0;
   for (const [ax, az, bx, bz] of ROADS) {
     let dx, dz;

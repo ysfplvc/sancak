@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.47.2">
-<title>Sancak v1.47.2 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.47.3">
+<title>Sancak v1.47.3 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1046,7 +1046,7 @@ body.spec #specBox{display:block;position:absolute;top:44px;left:50%;transform:t
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.47.2';
+const VERSION = '1.47.3';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -2072,6 +2072,7 @@ const SETTLEMENTS = (() => {
       const gar = e.type === 'village' ? undefined : (c && c.type === e.type && c.garrison ? { ...c.garrison } : { ...DEFAULT_GARRISON[e.type] });
       const s = mkS(e.id, e.type, e.name || 'Yerleşke', e.k, e.x / WS, e.z / WS, null, gar);
       if (e.st) s.style = e.st;
+      if (Number.isFinite(e.r)) s.yaw = e.r;
       if (e.type === 'village') s.parentId = e.pid;
       return s;
     });
@@ -4308,6 +4309,7 @@ function worldModelKey(s) {
 }
 // Ön yüz (kapı) yola baksın: yerleşkeye bağlanan yolun karşı ucuna döner. Yol yoksa s.id'ye göre sabit bir yön.
 function worldModelYaw(s) {
+  if (Number.isFinite(s.yaw)) return s.yaw; // 1.47.3: düzenleyiciden elle seçilen yön
   let best = null, bd = 0;
   for (const [ax, az, bx, bz] of ROADS) {
     let dx, dz;
@@ -15866,7 +15868,10 @@ function edStyleOptions(type) {
   if (type === 'village') for (const j of WORLD_VILLAGE_JOBS) if (MODELS['Village_' + j]) opts.push(['Village_' + j, ED_JOB_TR[j] + ' köyü']);
   return opts;
 }
-function edFake(e) { return { id: e.id, type: e.type, k: e.k, owner: e.k, x: e.x, z: e.z, name: e.name, style: e.st || undefined }; }
+function edFake(e) { return { id: e.id, type: e.type, k: e.k, owner: e.k, x: e.x, z: e.z, name: e.name, style: e.st || undefined, yaw: e.r }; }
+const edYaw = e => Number.isFinite(e.r) ? e.r : worldModelYaw(edFake(e));
+const edDeg = e => Math.round((((edYaw(e) % TAU) + TAU) % TAU) * 180 / Math.PI) % 360;
+const edDegText = e => edDeg(e) + '°' + (Number.isFinite(e.r) ? '' : ' (otomatik)');
 function edBuild(e) {
   const old = ED.mesh.get(e); if (old) worldDecorGroup.remove(old);
   delete villageJobCache[e.id];
@@ -15997,7 +16002,8 @@ function edUI() {
   d.innerHTML = `<div class="t">🛠️ Yerleşim düzenleme</div>
   <div class="g">${tb('sel', '👆 Seç')}${tb('move', '↔️ Taşı')}${tb('city', '➕ Şehir')}${tb('castle', '➕ Kale')}${tb('village', '➕ Köy')}${tb('del', '🗑️ Sil')}</div>
   <div class="t">Krallık ${e ? '(seçili yerleşke)' : '(yeni eklenenler)'}</div><select id="edK">${kOpts}</select>
-  ${e ? `<div class="t">Görünüm</div><select id="edS">${sOpts}</select><button id="edName" style="width:100%">✏️ Adı değiştir</button>` : ''}
+  ${e ? `<div class="t">Görünüm</div><select id="edS">${sOpts}</select><button id="edName" style="width:100%">✏️ Adı değiştir</button>
+  <div class="t">Yön: <span id="edDeg">${edDegText(e)}</span></div><input id="edRot" type="range" min="0" max="359" value="${edDeg(e)}" style="width:100%"><div class="g"><button id="edRL">↺ −15°</button><button id="edRR">↻ +15°</button></div><button id="edRA" style="width:100%">🧭 Otomatik (yola baksın)</button>` : ''}
   <small>${e ? `Seçili: ${ED_ICON[e.type]} <b>${e.name}</b> (${ED_TYPE_TR[e.type]})` : 'Hiçbir şey seçili değil.'}<br>Toplam: ${c.city} şehir · ${c.castle} kale · ${c.village} köy</small>
   <div class="g"><button id="edTop">🦅 Kuş bakışı</button><button id="edAll">🗺️ Tüm harita</button></div>
   <button id="edIso" class="${ED.iso ? 'on' : ''}" style="width:100%">🗻 İzohips ${ED.iso ? '(açık)' : ''}</button>
@@ -16009,6 +16015,11 @@ function edUI() {
   $('edK').onchange = ev => { const k = +ev.target.value; if (e) { e.k = k; e.st = null; edBuild(e); } else ED.newK = k; ED.newK = k; edUI(); };
   if (e) {
     $('edS').onchange = ev => { e.st = ev.target.value || null; edBuild(e); edUI(); };
+    const setR = r => { r = ((r % TAU) + TAU) % TAU; e.r = r; const m = ED.mesh.get(e); if (m) m.rotation.y = r; $('edRot').value = edDeg(e); $('edDeg').textContent = edDegText(e); };
+    $('edRot').oninput = ev => setR(+ev.target.value * Math.PI / 180);
+    $('edRL').onclick = () => setR(edYaw(e) - Math.PI / 12);
+    $('edRR').onclick = () => setR(edYaw(e) + Math.PI / 12);
+    $('edRA').onclick = () => { e.r = undefined; edBuild(e); edUI(); };
     $('edName').onclick = () => { const n = prompt('Yerleşkenin adı:', e.name); if (n && n.trim()) { e.name = n.trim().slice(0, 28); edUI(); } };
   }
   $('edTop').onclick = () => { worldTilt = 1.5; };
@@ -16021,7 +16032,7 @@ function edUI() {
 }
 // Düzeni bir JSON dosyası olarak indirir ve panoya da kopyalar (nihai haritaya çevirmek için)
 function edExport() {
-  const txt = JSON.stringify({ v: 1, list: ED.list.map(e => ({ id: e.id, type: e.type, k: e.k, x: e.x, z: e.z, name: e.name, st: e.st || undefined, pid: e.pid })) }, null, 1);
+  const txt = JSON.stringify({ v: 1, list: ED.list.map(e => ({ id: e.id, type: e.type, k: e.k, x: e.x, z: e.z, name: e.name, st: e.st || undefined, r: e.r, pid: e.pid })) }, null, 1);
   try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = 'sancak-yerlesim.json'; document.body.appendChild(a); a.click(); a.remove(); } catch (err) { }
   try { navigator.clipboard.writeText(txt); } catch (err) { }
   showToast('📤 sancak-yerlesim.json indirildi (ve panoya kopyalandı). Dosyayı bana ver, nihai harita yaparım.');
@@ -16031,7 +16042,7 @@ function edSave() {
   const c = edCounts();
   if (!ED.list.some(e => e.id === 7)) return showToast('Yeşilova silinmiş olamaz.');
   if (!confirm(`Düzen kaydedilsin mi? (${c.city} şehir, ${c.castle} kale, ${c.village} köy)\nOyun otomatik kaydedilip yeniden açılacak; "Devam" ile kaldığın yerden sürdürebilirsin.`)) return;
-  localStorage.setItem(SETTLE_LAYOUT_KEY, JSON.stringify({ v: 1, list: ED.list.map(e => ({ id: e.id, type: e.type, k: e.k, x: e.x, z: e.z, name: e.name, st: e.st || undefined, pid: e.pid })) }));
+  localStorage.setItem(SETTLE_LAYOUT_KEY, JSON.stringify({ v: 1, list: ED.list.map(e => ({ id: e.id, type: e.type, k: e.k, x: e.x, z: e.z, name: e.name, st: e.st || undefined, r: e.r, pid: e.pid })) }));
   edReload();
 }
 async function edLoadSloped() {
@@ -16048,7 +16059,7 @@ async function edEnter() {
   $('hamMenu').classList.add('hidden');
   await edLoadSloped();
   if (editMode || gameState !== 'world') return;
-  ED.list = SETTLEMENTS.map(s => ({ id: s.id, type: s.type, k: s.k, x: s.x, z: s.z, name: s.name, st: s.style || null, pid: s.parentId }));
+  ED.list = SETTLEMENTS.map(s => ({ id: s.id, type: s.type, k: s.k, x: s.x, z: s.z, name: s.name, st: s.style || null, r: Number.isFinite(s.yaw) ? s.yaw : undefined, pid: s.parentId }));
   ED.nextId = Math.max(200, ...ED.list.map(e => e.id + 1)); ED.sel = null; ED.tool = 'sel'; ED.newK = 1;
   for (const s of SETTLEMENTS) if (s.mesh) s.mesh.visible = false;
   ED.mesh.clear(); for (const e of ED.list) edBuild(e);
