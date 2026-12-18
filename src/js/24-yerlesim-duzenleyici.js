@@ -12,7 +12,9 @@ function edStyleOptions(type) {
   const opts = [['', 'Otomatik']];
   for (const k of [1, 2, 3, 4, 5]) {
     const kn = WORLD_KINGDOM_NAMES[k], key = type === 'city' ? 'City_' + kn + '_Flat' : type === 'castle' ? 'Castle_' + kn : 'Village_' + kn;
-    if (MODELS[key]) opts.push([key, (type === 'village' ? 'Köy · ' : '') + KINGDOMS[k].n.split(' ')[0] + ' tarzı']);
+    const kl = KINGDOMS[k].n.split(' ')[0] + ' tarzı';
+    if (MODELS[key]) opts.push([key, (type === 'village' ? 'Köy · ' : '') + kl + (type === 'city' ? ' · düz' : '')]);
+    if (type === 'city' && MODELS['City_' + kn + '_Sloped']) opts.push(['City_' + kn + '_Sloped', kl + ' · eğimli']);
   }
   if (type === 'village') for (const j of WORLD_VILLAGE_JOBS) if (MODELS['Village_' + j]) opts.push(['Village_' + j, ED_JOB_TR[j] + ' köyü']);
   return opts;
@@ -94,6 +96,41 @@ function edLabels(seen) {
     projectWorldLabel(k, e.x, HW(e.x, e.z) + hOff, e.z, `${ED_ICON[e.type]} ${e.name}${sel ? ' ◀' : ''}`, sel ? '#ffd23c' : col);
   }
 }
+// ---------- izohips (yükseklik eğrileri) ----------
+// Bütün haritanın yüksekliği 2 m'lik ızgarada örneklenir; her 2,5 birimde ince, her 10 birimde kalın çizgi + yükseklik renk tonu.
+// Arazinin üstüne oturan, yüksekliğe göre kıvrılan şeffaf bir levha olarak çizilir.
+function edBuildIso() {
+  const N = 1440, C = 2 * WORLD_HALF / N, hs = new Float32Array(N * N);
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) hs[r * N + c] = HW(-WORLD_HALF + c * C, -WORLD_HALF + r * C);
+  const cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const g = cv.getContext('2d'), img = g.createImageData(N, N), d = img.data;
+  const lv = (r, c) => Math.floor(hs[Math.min(N - 1, r) * N + Math.min(N - 1, c)] / 2.5);
+  const put = (r, c, R, G, B, A) => { if (r >= N || c >= N) return; const i = (r * N + c) * 4; if (A >= d[i + 3]) { d[i] = R; d[i + 1] = G; d[i + 2] = B; d[i + 3] = A; } };
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const h = hs[r * N + c], t = Math.min(1, Math.max(0, h / 90));
+    put(r, c, 40 + 215 * t, 150 - 40 * t + 70 * t * t, 60 + 150 * t * t, 52); // alçak: yeşil, yüksek: kahve → beyaz
+  }
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const L = lv(r, c), lr = lv(r, c + 1), ld = lv(r + 1, c);
+    for (const o of [lr, ld]) if (o !== L) {
+      const major = Math.max(L, o) % 4 === 0, a = major ? [60, 30, 10, 235] : [90, 55, 25, 150];
+      put(r, c, ...a); put(r + 1, c, ...a); put(r, c + 1, ...a); if (major) { put(r + 1, c + 1, ...a); put(r + 2, c, ...a); put(r, c + 2, ...a); }
+    }
+  }
+  g.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4; tex.colorSpace = THREE.SRGBColorSpace;
+  const geo = new THREE.PlaneGeometry(2 * WORLD_HALF, 2 * WORLD_HALF, 480, 480); geo.rotateX(-Math.PI / 2);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setY(i, HW(p.getX(i), p.getZ(i)) + 0.8);
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  m.renderOrder = 5; m.frustumCulled = false; worldDecorGroup.add(m); ED.isoMesh = m;
+}
+function edToggleIso() {
+  ED.iso = !ED.iso;
+  if (ED.iso && !ED.isoMesh) { showToast('🗻 İzohips hazırlanıyor…', 4000); setTimeout(() => { edBuildIso(); if (ED.isoMesh) ED.isoMesh.visible = ED.iso; edUI(); }, 60); }
+  else if (ED.isoMesh) ED.isoMesh.visible = ED.iso;
+  edUI();
+}
 // ---------- arayüz ----------
 function edUI() {
   if (!ED.ui) {
@@ -116,6 +153,7 @@ function edUI() {
   ${e ? `<div class="t">Görünüm</div><select id="edS">${sOpts}</select><button id="edName" style="width:100%">✏️ Adı değiştir</button>` : ''}
   <small>${e ? `Seçili: ${ED_ICON[e.type]} <b>${e.name}</b> (${ED_TYPE_TR[e.type]})` : 'Hiçbir şey seçili değil.'}<br>Toplam: ${c.city} şehir · ${c.castle} kale · ${c.village} köy</small>
   <div class="g"><button id="edTop">🦅 Kuş bakışı</button><button id="edAll">🗺️ Tüm harita</button></div>
+  <button id="edIso" class="${ED.iso ? 'on' : ''}" style="width:100%">🗻 İzohips ${ED.iso ? '(açık)' : ''}</button>
   <button id="edExp" style="width:100%;margin-bottom:4px">📤 Haritayı dışa aktar (dosya)</button>
   <button id="edSave" style="width:100%;background:#2f6b34">💾 Kaydet ve uygula</button>
   <div class="g"><button id="edReset">♻️ Varsayılan</button><button id="edExit">✖ Çık</button></div>
@@ -129,6 +167,7 @@ function edUI() {
   $('edTop').onclick = () => { worldTilt = 1.5; };
   $('edAll').onclick = () => { camAt = { x: 0, z: 0 }; worldYaw = 0; worldTilt = 1.5; worldZoom = 64; };
   $('edExp').onclick = edExport;
+  $('edIso').onclick = edToggleIso;
   $('edSave').onclick = edSave;
   $('edReset').onclick = () => { if (confirm('Düzenlemeler silinsin ve yerleşkeler varsayılan yerlerine dönsün? Oyun yeniden açılır.')) { localStorage.removeItem(SETTLE_LAYOUT_KEY); edReload(); } };
   $('edExit').onclick = () => edExit();
@@ -148,12 +187,20 @@ function edSave() {
   localStorage.setItem(SETTLE_LAYOUT_KEY, JSON.stringify({ v: 1, list: ED.list.map(e => ({ id: e.id, type: e.type, k: e.k, x: e.x, z: e.z, name: e.name, st: e.st || undefined, pid: e.pid })) }));
   edReload();
 }
-function edEnter() {
+async function edLoadSloped() {
+  const miss = Object.values(WORLD_KINGDOM_NAMES).map(k => 'City_' + k + '_Sloped').filter(k => !MODELS[k]);
+  if (!miss.length) return;
+  showToast('⏳ Eğimli şehir modelleri yükleniyor…', 4000);
+  await Promise.all(miss.map(k => loadModel(k, 'assets/' + k + '.glb', 12000)));
+}
+async function edEnter() {
   if (editMode) return;
   if (gameState !== 'world') return showToast('Düzenleme modu yalnız dünya haritasında açılır.');
   if (mode !== 'solo') return showToast('Yerleşim düzenleme yalnız tek kişilik oyunda açılır.');
   if (typeof closeSettle === 'function' && uiSettle) closeSettle();
   $('hamMenu').classList.add('hidden');
+  await edLoadSloped();
+  if (editMode || gameState !== 'world') return;
   ED.list = SETTLEMENTS.map(s => ({ id: s.id, type: s.type, k: s.k, x: s.x, z: s.z, name: s.name, st: s.style || null, pid: s.parentId }));
   ED.nextId = Math.max(200, ...ED.list.map(e => e.id + 1)); ED.sel = null; ED.tool = 'sel'; ED.newK = 1;
   for (const s of SETTLEMENTS) if (s.mesh) s.mesh.visible = false;
@@ -173,6 +220,7 @@ function edExit() {
   for (const s of SETTLEMENTS) if (s.mesh) s.mesh.visible = true;
   camera.near = 0.1; camera.far = 800; camera.updateProjectionMatrix();
   if (ED.prev) { worldZoom = ED.prev.zoom; worldTilt = ED.prev.tilt; worldYaw = ED.prev.yaw; camAt = ED.prev.camAt; }
+  if (ED.isoMesh) ED.isoMesh.visible = false; ED.iso = false;
   if (ED.ui) ED.ui.style.display = 'none';
 }
 $('btnHamEdit').onclick = edEnter;

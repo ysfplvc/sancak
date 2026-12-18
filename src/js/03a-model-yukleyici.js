@@ -17,7 +17,14 @@ const WORLD_MODEL_KEYS = [
   ...Object.values(WORLD_KINGDOM_NAMES).flatMap(k => ['Village_' + k, 'City_' + k + '_Flat', 'Castle_' + k]),
   ...WORLD_VILLAGE_JOBS.map(j => 'Village_' + j)
 ];
-await Promise.all([loadModel('tasev', 'assets/tasev.glb'), ...WORLD_MODEL_KEYS.map(k => loadModel(k, 'assets/' + k + '.glb', 12000))]);
+// 1.47.2: düzende (kayıtlı ya da varsayılan) seçilmiş özel görünümler de açılışta yüklenir (ör. eğimli şehir modelleri)
+const LAYOUT_MODEL_KEYS = (() => {
+  try {
+    const o = JSON.parse(localStorage.getItem('sancak_yerlesim') || 'null') || (DEFAULT_SETTLE_LAYOUT && { list: DEFAULT_SETTLE_LAYOUT });
+    return [...new Set(((o && o.list) || []).map(e => e.st).filter(k => typeof k === 'string' && /^(City|Castle|Village)_[A-Za-z_]+$/.test(k) && !WORLD_MODEL_KEYS.includes(k)))];
+  } catch (err) { return []; }
+})();
+await Promise.all([loadModel('tasev', 'assets/tasev.glb'), ...[...WORLD_MODEL_KEYS, ...LAYOUT_MODEL_KEYS].map(k => loadModel(k, 'assets/' + k + '.glb', 12000))]);
 // modelden kopya: geometri ve malzeme paylaşılır (ek GPU belleği yok)
 function modelClone(key, x, y, z, ry = 0, s = 1) {
   const m = MODELS[key]; if (!m) return null;

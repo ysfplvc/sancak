@@ -94,7 +94,7 @@ function applyWeatherLook(world) {
   if (skyDome) skyDome.material.color.setHex(L.dome);
   if (!world) { scene.fog.near = L.n; scene.fog.far = L.f; }
   rainLines.visible = !world && BF.w === 'yagmur';
-  if (typeof cloudGroup !== 'undefined') cloudGroup.visible = world || BF.w === 'acik' || BF.w === 'yagmur';
+  if (typeof cloudGroup !== 'undefined') cloudGroup.visible = !(world && editMode) && (world || BF.w === 'acik' || BF.w === 'yagmur'); // 1.47.2: düzenlemede bulut yok
 }
 
 addEventListener('resize', () => {
