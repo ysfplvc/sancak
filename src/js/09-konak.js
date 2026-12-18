@@ -381,7 +381,7 @@ function resetWorldCampaign() {
 function updateCastleColors() {
   const roofs = new Set(mat.roofK);
   for (const s of SETTLEMENTS) {
-    if (s.type === 'village' || !s.mesh) continue;
+    if (!s.mesh || (s.type === 'village' && !s.mesh.userData.worldModel)) continue; // 1.46: model köylerinin renk şeridi de sahibine göre boyanır
     const targetMat = mat.roofK[s.owner] || mat.roofRed;
     if (s.flag) s.flag.material = flagMat(s.owner);
     s.mesh.traverse(obj => {

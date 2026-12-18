@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.45.0">
-<title>Sancak v1.45.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.46.0">
+<title>Sancak v1.46.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1045,7 +1045,7 @@ body.spec #specBox{display:block;position:absolute;top:44px;left:50%;transform:t
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.45.0';
+const VERSION = '1.46.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -1854,7 +1854,7 @@ function gbStable(B, x, z, w, d, rk = 'roof') {
 }
 // ---------- 1.36.12: BLENDER MODELLERİ (GLB) ----------
 // Modeller assets/ klasöründen yüklenir. Yüklenemezse (ağ yok, dosya yok) oyun kodla çizilen eski yapılarla çalışmaya devam eder.
-// Üst düzey await: oyun, modeller hazır olunca (en çok 8 sn) başlar; sahne kurucular modeli eşzamanlı kullanabilsin diye.
+// Üst düzey await: oyun, modeller hazır olunca (en çok 8-12 sn) başlar; sahne kurucular modeli eşzamanlı kullanabilsin diye.
 const MODELS = {};
 async function loadModel(key, url, ms = 8000) {
   try {
@@ -1863,11 +1863,60 @@ async function loadModel(key, url, ms = 8000) {
     MODELS[key] = gltf.scene;
   } catch (e) { console.warn('model yüklenemedi:', key, e); }
 }
-await loadModel('tasev', 'assets/tasev.glb');
+// 1.46: dünya haritası yerleşke modelleri (5 krallık stilinde köy, şehir, kale + 5 meslek köyü). Hepsi aynı anda yüklenir.
+const WORLD_KINGDOM_NAMES = { 1: 'Kayra', 2: 'Safarid', 3: 'Arion', 4: 'Severia', 5: 'Valen' };
+const WORLD_VILLAGE_JOBS = ['Fishing', 'GrainMill', 'Livestock', 'Lumber', 'Mining'];
+const WORLD_MODEL_KEYS = [
+  ...Object.values(WORLD_KINGDOM_NAMES).flatMap(k => ['Village_' + k, 'City_' + k, 'Castle_' + k]),
+  ...WORLD_VILLAGE_JOBS.map(j => 'Village_' + j)
+];
+await Promise.all([loadModel('tasev', 'assets/tasev.glb'), ...WORLD_MODEL_KEYS.map(k => loadModel(k, 'assets/' + k + '.glb', 12000))]);
 // modelden kopya: geometri ve malzeme paylaşılır (ek GPU belleği yok)
 function modelClone(key, x, y, z, ry = 0, s = 1) {
   const m = MODELS[key]; if (!m) return null;
   const c = m.clone(true); c.position.set(x, y, z); c.rotation.y = ry; c.scale.setScalar(s); return c;
+}
+// 1.46: modeli malzemeye göre BİRLEŞTİRİR. Bir köy 40-50 küçük parçadan oluşur; birleşince 7-18 çizim çağrısına iner (telefonda ısı ve hız için).
+// Dönen: [{ geo, mat, accent }]; geo bütün örnekler arasında paylaşılır. accent: "Mat_Faction_Accent" (sahibin rengine boyanan parçalar).
+const WORLD_BAKED = {};
+function bakeWorldModel(key) {
+  if (WORLD_BAKED[key]) return WORLD_BAKED[key];
+  const src = MODELS[key]; if (!src) return null;
+  src.updateMatrixWorld(true);
+  const parts = new Map();
+  src.traverse(o => {
+    if (!o.isMesh || !o.geometry.attributes.position) return;
+    const g = o.geometry.clone().applyMatrix4(o.matrixWorld), m = o.material;
+    let p = parts.get(m.name || m.uuid);
+    if (!p) parts.set(m.name || m.uuid, p = { mat: m, pos: [], nor: [], uv: [], idx: [], n: 0 });
+    const pa = g.attributes.position.array, na = g.attributes.normal ? g.attributes.normal.array : null, ua = g.attributes.uv ? g.attributes.uv.array : null, cnt = g.attributes.position.count;
+    p.pos.push(pa); p.nor.push(na || new Float32Array(cnt * 3)); p.uv.push(ua || new Float32Array(cnt * 2));
+    const ix = g.index ? g.index.array : null;
+    if (ix) for (let i = 0; i < ix.length; i++) p.idx.push(ix[i] + p.n); else for (let i = 0; i < cnt; i++) p.idx.push(i + p.n);
+    p.n += cnt;
+  });
+  const cat = (arrs, len) => { const out = new Float32Array(len); let o = 0; for (const a of arrs) { out.set(a, o); o += a.length; } return out; };
+  const out = [];
+  for (const p of parts.values()) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(cat(p.pos, p.n * 3), 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(cat(p.nor, p.n * 3), 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(cat(p.uv, p.n * 2), 2));
+    geo.setIndex(new THREE.BufferAttribute(p.n > 65535 ? Uint32Array.from(p.idx) : Uint16Array.from(p.idx), 1));
+    geo.computeBoundingSphere(); geo.computeBoundingBox();
+    const m = p.mat, nm = m.name || '';
+    // tek yüzlü çizim daha hızlı; yalnız ince yüzeylerde (kumaş, yaprak, saman, ekin) iki yüz kalır
+    m.side = /Fabric|Awning|Foliage|Palm|Pine|Cypress|Hay|Crop|Felt|Linen|Banner|Faction/i.test(nm) ? THREE.DoubleSide : THREE.FrontSide;
+    out.push({ geo, mat: m, accent: nm === 'Mat_Faction_Accent' });
+  }
+  return (WORLD_BAKED[key] = out);
+}
+// Birleşik modelden bir örnek: sahibin rengi accentMat ile gelir. Dönen grup bütün örneklerle geometri paylaşır.
+function worldModelInstance(key, accentMat) {
+  const parts = bakeWorldModel(key); if (!parts) return null;
+  const g = new THREE.Group();
+  for (const p of parts) { const m = new THREE.Mesh(p.geo, p.accent ? accentMat : p.mat); m.castShadow = true; m.receiveShadow = true; g.add(m); }
+  return g;
 }
 // ---------- 1.38: KRALLIKLAR VE 85 YERLEŞKE (5 krallık × 3 şehir + 5 kale + 9 köy) ----------
 // Sahip: 0 = oyuncuların Sancak'ı, 1-5 = krallıklar
@@ -2951,11 +3000,13 @@ function buildEnvironment() {
   // Dünya Haritası Yerleşkeleri (Şehirler, Kaleler, Köyler)
   for (const s of SETTLEMENTS) {
     const rMat = mat.roofK[s.owner] || mat.roofRed;
-    let model;
-    if (s.type === 'city') model = makeCityMesh(rMat, s);
-    else if (s.type === 'castle') model = makeCastleMesh(rMat, s);
-    else model = makeVillageMeshS(s);
-    if (s.type !== 'village') addSettleFlag(s, model);
+    let model = makeWorldSettlementModel(s); // 1.46: Blender modeli (sancak ve renk şeridi modelin içinde)
+    if (!model) {
+      if (s.type === 'city') model = makeCityMesh(rMat, s);
+      else if (s.type === 'castle') model = makeCastleMesh(rMat, s);
+      else model = makeVillageMeshS(s);
+      if (s.type !== 'village') addSettleFlag(s, model);
+    }
     model.position.set(s.x, HW(s.x, s.z), s.z);
     worldDecorGroup.add(model);
     s.mesh = model;
@@ -4182,6 +4233,56 @@ function animateFlags(t) {
   if (skyDome) skyDome.position.set(camera.position.x, 0, camera.position.z); // 1.33: gök kubbesi kamerayla gelir (ufukta delik kalmaz)
 }
 
+// ---------- 1.46: DÜNYA HARİTASI YERLEŞKE MODELLERİ (Blender) ----------
+// Köy, şehir ve kaleler Blender modelleriyle çizilir; model yüklenemezse eski kodla çizilen yapılar kullanılır.
+// Kültür (krallık stili) yerleşkenin ilk krallığından gelir (s.k); ele geçirilince bina aynı kalır, sancak/renk şeridi sahibine göre boyanır.
+const villageJobCache = {};
+// Köy mesleği arazisinden: yüksek yer madenci, nehir kenarı balıkçı, gür orman oduncu; ovada değirmen / hayvancılık / krallık köyü sırayla
+function worldVillageKey(s) {
+  if (villageJobCache[s.id]) return villageJobCache[s.id];
+  // nehir 70 m içinden geçiyor mu (merkez + 3 halka)
+  let river = false;
+  for (const R of [0, 25, 50, 70]) for (let i = 0; i < (R ? 8 : 1) && !river; i++) { const a = i / 8 * TAU, q = rivQ(s.x + Math.cos(a) * R, s.z + Math.sin(a) * R); if (q && q.d < q.w / 2 + 2) river = true; }
+  let job;
+  if (izoM(s.x, s.z) > 450) job = 'Mining';
+  else if (river) job = 'Fishing';
+  else if (forestN(s.x, s.z) > 0.68) job = 'Lumber';
+  if (!job) {
+    // ova köyü: aynı krallıktaki ova köyleri arasında sıra numarasına göre dağıt
+    const mates = SETTLEMENTS.filter(x => x.type === 'village' && x.k === s.k).map(x => x.id).sort((a, b) => a - b), i = Math.max(0, mates.indexOf(s.id));
+    job = ['GrainMill', 'Livestock', 'Home'][i % 3];
+  }
+  const key = 'Village_' + (job === 'Home' ? WORLD_KINGDOM_NAMES[s.k] || 'Arion' : job);
+  return (villageJobCache[s.id] = MODELS[key] ? key : 'Village_' + (WORLD_KINGDOM_NAMES[s.k] || 'Arion'));
+}
+function worldModelKey(s) {
+  if (s.type === 'village') return worldVillageKey(s);
+  return (s.type === 'city' ? 'City_' : 'Castle_') + (WORLD_KINGDOM_NAMES[s.k] || 'Arion');
+}
+// Ön yüz (kapı) yola baksın: yerleşkeye bağlanan yolun karşı ucuna döner. Yol yoksa s.id'ye göre sabit bir yön.
+function worldModelYaw(s) {
+  let best = null, bd = 0;
+  for (const [ax, az, bx, bz] of ROADS) {
+    let dx, dz;
+    if (Math.hypot(ax - s.x, az - s.z) < 2) { dx = bx - ax; dz = bz - az; }
+    else if (Math.hypot(bx - s.x, bz - s.z) < 2) { dx = ax - bx; dz = az - bz; }
+    else continue;
+    const d = Math.hypot(dx, dz);
+    if (d > bd) { bd = d; best = [dx, dz]; }
+  }
+  return best ? Math.atan2(best[0], best[1]) : ((s.id * 2.399) % TAU);
+}
+// Yerleşkenin modelini döndürür (yoksa null: eski çizim kullanılır)
+function makeWorldSettlementModel(s) {
+  const key = worldModelKey(s);
+  if (!MODELS[key]) return null;
+  for (const m of mat.roofK) m.side = THREE.DoubleSide; // sahibin rengiyle boyanan sancak/şerit iki yüzden görünür
+  const g = worldModelInstance(key, mat.roofK[s.owner] || mat.roofRed);
+  if (!g) return null;
+  g.rotation.y = worldModelYaw(s);
+  g.userData.worldModel = key;
+  return g;
+}
 // ---------- SEVİYEYE GÖRE GÖRSEL OLARAK GELİŞEN 3D ASKER & AT MODELLERİ ----------
 // 1.32: komutan yüzleri (ten, kafa ölçüsü, burun, göz aralığı, kaş, çene) ve saç renkleri
 const SKIN5 = [M(0xf0c8a4), M(0xd9a77c), M(0xc08a5c), M(0x9a6a44), M(0xe4b48a)];
@@ -5817,7 +5918,7 @@ function resetWorldCampaign() {
 function updateCastleColors() {
   const roofs = new Set(mat.roofK);
   for (const s of SETTLEMENTS) {
-    if (s.type === 'village' || !s.mesh) continue;
+    if (!s.mesh || (s.type === 'village' && !s.mesh.userData.worldModel)) continue; // 1.46: model köylerinin renk şeridi de sahibine göre boyanır
     const targetMat = mat.roofK[s.owner] || mat.roofRed;
     if (s.flag) s.flag.material = flagMat(s.owner);
     s.mesh.traverse(obj => {

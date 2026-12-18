@@ -406,11 +406,13 @@ function buildEnvironment() {
   // Dünya Haritası Yerleşkeleri (Şehirler, Kaleler, Köyler)
   for (const s of SETTLEMENTS) {
     const rMat = mat.roofK[s.owner] || mat.roofRed;
-    let model;
-    if (s.type === 'city') model = makeCityMesh(rMat, s);
-    else if (s.type === 'castle') model = makeCastleMesh(rMat, s);
-    else model = makeVillageMeshS(s);
-    if (s.type !== 'village') addSettleFlag(s, model);
+    let model = makeWorldSettlementModel(s); // 1.46: Blender modeli (sancak ve renk şeridi modelin içinde)
+    if (!model) {
+      if (s.type === 'city') model = makeCityMesh(rMat, s);
+      else if (s.type === 'castle') model = makeCastleMesh(rMat, s);
+      else model = makeVillageMeshS(s);
+      if (s.type !== 'village') addSettleFlag(s, model);
+    }
     model.position.set(s.x, HW(s.x, s.z), s.z);
     worldDecorGroup.add(model);
     s.mesh = model;

@@ -1,6 +1,6 @@
 // ---------- 1.36.12: BLENDER MODELLERİ (GLB) ----------
 // Modeller assets/ klasöründen yüklenir. Yüklenemezse (ağ yok, dosya yok) oyun kodla çizilen eski yapılarla çalışmaya devam eder.
-// Üst düzey await: oyun, modeller hazır olunca (en çok 8 sn) başlar; sahne kurucular modeli eşzamanlı kullanabilsin diye.
+// Üst düzey await: oyun, modeller hazır olunca (en çok 8-12 sn) başlar; sahne kurucular modeli eşzamanlı kullanabilsin diye.
 const MODELS = {};
 async function loadModel(key, url, ms = 8000) {
   try {
@@ -9,9 +9,58 @@ async function loadModel(key, url, ms = 8000) {
     MODELS[key] = gltf.scene;
   } catch (e) { console.warn('model yüklenemedi:', key, e); }
 }
-await loadModel('tasev', 'assets/tasev.glb');
+// 1.46: dünya haritası yerleşke modelleri (5 krallık stilinde köy, şehir, kale + 5 meslek köyü). Hepsi aynı anda yüklenir.
+const WORLD_KINGDOM_NAMES = { 1: 'Kayra', 2: 'Safarid', 3: 'Arion', 4: 'Severia', 5: 'Valen' };
+const WORLD_VILLAGE_JOBS = ['Fishing', 'GrainMill', 'Livestock', 'Lumber', 'Mining'];
+const WORLD_MODEL_KEYS = [
+  ...Object.values(WORLD_KINGDOM_NAMES).flatMap(k => ['Village_' + k, 'City_' + k, 'Castle_' + k]),
+  ...WORLD_VILLAGE_JOBS.map(j => 'Village_' + j)
+];
+await Promise.all([loadModel('tasev', 'assets/tasev.glb'), ...WORLD_MODEL_KEYS.map(k => loadModel(k, 'assets/' + k + '.glb', 12000))]);
 // modelden kopya: geometri ve malzeme paylaşılır (ek GPU belleği yok)
 function modelClone(key, x, y, z, ry = 0, s = 1) {
   const m = MODELS[key]; if (!m) return null;
   const c = m.clone(true); c.position.set(x, y, z); c.rotation.y = ry; c.scale.setScalar(s); return c;
+}
+// 1.46: modeli malzemeye göre BİRLEŞTİRİR. Bir köy 40-50 küçük parçadan oluşur; birleşince 7-18 çizim çağrısına iner (telefonda ısı ve hız için).
+// Dönen: [{ geo, mat, accent }]; geo bütün örnekler arasında paylaşılır. accent: "Mat_Faction_Accent" (sahibin rengine boyanan parçalar).
+const WORLD_BAKED = {};
+function bakeWorldModel(key) {
+  if (WORLD_BAKED[key]) return WORLD_BAKED[key];
+  const src = MODELS[key]; if (!src) return null;
+  src.updateMatrixWorld(true);
+  const parts = new Map();
+  src.traverse(o => {
+    if (!o.isMesh || !o.geometry.attributes.position) return;
+    const g = o.geometry.clone().applyMatrix4(o.matrixWorld), m = o.material;
+    let p = parts.get(m.name || m.uuid);
+    if (!p) parts.set(m.name || m.uuid, p = { mat: m, pos: [], nor: [], uv: [], idx: [], n: 0 });
+    const pa = g.attributes.position.array, na = g.attributes.normal ? g.attributes.normal.array : null, ua = g.attributes.uv ? g.attributes.uv.array : null, cnt = g.attributes.position.count;
+    p.pos.push(pa); p.nor.push(na || new Float32Array(cnt * 3)); p.uv.push(ua || new Float32Array(cnt * 2));
+    const ix = g.index ? g.index.array : null;
+    if (ix) for (let i = 0; i < ix.length; i++) p.idx.push(ix[i] + p.n); else for (let i = 0; i < cnt; i++) p.idx.push(i + p.n);
+    p.n += cnt;
+  });
+  const cat = (arrs, len) => { const out = new Float32Array(len); let o = 0; for (const a of arrs) { out.set(a, o); o += a.length; } return out; };
+  const out = [];
+  for (const p of parts.values()) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(cat(p.pos, p.n * 3), 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(cat(p.nor, p.n * 3), 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(cat(p.uv, p.n * 2), 2));
+    geo.setIndex(new THREE.BufferAttribute(p.n > 65535 ? Uint32Array.from(p.idx) : Uint16Array.from(p.idx), 1));
+    geo.computeBoundingSphere(); geo.computeBoundingBox();
+    const m = p.mat, nm = m.name || '';
+    // tek yüzlü çizim daha hızlı; yalnız ince yüzeylerde (kumaş, yaprak, saman, ekin) iki yüz kalır
+    m.side = /Fabric|Awning|Foliage|Palm|Pine|Cypress|Hay|Crop|Felt|Linen|Banner|Faction/i.test(nm) ? THREE.DoubleSide : THREE.FrontSide;
+    out.push({ geo, mat: m, accent: nm === 'Mat_Faction_Accent' });
+  }
+  return (WORLD_BAKED[key] = out);
+}
+// Birleşik modelden bir örnek: sahibin rengi accentMat ile gelir. Dönen grup bütün örneklerle geometri paylaşır.
+function worldModelInstance(key, accentMat) {
+  const parts = bakeWorldModel(key); if (!parts) return null;
+  const g = new THREE.Group();
+  for (const p of parts) { const m = new THREE.Mesh(p.geo, p.accent ? accentMat : p.mat); m.castShadow = true; m.receiveShadow = true; g.add(m); }
+  return g;
 }

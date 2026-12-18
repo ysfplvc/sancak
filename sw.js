@@ -1,6 +1,6 @@
 // Sancak service worker: önce ağ, ağ yoksa son kopya
 const C = 'sancak-v2';
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './assets/tasev.glb'])).catch(() => {})); });
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './assets/tasev.glb', './assets/Village_Kayra.glb', './assets/City_Kayra.glb', './assets/Castle_Kayra.glb', './assets/Village_Safarid.glb', './assets/City_Safarid.glb', './assets/Castle_Safarid.glb', './assets/Village_Arion.glb', './assets/City_Arion.glb', './assets/Castle_Arion.glb', './assets/Village_Severia.glb', './assets/City_Severia.glb', './assets/Castle_Severia.glb', './assets/Village_Valen.glb', './assets/City_Valen.glb', './assets/Castle_Valen.glb', './assets/Village_Fishing.glb', './assets/Village_GrainMill.glb', './assets/Village_Livestock.glb', './assets/Village_Lumber.glb', './assets/Village_Mining.glb'])).catch(() => {})); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const r = e.request;

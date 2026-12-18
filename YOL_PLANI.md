@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 17 Aralık 2026 · Şu anki sürüm: 1.45.0 (ısı ve güç ayarları, küçük düzeltmeler; yayında değil) · 1.44.0 yayında · Sıradaki: Aşama 7 — Ekonomi (yapılacaklar listesi)*
+*Son güncelleme: 17 Aralık 2026 · Şu anki sürüm: 1.46.0 (dünya haritası Blender modelleri; yayında değil) · 1.45.0 yayında · Sıradaki: Aşama 7 — Ekonomi (yapılacaklar listesi)*
 
 ## Temel kararlar
 
@@ -50,7 +50,20 @@
 
 ---
 
-## ✅ Isı ve güç ayarları, küçük düzeltmeler — 1.45.0 (yayında değil)
+## ✅ Dünya haritası Blender modelleri — 1.46.0 (yayında değil)
+
+- **Haritadaki 85 yerleşke** artık Blender modelleriyle çizilir: 15 şehir (`City_*`), 25 kale (`Castle_*`), 45 köy (`Village_*`). Yerleşke yerleri ve harita **değişmedi**.
+- **Kültür:** bina stili yerleşkenin ilk krallığına göre (Kayra, Safarid, Arion, Severia, Valen). Ele geçirilince bina aynı kalır; sancak ve renk şeridi (`Mat_Faction_Accent`) yeni sahibinin rengine boyanır.
+- **Köy meslekleri** arazine göre: yüksek yer → madenci (6), nehir 70 m içinde → balıkçı (9), gür orman → oduncu (6), ova → değirmen (7), hayvancılık (8) ya da krallık köyü (9), sıra numarasıyla.
+- **Yön:** her yerleşkenin kapısı kendine bağlanan en uzun yola bakar.
+- **Çizim yükü:** her model malzemeye göre birleştirilir (40–90 parça → 7–18 çizim çağrısı); geometri bütün örnekler arasında paylaşılır. Dünya haritasında tipik görünümde ~50–60 çizim çağrısı, ~40 bin üçgen.
+- **Yedek yol:** model yüklenemezse eski kodla çizilen yapılar kullanılır. Oyun açılırken 20 model (~3 MB) birlikte yüklenir, en çok 12 sn beklenir. `sw.js` önbelleğine eklendi.
+- Kullanılmayanlar: `Medieval_House`, `Medieval_Town_Square`, `Sancak_WorldMap`, `Sancak_Map_2880m` (yeni yerleşim düzeni sonraya; harita şimdilik değişmeyecek), `Sancak_Ev`, `Sancak_Tas_Ev`.
+- **Sıradaki:** 1.47 — şehir gezintisi modelleri (han, demirci, arena, evler, tezgâhlar, kale parçaları, kuşatma savunma silahları).
+
+---
+
+## ✅ Isı ve güç ayarları, küçük düzeltmeler — 1.45.0 (yayınlandı)
 
 - **Güç tasarrufu (kare sınırı):** Ayarlar → 🔋 Güç tasarrufu: 60 FPS (varsayılan) / 30 FPS / Sınırsız. 120 Hz ekranda gereksiz kareler atlanır; ısıyı en çok bu düşürür. FPS göstergesi gerçekten çizilen kareyi gösterir.
 - **Boşta az çizme:** ana menüde en çok 24, ortak oyun duraklayınca ve tek kişilik oyunda telefon dikeyken 8 kare/sn çizilir. Oyun sürerken etkilenmez.
