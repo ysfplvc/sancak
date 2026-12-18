@@ -116,6 +116,7 @@ function edUI() {
   ${e ? `<div class="t">Görünüm</div><select id="edS">${sOpts}</select><button id="edName" style="width:100%">✏️ Adı değiştir</button>` : ''}
   <small>${e ? `Seçili: ${ED_ICON[e.type]} <b>${e.name}</b> (${ED_TYPE_TR[e.type]})` : 'Hiçbir şey seçili değil.'}<br>Toplam: ${c.city} şehir · ${c.castle} kale · ${c.village} köy</small>
   <div class="g"><button id="edTop">🦅 Kuş bakışı</button><button id="edAll">🗺️ Tüm harita</button></div>
+  <button id="edExp" style="width:100%;margin-bottom:4px">📤 Haritayı dışa aktar (dosya)</button>
   <button id="edSave" style="width:100%;background:#2f6b34">💾 Kaydet ve uygula</button>
   <div class="g"><button id="edReset">♻️ Varsayılan</button><button id="edExit">✖ Çık</button></div>
   <small>Dokun: seç / yerleştir. Sürükle: kaydır. İki parmak ya da fare tekerleği: yakınlaş, eğ, döndür. Uygulayınca oyun yeniden açılır, yollar yeni yerlere göre kurulur.</small>`;
@@ -127,9 +128,17 @@ function edUI() {
   }
   $('edTop').onclick = () => { worldTilt = 1.5; };
   $('edAll').onclick = () => { camAt = { x: 0, z: 0 }; worldYaw = 0; worldTilt = 1.5; worldZoom = 64; };
+  $('edExp').onclick = edExport;
   $('edSave').onclick = edSave;
   $('edReset').onclick = () => { if (confirm('Düzenlemeler silinsin ve yerleşkeler varsayılan yerlerine dönsün? Oyun yeniden açılır.')) { localStorage.removeItem(SETTLE_LAYOUT_KEY); edReload(); } };
   $('edExit').onclick = () => edExit();
+}
+// Düzeni bir JSON dosyası olarak indirir ve panoya da kopyalar (nihai haritaya çevirmek için)
+function edExport() {
+  const txt = JSON.stringify({ v: 1, list: ED.list.map(e => ({ id: e.id, type: e.type, k: e.k, x: e.x, z: e.z, name: e.name, st: e.st || undefined, pid: e.pid })) }, null, 1);
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = 'sancak-yerlesim.json'; document.body.appendChild(a); a.click(); a.remove(); } catch (err) { }
+  try { navigator.clipboard.writeText(txt); } catch (err) { }
+  showToast('📤 sancak-yerlesim.json indirildi (ve panoya kopyalandı). Dosyayı bana ver, nihai harita yaparım.');
 }
 async function edReload() { try { if (typeof saveCampaign === 'function') await saveCampaign(); } catch (e) { } location.reload(); }
 function edSave() {
