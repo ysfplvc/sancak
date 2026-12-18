@@ -22,7 +22,13 @@ function worldVillageKey(s) {
 }
 function worldModelKey(s) {
   if (s.type === 'village') return worldVillageKey(s);
-  return (s.type === 'city' ? 'City_' : 'Castle_') + (WORLD_KINGDOM_NAMES[s.k] || 'Arion');
+  const kn = WORLD_KINGDOM_NAMES[s.k] || 'Arion';
+  if (s.type === 'castle') return 'Castle_' + kn;
+  // 1.46.1: şehrin altındaki zemin eğimliyse "Sloped" (basamaklı temel), düzse "Flat" modeli
+  let lo = 1e9, hi = -1e9;
+  for (const [dx, dz] of [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12], [9, 9], [-9, 9], [9, -9], [-9, -9]]) { const h = HW(s.x + dx, s.z + dz); lo = Math.min(lo, h); hi = Math.max(hi, h); }
+  const sl = 'City_' + kn + '_Sloped';
+  return hi - lo > 1.2 && MODELS[sl] ? sl : 'City_' + kn + '_Flat';
 }
 // Ön yüz (kapı) yola baksın: yerleşkeye bağlanan yolun karşı ucuna döner. Yol yoksa s.id'ye göre sabit bir yön.
 function worldModelYaw(s) {

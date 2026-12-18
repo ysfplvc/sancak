@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.46.0">
-<title>Sancak v1.46.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.46.1">
+<title>Sancak v1.46.1 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1045,7 +1045,7 @@ body.spec #specBox{display:block;position:absolute;top:44px;left:50%;transform:t
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.46.0';
+const VERSION = '1.46.1';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -1863,11 +1863,12 @@ async function loadModel(key, url, ms = 8000) {
     MODELS[key] = gltf.scene;
   } catch (e) { console.warn('model yüklenemedi:', key, e); }
 }
+// 1.46.1: şehirlerin "_Sloped" (eğimli zemin) modelleri yüklenmez: haritada her yerleşkenin zemini düz. Gerekirse WORLD_MODEL_KEYS'e eklenir.
 // 1.46: dünya haritası yerleşke modelleri (5 krallık stilinde köy, şehir, kale + 5 meslek köyü). Hepsi aynı anda yüklenir.
 const WORLD_KINGDOM_NAMES = { 1: 'Kayra', 2: 'Safarid', 3: 'Arion', 4: 'Severia', 5: 'Valen' };
 const WORLD_VILLAGE_JOBS = ['Fishing', 'GrainMill', 'Livestock', 'Lumber', 'Mining'];
 const WORLD_MODEL_KEYS = [
-  ...Object.values(WORLD_KINGDOM_NAMES).flatMap(k => ['Village_' + k, 'City_' + k, 'Castle_' + k]),
+  ...Object.values(WORLD_KINGDOM_NAMES).flatMap(k => ['Village_' + k, 'City_' + k + '_Flat', 'Castle_' + k]),
   ...WORLD_VILLAGE_JOBS.map(j => 'Village_' + j)
 ];
 await Promise.all([loadModel('tasev', 'assets/tasev.glb'), ...WORLD_MODEL_KEYS.map(k => loadModel(k, 'assets/' + k + '.glb', 12000))]);
@@ -4257,7 +4258,13 @@ function worldVillageKey(s) {
 }
 function worldModelKey(s) {
   if (s.type === 'village') return worldVillageKey(s);
-  return (s.type === 'city' ? 'City_' : 'Castle_') + (WORLD_KINGDOM_NAMES[s.k] || 'Arion');
+  const kn = WORLD_KINGDOM_NAMES[s.k] || 'Arion';
+  if (s.type === 'castle') return 'Castle_' + kn;
+  // 1.46.1: şehrin altındaki zemin eğimliyse "Sloped" (basamaklı temel), düzse "Flat" modeli
+  let lo = 1e9, hi = -1e9;
+  for (const [dx, dz] of [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12], [9, 9], [-9, 9], [9, -9], [-9, -9]]) { const h = HW(s.x + dx, s.z + dz); lo = Math.min(lo, h); hi = Math.max(hi, h); }
+  const sl = 'City_' + kn + '_Sloped';
+  return hi - lo > 1.2 && MODELS[sl] ? sl : 'City_' + kn + '_Flat';
 }
 // Ön yüz (kapı) yola baksın: yerleşkeye bağlanan yolun karşı ucuna döner. Yol yoksa s.id'ye göre sabit bir yön.
 function worldModelYaw(s) {

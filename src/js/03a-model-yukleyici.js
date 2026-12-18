@@ -9,11 +9,12 @@ async function loadModel(key, url, ms = 8000) {
     MODELS[key] = gltf.scene;
   } catch (e) { console.warn('model yüklenemedi:', key, e); }
 }
+// 1.46.1: şehirlerin "_Sloped" (eğimli zemin) modelleri yüklenmez: haritada her yerleşkenin zemini düz. Gerekirse WORLD_MODEL_KEYS'e eklenir.
 // 1.46: dünya haritası yerleşke modelleri (5 krallık stilinde köy, şehir, kale + 5 meslek köyü). Hepsi aynı anda yüklenir.
 const WORLD_KINGDOM_NAMES = { 1: 'Kayra', 2: 'Safarid', 3: 'Arion', 4: 'Severia', 5: 'Valen' };
 const WORLD_VILLAGE_JOBS = ['Fishing', 'GrainMill', 'Livestock', 'Lumber', 'Mining'];
 const WORLD_MODEL_KEYS = [
-  ...Object.values(WORLD_KINGDOM_NAMES).flatMap(k => ['Village_' + k, 'City_' + k, 'Castle_' + k]),
+  ...Object.values(WORLD_KINGDOM_NAMES).flatMap(k => ['Village_' + k, 'City_' + k + '_Flat', 'Castle_' + k]),
   ...WORLD_VILLAGE_JOBS.map(j => 'Village_' + j)
 ];
 await Promise.all([loadModel('tasev', 'assets/tasev.glb'), ...WORLD_MODEL_KEYS.map(k => loadModel(k, 'assets/' + k + '.glb', 12000))]);
