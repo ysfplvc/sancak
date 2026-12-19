@@ -47,6 +47,8 @@ function worldModelYaw(s) {
 }
 // 1.47.4: doğal zeminde (düzlenmemiş) duran yerleşkenin tabanı yamacın alçak yanında havada kalmasın diye taban eteği: taban plakasının çevresinden araziye kadar inen dikey duvar.
 // Model, ayak izinin en alçak ve en yüksek arazisinin ortasına oturur (g.userData.y0).
+// 1.47.9: bütün yerleşkeler zeminden biraz yüksekte durur (WORLD_LIFT): zemin yüzeyi modelin tabanını yutmasın. Eteğin alt ucu bu kadar daha derine iner.
+const WORLD_LIFT = 0.4;
 function addWorldSkirt(s, g, key, yaw) {
   const parts = bakeWorldModel(key); let base = null;
   for (const p of parts) if (!base || p.geo.boundingBox.min.y < base.geo.boundingBox.min.y) base = p;
@@ -59,7 +61,7 @@ function addWorldSkirt(s, g, key, yaw) {
   const edge = (ax, az, bx, bz) => { const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 1.5)); for (let i = 0; i < n; i++) pts.push([ax + (bx - ax) * i / n, az + (bz - az) * i / n]); };
   edge(x0, z0, x1, z0); edge(x1, z0, x1, z1); edge(x1, z1, x0, z1); edge(x0, z1, x0, z0);
   const pos = [], idx = [];
-  pts.forEach(([lx, lz]) => { const [wx, wz] = W(lx, lz); pos.push(lx, top, lz, lx, Math.min(HW(wx, wz) - y0 - 0.4, bb.min.y), lz); });
+  pts.forEach(([lx, lz]) => { const [wx, wz] = W(lx, lz); pos.push(lx, top, lz, lx, Math.min(HW(wx, wz) - y0 - 0.4 - WORLD_LIFT, bb.min.y), lz); });
   const n = pts.length;
   for (let i = 0; i < n; i++) { const a = i * 2, b = ((i + 1) % n) * 2; idx.push(a, a + 1, b, b, a + 1, b + 1); }
   const geo = new THREE.BufferGeometry();
@@ -144,8 +146,9 @@ function makeWorldSettlementModel(s) {
   const g = worldModelInstance(key, accent, conf ? WORLD_PERIM_RE : null);
   if (!g) return null;
   g.rotation.y = worldModelYaw(s);
-  if (natural) addWorldSkirt(s, g, key, g.rotation.y);
+  addWorldSkirt(s, g, key, g.rotation.y); // düz zeminde de: tabanın altı boş görünmesin
   if (conf && g.userData.y0 !== undefined) addWorldConform(s, g, key, g.rotation.y, g.userData.y0, accent);
+  if (g.userData.y0 !== undefined) g.userData.y0 += WORLD_LIFT;
   g.userData.worldModel = key;
   return g;
 }
