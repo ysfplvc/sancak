@@ -68,15 +68,84 @@ function addWorldSkirt(s, g, key, yaw) {
   const sk = new THREE.Mesh(geo, m); sk.castShadow = true; sk.receiveShadow = true; g.add(sk);
   g.userData.y0 = y0;
 }
+// 1.47.6: ZEMİNE UYUM (şehir ve kale, doğal zeminde). Sur, burç ve kapı kulesi araziyi izler; meydan, evler ve avlu tek seviyede (set üstü platform) kalır.
+// Sur ve üstündeki mazgallar köşe köşe araziye göre kayar; burç ve kapı kulesi bütün olarak bulundukları yerin arazisine yükselir ya da alçalır; sancak direği üstünde durduğu kuleyi izler.
+// Alt kenarlar 1 m aşağı uzatılır (temel): arazi inip çıksa da altta boşluk kalmaz.
+const WORLD_PERIM_RE = /(Walls|Towers|Gatehouse|Banner_Poles|Banner_Main)/;
+const WORLD_CONF_SRC = {};
+function worldConformSource(key) {
+  if (WORLD_CONF_SRC[key]) return WORLD_CONF_SRC[key];
+  const src = MODELS[key], comps = []; if (!src) return (WORLD_CONF_SRC[key] = comps);
+  src.updateMatrixWorld(true);
+  src.traverse(o => {
+    if (!o.isMesh || !o.geometry.attributes.position || !WORLD_PERIM_RE.test(worldObjPath(o))) return;
+    const g = o.geometry.clone().applyMatrix4(o.matrixWorld), P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, n = P.count;
+    const ix = g.index ? g.index.array : Uint32Array.from({ length: n }, (_, i) => i);
+    const par = new Int32Array(n).map((_, i) => i), find = a => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
+    const seen = new Map();
+    for (let i = 0; i < n; i++) { const k = Math.round(P.getX(i) * 500) + '_' + Math.round(P.getY(i) * 500) + '_' + Math.round(P.getZ(i) * 500); if (seen.has(k)) par[find(i)] = find(seen.get(k)); else seen.set(k, i); }
+    for (let i = 0; i < ix.length; i += 3) { par[find(ix[i + 1])] = find(ix[i]); par[find(ix[i + 2])] = find(ix[i]); }
+    const byRoot = new Map();
+    for (let i = 0; i < ix.length; i += 3) { const r = find(ix[i]); if (!byRoot.has(r)) byRoot.set(r, []); byRoot.get(r).push(ix[i], ix[i + 1], ix[i + 2]); }
+    for (const tri of byRoot.values()) {
+      const map = new Map(), pos = [], nor = [], uv = [], idx = [];
+      let mnx = 1e9, mxx = -1e9, mnz = 1e9, mxz = -1e9, mny = 1e9;
+      for (const v of tri) {
+        let nv = map.get(v);
+        if (nv === undefined) {
+          nv = pos.length / 3; map.set(v, nv);
+          const x = P.getX(v), y = P.getY(v), z = P.getZ(v); pos.push(x, y, z);
+          nor.push(N ? N.getX(v) : 0, N ? N.getY(v) : 1, N ? N.getZ(v) : 0); uv.push(U ? U.getX(v) : 0, U ? U.getY(v) : 0);
+          mnx = Math.min(mnx, x); mxx = Math.max(mxx, x); mnz = Math.min(mnz, z); mxz = Math.max(mxz, z); mny = Math.min(mny, y);
+        }
+        idx.push(nv);
+      }
+      comps.push({ mat: o.material, banner: /Banner/.test(worldObjPath(o)), pos, nor, uv, idx, mnx, mxx, mnz, mxz, mny, long: !(Math.min(mxx - mnx, mxz - mnz) > 2.5 && Math.max(mxx - mnx, mxz - mnz) <= 7) }); // long: köşe köşe uyar (sur, mazgal, süs); değilse bütün olarak (burç, kapı kulesi)
+    }
+  });
+  return (WORLD_CONF_SRC[key] = comps);
+}
+function addWorldConform(s, g, key, yaw, y0, accentMat) {
+  const comps = worldConformSource(key); if (!comps.length) return;
+  const c = Math.cos(yaw), sn = Math.sin(yaw), off = (lx, lz) => clamp(HW(s.x + lx * c + lz * sn, s.z - lx * sn + lz * c) - y0, -40, 40);
+  const solid = comps.filter(k => !k.banner).map(k => ({ k, o: off((k.mnx + k.mxx) / 2, (k.mnz + k.mxz) / 2) }));
+  const rigidOff = k => { // sancak: üstünde durduğu burç ya da kapı kulesinin kayması
+    const cx = (k.mnx + k.mxx) / 2, cz = (k.mnz + k.mxz) / 2; let best = 0, bd = 1e9;
+    for (const q of solid) { const dx = Math.max(q.k.mnx - cx, 0, cx - q.k.mxx), dz = Math.max(q.k.mnz - cz, 0, cz - q.k.mxz), d = Math.hypot(dx, dz); if (d < bd) { bd = d; best = q.o; } }
+    return best;
+  };
+  const byMat = new Map();
+  for (const k of comps) {
+    const rig = k.banner ? rigidOff(k) : k.long ? 0 : off((k.mnx + k.mxx) / 2, (k.mnz + k.mxz) / 2);
+    const mn = k.mny + 0.3, nv = k.pos.length / 3, pos = new Float32Array(k.pos);
+    for (let i = 0; i < nv; i++) {
+      const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+      pos[i * 3 + 1] = y + (k.long ? off(x, z) : rig) - (!k.banner && y < mn ? 1.0 : 0);
+    }
+    const nm = k.mat.name || k.mat.uuid;
+    let b = byMat.get(nm); if (!b) byMat.set(nm, b = { mat: k.mat, pos: [], nor: [], uv: [], idx: [], n: 0 });
+    for (const v of pos) b.pos.push(v); for (const v of k.nor) b.nor.push(v); for (const v of k.uv) b.uv.push(v);
+    for (const i of k.idx) b.idx.push(i + b.n); b.n += nv;
+  }
+  for (const b of byMat.values()) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
+    geo.setIndex(b.n > 65535 ? new THREE.Uint32BufferAttribute(b.idx, 1) : new THREE.Uint16BufferAttribute(b.idx, 1));
+    geo.computeVertexNormals(); geo.computeBoundingSphere();
+    const m = new THREE.Mesh(geo, b.mat.name === 'Mat_Faction_Accent' ? accentMat : b.mat); m.castShadow = true; m.receiveShadow = true; m.userData.own = true; g.add(m);
+  }
+}
 // Yerleşkenin modelini döndürür (yoksa null: eski çizim kullanılır)
 function makeWorldSettlementModel(s) {
   const key = worldModelKey(s);
   if (!MODELS[key]) return null;
   for (const m of mat.roofK) m.side = THREE.DoubleSide; // sahibin rengiyle boyanan sancak/şerit iki yüzden görünür
-  const g = worldModelInstance(key, mat.roofK[s.owner] || mat.roofRed);
+  const natural = s.nf || (s.style && s.style.endsWith('_Sloped')), conf = natural && s.type !== 'village', accent = mat.roofK[s.owner] || mat.roofRed;
+  const g = worldModelInstance(key, accent, conf ? WORLD_PERIM_RE : null);
   if (!g) return null;
   g.rotation.y = worldModelYaw(s);
-  if (s.nf || (s.style && s.style.endsWith('_Sloped'))) addWorldSkirt(s, g, key, g.rotation.y);
+  if (natural) addWorldSkirt(s, g, key, g.rotation.y);
+  if (conf && g.userData.y0 !== undefined) addWorldConform(s, g, key, g.rotation.y, g.userData.y0, accent);
   g.userData.worldModel = key;
   return g;
 }

@@ -33,13 +33,17 @@ function modelClone(key, x, y, z, ry = 0, s = 1) {
 // 1.46: modeli malzemeye göre BİRLEŞTİRİR. Bir köy 40-50 küçük parçadan oluşur; birleşince 7-18 çizim çağrısına iner (telefonda ısı ve hız için).
 // Dönen: [{ geo, mat, accent }]; geo bütün örnekler arasında paylaşılır. accent: "Mat_Faction_Accent" (sahibin rengine boyanan parçalar).
 const WORLD_BAKED = {};
-function bakeWorldModel(key) {
-  if (WORLD_BAKED[key]) return WORLD_BAKED[key];
+// nesnenin ve üst düğümlerinin adları (çok parçalı mesh'ler grup adı altında gelir)
+function worldObjPath(o) { let s = ''; for (; o; o = o.parent) s += '/' + o.name; return s; }
+function bakeWorldModel(key, skip) { // skip: adı bu düzenli ifadeye uyan parçalar birleşikten çıkarılır (zemine uyan sur/burç ayrı kurulur)
+  const ck = skip ? key + '#' : key;
+  if (WORLD_BAKED[ck]) return WORLD_BAKED[ck];
   const src = MODELS[key]; if (!src) return null;
   src.updateMatrixWorld(true);
   const parts = new Map();
   src.traverse(o => {
     if (!o.isMesh || !o.geometry.attributes.position) return;
+    if (skip && skip.test(worldObjPath(o))) return;
     const g = o.geometry.clone().applyMatrix4(o.matrixWorld), m = o.material;
     let p = parts.get(m.name || m.uuid);
     if (!p) parts.set(m.name || m.uuid, p = { mat: m, pos: [], nor: [], uv: [], idx: [], n: 0 });
@@ -63,11 +67,11 @@ function bakeWorldModel(key) {
     m.side = /Fabric|Awning|Foliage|Palm|Pine|Cypress|Hay|Crop|Felt|Linen|Banner|Faction/i.test(nm) ? THREE.DoubleSide : THREE.FrontSide;
     out.push({ geo, mat: m, accent: nm === 'Mat_Faction_Accent' });
   }
-  return (WORLD_BAKED[key] = out);
+  return (WORLD_BAKED[ck] = out);
 }
 // Birleşik modelden bir örnek: sahibin rengi accentMat ile gelir. Dönen grup bütün örneklerle geometri paylaşır.
-function worldModelInstance(key, accentMat) {
-  const parts = bakeWorldModel(key); if (!parts) return null;
+function worldModelInstance(key, accentMat, skip) {
+  const parts = bakeWorldModel(key, skip); if (!parts) return null;
   const g = new THREE.Group();
   for (const p of parts) { const m = new THREE.Mesh(p.geo, p.accent ? accentMat : p.mat); m.castShadow = true; m.receiveShadow = true; g.add(m); }
   return g;

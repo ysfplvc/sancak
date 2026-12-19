@@ -24,7 +24,7 @@ const edYaw = e => Number.isFinite(e.r) ? e.r : worldModelYaw(edFake(e));
 const edDeg = e => Math.round((((edYaw(e) % TAU) + TAU) % TAU) * 180 / Math.PI) % 360;
 const edDegText = e => edDeg(e) + '°' + (Number.isFinite(e.r) ? '' : ' (otomatik)');
 function edBuild(e) {
-  const old = ED.mesh.get(e); if (old) worldDecorGroup.remove(old);
+  const old = ED.mesh.get(e); if (old) { worldDecorGroup.remove(old); old.traverse(o => { if (o.userData.own) o.geometry.dispose(); }); }
   delete villageJobCache[e.id];
   let m = makeWorldSettlementModel(edFake(e));
   if (!m) { // model yoksa basit bir kutu
