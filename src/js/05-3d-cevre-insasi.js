@@ -28,6 +28,9 @@ const SG_OBS = {
   t: [[-23.81, 34, 2.91, 2.89, 'h', 'm'], [-25.1, 29.66, 1.88, 1.53, 'h', 'm'], [24, 34, 4, 3, 'h'], [-34, 40, 3, 2.6, 'h'], [34, 40, 3, 2.6, 'h'], [14, 31, 1.1, 1.1, 'well'], [-16, 41, 3, 2.2, 'h'],
     [0, 64, 7, 4.5, 'keep'], [-24, 57, 5, 3, 'bar'], [24, 57, 4, 3, 'h'], [-31, 67, 3.2, 2.6, 'h'], [31, 67, 3.2, 2.6, 'h'], [14, 52, 1.1, 1.1, 'well']]
 };
+// 1.47.11: Blender iç kulesi varsa kulenin çarpışma kutusu modelin ayak izine uyar (köşe payı 1.5 ile 11.8 x 12.2 m); taş basamak yok, kapı yerde
+const KEEP_MODEL = !!MODELS.Castle_Keep;
+if (KEEP_MODEL) for (const L of Object.values(SG_OBS)) for (const o of L) if (o[4] === 'keep') { o[2] = 4.4; o[3] = 4.6; }
 // 1.35: avlu eşyaları (görüntü ve çarpışma aynı listeden)
 const SG_PROPS = {
   t: [[-18, 30, 'b'], [20, 29, 'c'], [-6, 36, 'cart'], [8, 40, 'h'], [-28, 46, 'b'], [30, 45, 'c'], [-8, 60, 'b'], [10, 58, 'c'], [20, 66, 'cart']],
@@ -866,8 +869,12 @@ function buildWallSet(CW, BZ, city) {
     B.add('stoneT', SBOX(L + 0.9, 0.2, 0.24), xb + dir * (L + 0.9) / 2, 0.1, zc + 1.0); // dipte taş etek
   }
   // Avlu yapıları
+  const mods = []; // 1.47.11: Blender modelleri (kapıları sur kapısına, -z'ye bakar); yapı bitince eklenir
   for (const [bx, bz, hx, hz, ty, mf] of SG_OBS[city ? 't' : 'c']) {
     if (mf === 'm' && MODELS.tasev) continue; // 1.36.12: bu yuvaya Blender evi konur (model yoksa eski ev çizilir)
+    if (ty === 'keep' && KEEP_MODEL) { mods.push(['Castle_Keep', bx, bz, Math.PI, 1]); continue; }
+    if (ty === 'well' && MODELS.Prop_Well) { mods.push(['Prop_Well', bx, bz, 0, 1]); continue; }
+    if (ty === 'h' && MODELS.House_Single) { const b = modelBox('House_Single'); mods.push(['House_Single', bx, bz, Math.PI, Math.min(1, (hx * 2 + 1.3) / (b.max.x - b.min.x), (hz * 2 + 1.3) / (b.max.z - b.min.z))]); continue; }
     if (ty === 'well') {
       B.add('stoneT', SCYL(1.0, 1.0), bx, 0.5, bz); B.add('beam', BOX(0.15, 2.2, 0.15), bx - 0.8, 1.1, bz); B.add('beam', BOX(0.15, 2.2, 0.15), bx + 0.8, 1.1, bz);
       B.add('plank', PRISM(), bx, 2.2 + 0.5 * 0.35, bz, 0, 0, 0, 2.3 / 1.732, 0.35, 2.0); // 1.36.5: alçak beşik çatı (eskiden sivri piramit)
@@ -894,6 +901,8 @@ function buildWallSet(CW, BZ, city) {
   }
   // Eşyalar: fıçılar, sandıklar, arabalar, saman, çitler
   for (const [px, pz, ty] of SG.propL || SG_PROPS[city ? 't' : 'c']) {
+    const pm = { b: 'Prop_Barrel_Cluster', c: 'Prop_Crate_Cluster', cart: 'Prop_Cart' }[ty]; // 1.47.11: Blender eşyaları (saman eski çizim)
+    if (pm && MODELS[pm]) { mods.push([pm, ty === 'c' ? px + 0.42 : px, ty === 'c' ? pz + 0.1 : pz, ty === 'b' ? (px * 7 + pz) % TAU : ty === 'c' ? Math.PI : 0, 1]); continue; }
     if (ty === 'b') gbBarrel(B, px, pz); else if (ty === 'c') gbCrates(B, px, pz); else if (ty === 'h') gbHay(B, px, pz); else gbCart(B, px, pz, 0.6);
   }
   if (!city) gbFence(B, -31, 52, -19, 52);
@@ -911,6 +920,7 @@ function buildWallSet(CW, BZ, city) {
   B.add('mud', GPLANE(2 * CW + 6, 8, 8), 0, 0.03, W.WZ - W.WT - 4);
   const g = B.build(city ? 'wallT' : 'wallC', k => k === 'roof' ? mat.roofRed : mat[k]);
   if (city) { const th = modelClone('tasev', -24, 0, 34, Math.PI / 2, 0.85); if (th) g.add(th); } // 1.36.12: Blender taş evi (şehir dış avlusu)
+  for (const [k, x, z, ry, s] of mods) walkModel(g, k, x, z, ry, s);
   for (const m of g.children) if (m.material === mat.cobble || m.material === mat.yard || m.material === mat.mud) m.castShadow = false;
   { // 1.36.2: kapıya giden yolun ucu birden bitmez, 30 m boyunca çimene karışarak kaybolur
     const L = 30, fg = new THREE.PlaneGeometry(7, L, 1, 10); fg.rotateX(-Math.PI / 2);

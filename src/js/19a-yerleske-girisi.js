@@ -7,10 +7,23 @@ function castleDims(s) {
   const Rx = (city ? 11 : 7.2) * (0.92 + r() * 0.22);
   return { Rx, Rz: Rx * (0.78 + r() * 0.34) };
 }
+// 1.47.11: Blender modeli olan kale/şehirde ölçü modelin kutusundan, kapı yönü modelin dönüşünden gelir (kapı modelin +z yüzünde).
+// Rx: yan yarı genişlik, Rz: kapı tarafı, Rb: arka taraf, c/sn: dönüş. Modeli olmayan (eski çizim) yerleşkede kapı hep güneyde.
+function seatDims(s) {
+  const key = s.mesh && s.mesh.userData.worldModel;
+  if (key && MODELS[key]) {
+    const b = modelBox(key);
+    const yaw = s.mesh.rotation.y;
+    return { Rx: Math.max(-b.min.x, b.max.x), Rz: b.max.z, Rb: -b.min.z, c: Math.cos(yaw), sn: Math.sin(yaw) };
+  }
+  const d = castleDims(s); return { Rx: d.Rx, Rz: d.Rz, Rb: d.Rz, c: 1, sn: 0 };
+}
+// yerleşkenin yerel ekseninden (lx: yan, lz: kapıya doğru) dünyaya
+const seatW = (s, D, lx, lz) => [s.x + lx * D.c + lz * D.sn, s.z - lx * D.sn + lz * D.c];
 const VILLAGE_STOP = 6.8;
 // Girişin yeri: kale/şehirde kapının önü, köyde geldiğin yön
 function entryPoint(s, from) {
-  if (s.type !== 'village') return [s.x, s.z + castleDims(s).Rz + 1.8];
+  if (s.type !== 'village') { const D = seatDims(s); return seatW(s, D, 0, D.Rz + 1.8); }
   const a = from ? Math.atan2(from.x - s.x, from.z - s.z) : 0;
   for (const off of [0, 0.8, -0.8, 1.6, -1.6, Math.PI]) {
     const x = s.x + Math.sin(a + off) * VILLAGE_STOP, z = s.z + Math.cos(a + off) * VILLAGE_STOP;
@@ -28,11 +41,12 @@ function nearEntrance(p, s) {
 // Surların içinden geçmemek için köşelerden dolanan yol
 function entryRoute(p, s) {
   if (s.type === 'village') return [entryPoint(s, p)];
-  const { Rx, Rz } = castleDims(s), gate = entryPoint(s);
-  const dx = p.x - s.x, dz = p.z - s.z, side = (dx >= 0 ? 1 : -1) * (Rx + 4), pts = [];
+  const D = seatDims(s), { Rx, Rz, Rb } = D, gate = entryPoint(s);
+  // birliğin yeri yerleşkenin yerel ekseninde (dz > 0: kapı tarafı)
+  const wx = p.x - s.x, wz = p.z - s.z, dx = wx * D.c - wz * D.sn, dz = wx * D.sn + wz * D.c, side = (dx >= 0 ? 1 : -1) * (Rx + 4), pts = [];
   if (dz < Rz + 0.5) {
-    if (dz < -Rz && Math.abs(dx) < Rx + 2) pts.push([s.x + side, s.z - Rz - 4]);
-    if (Math.abs(dx) >= Rx + 2 || dz < -Rz) pts.push([s.x + side, s.z + Rz + 3]);
+    if (dz < -Rb && Math.abs(dx) < Rx + 2) pts.push(seatW(s, D, side, -Rb - 4));
+    if (Math.abs(dx) >= Rx + 2 || dz < -Rb) pts.push(seatW(s, D, side, Rz + 3));
   }
   pts.push(gate);
   return pts;
@@ -81,23 +95,26 @@ function panelSettle() {
   return s;
 }
 
-// Dokunulan yerleşke: ekrandaki gövdesi, adı ya da yerdeki alanı
-const _sv = new THREE.Vector3();
+// Dokunulan yerleşke: modelin kendisi, yerdeki alanı ya da ekranda görünen adı (1.47.11)
+// Eskiden ekrandaki izdüşüme bakılıyordu: alçak açıda ufuktaki uzak bir yerleşke, boş yere yapılan dokunuşu "kendine" çekiyordu.
 function pickSettlement(cx, cy, hit) {
+  const groundD = hit ? hit.distanceTo(raycaster.ray.origin) : Infinity;
+  const meshes = []; for (const s of SETTLEMENTS) if (s.mesh && s.mesh.visible) meshes.push(s.mesh);
+  const mh = raycaster.intersectObjects(meshes, true);
+  if (mh.length && mh[0].distance < groundD + 0.5) {
+    for (let o = mh[0].object; o; o = o.parent) { const s = SETTLEMENTS.find(x => x.mesh === o); if (s) return s; }
+  }
+  if (hit) for (const s of SETTLEMENTS) {
+    const R = s.type !== 'village' ? Math.max(seatDims(s).Rx, seatDims(s).Rz) + 1 : 9;
+    if (Math.hypot(hit.x - s.x, hit.z - s.z) < R) return s;
+  }
   let best = null, bd = 1e9;
-  const scr = (x, y, z) => {
-    _sv.set(x, y, z).project(camera);
-    return _sv.z > 1 ? null : [(_sv.x + 1) / 2 * innerWidth, (1 - _sv.y) / 2 * innerHeight];
-  };
-  for (const s of SETTLEMENTS) {
-    const seat = s.type !== 'village', R = seat ? castleDims(s).Rx + 1 : 9, y = HW(s.x, s.z);
-    if (hit && Math.hypot(hit.x - s.x, hit.z - s.z) < R) return s;
-    const c = scr(s.x, y + 2, s.z); if (!c) continue;
-    const e = scr(s.x + R, y + 2, s.z), top = scr(s.x, y + (seat ? 12 : 6), s.z);
-    const rpx = Math.max(26, e ? Math.hypot(e[0] - c[0], e[1] - c[1]) * 0.85 : 0);
-    const d = Math.hypot(c[0] - cx, c[1] - cy), dt = top ? Math.hypot(top[0] - cx, top[1] - cy) : 1e9;
-    const m = d < rpx ? d : (dt < 40 ? dt : 1e9);
-    if (m < bd) { bd = m; best = s; }
+  for (const s of SETTLEMENTS) { // yalnız ekranda gerçekten görünen ad etiketi
+    const el = labelEls.get('settle' + s.id); if (!el || el.style.display === 'none') continue;
+    const r = el.getBoundingClientRect(); if (!r.width) continue;
+    if (cx < r.left - 6 || cx > r.right + 6 || cy < r.top - 6 || cy > r.bottom + 6) continue;
+    const d = Math.hypot(cx - (r.left + r.right) / 2, cy - (r.top + r.bottom) / 2);
+    if (d < bd) { bd = d; best = s; }
   }
   return best;
 }

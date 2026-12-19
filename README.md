@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.47.10**
+**Version: 1.47.11**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,12 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.47.11
+- Settlement gates follow the model rotation: parties walk to the real gate of rotated cities and castles
+- Tapping empty ground no longer sends the party to a far-away settlement (picks the model, its ground area or its visible label)
+- Bandit hideouts use the new Blender models (forest camp, cave, palisade by region)
+- City and castle walks use the new Blender keep, houses, well, market stalls, notice board, torch stands, barrels, crates and carts
 
 ### 1.47.10
 - Villages auto-assigned to nearest city/castle: every city has 2 villages, every castle 1 (11 villages per kingdom)

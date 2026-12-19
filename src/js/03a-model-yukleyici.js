@@ -17,6 +17,12 @@ const WORLD_MODEL_KEYS = [
   ...Object.values(WORLD_KINGDOM_NAMES).flatMap(k => ['Village_' + k, 'City_' + k + '_Flat', 'Castle_' + k]),
   ...WORLD_VILLAGE_JOBS.map(j => 'Village_' + j)
 ];
+// 1.47.11: haydut sığınakları (bölgeye göre mağara, orman kampı ya da kazıklı çit)
+const HIDEOUT_MODEL_KEYS = ['Bandit_Hideout_Cave', 'Bandit_Hideout_Forest', 'Bandit_Hideout_Palisade'];
+// 1.47.11: şehir/kale gezintisinin yapıları ve eşyaları (avlu evleri, iç kule, demirci, han, arena, pazar tezgâhları, kuyu, fıçı, sandık, araba)
+const WALK_MODEL_KEYS = ['Castle_Keep', 'City_Arena', 'City_Blacksmith', 'City_Tavern', 'House_Single', 'House_L_2Story', 'House_Row_3x',
+  'Prop_Barrel_Cluster', 'Prop_Bench_Table', 'Prop_Cart', 'Prop_Crate_Cluster', 'Prop_Firewood_Rack', 'Prop_Hitching_Post', 'Prop_Market_Stall_A', 'Prop_Market_Stall_B',
+  'Prop_Market_Stall_C', 'Prop_Market_Stall_D', 'Prop_Notice_Board', 'Prop_Torch_Stand', 'Prop_Well', 'Weapon_Defense_Ballista', 'Weapon_Oil_Cauldron'];
 // 1.47.10: kayıtlı düzen nihai haritadan eskiyse (rev) yok sayılır
 function savedLayoutOk(o) { return o && (o.rev || 0) >= DEFAULT_SETTLE_REV ? o : null; }
 // 1.47.2: düzende (kayıtlı ya da varsayılan) seçilmiş özel görünümler de açılışta yüklenir (ör. eğimli şehir modelleri)
@@ -26,7 +32,7 @@ const LAYOUT_MODEL_KEYS = (() => {
     return [...new Set(((o && o.list) || []).map(e => e.st).filter(k => typeof k === 'string' && /^(City|Castle|Village)_[A-Za-z_]+$/.test(k) && !WORLD_MODEL_KEYS.includes(k)))];
   } catch (err) { return []; }
 })();
-await Promise.all([loadModel('tasev', 'assets/tasev.glb'), ...[...WORLD_MODEL_KEYS, ...LAYOUT_MODEL_KEYS].map(k => loadModel(k, 'assets/' + k + '.glb', 12000))]);
+await Promise.all([loadModel('tasev', 'assets/tasev.glb'), ...[...WORLD_MODEL_KEYS, ...HIDEOUT_MODEL_KEYS, ...WALK_MODEL_KEYS, ...LAYOUT_MODEL_KEYS].map(k => loadModel(k, 'assets/' + k + '.glb', 12000))]);
 // modelden kopya: geometri ve malzeme paylaşılır (ek GPU belleği yok)
 function modelClone(key, x, y, z, ry = 0, s = 1) {
   const m = MODELS[key]; if (!m) return null;
@@ -70,6 +76,19 @@ function bakeWorldModel(key, skip) { // skip: adı bu düzenli ifadeye uyan par�
     out.push({ geo, mat: m, accent: nm === 'Mat_Faction_Accent' });
   }
   return (WORLD_BAKED[ck] = out);
+}
+// 1.47.11: modelin kutusu (yerel eksende; birleşik parçalardan, önbellekli)
+const MODEL_BOX = {};
+function modelBox(key) {
+  if (MODEL_BOX[key]) return MODEL_BOX[key];
+  const parts = bakeWorldModel(key); if (!parts) return null;
+  const b = new THREE.Box3(); for (const p of parts) b.union(p.geo.boundingBox);
+  return (MODEL_BOX[key] = b);
+}
+// 1.47.11: gezinti sahnesine model koyar (birleşik, gölgeli). Model yoksa false döner (çağıran eski çizimi kullanır).
+function walkModel(g, key, x, z, ry = 0, s = 1, y = 0) {
+  const m = MODELS[key] && worldModelInstance(key, mat.roofRed); if (!m) return false;
+  m.position.set(x, y, z); m.rotation.y = ry; m.scale.setScalar(s); g.add(m); return true;
 }
 // Birleşik modelden bir örnek: sahibin rengi accentMat ile gelir. Dönen grup bütün örneklerle geometri paylaşır.
 function worldModelInstance(key, accentMat, skip) {

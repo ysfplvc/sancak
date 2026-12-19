@@ -73,6 +73,24 @@ function stepHideouts(dt) {
   return false;
 }
 // Kazıklı ahşap çit halkası, 3 koyu çadır ve ortada kamp ateşi
+// 1.47.11: Blender sığınak modeli. Bölgeye göre: ormanlar orman kampı, "in"ler mağara, bozkır kazıklı çit.
+// Doğal zemine oturur: ayak izinin en alçak ve en yüksek arazisinin ortasına (userData.y0). Model yoksa eski çizim.
+const HIDEOUT_STYLE = { 1: 'Forest', 2: 'Cave', 3: 'Forest', 4: 'Palisade', 5: 'Cave' };
+function makeHideoutView(h) {
+  const key = 'Bandit_Hideout_' + (HIDEOUT_STYLE[h.regId] || 'Palisade');
+  const g = MODELS[key] && worldModelInstance(key, mat.roofRed);
+  if (!g) { clearTreesAt(h.x, h.z, 14); return makeHideoutMesh(); }
+  const b = modelBox(key);
+  const yaw = ((h.x * 0.37 + h.z * 0.11) % TAU + TAU) % TAU, c = Math.cos(yaw), sn = Math.sin(yaw);
+  let lo = 1e9, hi = -1e9;
+  for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) {
+    const lx = b.min.x + (b.max.x - b.min.x) * i / 4, lz = b.min.z + (b.max.z - b.min.z) * j / 4, y = HW(h.x + lx * c + lz * sn, h.z - lx * sn + lz * c);
+    lo = Math.min(lo, y); hi = Math.max(hi, y);
+  }
+  g.rotation.y = yaw; g.userData.y0 = (lo + hi) / 2;
+  clearTreesAt(h.x, h.z, Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2 + 5); // kamp açıklığındaki ağaçlar kalkar
+  return g;
+}
 function makeHideoutMesh() {
   const g = new THREE.Group(), B = GB();
   for (let i = 0; i < 18; i++) {

@@ -25,8 +25,11 @@ function gbChimney(x, z, w, d, h, ry, two) {
 }
 function buildWalkVenues(city) {
   clearWalkVenues();
-  const list = VENUES[city ? 't' : 'c'], B = GB(), torches = [], smoke = [], anvils = [], vob = [];
-  const torch = (x, z) => { B.add('wood', CYL(0.06, 0.08, 2.1, 6), x, 1.05, z); B.add('dark', CYL(0.12, 0.07, 0.26, 6), x, 2.18, z); torches.push({ x, y: 2.42, z }); };
+  const list = VENUES[city ? 't' : 'c'], B = GB(), torches = [], smoke = [], anvils = [], vob = [], mods = []; // mods: 1.47.11 Blender modelleri
+  const torch = (x, z) => {
+    if (MODELS.Prop_Torch_Stand) { mods.push(['Prop_Torch_Stand', x, z, 0, 1]); torches.push({ x, y: modelBox('Prop_Torch_Stand').max.y + 0.12, z }); return; }
+    B.add('wood', CYL(0.06, 0.08, 2.1, 6), x, 1.05, z); B.add('dark', CYL(0.12, 0.07, 0.26, 6), x, 2.18, z); torches.push({ x, y: 2.42, z });
+  };
   for (const v of list) {
     walkVenues.push(v);
     const side = Math.abs(v.ez - v.z) > Math.abs(v.ex - v.x) ? 'z' : 'x'; // giriş hangi yüzde
@@ -49,6 +52,11 @@ function buildWalkVenues(city) {
       anvils.push({ x: v.an[0], z: v.an[1] });
       torches.push({ x: fx, y: 1.25, z: fz, fire: 1 }); // ocak ateşi
     } else if (v.id === 'market') { // iki renkli tenteli iki tezgâh, kasalar, çuvallar, meyve, terazi
+      const stalls = city ? ['Prop_Market_Stall_A', 'Prop_Market_Stall_C'] : ['Prop_Market_Stall_B', 'Prop_Market_Stall_D'];
+      if (stalls.every(k => MODELS[k])) { // 1.47.11: Blender tezgâhları (önleri müşteriye, girişe bakar)
+        const ry = Math.sign(v.ez - v.z) >= 0 ? 0 : Math.PI;
+        [-1, 1].forEach((k, i) => { const b = modelBox(stalls[i]), tw = v.sp * 2 - 0.35; mods.push([stalls[i], v.x + k * v.sp, v.z, ry, Math.min(1, (tw + 0.3) / (b.max.x - b.min.x))]); });
+      } else
       for (const [k, rm] of [[-1, 'roofRed'], [1, 'roofBlue']]) {
         const tx = v.x + k * v.sp, tw = v.sp * 2 - 0.35;
         B.add('plank', BOX(tw, 0.12, 1.1), tx, 0.95, v.z);
@@ -59,8 +67,7 @@ function buildWalkVenues(city) {
         for (let a = 0; a < 5; a++) B.add(k < 0 ? 'roofRed' : 'gold', SPH(0.08), tx - tw * 0.25 + (a - 2) * 0.12, 1.45, v.z + (a % 2) * 0.1); // meyve
         B.add('wood', BOX(0.6, 0.55, 0.6), tx + tw * 0.3, 0.28, v.z - 0.9);   // arkada yedek kasa
       }
-      B.add('gold', CYL(0.03, 0.05, 0.45, 6), v.x - v.sp, 1.24, v.z + 0.3);  // terazi
-      B.add('gold', BOX(0.45, 0.03, 0.03), v.x - v.sp, 1.44, v.z + 0.3);
+      if (!mods.some(m => m[0].startsWith('Prop_Market'))) { B.add('gold', CYL(0.03, 0.05, 0.45, 6), v.x - v.sp, 1.24, v.z + 0.3); B.add('gold', BOX(0.45, 0.03, 0.03), v.x - v.sp, 1.44, v.z + 0.3); } // terazi
     } else if (v.id === 'tavern') { // iki katlı han, asılı kadeh tabelası, kapı önünde fıçı
       const ry = side === 'z' ? Math.PI : Math.PI / 2, w = side === 'z' ? 6.2 : 5.2, d = side === 'z' ? 4.0 : 4.2;
       gbHouse(B, v.x, v.z, w, d, 5.2, ry, { two: 1, ch: 1, roof: 'roofH' });
@@ -71,8 +78,8 @@ function buildWalkVenues(city) {
       gbHouse(B, v.x, v.z, 6.4, 4.8, 5.0, -Math.PI / 2, { two: 1, st: 1, roof: 'roofH' });
       const fx = v.x + 2.4;
       for (const oz of [-1.5, 1.5]) B.add('team', BOX(0.05, 1.5, 0.6), fx + 0.38, 3.35, v.z + oz);
-      B.add('beam', BOX(0.12, 1.7, 1.35), fx + 0.05, 1.05, v.z + 2.55);      // pano
-      B.add('canvas', BOX(0.05, 0.85, 1.05), fx + 0.13, 1.35, v.z + 2.55);   // ilanlar
+      if (MODELS.Prop_Notice_Board) mods.push(['Prop_Notice_Board', fx + 0.15, v.z + 2.55, Math.PI / 2, 1]); // 1.47.11: Blender ilan panosu (yüzü dışarı, +x)
+      else { B.add('beam', BOX(0.12, 1.7, 1.35), fx + 0.05, 1.05, v.z + 2.55); B.add('canvas', BOX(0.05, 0.85, 1.05), fx + 0.13, 1.35, v.z + 2.55); } // pano ve ilanlar
     } else if (v.id === 'arena') { // kum zemin, çit (kapı aralığı ile), köşelerde bayraklı direkler
       const hw = v.hx, hd = v.hz, gx = v.x + v.gs * hw, cx = v.x - v.gs * hw;
       B.add('sand', GPLANE(hw * 2 - 0.3, hd * 2 - 0.3, 4), v.x, 0.1, v.z);
@@ -97,6 +104,7 @@ function buildWalkVenues(city) {
   torch(-3.8, SG.WZ + SG.WT + 5.0); torch(3.8, SG.WZ + SG.WT + 5.0); // kapı meydanı
   const g = B.build('walkVen' + (city ? 'T' : 'C'), k => k === 'sand' ? (mat.sandA || (mat.sandA = new THREE.MeshStandardMaterial({ color: 0xc8a468, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }))) : mat[k]);
   g.userData.city = city;
+  for (const [k, x, z, ry, s] of mods) walkModel(g, k, x, z, ry, s);
   // alevler ve bacadan tüten duman (yalnız görüntü)
   const fm = new THREE.MeshBasicMaterial({ color: 0xffa23a, transparent: true, opacity: 0.92, depthWrite: false });
   const fl = torches.map(t => { const m = new THREE.Mesh(CONE(t.fire ? 0.3 : 0.1, t.fire ? 0.45 : 0.34, 6), fm); m.position.set(t.x, t.y, t.z); g.add(m); return m; });

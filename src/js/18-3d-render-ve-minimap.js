@@ -678,8 +678,8 @@ function renderWorldMap(elapsed) {
     if (!h.discovered || h.cleared || Math.hypot(h.x - cx, h.z - cz) > 420) continue;
     const k = 'ho' + h.id + '_' + Math.round(h.x) + '_' + Math.round(h.z); // kamp yer değiştirince yeni görünüm
     seen.add(k);
-    const g = getView(k, () => { clearTreesAt(h.x, h.z, 14); return makeHideoutMesh(); }); // kamp açıklığındaki ağaçlar kalkar
-    g.position.set(h.x, HW(h.x, h.z), h.z);
+    const g = getView(k, () => makeHideoutView(h)); // 1.47.11: Blender modeli (yoksa eski çizim)
+    g.position.set(h.x, g.userData.y0 ?? HW(h.x, h.z), h.z);
     if (g.userData.fire) g.userData.fire.scale.set(1, 0.8 + 0.35 * Math.abs(Math.sin(elapsed * 9 + h.id)), 1);
     if (!near(h.x, h.z)) continue;
     const cnt = h.count !== undefined ? h.count : partyCount(h);

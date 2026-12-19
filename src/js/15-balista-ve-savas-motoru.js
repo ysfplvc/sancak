@@ -946,7 +946,7 @@ function enforceSiegeCollision(u, dt = 0.05) {
   }
   if (lz > W.WZ) for (const o of W.obs || []) {
     const ex = o[4] === 'keep' ? 1.5 : o[4] === 'h' || o[4] === 'bar' ? 0.65 : 0.45; // donjonun köşe kuleleri, evlerin taşan üst katı
-    const door = o[4] === 'keep' && Math.abs(u.x - o[0]) < 1.25 && lz < o[1]; // 1.36.2: donjon kapısının basamaklarına çıkılır
+    const door = !KEEP_MODEL && o[4] === 'keep' && Math.abs(u.x - o[0]) < 1.25 && lz < o[1]; // 1.36.2: donjon kapısının basamaklarına çıkılır
     const cx = o[0], cz = o[1], hx = o[2] + ex, hz = o[3] + (door ? 0.15 : ex), dx = u.x - cx, dz = lz - cz;
     if (Math.abs(dx) >= hx || Math.abs(dz) >= hz) continue;
     if (hx - Math.abs(dx) < hz - Math.abs(dz)) { u.x = cx + (dx < 0 ? -hx : hx); lz += (dz < 0 ? -0.07 : 0.07); }
@@ -963,7 +963,7 @@ function enforceSiegeCollision(u, dt = 0.05) {
   lz = clamp(lz, -60, W.BZ - W.WT - 0.6);
   // 1.36.2: donjon kapısındaki taş basamaklar: üstlerine çıkılır, içlerine girilmez
   let sy = 0;
-  if (lz > W.WZ) for (const o of W.obs || []) if (o[4] === 'keep' && Math.abs(u.x - o[0]) < 1.3) {
+  if (lz > W.WZ && !KEEP_MODEL) for (const o of W.obs || []) if (o[4] === 'keep' && Math.abs(u.x - o[0]) < 1.3) {
     const z0 = o[1] - o[3] - 2.95;
     if (lz > z0 && lz < o[1]) sy = 0.4 * (Math.min(3, Math.floor((lz - z0) / 0.7)) + 1);
   }
