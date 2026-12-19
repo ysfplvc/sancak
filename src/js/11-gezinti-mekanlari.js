@@ -2,12 +2,14 @@
 // Yalnız gezintide görünür. Konumlar avlunun boş köşeleri: yollara, merdiven diplerine, kuyulara ve evlere değmez (yerel koordinat).
 // ex/ez: girişte Eylem'in çıktığı nokta; an: örsün yeri; gs: arena kapısının yönü (+x / -x)
 const VENUES = {
+  // 1.47.12: büyütülmüş şehir. Girişten sonra sağda (-x) arena (kapısı ana caddeye bakar), solda (+x) han, demirci, pazar ve lonca.
+  // mdl: Blender modeli kullanılır (yoksa eski çizim). Pazarda dört tezgâh (ortadaki ikisinde satıcı).
   t: [
-    { id: 'market', n: 'Şehir Pazarı', ic: '⚖️', x: -34, z: 27, hx: 3.3, hz: 1.7, ex: -34, ez: 30.4, sp: 1.65 },
-    { id: 'smithy', n: 'Demirci Dükkânı', ic: '⚒️', x: 34.5, z: 26.8, hx: 3.0, hz: 2.6, ex: 32.4, ez: 31.3, an: [35.1, 28.7], w: 5.4, d: 3.0 },
-    { id: 'tavern', n: 'Altın Kadeh Hanı', ic: '🍺', x: -10, z: 26.6, hx: 3.5, hz: 2.5, ex: -10, ez: 30.6 },
-    { id: 'guild', n: 'Tüccar ve Savaşçı Loncası', ic: '🏛️', x: -36.6, z: 56, hx: 2.8, hz: 3.6, ex: -32.2, ez: 56 },
-    { id: 'arena', n: 'Şehir Arenası', ic: '⚔️', x: 35.6, z: 56, hx: 4.4, hz: 5.0, ex: 30.0, ez: 56, gs: -1 }
+    { id: 'market', n: 'Şehir Pazarı', ic: '⚖️', x: 38, z: 30, hx: 8.2, hz: 1.2, ex: 38, ez: 33.4, sp: 1.65, mdl: 1 },
+    { id: 'smithy', n: 'Demirci Dükkânı', ic: '⚒️', x: 19, z: 46, hx: 3.6, hz: 2.9, ex: 13.8, ez: 45.4, an: [14.4, 49.6], w: 5.4, d: 3.0, mdl: 1 },
+    { id: 'tavern', n: 'Altın Kadeh Hanı', ic: '🍺', x: 20, z: 31, hx: 6.9, hz: 6.9, ex: 11.8, ez: 31, mdl: 1 },
+    { id: 'guild', n: 'Tüccar ve Savaşçı Loncası', ic: '🏛️', x: 30, z: 47, hx: 2.8, hz: 3.6, ex: 25.6, ez: 47 },
+    { id: 'arena', n: 'Şehir Arenası', ic: '⚔️', x: -25, z: 35, hx: 9.6, hz: 10.6, ex: -14.0, ez: 35, gs: 1, mdl: 1 }
   ],
   c: [
     { id: 'smithy', n: 'Kale Demircisi', ic: '⚒️', x: 29.6, z: 26.8, hx: 2.6, hz: 2.6, ex: 27.6, ez: 31.1, an: [30.3, 28.7], w: 4.6, d: 2.8 },
@@ -34,7 +36,22 @@ function buildWalkVenues(city) {
     walkVenues.push(v);
     const side = Math.abs(v.ez - v.z) > Math.abs(v.ex - v.x) ? 'z' : 'x'; // giriş hangi yüzde
     if (v.id !== 'arena') vob.push([v.x, v.z, v.hx, v.hz, 'b']);
-    if (v.id === 'smithy') { // açık önlü demirhane: arkada bacalı dükkân, önde taş ocak, örs, su fıçısı, silah rafı
+    const M = v.mdl && { smithy: 'City_Blacksmith', tavern: 'City_Tavern', arena: 'City_Arena' }[v.id];
+    if (M && MODELS[M]) { // 1.47.12: Blender yapısı; kapısı girişe (ex, ez) bakar
+      const ry = side === 'x' ? Math.sign(v.ex - v.x) * Math.PI / 2 : (v.ez > v.z ? 0 : Math.PI);
+      mods.push([M, v.x, v.z, v.id === 'arena' ? v.gs * Math.PI / 2 : ry, 1]);
+      if (v.id === 'smithy') { // örs dükkânın önünde: demirci orada çalışır
+        B.add('beam', CYL(0.3, 0.34, 0.5, 8), v.an[0], 0.25, v.an[1]); B.add('steelDark', BOX(0.62, 0.22, 0.26), v.an[0], 0.6, v.an[1]);
+        B.add('steelDark', CONE(0.12, 0.34, 6), v.an[0] + 0.45, 0.6, v.an[1], 0, 0, -Math.PI / 2); anvils.push({ x: v.an[0], z: v.an[1] });
+      }
+      if (v.id === 'arena') {
+        const hw = v.hx, hd = v.hz, gx = v.x + v.gs * hw, cx = v.x - v.gs * hw;
+        vob.push([v.x, v.z - hd, hw, 0.2, 'f'], [v.x, v.z + hd, hw, 0.2, 'f'], [cx, v.z, 0.2, hd, 'f'],
+          [gx, v.z - (hd + 1.3) / 2, 0.2, (hd - 1.3) / 2, 'f'], [gx, v.z + (hd + 1.3) / 2, 0.2, (hd - 1.3) / 2, 'f'], [v.x, v.z, hw + 0.1, hd + 0.1, 'A']);
+        torch(gx + v.gs * 0.5, v.z - 2.2); torch(gx + v.gs * 0.5, v.z + 2.2);
+        continue;
+      }
+    } else if (v.id === 'smithy') { // açık önlü demirhane: arkada bacalı dükkân, önde taş ocak, örs, su fıçısı, silah rafı
       const hz0 = v.z - 0.9;
       gbHouse(B, v.x, hz0, v.w, v.d, 3.3, Math.PI, { ch: 1, roof: 'roofH' });
       smoke.push(gbChimney(v.x, hz0, v.w, v.d, 3.3, Math.PI, 0));
@@ -56,6 +73,7 @@ function buildWalkVenues(city) {
       if (stalls.every(k => MODELS[k])) { // 1.47.11: Blender tezgâhları (önleri müşteriye, girişe bakar)
         const ry = Math.sign(v.ez - v.z) >= 0 ? 0 : Math.PI;
         [-1, 1].forEach((k, i) => { const b = modelBox(stalls[i]), tw = v.sp * 2 - 0.35; mods.push([stalls[i], v.x + k * v.sp, v.z, ry, Math.min(1, (tw + 0.3) / (b.max.x - b.min.x))]); });
+        if (v.mdl) [['Prop_Market_Stall_B', -6.5], ['Prop_Market_Stall_D', 6.5]].forEach(([k, o]) => MODELS[k] && mods.push([k, v.x + o, v.z, ry, 1])); // 1.47.12: şehir pazarında iki tezgâh daha
       } else
       for (const [k, rm] of [[-1, 'roofRed'], [1, 'roofBlue']]) {
         const tx = v.x + k * v.sp, tw = v.sp * 2 - 0.35;
@@ -75,11 +93,12 @@ function buildWalkVenues(city) {
       if (side === 'z') { const fz = v.z + d / 2 + 0.38; B.add('beam', BOX(0.08, 0.08, 0.9), v.x - 2.0, 2.95, fz); B.add('gold', BOX(0.7, 0.55, 0.06), v.x - 2.0, 2.55, fz + 0.38); gbBarrel(B, v.x + 2.4, v.z + d / 2 + 0.2, 1); }
       else { const fx = v.x - d / 2 - 0.38; B.add('beam', BOX(0.9, 0.08, 0.08), fx, 2.95, v.z + 1.6); B.add('gold', BOX(0.06, 0.55, 0.7), fx - 0.38, 2.55, v.z + 1.6); gbBarrel(B, v.x - d / 2 - 0.2, v.z - 2.0, 1); }
     } else if (v.id === 'guild') { // taş kaideli iki katlı lonca, kapıda sancaklar, yanında ilan panosu
-      gbHouse(B, v.x, v.z, 6.4, 4.8, 5.0, -Math.PI / 2, { two: 1, st: 1, roof: 'roofH' });
-      const fx = v.x + 2.4;
-      for (const oz of [-1.5, 1.5]) B.add('team', BOX(0.05, 1.5, 0.6), fx + 0.38, 3.35, v.z + oz);
-      if (MODELS.Prop_Notice_Board) mods.push(['Prop_Notice_Board', fx + 0.15, v.z + 2.55, Math.PI / 2, 1]); // 1.47.11: Blender ilan panosu (yüzü dışarı, +x)
-      else { B.add('beam', BOX(0.12, 1.7, 1.35), fx + 0.05, 1.05, v.z + 2.55); B.add('canvas', BOX(0.05, 0.85, 1.05), fx + 0.13, 1.35, v.z + 2.55); } // pano ve ilanlar
+      const sx = Math.sign(v.ex - v.x) || 1; // 1.47.12: kapı girişin yanında (+x ya da -x)
+      gbHouse(B, v.x, v.z, 6.4, 4.8, 5.0, -sx * Math.PI / 2, { two: 1, st: 1, roof: 'roofH' });
+      const fx = v.x + sx * 2.4;
+      for (const oz of [-1.5, 1.5]) B.add('team', BOX(0.05, 1.5, 0.6), fx + sx * 0.38, 3.35, v.z + oz);
+      if (MODELS.Prop_Notice_Board) mods.push(['Prop_Notice_Board', fx + sx * 0.15, v.z + 2.55, sx * Math.PI / 2, 1]); // 1.47.11: Blender ilan panosu (yüzü dışarı)
+      else { B.add('beam', BOX(0.12, 1.7, 1.35), fx + sx * 0.05, 1.05, v.z + 2.55); B.add('canvas', BOX(0.05, 0.85, 1.05), fx + sx * 0.13, 1.35, v.z + 2.55); } // pano ve ilanlar
     } else if (v.id === 'arena') { // kum zemin, çit (kapı aralığı ile), köşelerde bayraklı direkler
       const hw = v.hx, hd = v.hz, gx = v.x + v.gs * hw, cx = v.x - v.gs * hw;
       B.add('sand', GPLANE(hw * 2 - 0.3, hd * 2 - 0.3, 4), v.x, 0.1, v.z);
