@@ -6,10 +6,10 @@ const VENUES = {
   // mdl: Blender modeli kullanılır (yoksa eski çizim). Pazarda dört tezgâh (ortadaki ikisinde satıcı).
   t: [
     { id: 'market', n: 'Şehir Pazarı', ic: '⚖️', x: 38, z: 30, hx: 8.2, hz: 1.2, ex: 38, ez: 33.4, sp: 1.65, mdl: 1 },
-    { id: 'smithy', n: 'Demirci Dükkânı', ic: '⚒️', x: 19, z: 46, hx: 3.6, hz: 2.9, ex: 13.8, ez: 45.4, an: [14.4, 49.6], w: 5.4, d: 3.0, mdl: 1 },
-    { id: 'tavern', n: 'Altın Kadeh Hanı', ic: '🍺', x: 20, z: 31, hx: 6.9, hz: 6.9, ex: 11.8, ez: 31, mdl: 1 },
+    { id: 'smithy', n: 'Demirci Dükkânı', ic: '⚒️', x: 19, z: 47, hx: 3.7, hz: 5.9, ex: 13.8, ez: 45.4, an: [14.2, 50.2], w: 5.4, d: 3.0, mdl: 1 },
+    { id: 'tavern', n: 'Altın Kadeh Hanı', ic: '🍺', x: 20, z: 31, hx: 7.0, hz: 8.6, ex: 11.6, ez: 31, mdl: 1 },
     { id: 'guild', n: 'Tüccar ve Savaşçı Loncası', ic: '🏛️', x: 30, z: 47, hx: 2.8, hz: 3.6, ex: 25.6, ez: 47 },
-    { id: 'arena', n: 'Şehir Arenası', ic: '⚔️', x: -25, z: 35, hx: 9.6, hz: 10.6, ex: -14.0, ez: 35, gs: 1, mdl: 1 }
+    { id: 'arena', n: 'Şehir Arenası', ic: '⚔️', x: -25, z: 35, hx: 9.2, hz: 11.0, ex: -14.2, ez: 35, gs: 1, mdl: 1 }
   ],
   c: [
     { id: 'smithy', n: 'Kale Demircisi', ic: '⚒️', x: 29.6, z: 26.8, hx: 2.6, hz: 2.6, ex: 27.6, ez: 31.1, an: [30.3, 28.7], w: 4.6, d: 2.8 },
@@ -27,7 +27,7 @@ function gbChimney(x, z, w, d, h, ry, two) {
 }
 function buildWalkVenues(city) {
   clearWalkVenues();
-  const list = VENUES[city ? 't' : 'c'], B = GB(), torches = [], smoke = [], anvils = [], vob = [], mods = []; // mods: 1.47.11 Blender modelleri
+  const list = VENUES[city ? 't' : 'c'], B = GB(), torches = [], smoke = [], anvils = [], vob = [], mods = [], extra = []; // mods: 1.47.11 Blender modelleri; extra: hazır mesh'ler
   const torch = (x, z) => {
     if (MODELS.Prop_Torch_Stand) { mods.push(['Prop_Torch_Stand', x, z, 0, 1]); torches.push({ x, y: modelBox('Prop_Torch_Stand').max.y + 0.12, z }); return; }
     B.add('wood', CYL(0.06, 0.08, 2.1, 6), x, 1.05, z); B.add('dark', CYL(0.12, 0.07, 0.26, 6), x, 2.18, z); torches.push({ x, y: 2.42, z });
@@ -39,7 +39,11 @@ function buildWalkVenues(city) {
     const M = v.mdl && { smithy: 'City_Blacksmith', tavern: 'City_Tavern', arena: 'City_Arena' }[v.id];
     if (M && MODELS[M]) { // 1.47.12: Blender yapısı; kapısı girişe (ex, ez) bakar
       const ry = side === 'x' ? Math.sign(v.ex - v.x) * Math.PI / 2 : (v.ez > v.z ? 0 : Math.PI);
-      mods.push([M, v.x, v.z, v.id === 'arena' ? v.gs * Math.PI / 2 : ry, 1]);
+      const r2 = v.id === 'arena' ? v.gs * Math.PI / 2 : ry, b = modelBox(M), ox = (b.max.x + b.min.x) / 2, oz = (b.max.z + b.min.z) / 2; // 1.47.13: modelin merkez kayması düzeltilir (kutu v.x, v.z'de ortalanır)
+      mods.push([M, v.x - ox * Math.cos(r2) - oz * Math.sin(r2), v.z + ox * Math.sin(r2) - oz * Math.cos(r2), r2, 1, v.id === 'arena' ? /^Mat_Arena_Sand$/ : null]);
+      if (v.id === 'arena') { // 1.47.13: arenanın düz kum levhası yerine sahnenin toprak zemini (dövüş izli, kenarı yumuşak)
+        const fl = new THREE.Mesh(GPLANE(17.4, 21.4, 6), mat.arenaFloor || (mat.arenaFloor = Object.assign(mat.mud.clone(), { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -12 }))); fl.position.set(v.x, 0.035, v.z); fl.receiveShadow = true; fl.userData.arenaFloor = 1; extra.push(fl);
+      }
       if (v.id === 'smithy') { // örs dükkânın önünde: demirci orada çalışır
         B.add('beam', CYL(0.3, 0.34, 0.5, 8), v.an[0], 0.25, v.an[1]); B.add('steelDark', BOX(0.62, 0.22, 0.26), v.an[0], 0.6, v.an[1]);
         B.add('steelDark', CONE(0.12, 0.34, 6), v.an[0] + 0.45, 0.6, v.an[1], 0, 0, -Math.PI / 2); anvils.push({ x: v.an[0], z: v.an[1] });
@@ -123,7 +127,11 @@ function buildWalkVenues(city) {
   torch(-3.8, SG.WZ + SG.WT + 5.0); torch(3.8, SG.WZ + SG.WT + 5.0); // kapı meydanı
   const g = B.build('walkVen' + (city ? 'T' : 'C'), k => k === 'sand' ? (mat.sandA || (mat.sandA = new THREE.MeshStandardMaterial({ color: 0xc8a468, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }))) : mat[k]);
   g.userData.city = city;
-  for (const [k, x, z, ry, s] of mods) walkModel(g, k, x, z, ry, s);
+  for (const [k, x, z, ry, s, skip] of mods) {
+    if (!walkModel(g, k, x, z, ry, s) || !skip) continue;
+    const m = g.children[g.children.length - 1]; for (const c of [...m.children]) if (skip.test(c.material.name || '')) m.remove(c); // 1.47.13: modelin istenmeyen parçası (arena kumu)
+  }
+  for (const e of extra) g.add(e);
   // alevler ve bacadan tüten duman (yalnız görüntü)
   const fm = new THREE.MeshBasicMaterial({ color: 0xffa23a, transparent: true, opacity: 0.92, depthWrite: false });
   const fl = torches.map(t => { const m = new THREE.Mesh(CONE(t.fire ? 0.3 : 0.1, t.fire ? 0.45 : 0.34, 6), fm); m.position.set(t.x, t.y, t.z); g.add(m); return m; });
@@ -343,7 +351,7 @@ function venueAct(slot, act, arg) {
 // --- Arena: tek kişilik ve 2P co-op. Kimse ölmez: canı biten "yenilir", yere düşer ve dövüşten çıkar ---
 function startArenaMatch(sub, slot) {
   const S = siegeState, v = walkVenues.find(q => q.id === 'arena');
-  if (gameState !== 'battle' || !S.walk || S.arena || !v || !ARENA_PRIZE[sub]) return;
+  if (gameState !== 'battle' || !S.walk || S.arena || !v || !(sub in ARENA_PRIZE)) return; // 1.47.13: ödül 0 olsa da maç başlar (eskiden 0 ödül maçı engelliyordu)
   const pp = [0, 1].map(k => units.find(u => u.player === k && !u.dead)), coop = sub.startsWith('coop');
   const who = coop ? pp : [pp[slot]];
   if (who.some(u => !u) || (coop && !isCoopConnected())) { ev(['k', '⚔️ Arena için iki oyuncunun da gezintide olması gerekir.']); return; }
