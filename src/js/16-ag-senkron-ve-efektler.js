@@ -270,6 +270,7 @@ function fx(e) {
     if (siegeCat && siegeCat.visible) { const C = siegeCat.userData; if (C.pend) { const m = mesh(SPH(0.32), mat.stoneDark); scene.add(m); catStones.push({ m, t: 0, x0: e[3], y0: 2.5, z0: e[4], x1: C.pend[0], z1: C.pend[1] }); } C.t = 0; C.pend = [e[1], e[2]]; }
     else { const m = mesh(SPH(0.32), mat.stoneDark); scene.add(m); catStones.push({ m, t: 0, x0: e[3], y0: 2.5, z0: e[4], x1: e[1], z1: e[2] }); }
   }
+  else if (type === 'ab') arenaBanner(e[1][mySlot()]);
   else if (type === 'k') { feed(e[1]); if (gameState === 'world') showToast(e[1]); }
   else if (type === 'story') showStory(e[1]);
   else if (type === 'wk') { pushNews(e[1]); if (e[2] && gameState === 'world') showToast(e[1]); }

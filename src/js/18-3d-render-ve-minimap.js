@@ -842,10 +842,10 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
   { let n = 0; for (const u of ulist) if (!u.dead && (u.atk || u.block) && Math.abs(u.x - camera.position.x) + Math.abs(u.z - camera.position.z) < 40) n++; battleAmb(n); } // 1.15
   { // 1.36.11: gezintide hafif insan uğultusu (yakındaki halk sayısına göre biraz artar); gezinti dışında kapanır
     let hv = 0;
-    if (siegeState.walk && siegeState.active) {
+    if (false && siegeState.walk && siegeState.active) { // 1.47.14: şehir uğultusu kaldırıldı (gürültü gibi duyuluyordu)
       const mu = ulist.find(u => u.id === myId); let c = 0;
       for (const u of ulist) if (!u.dead && (u.troopKey || '').startsWith('civ') && (!mu || Math.abs(u.x - mu.x) + Math.abs(u.z - mu.z) < 24)) c++;
-      hv = (SG.CW > 40 ? 0.032 : 0.02) + Math.min(0.026, c * 0.004);
+      hv = (SG.CW > 50 ? 0.032 : 0.02) + Math.min(0.026, c * 0.004);
     }
     if (hv || humA) walkHum(hv);
   }

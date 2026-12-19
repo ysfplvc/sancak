@@ -293,8 +293,8 @@ addEventListener('keydown', e => {
   }
   if (inBattle()) {
     if (e.code === 'KeyF') doMount();
-    if (e.code === 'KeyC') doAct();
-    if (e.code === 'KeyE') doToggleWeapon();
+    if (e.code === 'KeyE' || e.code === 'KeyC') doAct(); // 1.47.14: Eylem masaüstünde E (C de çalışır)
+    if (e.code === 'KeyX') doToggleWeapon(); // 1.47.14: yay / yakın silah X'e geçti
     if (e.code === 'KeyR') doAttack(6);
     if (e.code === 'KeyV') setCamFar(!camFar);
     const CMDK = { Digit1: 'charge', Digit2: 'follow', Digit3: 'line', Digit4: 'hold', Digit5: 'wall', Digit6: 'flank', Digit7: 'retreat', Digit8: 'loose', Digit9: 'holdfire', Digit0: 'withdraw' };

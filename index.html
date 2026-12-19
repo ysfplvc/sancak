@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.47.13">
-<title>Sancak v1.47.13 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.47.14">
+<title>Sancak v1.47.14 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -566,6 +566,13 @@ body.spec #cmdWrap,body.spec #me,body.spec #deployBox,body.spec #crosshair,body.
 body.spec #specBox{display:block;position:absolute;top:44px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--gold);border-radius:10px;padding:5px 12px;font-size:12px;font-weight:700;color:var(--gold);pointer-events:none;white-space:nowrap;z-index:5}
 #coopHold{position:absolute;top:56px;left:50%;transform:translateX(-50%);z-index:35;background:var(--panel);border:2px solid var(--gold);border-radius:12px;padding:10px 16px;font-size:13px;font-weight:700;text-align:center;max-width:min(520px,92vw);box-shadow:0 8px 26px rgba(0,0,0,.7)}
 #coopHold.hidden{display:none}
+
+/* 1.47.14: arena sonucu yazısı */
+#arenaBan { position: fixed; left: 50%; top: 30%; transform: translate(-50%, -50%) scale(.85); z-index: 60; pointer-events: none; opacity: 0; transition: opacity .35s, transform .35s;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 30px; border-radius: 14px; background: rgba(15, 12, 8, .72); border: 1px solid rgba(246, 211, 101, .45); text-align: center; }
+#arenaBan.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+#arenaBan b { font-size: clamp(28px, 6vw, 52px); letter-spacing: 2px; text-shadow: 0 3px 10px #000; }
+#arenaBan span { font-size: 15px; color: #e8e2d0; }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -737,7 +744,7 @@ body.spec #specBox{display:block;position:absolute;top:44px;left:50%;transform:t
   <div id="me"><div id="hpbar"><div id="hpfill"></div></div><div id="stabar"><div id="stafill"></div></div><div id="meinfo"></div></div>
   <div id="feed"></div>
   <div id="specBox">👁️ SEYİRCİ · savaşı yukarıdan izliyorsun · ekranı sürükleyerek çevir</div>
-  <div id="help" class="hidden">WASD hareket · Fare bak · Sol tık saldır/ok at · Sağ tık blok · R (ya da blokta sol tık) kalkanla it · E Yay/yakın silah · F At · G grup · V kamera yakın/uzak · 1-9 emir · 0 savaştan çekil · haritaya tık: git ve tut</div>
+  <div id="help" class="hidden">WASD hareket · Fare bak · Sol tık saldır/ok at · Sağ tık blok · R (ya da blokta sol tık) kalkanla it · E Eylem (merdiven, kapı, mekân) · X Yay/yakın silah · F At · G grup · V kamera yakın/uzak · 1-9 emir · 0 savaştan çekil · haritaya tık: git ve tut</div>
 </div>
 
 <!-- MOBİL DOKUNMATİK KONTROLLER -->
@@ -1046,7 +1053,7 @@ body.spec #specBox{display:block;position:absolute;top:44px;left:50%;transform:t
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.47.13';
+const VERSION = '1.47.14';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -2682,7 +2689,7 @@ let wallSetC = null, wallSetT = null; // 1.30: kale ve şehir surları (iki boy)
 const LADX = [-20, -14, 14, 20];
 // 1.30: kuşatma sahnesinin ölçüleri (yerel z: saldıran eksi tarafta, ön sur WZ'de)
 // WT: surun yarı kalınlığı, WH: sur yolu yüksekliği, CW: yarı genişlik, BZ: arka sur, IZ: şehirde iç sur, SB: merdiven dibi, stx: taş merdivenler, kx: kuleli kalede burçlar
-const SG = { WZ: 18, WT: 1.4, WH: 7.2, CW: 36, BZ: 54, IZ: 0, SB: 28.8, stx: [-30, -8, 8, 30], kx: 27, tw: [] };
+const SG = { WZ: 18, WT: 1.4, WH: 7.2, CW: 40, BZ: 54, IZ: 0, SB: 28.8, stx: [-30, -8, 8, 30], kx: 27, tw: [] };
 // 1.47.12: model evin çarpışma kutusu (sabit ölçüler: model yüklenmese de aynı yerleşim, eski çizim aynı kutuya çizilir)
 // Ölçüler modelin yarı genişlik/derinliği ve kutu merkezinin modelin z ekseninde kayması; 0.65: evlerin çarpışma payı (çatı taşması)
 // 1.47.13: ölçüler model yüklüyse modelin kendi kutusundan alınır (Blender'da boyut değişse de çarpışma uyar)
@@ -2723,13 +2730,13 @@ function sgPropBoxes(city) {
   return out;
 }
 function sgDims(city) {
-  SG.CW = city ? 64 : 36; SG.BZ = city ? 106 : 54; SG.IZ = city ? 66 : 0; // 1.47.12: şehir büyüdü (eskiden 44 / 74 / 46)
+  SG.CW = city ? 64 : 40; SG.BZ = city ? 106 : 54; SG.IZ = city ? 66 : 0; // 1.47.12: şehir büyüdü (eskiden 44 / 74 / 46); 1.47.14: kale 36 -> 40 (burç ile köşe kulesi ayrık)
   // 1.36.5: taş merdivenler surun iç yüzüne yaslı (sura paralel). stb: dip x, stx: tepe x (sur yoluna bağlanan uç, yanında sahanlık).
   // Kapı geçidi (|x|<3) ve gedik (x 18..24) arkası boş kalır.
   SG.stb = city ? [-46, -13.2, 13.2, 46] : [-24.6, -13.2, 13.2, 24.6];
   SG.stx = city ? [-54.4, -4.8, 4.8, 54.4] : [-32, -4.8, 4.8, 32];
   SG.obs = SG_OBS[city ? 't' : 'c'];
-  SG.kx = city ? 53 : 27;
+  SG.kx = city ? 50 : 27; // 1.47.14: burç ile köşe kulesi arası en az 7,6 m (eskiden kalede 2,6 m: iki kule iç içe görünüyordu)
   SG.istx = city ? [[-16, -10], [16, 10]] : []; SG.IH = 4.4; // 1.36.4: iç sura İÇ avludan çıkan taş merdivenler: surun iç yüzüne yaslı, [dip x, tepe x]; z bandı IZ+1..IZ+3
   SG.wrt = null; // sur yolu yol ağı yeniden kurulur
   // 1.33: surun önüne taşan kare kuleler ve kapı kuleleri (dışarıdaki askerler içinden geçemez): [x, z, yarıX, yarıZ]
@@ -3515,19 +3522,22 @@ function setWorldView(on) {
 // 1.47.13: Blender sur takımı (düz sur, kapı binası, kapı kanatları, merdiven). Parçalar ölçeklenip tek geometride birleştirilir.
 // Modellerde sur yolu y=4'te: altı yLo ile (sur yolu oyundaki WH'ye oturur), üstü (korkuluk, mazgal) yHi ile ölçeklenir. Dış yüz modelin +z'si.
 const KIT_WALL = !!MODELS.Castle_Wall_Straight, KIT_GATE = !!MODELS.Castle_Gatehouse, KIT_DOOR = !!MODELS.Castle_Gate_Doors, KIT_STAIR = !!MODELS.Castle_Stairs_Wall;
+// 1.47.14: sx < 0 aynalar (üçgen sırası çevrilir); düz surda iç kenardaki alçak taş şerit sur yoluna indirilir (merdiven çıkışları açık kalır)
 function kitPut(A, key, x, z, ry, sx, sz, yLo, yHi, y0 = 0) {
   const parts = bakeWorldModel(key); if (!parts) return;
+  const flat = key === 'Castle_Wall_Straight', mir = sx * sz < 0;
   const c = Math.cos(ry), s = Math.sin(ry), sy = y => y <= 4 ? y * yLo : 4 * yLo + (y - 4) * yHi;
   for (const p of parts) {
     const P = p.geo.attributes.position.array, N = p.geo.attributes.normal.array, n = P.length / 3, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
-      const lx = P[i * 3] * sx, ly = sy(P[i * 3 + 1]), lz = P[i * 3 + 2] * sz;
+      const lx = P[i * 3] * sx, ly = sy(flat && P[i * 3 + 2] < -1.12 && P[i * 3 + 1] > 4 ? 4 : P[i * 3 + 1]), lz = P[i * 3 + 2] * sz;
       pos[i * 3] = x + lx * c + lz * s; pos[i * 3 + 1] = y0 + ly; pos[i * 3 + 2] = z - lx * s + lz * c;
       let nx = N[i * 3] / sx, ny = N[i * 3 + 1] / (P[i * 3 + 1] <= 4 ? yLo : yHi), nz = N[i * 3 + 2] / sz; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
       nor[i * 3] = nx * c + nz * s; nor[i * 3 + 1] = ny; nor[i * 3 + 2] = -nx * s + nz * c;
     }
     const k = p.mat.name || p.mat.uuid; let q = A.get(k); if (!q) A.set(k, q = { mat: p.mat, L: [] });
-    q.L.push([pos, nor, p.geo.attributes.uv.array, p.geo.index.array]);
+    let ix = p.geo.index.array; if (mir) { ix = ix.slice(); for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } }
+    q.L.push([pos, nor, p.geo.attributes.uv.array, ix]);
   }
 }
 function kitBuild(A, name) {
@@ -3549,17 +3559,37 @@ function kitWallX(A, x0, x1, z, out, yLo = SG.WH / 4, sz = SG.WT / 1.4) {
   const n = Math.max(1, Math.round((x1 - x0) / 14.4)), w = (x1 - x0) / n;
   for (let i = 0; i < n; i++) kitPut(A, 'Castle_Wall_Straight', x0 + (i + 0.5) * w, z, out > 0 ? 0 : Math.PI, w / 8, sz, yLo, 0.8);
 }
+// 1.47.14: düz sur, kulelerin olduğu yerde kesilir. Kule surun bütün kalınlığını örtüyorsa sur kule duvarının 0,3 m içinde biter
+// (mazgal ve korkuluk kule odasına girmez); örtmüyorsa (öne taşan burç) arada mazgalsız düz sur gövdesi kalır: sur yolu burcun kapısına açılır.
+function kitRun(A, B, a0, a1, at, axZ, out) {
+  const W = SG, holes = [];
+  for (const T of W.tt || []) {
+    const [c, hw, o, hd] = axZ ? [T.z, T.d / 2, T.x, T.w / 2] : [T.x, T.w / 2, T.z, T.d / 2];
+    if (o + hd <= at - W.WT || o - hd >= at + W.WT || c + hw <= a0 || c - hw >= a1) continue;
+    const cover = o - hd <= at - W.WT + 0.05 && o + hd >= at + W.WT - 0.05, ins = cover ? 0.3 : 0;
+    holes.push([c - hw + ins, c + hw - ins, cover]);
+  }
+  holes.sort((p, q) => p[0] - q[0]);
+  let s = a0;
+  const seg = (u0, u1) => { if (u1 - u0 > 0.4) axZ ? kitWallZ(A, u0, u1, at, out) : kitWallX(A, u0, u1, at, out); };
+  for (const [h0, h1, cover] of holes) {
+    seg(s, Math.max(s, h0));
+    if (!cover) { const u0 = Math.max(a0, h0), u1 = Math.min(a1, h1), L = u1 - u0; if (L > 0.05) B.add('stoneT', SBOX(axZ ? W.WT * 2 : L, W.WH, axZ ? L : W.WT * 2), axZ ? at : (u0 + u1) / 2, W.WH / 2, axZ ? (u0 + u1) / 2 : at); }
+    s = Math.max(s, h1);
+  }
+  seg(s, a1);
+}
 function kitWallZ(A, z0, z1, x, out) { // yan sur (x'te), out: dış yüz +x ya da -x
   const n = Math.max(1, Math.round((z1 - z0) / 14.4)), w = (z1 - z0) / n;
   for (let i = 0; i < n; i++) kitPut(A, 'Castle_Wall_Straight', x, z0 + (i + 0.5) * w, out * Math.PI / 2, w / 8, SG.WT / 1.4, SG.WH / 4, 0.8);
 }
 function buildWallSet(CW, BZ, city) {
   // 1.33: Warband tarzı: yontma taş surlar, mazgallar, kare köşe ve burç kuleleri, kapı kulesi, yüksek donjon, ahşap çatkılı evler
-  const W = SG, WH = W.WH, T2 = W.WT * 2, B = GB(), kx = city ? 33 : 27;
+  const W = SG, WH = W.WH, T2 = W.WT * 2, B = GB(), kx = W.kx;
   const inTw = (x, z) => (W.tt || []).some(T => Math.abs(x - T.x) < T.w / 2 + 0.7 && Math.abs(z - T.z) < T.d / 2 + 0.4); // 1.36.5: mazgal taşı burcun içine düşmez
   const piece = (x0, x1) => B.add('stoneT', SBOX(x1 - x0, WH, T2), (x0 + x1) / 2, WH / 2, W.WZ);
   const K = new Map(); // 1.47.13: model sur parçaları
-  if (KIT_WALL) { kitWallX(K, -CW, -3, W.WZ, -1); kitWallX(K, 3, 18, W.WZ, -1); kitWallX(K, 24, CW, W.WZ, -1); }
+  if (KIT_WALL) { kitRun(K, B, -CW, -3, W.WZ, 0, -1); kitRun(K, B, 3, 18, W.WZ, 0, -1); kitRun(K, B, 24, CW, W.WZ, 0, -1); }
   else { piece(-CW, -3); piece(3, 18); piece(24, CW); } // 18..24 gedik parçası ayrı (breachSeg); 1.36.5: kapı yanındaki merdivenin arkası boş kalsın diye dışa alındı
   B.add('stoneT', SBOX(6, WH - 4.6, T2), 0, (4.6 + WH) / 2, W.WZ);                 // kapı üstü geçit
   // sur eteği (şev); 1.36.2: kapı geçidinde yok; 1.36.6: gedik parçasında da yok (o parça breachSeg'in, yıkılınca etek de gider)
@@ -3581,7 +3611,7 @@ function buildWallSet(CW, BZ, city) {
   }
   for (const T of W.tt) gbHollowTower(B, T.x, T.z, T.w, T.d, T.h, WH, T.doors, T.lad); // 1.36.2: köşe kuleleri ve burçlar içi boş
   // Yan ve arka surlar (mazgallı)
-  if (KIT_WALL) { for (const sx of [-1, 1]) kitWallZ(K, W.WZ, BZ, sx * CW, sx); kitWallX(K, -CW, CW, BZ, 1); }
+  if (KIT_WALL) { for (const sx of [-1, 1]) kitRun(K, B, W.WZ, BZ, sx * CW, 1, sx); kitRun(K, B, -CW, CW, BZ, 0, 1); }
   else {
   for (const sx of [-CW, CW]) {
     B.add('stoneT', SBOX(T2, WH, BZ - W.WZ), sx, WH / 2, (W.WZ + BZ) / 2);
@@ -3594,7 +3624,9 @@ function buildWallSet(CW, BZ, city) {
   // 1.36.5: surun iç yüzüne yaslı (sura paralel) taş merdivenler; basamaklar yerden yükselir, tepedeki sahanlık sur yoluyla aynı yükseklikte
   for (let i = 0; i < W.stx.length; i++) {
     const { xb, xt, dir, L, zc } = sgSt(i), n = 14;
-    if (KIT_STAIR) { kitPut(K, 'Castle_Stairs_Wall', xb + dir * (3.33 * L / 6.33), zc, dir > 0 ? 0 : Math.PI, L / 6.33, 1.11, WH / 4, 0.8); continue; } // 1.47.13: model merdiven (dibi xb, sahanlığı xt)
+    // 1.47.13: model merdiven (dibi xb, sahanlığı xt). 1.47.14: korkuluğu hep avlu tarafında (sağa çıkanlar aynalanır); arka yüzü
+    // surun 0,1 m içine gömülür, sur yüzüyle aynı düzlemde durup titremez (z-fighting)
+    if (KIT_STAIR) { kitPut(K, 'Castle_Stairs_Wall', xb + dir * (3.33 * L / 6.33), zc - 0.1, Math.PI, -dir * L / 6.33, 1.11, WH / 4, 0.8); continue; }
     for (let k = 0; k < n; k++) { const h = WH * (k + 1) / n; B.add('stoneTD', SBOX(L / n + 0.02, h, 2.0), xb + dir * (k + 0.5) * L / n, h / 2, zc); }
     B.add('stoneTD', SBOX(0.92, WH, 2.0), xt + dir * 0.45, WH / 2, zc); // sahanlık
     B.add('stoneT', SBOX(L + 0.9, 0.2, 0.24), xb + dir * (L + 0.9) / 2, 0.1, zc + 1.0); // dipte taş etek
@@ -3677,8 +3709,8 @@ function buildWallSet(CW, BZ, city) {
     }
     for (const [xb, xt] of W.istx) { // 1.36.4: iç sura çıkan taş merdiven — surun iç yüzüne yaslı, iç avluda (savunma hattının arkasında)
       const n = 10, L = Math.abs(xt - xb), dir = Math.sign(xt - xb);
-      for (let k = 0; k < n; k++) { const h = W.IH * (k + 1) / n; I.add('stoneTD', SBOX(L / n + 0.02, h, 2.0), xb + dir * (k + 0.5) * L / n, h / 2, IZ + 2.0); }
-      I.add('stoneTD', SBOX(0.92, W.IH, 2.0), xt + dir * 0.45, W.IH / 2, IZ + 2.0); // 1.36.5: tepedeki sahanlık yerden yükselir, son basamak ve sur yoluyla bitişik
+      for (let k = 0; k < n; k++) { const h = W.IH * (k + 1) / n; I.add('stoneTD', SBOX(L / n + 0.02, h, 2.0), xb + dir * (k + 0.5) * L / n, h / 2, IZ + 1.92); } // 1.47.14: arka yüzü surun içinde (titremez)
+      I.add('stoneTD', SBOX(0.92, W.IH, 2.0), xt + dir * 0.45, W.IH / 2, IZ + 1.92); // 1.36.5: tepedeki sahanlık yerden yükselir, son basamak ve sur yoluyla bitişik
     }
     for (const tx of [-4.2, 4.2]) gbTower(I, tx, IZ, 2.6, 3.2, 6.4, false);
     g.add(I.build('inner')); if (KI.size) g.add(kitBuild(KI, 'innerKit'));
@@ -3762,7 +3794,7 @@ function buildSiegeEnv() {
 }
 function buildSiegeStructures() {
   const W = SG;
-  sgDims(false); wallSetC = buildWallSet(36, 54, false); sgDims(true); wallSetT = buildWallSet(64, 106, true); sgDims(false); // 1.36.2: burç listesi ölçüye bağlı
+  sgDims(false); wallSetC = buildWallSet(40, 54, false); sgDims(true); wallSetT = buildWallSet(64, 106, true); sgDims(false); // 1.36.2: burç listesi ölçüye bağlı
   siegeDecorGroup.add(wallSetC, wallSetT);
   buildSiegeEnv();
   innerGroup = wallSetT; // eski adla: şehir surları
@@ -7577,7 +7609,7 @@ function animWalkLife(dt, ulist) {
   }
 }
 function syncWalkVenues(dt, ulist) {
-  const S = siegeState, on = S.active && S.walk, city = SG.CW > 40;
+  const S = siegeState, on = S.active && S.walk, city = SG.CW > 50;
   if (on && (!walkVenueGroup || walkVenueGroup.userData.city !== city)) buildWalkVenues(city);
   else if (!on && walkVenueGroup) clearWalkVenues();
   if (walkVenueGroup) animWalkLife(dt, ulist);
@@ -7641,7 +7673,7 @@ const prizeTxt = k => ARENA_PRIZE[k] ? `Ödül: ${ARENA_PRIZE[k]}🪙 + ` : "Öd
 function renderVenue() {
   const m = $('venueModal'); if (!m || !venueOpen) return;
   const v = walkVenues.find(q => q.id === venueOpen); if (!v) return closeVenue();
-  const sl = mySlot(), ps = PL(sl), p = worldState.parties[sl], eq = ps.eq || {}, up = ps.upg || {}, city = SG.CW > 40;
+  const sl = mySlot(), ps = PL(sl), p = worldState.parties[sl], eq = ps.eq || {}, up = ps.upg || {}, city = SG.CW > 50;
   const row = (title, note, btn) => `<div class="list-row"><div class="rh"><span><b>${title}</b>${note ? `<br><small style="opacity:.85">${note}</small>` : ''}</span>${btn}</div></div>`;
   const bt = (lab, act, arg, cls = 'btn xs primary', off = false) => off ? `<span style="opacity:.55;font-size:11px">${lab}</span>` : `<button class="${cls}" onclick="venueDo('${act}','${arg}')">${lab}</button>`;
   let sub = `Hazine: ${ps.gold}🪙`, h = '';
@@ -7790,9 +7822,23 @@ function stepArena(dt) {
   A.t += dt;
   if (units.some(u => u.aGone)) units = units.filter(u => !u.aGone); // kapıdan çıkan yenik arena dövüşçüleri sahneden ayrılır
   const live = k => units.some(u => u.arena && !u.dead && !u.aOut && u.team === k);
+  if (A.fin) { if (A.t - A.fin.t >= ARENA_END_WAIT) endArenaMatch(A.fin.win); return; } // 1.47.14: sonuç yazısı okunsun diye bekler, sonra dışarı alır
   const a0 = live(0), a1 = live(1);
   if (a0 && a1 && A.t < 150) return;
-  endArenaMatch(a0 && !a1 ? 0 : !a0 && a1 ? 1 : -1);
+  const win = a0 && !a1 ? 0 : !a0 && a1 ? 1 : -1, res = [null, null];
+  for (const [id] of A.home) { const u = units.find(q => q.id === id); if (u && u.player >= 0) res[u.player] = win < 0 ? 'd' : (A.sub === 'coopPvp' ? u.team === win : win === 0) ? 'w' : 'l'; }
+  A.fin = { win, t: A.t }; ev(['ab', res]);
+}
+// 1.47.14: arena sonucu ekranın ortasında büyük yazı (her oyuncu kendi sonucunu görür)
+const ARENA_END_WAIT = 4;
+function arenaBanner(r) {
+  if (!r) return;
+  let el = $('arenaBan');
+  if (!el) { el = document.createElement('div'); el.id = 'arenaBan'; document.body.appendChild(el); }
+  const T = { w: ['🏆 KAZANDIN!', 'Arena seni alkışlıyor. Silah ustalığın arttı.', '#f6d365'], l: ['⚔️ KAYBETTİN', 'Yine de biraz ustalık kazandın.', '#fc8181'], d: ['⚖️ BERABERE', 'Süre doldu.', '#e2e8f0'] }[r];
+  el.innerHTML = '<b style="color:' + T[2] + '">' + T[0] + '</b><span>' + T[1] + '</span>';
+  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), ARENA_END_WAIT * 1000 + 600);
 }
 function arenaClamp(u) {
   const S = siegeState, A = S.arena; if (!A || !u.arena || u.dead || u.aOut > 1) return; // kapıya yürüyen / dışarı çıkmış yenikler sınırlandırılmaz
@@ -11285,6 +11331,7 @@ function fx(e) {
     if (siegeCat && siegeCat.visible) { const C = siegeCat.userData; if (C.pend) { const m = mesh(SPH(0.32), mat.stoneDark); scene.add(m); catStones.push({ m, t: 0, x0: e[3], y0: 2.5, z0: e[4], x1: C.pend[0], z1: C.pend[1] }); } C.t = 0; C.pend = [e[1], e[2]]; }
     else { const m = mesh(SPH(0.32), mat.stoneDark); scene.add(m); catStones.push({ m, t: 0, x0: e[3], y0: 2.5, z0: e[4], x1: e[1], z1: e[2] }); }
   }
+  else if (type === 'ab') arenaBanner(e[1][mySlot()]);
   else if (type === 'k') { feed(e[1]); if (gameState === 'world') showToast(e[1]); }
   else if (type === 'story') showStory(e[1]);
   else if (type === 'wk') { pushNews(e[1]); if (e[2] && gameState === 'world') showToast(e[1]); }
@@ -12576,10 +12623,10 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
   { let n = 0; for (const u of ulist) if (!u.dead && (u.atk || u.block) && Math.abs(u.x - camera.position.x) + Math.abs(u.z - camera.position.z) < 40) n++; battleAmb(n); } // 1.15
   { // 1.36.11: gezintide hafif insan uğultusu (yakındaki halk sayısına göre biraz artar); gezinti dışında kapanır
     let hv = 0;
-    if (siegeState.walk && siegeState.active) {
+    if (false && siegeState.walk && siegeState.active) { // 1.47.14: şehir uğultusu kaldırıldı (gürültü gibi duyuluyordu)
       const mu = ulist.find(u => u.id === myId); let c = 0;
       for (const u of ulist) if (!u.dead && (u.troopKey || '').startsWith('civ') && (!mu || Math.abs(u.x - mu.x) + Math.abs(u.z - mu.z) < 24)) c++;
-      hv = (SG.CW > 40 ? 0.032 : 0.02) + Math.min(0.026, c * 0.004);
+      hv = (SG.CW > 50 ? 0.032 : 0.02) + Math.min(0.026, c * 0.004);
     }
     if (hv || humA) walkHum(hv);
   }
@@ -14009,8 +14056,8 @@ addEventListener('keydown', e => {
   }
   if (inBattle()) {
     if (e.code === 'KeyF') doMount();
-    if (e.code === 'KeyC') doAct();
-    if (e.code === 'KeyE') doToggleWeapon();
+    if (e.code === 'KeyE' || e.code === 'KeyC') doAct(); // 1.47.14: Eylem masaüstünde E (C de çalışır)
+    if (e.code === 'KeyX') doToggleWeapon(); // 1.47.14: yay / yakın silah X'e geçti
     if (e.code === 'KeyR') doAttack(6);
     if (e.code === 'KeyV') setCamFar(!camFar);
     const CMDK = { Digit1: 'charge', Digit2: 'follow', Digit3: 'line', Digit4: 'hold', Digit5: 'wall', Digit6: 'flank', Digit7: 'retreat', Digit8: 'loose', Digit9: 'holdfire', Digit0: 'withdraw' };
@@ -15756,59 +15803,86 @@ function tutorialTick() {
   } else if (gameState === 'battle') { tip('b1'); tip('b2'); }
 }
 
-// ---------- 1.0: MÜZİK (WebAudio ile üretilir: hicaz ezgisi, dem sesi, savaşta davul) ----------
-const MUS = { on: localStorage.getItem('sancak-music') !== '0', gain: null, drone: [], t: 0, step: 0, deg: 3, timer: 0 };
-const HICAZ = [0, 1, 4, 5, 7, 8, 10, 12, 13, 16];
+// ---------- MÜZİK (WebAudio ile üretilir) ----------
+// 1.47.14: yeni müzik. Rastgele dolaşan ezgi yerine 4 akorluk düzen (Re minör: i - VII - VI - V) ve elle yazılmış ezgi kalıpları;
+// ud benzeri telli (iki sesli, parlaklığı sönen), yumuşak akor dokusu, bas ve def (düm-tek). Gezintide/haritada sakin, savaşta hızlı ve davullu.
+const MUS = { on: localStorage.getItem('sancak-music') !== '0', gain: null, t: 0, step: 0, bar: 0, timer: 0, noise: null };
+const MSC = [0, 2, 3, 5, 7, 8, 10]; // Re doğal minör
+const MPROG = [0, 6, 5, 4]; // akor kökleri (dizi derecesi): Re, Do, Si bemol, La
+const MMOT = [ // [derece (akor köküne göre), vuruş]
+  [[4, 1], [3, 0.5], [2, 0.5], [3, 1], [4, 1]], [[2, 0.5], [3, 0.5], [4, 1], [6, 1], [4, 1]], [[7, 1.5], [6, 0.5], [4, 1], [2, 1]],
+  [[4, 0.5], [3, 0.5], [2, 1], [1, 1], [0, 1]], [[0, 1], [2, 1], [4, 0.5], [3, 0.5], [2, 1]], [[4, 2], [2, 1], [3, 1]],
+  [[2, 1], [4, 0.5], [5, 0.5], [4, 1], [2, 1]], [[0, 1.5], [1, 0.5], [2, 1], [0, 1]]];
+const MPHR = [[0, 1, 2, 3], [0, 4, 5, 7], [6, 1, 2, 3], [4, 6, 5, 7]]; // 4 ölçülük cümleler, sırayla döner
+const mFreq = (d, oct = 0) => 146.83 * Math.pow(2, (MSC[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7)) / 12 + oct);
 function musicStart() {
   if (!MUS.on || !actx || MUS.gain) return;
   const now = actx.currentTime;
-  MUS.gain = actx.createGain(); MUS.gain.gain.setValueAtTime(0, now); MUS.gain.gain.linearRampToValueAtTime(0.05, now + 3);
+  MUS.gain = actx.createGain(); MUS.gain.gain.setValueAtTime(0, now); MUS.gain.gain.linearRampToValueAtTime(0.085, now + 3);
   MUS.gain.connect(actx.destination);
-  MUS.drone = [];
-  for (const [f, g, type] of [[73.42, 0.35, 'sawtooth'], [110, 0.22, 'triangle']]) {
-    const o = actx.createOscillator(), gn = actx.createGain(), lp = actx.createBiquadFilter();
-    o.type = type; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.value = 340; gn.gain.value = g;
-    o.connect(lp); lp.connect(gn); gn.connect(MUS.gain); o.start(); MUS.drone.push(o);
-  }
-  MUS.t = now + 0.4;
+  if (!MUS.noise) { const n = actx.sampleRate * 0.3, bf = actx.createBuffer(1, n, actx.sampleRate), d = bf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; MUS.noise = bf; }
+  MUS.t = now + 0.4; MUS.step = 0; MUS.bar = 0;
   MUS.timer = setInterval(musicSched, 200);
 }
 function musicStop() {
   if (!MUS.gain || !actx) return;
   clearInterval(MUS.timer);
-  const g = MUS.gain, ds = MUS.drone, now = actx.currentTime;
-  MUS.gain = null; MUS.drone = [];
+  const g = MUS.gain, now = actx.currentTime;
+  MUS.gain = null;
   g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(g.gain.value, now); g.gain.linearRampToValueAtTime(0, now + 0.6);
-  setTimeout(() => { ds.forEach(o => { try { o.stop(); } catch (e) { } }); g.disconnect(); }, 800);
+  setTimeout(() => g.disconnect(), 3000);
 }
-function musNote(t, f, dur) {
-  const o = actx.createOscillator(), g = actx.createGain(), lp = actx.createBiquadFilter();
-  const lfo = actx.createOscillator(), lg = actx.createGain();
-  o.type = 'triangle'; o.frequency.setValueAtTime(f, t);
-  lfo.frequency.value = 5.2; lg.gain.value = f * 0.007; lfo.connect(lg); lg.connect(o.frequency);
-  lp.type = 'lowpass'; lp.frequency.value = 1700;
-  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5, t + 0.07); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(lp); lp.connect(g); g.connect(MUS.gain);
-  o.start(t); o.stop(t + dur + 0.05); lfo.start(t); lfo.stop(t + dur + 0.05);
+function musPluck(t, f, dur, v) { // ud benzeri: parlak vuruş, hızla yumuşar
+  const g = actx.createGain(), lp = actx.createBiquadFilter(), end = t + Math.min(1.6, dur * 1.3 + 0.25);
+  lp.type = 'lowpass'; lp.frequency.setValueAtTime(3200, t); lp.frequency.exponentialRampToValueAtTime(700, t + 0.35); lp.Q.value = 1.5;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0008, end);
+  for (const [type, det, k] of [['sawtooth', 0, 0.55], ['triangle', 5, 0.8]]) { const o = actx.createOscillator(), og = actx.createGain(); o.type = type; o.frequency.value = f; o.detune.value = det; og.gain.value = k; o.connect(og); og.connect(lp); o.start(t); o.stop(end + 0.05); }
+  lp.connect(g); g.connect(MUS.gain);
 }
-function musDrum(t, v) {
+function musPad(t, len, root, v) { // akor dokusu: yavaş girer, yavaş söner
+  const g = actx.createGain(), lp = actx.createBiquadFilter(), end = t + len;
+  lp.type = 'lowpass'; lp.frequency.value = 900;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + Math.min(1.2, len * 0.4)); g.gain.setValueAtTime(v, end - Math.min(0.8, len * 0.25)); g.gain.linearRampToValueAtTime(0.0001, end);
+  for (const d of [root, root + 2, root + 4]) { const o = actx.createOscillator(); o.type = 'triangle'; o.frequency.value = mFreq(d, -1); o.connect(lp); o.start(t); o.stop(end + 0.05); }
+  lp.connect(g); g.connect(MUS.gain);
+}
+function musBass(t, f, v, dur) {
   const o = actx.createOscillator(), g = actx.createGain();
-  o.type = 'sine'; o.frequency.setValueAtTime(115, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.2);
-  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
-  o.connect(g); g.connect(MUS.gain); o.start(t); o.stop(t + 0.34);
+  o.type = 'sine'; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(MUS.gain); o.start(t); o.stop(t + dur + 0.05);
+}
+function musDef(t, low, v) { // def: "düm" (pes, tok) ya da "tek" (kenar, kuru)
+  if (low) {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(105, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.25);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+    o.connect(g); g.connect(MUS.gain); o.start(t); o.stop(t + 0.4);
+  }
+  const n = actx.createBufferSource(), bp = actx.createBiquadFilter(), g = actx.createGain();
+  n.buffer = MUS.noise; bp.type = 'bandpass'; bp.frequency.value = low ? 900 : 2300; bp.Q.value = 1.2;
+  g.gain.setValueAtTime(v * (low ? 0.25 : 0.55), t); g.gain.exponentialRampToValueAtTime(0.001, t + (low ? 0.12 : 0.07));
+  n.connect(bp); bp.connect(g); g.connect(MUS.gain); n.start(t); n.stop(t + 0.15);
 }
 function musicSched() {
   if (!MUS.gain || !actx) return;
-  const battle = gameState === 'battle', beat = battle ? 0.3 : 0.46;
+  const battle = gameState === 'battle' && !siegeState.walk, beat = battle ? 0.5 : 0.75, e8 = beat / 2;
   if (MUS.t < actx.currentTime) MUS.t = actx.currentTime + 0.05;
-  while (MUS.t < actx.currentTime + 0.6) {
-    const t = MUS.t; MUS.step++;
-    if (battle ? (MUS.step % 2 === 0 || MUS.step % 8 === 3) : MUS.step % 8 === 0) musDrum(t, battle && MUS.step % 4 === 0 ? 1 : 0.55);
-    if (MUS.step % 2 === 0 && Math.random() < (battle ? 0.8 : 0.55)) {
-      MUS.deg = clamp(MUS.deg + [-2, -1, -1, 0, 1, 1, 2][Math.floor(Math.random() * 7)], 0, HICAZ.length - 1);
-      musNote(t, 293.66 * Math.pow(2, HICAZ[MUS.deg] / 12), beat * (Math.random() < 0.3 ? 4 : 2));
+  while (MUS.t < actx.currentTime + 0.7) {
+    const t = MUS.t, k = MUS.step % 8; // ölçü: 4 vuruş = 8 sekizlik
+    if (k === 0) { // yeni ölçü: akor, bas ve ezgi kalıbı bütünüyle zamanlanır
+      const b = MUS.bar++, root = MPROG[b % 4], mot = MMOT[MPHR[Math.floor(b / 4) % MPHR.length][b % 4]];
+      musPad(t, beat * 4 + 0.3, root, battle ? 0.035 : 0.055);
+      let tt = t; for (const [d, len] of mot) { musPluck(tt, mFreq(root + d, 0), len * beat, battle ? 0.34 : 0.28); tt += len * beat; }
     }
-    MUS.t += beat;
+    if (battle) { // savaş: düm . tek tek düm . tek . ; bas sekizliklerle
+      if (k === 0 || k === 4) musDef(t, 1, 0.9); if (k === 2 || k === 3 || k === 6) musDef(t, 0, 0.6);
+      if (k % 2 === 0) musBass(t, mFreq(MPROG[(MUS.bar - 1) % 4] + (k === 4 ? 4 : 0), -2), 0.5, e8 * 1.6);
+    } else { // sakin: ölçü başında düm, üçüncü vuruşta hafif tek; bas vuruş 1 ve 3
+      if (k === 0) musDef(t, 1, 0.55); if (k === 5) musDef(t, 0, 0.3);
+      if (k === 0 || k === 4) musBass(t, mFreq(MPROG[(MUS.bar - 1) % 4] + (k === 4 ? 4 : 0), -2), 0.38, beat * 1.6);
+    }
+    MUS.step++; MUS.t += e8;
   }
 }
 function setMusic(on) {
@@ -15947,6 +16021,10 @@ function frame(now) {
     const dist = ic ? ic[2] : 42 * worldZoom;
     updateWorldChunks(tx, tz);
     animIntroFire(clock);
+    if (!ic && !editMode && !document.querySelector('.screen:not(.hidden)') && !document.querySelector('.modal:not(.hidden)')) { // 1.47.14: WASD / oklarla harita kaydırma (bakış yönüne göre)
+      const f = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0), r = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+      if (f || r) { const g = camAt || g0, sp = 70 * Math.max(0.6, worldZoom) * dt, s = Math.sin(worldYaw), c = Math.cos(worldYaw); lookAtMap(g.x + (-s * f + c * r) * sp, g.z + (-c * f - s * r) * sp); }
+    }
     if (keys.has('KeyQ')) worldYaw += dt * 1.6;
     if (keys.has('KeyE')) worldYaw -= dt * 1.6;
     if (keys.has('KeyR')) worldTilt = clamp(worldTilt - dt * 0.8, tMin(), tMax());

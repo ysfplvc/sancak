@@ -175,7 +175,7 @@ function animWalkLife(dt, ulist) {
   }
 }
 function syncWalkVenues(dt, ulist) {
-  const S = siegeState, on = S.active && S.walk, city = SG.CW > 40;
+  const S = siegeState, on = S.active && S.walk, city = SG.CW > 50;
   if (on && (!walkVenueGroup || walkVenueGroup.userData.city !== city)) buildWalkVenues(city);
   else if (!on && walkVenueGroup) clearWalkVenues();
   if (walkVenueGroup) animWalkLife(dt, ulist);
@@ -239,7 +239,7 @@ const prizeTxt = k => ARENA_PRIZE[k] ? `Ödül: ${ARENA_PRIZE[k]}🪙 + ` : "Öd
 function renderVenue() {
   const m = $('venueModal'); if (!m || !venueOpen) return;
   const v = walkVenues.find(q => q.id === venueOpen); if (!v) return closeVenue();
-  const sl = mySlot(), ps = PL(sl), p = worldState.parties[sl], eq = ps.eq || {}, up = ps.upg || {}, city = SG.CW > 40;
+  const sl = mySlot(), ps = PL(sl), p = worldState.parties[sl], eq = ps.eq || {}, up = ps.upg || {}, city = SG.CW > 50;
   const row = (title, note, btn) => `<div class="list-row"><div class="rh"><span><b>${title}</b>${note ? `<br><small style="opacity:.85">${note}</small>` : ''}</span>${btn}</div></div>`;
   const bt = (lab, act, arg, cls = 'btn xs primary', off = false) => off ? `<span style="opacity:.55;font-size:11px">${lab}</span>` : `<button class="${cls}" onclick="venueDo('${act}','${arg}')">${lab}</button>`;
   let sub = `Hazine: ${ps.gold}🪙`, h = '';
@@ -388,9 +388,23 @@ function stepArena(dt) {
   A.t += dt;
   if (units.some(u => u.aGone)) units = units.filter(u => !u.aGone); // kapıdan çıkan yenik arena dövüşçüleri sahneden ayrılır
   const live = k => units.some(u => u.arena && !u.dead && !u.aOut && u.team === k);
+  if (A.fin) { if (A.t - A.fin.t >= ARENA_END_WAIT) endArenaMatch(A.fin.win); return; } // 1.47.14: sonuç yazısı okunsun diye bekler, sonra dışarı alır
   const a0 = live(0), a1 = live(1);
   if (a0 && a1 && A.t < 150) return;
-  endArenaMatch(a0 && !a1 ? 0 : !a0 && a1 ? 1 : -1);
+  const win = a0 && !a1 ? 0 : !a0 && a1 ? 1 : -1, res = [null, null];
+  for (const [id] of A.home) { const u = units.find(q => q.id === id); if (u && u.player >= 0) res[u.player] = win < 0 ? 'd' : (A.sub === 'coopPvp' ? u.team === win : win === 0) ? 'w' : 'l'; }
+  A.fin = { win, t: A.t }; ev(['ab', res]);
+}
+// 1.47.14: arena sonucu ekranın ortasında büyük yazı (her oyuncu kendi sonucunu görür)
+const ARENA_END_WAIT = 4;
+function arenaBanner(r) {
+  if (!r) return;
+  let el = $('arenaBan');
+  if (!el) { el = document.createElement('div'); el.id = 'arenaBan'; document.body.appendChild(el); }
+  const T = { w: ['🏆 KAZANDIN!', 'Arena seni alkışlıyor. Silah ustalığın arttı.', '#f6d365'], l: ['⚔️ KAYBETTİN', 'Yine de biraz ustalık kazandın.', '#fc8181'], d: ['⚖️ BERABERE', 'Süre doldu.', '#e2e8f0'] }[r];
+  el.innerHTML = '<b style="color:' + T[2] + '">' + T[0] + '</b><span>' + T[1] + '</span>';
+  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), ARENA_END_WAIT * 1000 + 600);
 }
 function arenaClamp(u) {
   const S = siegeState, A = S.arena; if (!A || !u.arena || u.dead || u.aOut > 1) return; // kapıya yürüyen / dışarı çıkmış yenikler sınırlandırılmaz

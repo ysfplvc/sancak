@@ -268,59 +268,86 @@ function tutorialTick() {
   } else if (gameState === 'battle') { tip('b1'); tip('b2'); }
 }
 
-// ---------- 1.0: MÜZİK (WebAudio ile üretilir: hicaz ezgisi, dem sesi, savaşta davul) ----------
-const MUS = { on: localStorage.getItem('sancak-music') !== '0', gain: null, drone: [], t: 0, step: 0, deg: 3, timer: 0 };
-const HICAZ = [0, 1, 4, 5, 7, 8, 10, 12, 13, 16];
+// ---------- MÜZİK (WebAudio ile üretilir) ----------
+// 1.47.14: yeni müzik. Rastgele dolaşan ezgi yerine 4 akorluk düzen (Re minör: i - VII - VI - V) ve elle yazılmış ezgi kalıpları;
+// ud benzeri telli (iki sesli, parlaklığı sönen), yumuşak akor dokusu, bas ve def (düm-tek). Gezintide/haritada sakin, savaşta hızlı ve davullu.
+const MUS = { on: localStorage.getItem('sancak-music') !== '0', gain: null, t: 0, step: 0, bar: 0, timer: 0, noise: null };
+const MSC = [0, 2, 3, 5, 7, 8, 10]; // Re doğal minör
+const MPROG = [0, 6, 5, 4]; // akor kökleri (dizi derecesi): Re, Do, Si bemol, La
+const MMOT = [ // [derece (akor köküne göre), vuruş]
+  [[4, 1], [3, 0.5], [2, 0.5], [3, 1], [4, 1]], [[2, 0.5], [3, 0.5], [4, 1], [6, 1], [4, 1]], [[7, 1.5], [6, 0.5], [4, 1], [2, 1]],
+  [[4, 0.5], [3, 0.5], [2, 1], [1, 1], [0, 1]], [[0, 1], [2, 1], [4, 0.5], [3, 0.5], [2, 1]], [[4, 2], [2, 1], [3, 1]],
+  [[2, 1], [4, 0.5], [5, 0.5], [4, 1], [2, 1]], [[0, 1.5], [1, 0.5], [2, 1], [0, 1]]];
+const MPHR = [[0, 1, 2, 3], [0, 4, 5, 7], [6, 1, 2, 3], [4, 6, 5, 7]]; // 4 ölçülük cümleler, sırayla döner
+const mFreq = (d, oct = 0) => 146.83 * Math.pow(2, (MSC[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7)) / 12 + oct);
 function musicStart() {
   if (!MUS.on || !actx || MUS.gain) return;
   const now = actx.currentTime;
-  MUS.gain = actx.createGain(); MUS.gain.gain.setValueAtTime(0, now); MUS.gain.gain.linearRampToValueAtTime(0.05, now + 3);
+  MUS.gain = actx.createGain(); MUS.gain.gain.setValueAtTime(0, now); MUS.gain.gain.linearRampToValueAtTime(0.085, now + 3);
   MUS.gain.connect(actx.destination);
-  MUS.drone = [];
-  for (const [f, g, type] of [[73.42, 0.35, 'sawtooth'], [110, 0.22, 'triangle']]) {
-    const o = actx.createOscillator(), gn = actx.createGain(), lp = actx.createBiquadFilter();
-    o.type = type; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.value = 340; gn.gain.value = g;
-    o.connect(lp); lp.connect(gn); gn.connect(MUS.gain); o.start(); MUS.drone.push(o);
-  }
-  MUS.t = now + 0.4;
+  if (!MUS.noise) { const n = actx.sampleRate * 0.3, bf = actx.createBuffer(1, n, actx.sampleRate), d = bf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; MUS.noise = bf; }
+  MUS.t = now + 0.4; MUS.step = 0; MUS.bar = 0;
   MUS.timer = setInterval(musicSched, 200);
 }
 function musicStop() {
   if (!MUS.gain || !actx) return;
   clearInterval(MUS.timer);
-  const g = MUS.gain, ds = MUS.drone, now = actx.currentTime;
-  MUS.gain = null; MUS.drone = [];
+  const g = MUS.gain, now = actx.currentTime;
+  MUS.gain = null;
   g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(g.gain.value, now); g.gain.linearRampToValueAtTime(0, now + 0.6);
-  setTimeout(() => { ds.forEach(o => { try { o.stop(); } catch (e) { } }); g.disconnect(); }, 800);
+  setTimeout(() => g.disconnect(), 3000);
 }
-function musNote(t, f, dur) {
-  const o = actx.createOscillator(), g = actx.createGain(), lp = actx.createBiquadFilter();
-  const lfo = actx.createOscillator(), lg = actx.createGain();
-  o.type = 'triangle'; o.frequency.setValueAtTime(f, t);
-  lfo.frequency.value = 5.2; lg.gain.value = f * 0.007; lfo.connect(lg); lg.connect(o.frequency);
-  lp.type = 'lowpass'; lp.frequency.value = 1700;
-  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5, t + 0.07); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(lp); lp.connect(g); g.connect(MUS.gain);
-  o.start(t); o.stop(t + dur + 0.05); lfo.start(t); lfo.stop(t + dur + 0.05);
+function musPluck(t, f, dur, v) { // ud benzeri: parlak vuruş, hızla yumuşar
+  const g = actx.createGain(), lp = actx.createBiquadFilter(), end = t + Math.min(1.6, dur * 1.3 + 0.25);
+  lp.type = 'lowpass'; lp.frequency.setValueAtTime(3200, t); lp.frequency.exponentialRampToValueAtTime(700, t + 0.35); lp.Q.value = 1.5;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0008, end);
+  for (const [type, det, k] of [['sawtooth', 0, 0.55], ['triangle', 5, 0.8]]) { const o = actx.createOscillator(), og = actx.createGain(); o.type = type; o.frequency.value = f; o.detune.value = det; og.gain.value = k; o.connect(og); og.connect(lp); o.start(t); o.stop(end + 0.05); }
+  lp.connect(g); g.connect(MUS.gain);
 }
-function musDrum(t, v) {
+function musPad(t, len, root, v) { // akor dokusu: yavaş girer, yavaş söner
+  const g = actx.createGain(), lp = actx.createBiquadFilter(), end = t + len;
+  lp.type = 'lowpass'; lp.frequency.value = 900;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + Math.min(1.2, len * 0.4)); g.gain.setValueAtTime(v, end - Math.min(0.8, len * 0.25)); g.gain.linearRampToValueAtTime(0.0001, end);
+  for (const d of [root, root + 2, root + 4]) { const o = actx.createOscillator(); o.type = 'triangle'; o.frequency.value = mFreq(d, -1); o.connect(lp); o.start(t); o.stop(end + 0.05); }
+  lp.connect(g); g.connect(MUS.gain);
+}
+function musBass(t, f, v, dur) {
   const o = actx.createOscillator(), g = actx.createGain();
-  o.type = 'sine'; o.frequency.setValueAtTime(115, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.2);
-  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
-  o.connect(g); g.connect(MUS.gain); o.start(t); o.stop(t + 0.34);
+  o.type = 'sine'; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(MUS.gain); o.start(t); o.stop(t + dur + 0.05);
+}
+function musDef(t, low, v) { // def: "düm" (pes, tok) ya da "tek" (kenar, kuru)
+  if (low) {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(105, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.25);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+    o.connect(g); g.connect(MUS.gain); o.start(t); o.stop(t + 0.4);
+  }
+  const n = actx.createBufferSource(), bp = actx.createBiquadFilter(), g = actx.createGain();
+  n.buffer = MUS.noise; bp.type = 'bandpass'; bp.frequency.value = low ? 900 : 2300; bp.Q.value = 1.2;
+  g.gain.setValueAtTime(v * (low ? 0.25 : 0.55), t); g.gain.exponentialRampToValueAtTime(0.001, t + (low ? 0.12 : 0.07));
+  n.connect(bp); bp.connect(g); g.connect(MUS.gain); n.start(t); n.stop(t + 0.15);
 }
 function musicSched() {
   if (!MUS.gain || !actx) return;
-  const battle = gameState === 'battle', beat = battle ? 0.3 : 0.46;
+  const battle = gameState === 'battle' && !siegeState.walk, beat = battle ? 0.5 : 0.75, e8 = beat / 2;
   if (MUS.t < actx.currentTime) MUS.t = actx.currentTime + 0.05;
-  while (MUS.t < actx.currentTime + 0.6) {
-    const t = MUS.t; MUS.step++;
-    if (battle ? (MUS.step % 2 === 0 || MUS.step % 8 === 3) : MUS.step % 8 === 0) musDrum(t, battle && MUS.step % 4 === 0 ? 1 : 0.55);
-    if (MUS.step % 2 === 0 && Math.random() < (battle ? 0.8 : 0.55)) {
-      MUS.deg = clamp(MUS.deg + [-2, -1, -1, 0, 1, 1, 2][Math.floor(Math.random() * 7)], 0, HICAZ.length - 1);
-      musNote(t, 293.66 * Math.pow(2, HICAZ[MUS.deg] / 12), beat * (Math.random() < 0.3 ? 4 : 2));
+  while (MUS.t < actx.currentTime + 0.7) {
+    const t = MUS.t, k = MUS.step % 8; // ölçü: 4 vuruş = 8 sekizlik
+    if (k === 0) { // yeni ölçü: akor, bas ve ezgi kalıbı bütünüyle zamanlanır
+      const b = MUS.bar++, root = MPROG[b % 4], mot = MMOT[MPHR[Math.floor(b / 4) % MPHR.length][b % 4]];
+      musPad(t, beat * 4 + 0.3, root, battle ? 0.035 : 0.055);
+      let tt = t; for (const [d, len] of mot) { musPluck(tt, mFreq(root + d, 0), len * beat, battle ? 0.34 : 0.28); tt += len * beat; }
     }
-    MUS.t += beat;
+    if (battle) { // savaş: düm . tek tek düm . tek . ; bas sekizliklerle
+      if (k === 0 || k === 4) musDef(t, 1, 0.9); if (k === 2 || k === 3 || k === 6) musDef(t, 0, 0.6);
+      if (k % 2 === 0) musBass(t, mFreq(MPROG[(MUS.bar - 1) % 4] + (k === 4 ? 4 : 0), -2), 0.5, e8 * 1.6);
+    } else { // sakin: ölçü başında düm, üçüncü vuruşta hafif tek; bas vuruş 1 ve 3
+      if (k === 0) musDef(t, 1, 0.55); if (k === 5) musDef(t, 0, 0.3);
+      if (k === 0 || k === 4) musBass(t, mFreq(MPROG[(MUS.bar - 1) % 4] + (k === 4 ? 4 : 0), -2), 0.38, beat * 1.6);
+    }
+    MUS.step++; MUS.t += e8;
   }
 }
 function setMusic(on) {
@@ -459,6 +486,10 @@ function frame(now) {
     const dist = ic ? ic[2] : 42 * worldZoom;
     updateWorldChunks(tx, tz);
     animIntroFire(clock);
+    if (!ic && !editMode && !document.querySelector('.screen:not(.hidden)') && !document.querySelector('.modal:not(.hidden)')) { // 1.47.14: WASD / oklarla harita kaydırma (bakış yönüne göre)
+      const f = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0), r = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+      if (f || r) { const g = camAt || g0, sp = 70 * Math.max(0.6, worldZoom) * dt, s = Math.sin(worldYaw), c = Math.cos(worldYaw); lookAtMap(g.x + (-s * f + c * r) * sp, g.z + (-c * f - s * r) * sp); }
+    }
     if (keys.has('KeyQ')) worldYaw += dt * 1.6;
     if (keys.has('KeyE')) worldYaw -= dt * 1.6;
     if (keys.has('KeyR')) worldTilt = clamp(worldTilt - dt * 0.8, tMin(), tMax());

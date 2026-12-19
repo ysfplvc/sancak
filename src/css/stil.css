@@ -549,3 +549,10 @@ body.spec #cmdWrap,body.spec #me,body.spec #deployBox,body.spec #crosshair,body.
 body.spec #specBox{display:block;position:absolute;top:44px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--gold);border-radius:10px;padding:5px 12px;font-size:12px;font-weight:700;color:var(--gold);pointer-events:none;white-space:nowrap;z-index:5}
 #coopHold{position:absolute;top:56px;left:50%;transform:translateX(-50%);z-index:35;background:var(--panel);border:2px solid var(--gold);border-radius:12px;padding:10px 16px;font-size:13px;font-weight:700;text-align:center;max-width:min(520px,92vw);box-shadow:0 8px 26px rgba(0,0,0,.7)}
 #coopHold.hidden{display:none}
+
+/* 1.47.14: arena sonucu yazısı */
+#arenaBan { position: fixed; left: 50%; top: 30%; transform: translate(-50%, -50%) scale(.85); z-index: 60; pointer-events: none; opacity: 0; transition: opacity .35s, transform .35s;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 30px; border-radius: 14px; background: rgba(15, 12, 8, .72); border: 1px solid rgba(246, 211, 101, .45); text-align: center; }
+#arenaBan.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+#arenaBan b { font-size: clamp(28px, 6vw, 52px); letter-spacing: 2px; text-shadow: 0 3px 10px #000; }
+#arenaBan span { font-size: 15px; color: #e8e2d0; }
