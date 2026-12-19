@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 17 Aralık 2026 · Şu anki sürüm: 1.47.15 (yerleşim düzenleme modu; yayında değil) · 1.45.0 yayında · Sıradaki: Aşama 7 — Ekonomi (yapılacaklar listesi)*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.47.15 (yayında değil) · 1.45.0 yayında · Sıradaki: yayın ve telefonda deneme, sonra kuşatma modelleri*
 
 ## Temel kararlar
 
@@ -13,40 +13,51 @@
 
 ---
 
-## 📋 Durum özeti (16 Aralık 2026, 1.38.1)
+## 📋 Durum özeti (20 Aralık 2026, 1.47.15)
 
 ✅ yapıldı · 🟡 bir kısmı yapıldı · ❌ henüz yapılmadı
 
-### Yapılanlar
-- ✅ 1.36: gezinti modu ve kuşatma düzeltmeleri (vatandaşlar, kapı nöbetçileri, gerçek hendek, avluya dalan saldıranlar).
-- ✅ Kuşatma silahları: balista, kızgın yağ, mancınık, koçbaşı, kuşatma kulesi.
-- ✅ Gezinti mekânları: pazar, demirci, han, lonca, arena.
-- ✅ 5 krallık ve büyük harita (Aşama 3), 1.38.0'da yeniden çizildi.
-- ✅ Haydut kampları ve yollarda ticaret kervanları (yağmalanabilir).
-- ✅ Krallıklar kendi aralarında savaşıp barışır, birbirinin yerlerini alabilir.
-- ✅ Bütün kale ve şehirleri alınca zafer.
-- ✅ İlişkisi −20 ve altında olan krallığın yerleşkelerine giriş kapalı.
-- ✅ İlk Blender modeli: şehirdeki taş ev.
-
-### Yapılmayanlar
-- ✅ **Yenilgi sonu** (1.38.3).
-- ✅ **Aşama 2 — Diplomasi:** saldırmazlık paktı, ittifak, güven puanı, kral kişilikleri (1.38.7 – 1.38.9).
-- 🟡 **Aşama 4 — Ekonomi:** kervanlar var. Mal ticareti (1.39.0), kendi kervanın (1.41.0) ve işletmeler (1.42.0) eklendi.
+### Aşamalar
+- ✅ **Aşama 2 — Diplomasi:** saldırmazlık paktı, ittifak, güven, kral kişilikleri (1.38.7 – 1.38.9).
+- ✅ **Aşama 3 — Büyük harita, 5 krallık** (1.37.0, 1.38.0'da yeniden çizildi).
+- ✅ **Aşama 4 — Ekonomi:** mal ticareti (1.39.0), kendi kervanın (1.41.0), işletmeler (1.42.0).
 - ✅ **Aşama 5 — Yerleşke ilişkisi** (1.38.5).
-- ❌ **Aşama 6 — NPC ve lord havuzu:** tüccar, doktor, mühendis, soylu NPC'ler ve lordları kendi tarafına çekme yok.
-- 🟡 **Aşama 7 — Yaşayan şehirler:** pazar, han, meşaleler var. NPC sohbeti ve gece ışıklı pencereler yok.
-- ✅ Surdan taş atma (1.38.4).
-- ✅ Haritada kuşatma ordugâhı (1.38.5).
-- ❌ **Ses:** ertelendi (gerçek ses kayıtlarıyla yapılacak).
+- ❌ **Aşama 6 — NPC ve lord havuzu:** meslekli NPC'ler (asker, tüccar, doktor, mühendis, soylu) ve lordları kendi tarafına çekme yok.
+- 🟡 **Aşama 7 — Yaşayan şehirler:** pazar, han, meşaleler, dolaşan halk var. Handa NPC sohbeti ve gece ışıklı pencereler yok.
+- 🟡 **Ses:** müzik yenilendi (1.47.14, üretilen müzik; dinlenip onaylanmadı). Savaş sesleri eski; gerçek ses kayıtlarıyla yapılacak.
+
+### Blender modelleri (1.46 – 1.47.15)
+- ✅ Dünya haritası: 95 yerleşke modeli (şehir, kale, köy), haydut sığınakları, yerleşim düzenleyici, nihai yerleşim (1.47.9–1.47.10).
+- ✅ Şehir gezintisi: büyütülmüş şehir (128 x 88 m), mahalle evleri, han, demirci, arena, lonca (han modeli), pazar tezgâhları, kuyu, eşyalar.
+- ✅ Sur takımı: düz sur, kapı binası, kapı kanatları, sur merdiveni (şehir ve kale). Parıldama ve iç içe geçme düzeltildi (1.47.14–1.47.15).
+- ❌ Köşe kuleleri ve burçlar hâlâ eski çizimde (içleri oda; kule modellerinin kapıları odalarla uyuşmuyor).
+- ❌ Balista ve kaynar yağ kazanı modelleri kuşatmada kullanılmıyor (eski çizim).
+- ❌ Kale mekânları (han, demirci, pazar, arena) eski çizimde: modeller kale avlusuna sığmıyor.
 
 ### Bilinen eksikler ve denenmeyenler
-- Telefonda hız (FPS) iyi (S24 Ultra) ama telefon aşırı ısınıyordu: 1.45'te ısı ayarları eklendi, **gerçek telefonda denenmeli** → [ISI_PLANI.md](ISI_PLANI.md).
-- İki gerçek telefonla 1.38.1'in yabancı şehirde gezinti renkleri denenmedi.
-- Arena altın ödülü kapalı (1.45); arena güncellemesi ayrıca yapılacak.
-- Blender evi yalnız şehirde; köylerde gezinti yok.
+- **1.46.0 – 1.47.15 yayınlanmadı.** Yayın yalnız "Yayınla" denince yapılır.
+- Telefonda ısınma: 1.45'te ısı ayarları eklendi, **gerçek telefonda denenmedi** → [ISI_PLANI.md](ISI_PLANI.md). Modeller açılışa ~5 MB indirme ekledi; telefonda hız ölçülmedi.
+- İki gerçek telefonla co-op denenmedi.
+- Arena altın ödülü kapalı (1.45); maçlar 1.47.13'ten beri yeniden başlıyor, yalnız silah ustalığı veriyor.
+- Köylerde gezinti yok.
 
-### Bekleyen iş
-- Kullanıcı boş haritaya şehir, kale ve köy yerlerini çizecek; çizim oyuna işlenecek.
+## 🎯 Sıradaki işler (öncelik sırası)
+1. **Yayın ve telefonda deneme:** 1.47.15'i yayınla; telefonda ısınma, hız, açılış süresi, sur üstü parıldama ve yeni müzik denensin.
+2. **Kuşatma modelleri:** balista ve yağ kazanı modelleri (dönen/eğilen parçalarıyla), köşe kuleleri ve burçlar için oda uyumlu kule modelleri. *(Oyunun kalbi kuşatma.)*
+3. **Aşama 7'nin eksikleri:** handa NPC sohbeti, gece pencere ışıkları. Küçük iş.
+4. **Aşama 6 — NPC ve lord havuzu:** büyük iş; önce tasarım (kaç NPC, nerede bulunur, ücret, beceriler), sonra kod.
+5. **Arena ödülü:** sınırsız altın kasılmasın diye günlük sınır ya da artan zorlukla geri aç.
+6. **Ses:** gerçek, lisanslı küçük ses dosyaları; önce kısa bir ses deneme sayfası.
+
+---
+
+## ✅ Şehir gezintisi ve sur modelleri — 1.47.11 – 1.47.15 (yayında değil)
+
+- 1.47.11: gezinti modelleri (donjon, evler, kuyu, eşyalar, tezgâhlar), kapıdan doğru giriş, haritada boş yere dokununca yerleşkeye gitme düzeltildi, haydut sığınağı modelleri.
+- 1.47.12: şehir büyüdü; evler mahalle mahalle; girişte sağda arena, solda han, demirci, pazar, lonca.
+- 1.47.13: sur takımı modelleri; arena maçları yeniden başlıyor (ödül 0 iken maç engelleniyordu); arena zemini toprak.
+- 1.47.14: merdiven korkuluğu avlu tarafında, merdiven çıkışı açık; sur kulelerde kesiliyor (oda temiz); kale 8 m genişledi (burç ile köşe kulesi ayrık); arena sonuç yazısı ve 4 sn bekleme; masaüstünde Eylem = E, silah değiştir = X; haritada WASD; yeni müzik; şehir uğultusu kaldırıldı.
+- 1.47.15: sur yolu döşemesi ve süs taşları gövdeyle aynı düzlemdeydi (parıldama) → düzeltildi; eski evler ve kışla yerine yeni ev modelleri; lonca han modeliyle.
 
 ---
 
