@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.47.9**
+**Version: 1.47.10**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,11 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.47.10
+- Villages auto-assigned to nearest city/castle: every city has 2 villages, every castle 1 (11 villages per kingdom)
+- Removed the grey outline around settlements; lift reduced to 0.3 m
+- Saved layouts older than the final map are replaced by the new default map
 
 ### 1.47.9
 - Final map layout baked in as the default (15 cities, 25 castles, 55 villages)

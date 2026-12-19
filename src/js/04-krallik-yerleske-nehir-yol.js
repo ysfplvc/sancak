@@ -125,7 +125,7 @@ function fitSettle(s, placed) {
 const SETTLE_LAYOUT_KEY = 'sancak_yerlesim';
 function loadSettleLayout() {
   try {
-    const o = JSON.parse(localStorage.getItem(SETTLE_LAYOUT_KEY) || 'null') || (DEFAULT_SETTLE_LAYOUT && { v: 1, list: DEFAULT_SETTLE_LAYOUT });
+    const o = savedLayoutOk(JSON.parse(localStorage.getItem(SETTLE_LAYOUT_KEY) || 'null')) || (DEFAULT_SETTLE_LAYOUT && { v: 1, list: DEFAULT_SETTLE_LAYOUT });
     if (!o || o.v !== 1 || !Array.isArray(o.list)) return null;
     const ok = o.list.filter(e => e && ['city', 'castle', 'village'].includes(e.type) && e.k >= 1 && e.k <= 5 && Number.isFinite(e.x) && Number.isFinite(e.z) && Number.isFinite(e.id));
     return ok.some(e => e.id === 7) ? ok : null; // hikâyenin köyü (Yeşilova) olmadan oyun kurulamaz

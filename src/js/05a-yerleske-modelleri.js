@@ -47,8 +47,8 @@ function worldModelYaw(s) {
 }
 // 1.47.4: doğal zeminde (düzlenmemiş) duran yerleşkenin tabanı yamacın alçak yanında havada kalmasın diye taban eteği: taban plakasının çevresinden araziye kadar inen dikey duvar.
 // Model, ayak izinin en alçak ve en yüksek arazisinin ortasına oturur (g.userData.y0).
-// 1.47.9: bütün yerleşkeler zeminden biraz yüksekte durur (WORLD_LIFT): zemin yüzeyi modelin tabanını yutmasın. Eteğin alt ucu bu kadar daha derine iner.
-const WORLD_LIFT = 0.4;
+// 1.47.9: bütün yerleşkeler zeminden biraz yüksekte durur (WORLD_LIFT): zemin yüzeyi modelin tabanını yutmasın. Modelin temeli 0.5 m aşağı uzanır, bu yüzden alt kenar yine zeminin altında kalır.
+const WORLD_LIFT = 0.3;
 function addWorldSkirt(s, g, key, yaw) {
   const parts = bakeWorldModel(key); let base = null;
   for (const p of parts) if (!base || p.geo.boundingBox.min.y < base.geo.boundingBox.min.y) base = p;
@@ -146,9 +146,9 @@ function makeWorldSettlementModel(s) {
   const g = worldModelInstance(key, accent, conf ? WORLD_PERIM_RE : null);
   if (!g) return null;
   g.rotation.y = worldModelYaw(s);
-  addWorldSkirt(s, g, key, g.rotation.y); // düz zeminde de: tabanın altı boş görünmesin
+  if (natural) addWorldSkirt(s, g, key, g.rotation.y); // düz zeminde etek yok: modelin kendi 0.5 m temeli zaten yeterince derinde
   if (conf && g.userData.y0 !== undefined) addWorldConform(s, g, key, g.rotation.y, g.userData.y0, accent);
-  if (g.userData.y0 !== undefined) g.userData.y0 += WORLD_LIFT;
+  g.userData.y0 = (g.userData.y0 ?? HW(s.x, s.z)) + WORLD_LIFT;
   g.userData.worldModel = key;
   return g;
 }

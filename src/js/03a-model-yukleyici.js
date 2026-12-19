@@ -17,10 +17,12 @@ const WORLD_MODEL_KEYS = [
   ...Object.values(WORLD_KINGDOM_NAMES).flatMap(k => ['Village_' + k, 'City_' + k + '_Flat', 'Castle_' + k]),
   ...WORLD_VILLAGE_JOBS.map(j => 'Village_' + j)
 ];
+// 1.47.10: kayıtlı düzen nihai haritadan eskiyse (rev) yok sayılır
+function savedLayoutOk(o) { return o && (o.rev || 0) >= DEFAULT_SETTLE_REV ? o : null; }
 // 1.47.2: düzende (kayıtlı ya da varsayılan) seçilmiş özel görünümler de açılışta yüklenir (ör. eğimli şehir modelleri)
 const LAYOUT_MODEL_KEYS = (() => {
   try {
-    const o = JSON.parse(localStorage.getItem('sancak_yerlesim') || 'null') || (DEFAULT_SETTLE_LAYOUT && { list: DEFAULT_SETTLE_LAYOUT });
+    const o = savedLayoutOk(JSON.parse(localStorage.getItem('sancak_yerlesim') || 'null')) || (DEFAULT_SETTLE_LAYOUT && { list: DEFAULT_SETTLE_LAYOUT });
     return [...new Set(((o && o.list) || []).map(e => e.st).filter(k => typeof k === 'string' && /^(City|Castle|Village)_[A-Za-z_]+$/.test(k) && !WORLD_MODEL_KEYS.includes(k)))];
   } catch (err) { return []; }
 })();
