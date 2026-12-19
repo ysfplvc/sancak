@@ -413,7 +413,7 @@ function buildEnvironment() {
       else model = makeVillageMeshS(s);
       if (s.type !== 'village') addSettleFlag(s, model);
     }
-    model.position.set(s.x, HW(s.x, s.z), s.z);
+    model.position.set(s.x, model.userData.y0 ?? HW(s.x, s.z), s.z);
     worldDecorGroup.add(model);
     s.mesh = model;
   }

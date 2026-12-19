@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.47.3">
-<title>Sancak v1.47.3 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.47.4">
+<title>Sancak v1.47.4 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1046,7 +1046,7 @@ body.spec #specBox{display:block;position:absolute;top:44px;left:50%;transform:t
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.47.3';
+const VERSION = '1.47.4';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -1266,7 +1266,7 @@ function HW0(x, z) {
   // Şehir, kale ve köyler kendi yüksekliklerinde düz bir zemine oturur
   if (typeof SETTLEMENTS !== 'undefined') {
     for (let i = 0; i < SETTLEMENTS.length; i++) {
-      const st = SETTLEMENTS[i]; if (st.style && st.style.endsWith('_Sloped')) continue; /* 1.47.2: eğimli şehir doğal arazide durur */ const vil = st.type === 'village', rad = vil ? 40 : st.type === 'city' ? 82 : 62, dx = x - st.x, dz = z - st.z;
+      const st = SETTLEMENTS[i]; if (st.nf || (st.style && st.style.endsWith('_Sloped'))) continue; /* 1.47.2/4: doğal zeminde duran yerleşke (düzlenmez) */ const vil = st.type === 'village', rad = vil ? 40 : st.type === 'city' ? 82 : 62, dx = x - st.x, dz = z - st.z;
       if (dx > -rad && dx < rad && dz > -rad && dz < rad) {
         const d = Math.hypot(dx, dz);
         if (d < rad) {
@@ -2073,6 +2073,7 @@ const SETTLEMENTS = (() => {
       const s = mkS(e.id, e.type, e.name || 'Yerleşke', e.k, e.x / WS, e.z / WS, null, gar);
       if (e.st) s.style = e.st;
       if (Number.isFinite(e.r)) s.yaw = e.r;
+      if (e.nf) s.nf = 1;
       if (e.type === 'village') s.parentId = e.pid;
       return s;
     });
@@ -3047,7 +3048,7 @@ function buildEnvironment() {
       else model = makeVillageMeshS(s);
       if (s.type !== 'village') addSettleFlag(s, model);
     }
-    model.position.set(s.x, HW(s.x, s.z), s.z);
+    model.position.set(s.x, model.userData.y0 ?? HW(s.x, s.z), s.z);
     worldDecorGroup.add(model);
     s.mesh = model;
   }
@@ -4321,6 +4322,29 @@ function worldModelYaw(s) {
   }
   return best ? Math.atan2(best[0], best[1]) : ((s.id * 2.399) % TAU);
 }
+// 1.47.4: doğal zeminde (düzlenmemiş) duran yerleşkenin tabanı yamacın alçak yanında havada kalmasın diye taban eteği: taban plakasının çevresinden araziye kadar inen dikey duvar.
+// Model, ayak izinin en alçak ve en yüksek arazisinin ortasına oturur (g.userData.y0).
+function addWorldSkirt(s, g, key, yaw) {
+  const parts = bakeWorldModel(key); let base = null;
+  for (const p of parts) if (!base || p.geo.boundingBox.min.y < base.geo.boundingBox.min.y) base = p;
+  if (!base) return;
+  const bb = base.geo.boundingBox, c = Math.cos(yaw), sn = Math.sin(yaw), W = (lx, lz) => [s.x + lx * c + lz * sn, s.z - lx * sn + lz * c];
+  const x0 = bb.min.x + 0.05, x1 = bb.max.x - 0.05, z0 = bb.min.z + 0.05, z1 = bb.max.z - 0.05;
+  let lo = 1e9, hi = -1e9;
+  for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) { const [wx, wz] = W(x0 + (x1 - x0) * i / 6, z0 + (z1 - z0) * j / 6), h = HW(wx, wz); lo = Math.min(lo, h); hi = Math.max(hi, h); }
+  const y0 = (lo + hi) / 2, top = bb.min.y + 0.25, pts = [];
+  const edge = (ax, az, bx, bz) => { const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 1.5)); for (let i = 0; i < n; i++) pts.push([ax + (bx - ax) * i / n, az + (bz - az) * i / n]); };
+  edge(x0, z0, x1, z0); edge(x1, z0, x1, z1); edge(x1, z1, x0, z1); edge(x0, z1, x0, z0);
+  const pos = [], idx = [];
+  pts.forEach(([lx, lz]) => { const [wx, wz] = W(lx, lz); pos.push(lx, top, lz, lx, Math.min(HW(wx, wz) - y0 - 0.4, bb.min.y), lz); });
+  const n = pts.length;
+  for (let i = 0; i < n; i++) { const a = i * 2, b = ((i + 1) % n) * 2; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const m = base.mat.clone(); m.side = THREE.DoubleSide;
+  const sk = new THREE.Mesh(geo, m); sk.castShadow = true; sk.receiveShadow = true; g.add(sk);
+  g.userData.y0 = y0;
+}
 // Yerleşkenin modelini döndürür (yoksa null: eski çizim kullanılır)
 function makeWorldSettlementModel(s) {
   const key = worldModelKey(s);
@@ -4329,6 +4353,7 @@ function makeWorldSettlementModel(s) {
   const g = worldModelInstance(key, mat.roofK[s.owner] || mat.roofRed);
   if (!g) return null;
   g.rotation.y = worldModelYaw(s);
+  if (s.nf || (s.style && s.style.endsWith('_Sloped'))) addWorldSkirt(s, g, key, g.rotation.y);
   g.userData.worldModel = key;
   return g;
 }
@@ -15868,7 +15893,7 @@ function edStyleOptions(type) {
   if (type === 'village') for (const j of WORLD_VILLAGE_JOBS) if (MODELS['Village_' + j]) opts.push(['Village_' + j, ED_JOB_TR[j] + ' köyü']);
   return opts;
 }
-function edFake(e) { return { id: e.id, type: e.type, k: e.k, owner: e.k, x: e.x, z: e.z, name: e.name, style: e.st || undefined, yaw: e.r }; }
+function edFake(e) { return { id: e.id, type: e.type, k: e.k, owner: e.k, x: e.x, z: e.z, name: e.name, style: e.st || undefined, yaw: e.r, nf: e.nf }; }
 const edYaw = e => Number.isFinite(e.r) ? e.r : worldModelYaw(edFake(e));
 const edDeg = e => Math.round((((edYaw(e) % TAU) + TAU) % TAU) * 180 / Math.PI) % 360;
 const edDegText = e => edDeg(e) + '°' + (Number.isFinite(e.r) ? '' : ' (otomatik)');
@@ -15880,7 +15905,7 @@ function edBuild(e) {
     m = new THREE.Mesh(new THREE.BoxGeometry(16, 8, 16), new THREE.MeshStandardMaterial({ color: ownerCol(e.k) })); m.position.y = 4;
     const g = new THREE.Group(); g.add(m); m = g;
   }
-  m.position.set(e.x, HW(e.x, e.z), e.z);
+  m.position.set(e.x, m.userData.y0 ?? HW(e.x, e.z), e.z);
   worldDecorGroup.add(m); ED.mesh.set(e, m);
 }
 function edCounts() { const c = { city: 0, castle: 0, village: 0 }; for (const e of ED.list) c[e.type]++; return c; }
@@ -16003,6 +16028,7 @@ function edUI() {
   <div class="g">${tb('sel', '👆 Seç')}${tb('move', '↔️ Taşı')}${tb('city', '➕ Şehir')}${tb('castle', '➕ Kale')}${tb('village', '➕ Köy')}${tb('del', '🗑️ Sil')}</div>
   <div class="t">Krallık ${e ? '(seçili yerleşke)' : '(yeni eklenenler)'}</div><select id="edK">${kOpts}</select>
   ${e ? `<div class="t">Görünüm</div><select id="edS">${sOpts}</select><button id="edName" style="width:100%">✏️ Adı değiştir</button>
+  <label style="display:flex;gap:5px;align-items:center;margin:4px 0"><input type="checkbox" id="edNF" ${e.nf ? 'checked' : ''}> ⛰️ Zemini düzleme (doğal arazi, taban eteği)</label>
   <div class="t">Yön: <span id="edDeg">${edDegText(e)}</span></div><input id="edRot" type="range" min="0" max="359" value="${edDeg(e)}" style="width:100%"><div class="g"><button id="edRL">↺ −15°</button><button id="edRR">↻ +15°</button></div><button id="edRA" style="width:100%">🧭 Otomatik (yola baksın)</button>` : ''}
   <small>${e ? `Seçili: ${ED_ICON[e.type]} <b>${e.name}</b> (${ED_TYPE_TR[e.type]})` : 'Hiçbir şey seçili değil.'}<br>Toplam: ${c.city} şehir · ${c.castle} kale · ${c.village} köy</small>
   <div class="g"><button id="edTop">🦅 Kuş bakışı</button><button id="edAll">🗺️ Tüm harita</button></div>
@@ -16016,6 +16042,7 @@ function edUI() {
   if (e) {
     $('edS').onchange = ev => { e.st = ev.target.value || null; edBuild(e); edUI(); };
     const setR = r => { r = ((r % TAU) + TAU) % TAU; e.r = r; const m = ED.mesh.get(e); if (m) m.rotation.y = r; $('edRot').value = edDeg(e); $('edDeg').textContent = edDegText(e); };
+    $('edNF').onchange = ev => { e.nf = ev.target.checked ? 1 : undefined; edBuild(e); edUI(); if (e.nf) showToast('⛰️ Zemin, kaydedip uygulayınca düzlenmeden kurulur; önizlemede arazi henüz eski.', 4500); };
     $('edRot').oninput = ev => setR(+ev.target.value * Math.PI / 180);
     $('edRL').onclick = () => setR(edYaw(e) - Math.PI / 12);
     $('edRR').onclick = () => setR(edYaw(e) + Math.PI / 12);
@@ -16032,7 +16059,7 @@ function edUI() {
 }
 // Düzeni bir JSON dosyası olarak indirir ve panoya da kopyalar (nihai haritaya çevirmek için)
 function edExport() {
-  const txt = JSON.stringify({ v: 1, list: ED.list.map(e => ({ id: e.id, type: e.type, k: e.k, x: e.x, z: e.z, name: e.name, st: e.st || undefined, r: e.r, pid: e.pid })) }, null, 1);
+  const txt = JSON.stringify({ v: 1, list: ED.list.map(e => ({ id: e.id, type: e.type, k: e.k, x: e.x, z: e.z, name: e.name, st: e.st || undefined, r: e.r, nf: e.nf ? 1 : undefined, pid: e.pid })) }, null, 1);
   try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = 'sancak-yerlesim.json'; document.body.appendChild(a); a.click(); a.remove(); } catch (err) { }
   try { navigator.clipboard.writeText(txt); } catch (err) { }
   showToast('📤 sancak-yerlesim.json indirildi (ve panoya kopyalandı). Dosyayı bana ver, nihai harita yaparım.');
@@ -16042,7 +16069,7 @@ function edSave() {
   const c = edCounts();
   if (!ED.list.some(e => e.id === 7)) return showToast('Yeşilova silinmiş olamaz.');
   if (!confirm(`Düzen kaydedilsin mi? (${c.city} şehir, ${c.castle} kale, ${c.village} köy)\nOyun otomatik kaydedilip yeniden açılacak; "Devam" ile kaldığın yerden sürdürebilirsin.`)) return;
-  localStorage.setItem(SETTLE_LAYOUT_KEY, JSON.stringify({ v: 1, list: ED.list.map(e => ({ id: e.id, type: e.type, k: e.k, x: e.x, z: e.z, name: e.name, st: e.st || undefined, r: e.r, pid: e.pid })) }));
+  localStorage.setItem(SETTLE_LAYOUT_KEY, JSON.stringify({ v: 1, list: ED.list.map(e => ({ id: e.id, type: e.type, k: e.k, x: e.x, z: e.z, name: e.name, st: e.st || undefined, r: e.r, nf: e.nf ? 1 : undefined, pid: e.pid })) }));
   edReload();
 }
 async function edLoadSloped() {
@@ -16059,7 +16086,7 @@ async function edEnter() {
   $('hamMenu').classList.add('hidden');
   await edLoadSloped();
   if (editMode || gameState !== 'world') return;
-  ED.list = SETTLEMENTS.map(s => ({ id: s.id, type: s.type, k: s.k, x: s.x, z: s.z, name: s.name, st: s.style || null, r: Number.isFinite(s.yaw) ? s.yaw : undefined, pid: s.parentId }));
+  ED.list = SETTLEMENTS.map(s => ({ id: s.id, type: s.type, k: s.k, x: s.x, z: s.z, name: s.name, st: s.style || null, r: Number.isFinite(s.yaw) ? s.yaw : undefined, nf: s.nf ? 1 : undefined, pid: s.parentId }));
   ED.nextId = Math.max(200, ...ED.list.map(e => e.id + 1)); ED.sel = null; ED.tool = 'sel'; ED.newK = 1;
   for (const s of SETTLEMENTS) if (s.mesh) s.mesh.visible = false;
   ED.mesh.clear(); for (const e of ED.list) edBuild(e);

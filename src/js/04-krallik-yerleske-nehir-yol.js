@@ -141,6 +141,7 @@ const SETTLEMENTS = (() => {
       const s = mkS(e.id, e.type, e.name || 'Yerleşke', e.k, e.x / WS, e.z / WS, null, gar);
       if (e.st) s.style = e.st;
       if (Number.isFinite(e.r)) s.yaw = e.r;
+      if (e.nf) s.nf = 1;
       if (e.type === 'village') s.parentId = e.pid;
       return s;
     });

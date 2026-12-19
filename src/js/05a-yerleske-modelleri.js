@@ -45,6 +45,29 @@ function worldModelYaw(s) {
   }
   return best ? Math.atan2(best[0], best[1]) : ((s.id * 2.399) % TAU);
 }
+// 1.47.4: doğal zeminde (düzlenmemiş) duran yerleşkenin tabanı yamacın alçak yanında havada kalmasın diye taban eteği: taban plakasının çevresinden araziye kadar inen dikey duvar.
+// Model, ayak izinin en alçak ve en yüksek arazisinin ortasına oturur (g.userData.y0).
+function addWorldSkirt(s, g, key, yaw) {
+  const parts = bakeWorldModel(key); let base = null;
+  for (const p of parts) if (!base || p.geo.boundingBox.min.y < base.geo.boundingBox.min.y) base = p;
+  if (!base) return;
+  const bb = base.geo.boundingBox, c = Math.cos(yaw), sn = Math.sin(yaw), W = (lx, lz) => [s.x + lx * c + lz * sn, s.z - lx * sn + lz * c];
+  const x0 = bb.min.x + 0.05, x1 = bb.max.x - 0.05, z0 = bb.min.z + 0.05, z1 = bb.max.z - 0.05;
+  let lo = 1e9, hi = -1e9;
+  for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) { const [wx, wz] = W(x0 + (x1 - x0) * i / 6, z0 + (z1 - z0) * j / 6), h = HW(wx, wz); lo = Math.min(lo, h); hi = Math.max(hi, h); }
+  const y0 = (lo + hi) / 2, top = bb.min.y + 0.25, pts = [];
+  const edge = (ax, az, bx, bz) => { const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 1.5)); for (let i = 0; i < n; i++) pts.push([ax + (bx - ax) * i / n, az + (bz - az) * i / n]); };
+  edge(x0, z0, x1, z0); edge(x1, z0, x1, z1); edge(x1, z1, x0, z1); edge(x0, z1, x0, z0);
+  const pos = [], idx = [];
+  pts.forEach(([lx, lz]) => { const [wx, wz] = W(lx, lz); pos.push(lx, top, lz, lx, Math.min(HW(wx, wz) - y0 - 0.4, bb.min.y), lz); });
+  const n = pts.length;
+  for (let i = 0; i < n; i++) { const a = i * 2, b = ((i + 1) % n) * 2; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const m = base.mat.clone(); m.side = THREE.DoubleSide;
+  const sk = new THREE.Mesh(geo, m); sk.castShadow = true; sk.receiveShadow = true; g.add(sk);
+  g.userData.y0 = y0;
+}
 // Yerleşkenin modelini döndürür (yoksa null: eski çizim kullanılır)
 function makeWorldSettlementModel(s) {
   const key = worldModelKey(s);
@@ -53,6 +76,7 @@ function makeWorldSettlementModel(s) {
   const g = worldModelInstance(key, mat.roofK[s.owner] || mat.roofRed);
   if (!g) return null;
   g.rotation.y = worldModelYaw(s);
+  if (s.nf || (s.style && s.style.endsWith('_Sloped'))) addWorldSkirt(s, g, key, g.rotation.y);
   g.userData.worldModel = key;
   return g;
 }

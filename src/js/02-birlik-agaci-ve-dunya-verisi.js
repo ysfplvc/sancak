@@ -176,7 +176,7 @@ function HW0(x, z) {
   // Şehir, kale ve köyler kendi yüksekliklerinde düz bir zemine oturur
   if (typeof SETTLEMENTS !== 'undefined') {
     for (let i = 0; i < SETTLEMENTS.length; i++) {
-      const st = SETTLEMENTS[i]; if (st.style && st.style.endsWith('_Sloped')) continue; /* 1.47.2: eğimli şehir doğal arazide durur */ const vil = st.type === 'village', rad = vil ? 40 : st.type === 'city' ? 82 : 62, dx = x - st.x, dz = z - st.z;
+      const st = SETTLEMENTS[i]; if (st.nf || (st.style && st.style.endsWith('_Sloped'))) continue; /* 1.47.2/4: doğal zeminde duran yerleşke (düzlenmez) */ const vil = st.type === 'village', rad = vil ? 40 : st.type === 'city' ? 82 : 62, dx = x - st.x, dz = z - st.z;
       if (dx > -rad && dx < rad && dz > -rad && dz < rad) {
         const d = Math.hypot(dx, dz);
         if (d < rad) {
