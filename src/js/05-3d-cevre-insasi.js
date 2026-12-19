@@ -32,7 +32,8 @@ function SGH(key, x, z, ry) {
 }
 const SG_OBS = {
   // kale: arkada büyük iç kule (keep), yanlarda kışla, ahır, evler, ortada kuyu
-  c: [[0, 46, 6, 4, 'keep'], [-22, 38, 5, 3, 'bar'], [22, 37, 3.2, 3, 'h'], [25, 46.5, 3, 2.6, 'h'], [-25, 48, 4, 2.6, 'st'], [-12, 32, 1.1, 1.1, 'well'], [14, 48, 2.6, 2.2, 'h']],
+  // 1.47.15: kale evleri de yeni modeller (tam boyda; çarpışma modelin kutusundan)
+  c: [[0, 46, 6, 4, 'keep'], SGH('House_L_2Story', -22, 38, Math.PI), SGH('House_Single', 22, 37, Math.PI), SGH('House_Single', 25, 46.5, Math.PI), [-25, 48, 4, 2.6, 'st'], [-12, 32, 1.1, 1.1, 'well'], SGH('House_Single', 14, 48, Math.PI)],
   // 1.47.12: büyütülmüş şehir (128 x 88 m, iç sur z=66). Evler mahalle mahalle dizili: [x, z, yarıX, yarıZ, 'h', '', model, dönüş, modelX, modelZ]
   // Kapıdan girene göre (yüzü +z'ye): sağ eli -x. Dış avlu: sağda (-x) arena ve arkasında, surun dibinde evler; solda (+x) han, demirci, pazar, lonca ve evler.
   // İç avlu: donjon, iki yanda konak ve sıra evler.
@@ -40,10 +41,10 @@ const SG_OBS = {
     SGH('House_Single', -42.5, 29, -Math.PI / 2), SGH('House_Single', -42.5, 37.5, -Math.PI / 2), SGH('House_Row_3x', -57.5, 33, Math.PI / 2), SGH('House_Row_3x', -57.5, 53, Math.PI / 2),
     SGH('House_L_2Story', -43, 57, -Math.PI / 2), SGH('House_Row_3x', -22, 57.5, Math.PI), [-26, 48.5, 1.1, 1.1, 'well'],
     SGH('House_Row_3x', 57.5, 33, -Math.PI / 2), SGH('House_Row_3x', 57.5, 53, -Math.PI / 2), SGH('House_Single', 42.5, 45.5, Math.PI / 2), SGH('House_Single', 42.5, 54, Math.PI / 2),
-    [19.81, 58, 2.91, 2.89, 'h', 'm'], [21.1, 62.34, 1.88, 1.53, 'h', 'm'], [10, 56, 1.1, 1.1, 'well'],
+    SGH('House_Single', 19, 58.5, -Math.PI / 2), [10, 56, 1.1, 1.1, 'well'], // 1.47.15: eski taş ev yerine yeni ev modeli
     [0, 90, 7, 4.5, 'keep'], SGH('House_L_2Story', -30, 82, Math.PI / 2), SGH('House_L_2Story', 30, 82, -Math.PI / 2), SGH('House_L_2Story', -50, 82, Math.PI / 2), SGH('House_L_2Story', 50, 82, -Math.PI / 2),
     SGH('House_Row_3x', -33, 100, Math.PI), SGH('House_Row_3x', 33, 100, Math.PI), SGH('House_Row_3x', -52.5, 100, Math.PI), SGH('House_Row_3x', 52.5, 100, Math.PI),
-    [16, 100, 5, 3, 'bar'], SGH('House_Single', -16, 100, Math.PI), [-40, 91.5, 1.1, 1.1, 'well'], [40, 91.5, 1.1, 1.1, 'well']]
+    SGH('House_Single', 16, 100, Math.PI), SGH('House_Single', -16, 100, Math.PI), [-40, 91.5, 1.1, 1.1, 'well'], [40, 91.5, 1.1, 1.1, 'well']] // 1.47.15: eski kışla yerine ev
 };
 // 1.47.11: Blender iç kulesi varsa kulenin çarpışma kutusu modelin ayak izine uyar (köşe payı 1.5 ile 11.8 x 12.2 m); taş basamak yok, kapı yerde
 const KEEP_MODEL = !!MODELS.Castle_Keep;
@@ -859,10 +860,11 @@ function kitPut(A, key, x, z, ry, sx, sz, yLo, yHi, y0 = 0) {
   const flat = key === 'Castle_Wall_Straight', mir = sx * sz < 0;
   const c = Math.cos(ry), s = Math.sin(ry), sy = y => y <= 4 ? y * yLo : 4 * yLo + (y - 4) * yHi;
   for (const p of parts) {
+    const fl = /Floor/.test(p.mat.name || '') ? 0.025 : 0; // 1.47.15: sur yolu döşemesi gövdenin üst yüzüyle aynı yükseklikteydi (titreme): 2,5 cm yukarıda
     const P = p.geo.attributes.position.array, N = p.geo.attributes.normal.array, n = P.length / 3, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
       const lx = P[i * 3] * sx, ly = sy(flat && P[i * 3 + 2] < -1.12 && P[i * 3 + 1] > 4 ? 4 : P[i * 3 + 1]), lz = P[i * 3 + 2] * sz;
-      pos[i * 3] = x + lx * c + lz * s; pos[i * 3 + 1] = y0 + ly; pos[i * 3 + 2] = z - lx * s + lz * c;
+      pos[i * 3] = x + lx * c + lz * s; pos[i * 3 + 1] = y0 + ly + fl; pos[i * 3 + 2] = z - lx * s + lz * c;
       let nx = N[i * 3] / sx, ny = N[i * 3 + 1] / (P[i * 3 + 1] <= 4 ? yLo : yHi), nz = N[i * 3 + 2] / sz; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
       nor[i * 3] = nx * c + nz * s; nor[i * 3 + 1] = ny; nor[i * 3 + 2] = -nx * s + nz * c;
     }
@@ -881,9 +883,17 @@ function kitBuild(A, name) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingSphere();
-    const me = new THREE.Mesh(geo, m); me.castShadow = me.receiveShadow = true; g.add(me);
+    const me = new THREE.Mesh(geo, kitMat(m)); me.castShadow = me.receiveShadow = true; g.add(me);
   }
   return g;
+}
+// 1.47.15: modelde gövde ile aynı düzlemde duran ince parçalar (döşeme, süs taşı, kapak taşları) derinlikte öne çekilir: kamera yürürken parıldamaz
+const KIT_MAT = {};
+function kitMat(m) {
+  const k = m.name || m.uuid; if (KIT_MAT[k]) return KIT_MAT[k];
+  const pull = /Floor/.test(k) ? -2 : /Trim/.test(k) ? -1 : 0;
+  if (!pull) return (KIT_MAT[k] = m);
+  const c = m.clone(); c.polygonOffset = true; c.polygonOffsetFactor = pull; c.polygonOffsetUnits = pull * 2; return (KIT_MAT[k] = c);
 }
 // x0..x1 arası düz sur (z'de), out: dış yüzün yönü (-1: -z, +1: +z). Parça boyu ~14 m, ölçek aralığı doldurur.
 function kitWallX(A, x0, x1, z, out, yLo = SG.WH / 4, sz = SG.WT / 1.4) {
@@ -1014,7 +1024,6 @@ function buildWallSet(CW, BZ, city) {
   B.add('mud', GPLANE(7, 60 + az, 8), 0, 0.03, (-60 + az) / 2);
   B.add('mud', GPLANE(2 * CW + 6, 8, 8), 0, 0.03, W.WZ - W.WT - 4);
   const g = B.build(city ? 'wallT' : 'wallC', k => k === 'roof' ? mat.roofRed : mat[k]);
-  if (city) { const th = modelClone('tasev', 20, 0, 58, -Math.PI / 2, 0.85); if (th) g.add(th); } // 1.36.12: Blender taş evi (şehir dış avlusu; 1.47.12: demircinin arkası)
   for (const [k, x, z, ry, s] of mods) walkModel(g, k, x, z, ry, s);
   if (K.size) g.add(kitBuild(K, 'wallKit'));
   for (const m of g.children) if (m.material === mat.cobble || m.material === mat.yard || m.material === mat.mud) m.castShadow = false;

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.47.14">
-<title>Sancak v1.47.14 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.47.15">
+<title>Sancak v1.47.15 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1053,7 +1053,7 @@ body.spec #specBox{display:block;position:absolute;top:44px;left:50%;transform:t
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.47.14';
+const VERSION = '1.47.15';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -2701,7 +2701,8 @@ function SGH(key, x, z, ry) {
 }
 const SG_OBS = {
   // kale: arkada büyük iç kule (keep), yanlarda kışla, ahır, evler, ortada kuyu
-  c: [[0, 46, 6, 4, 'keep'], [-22, 38, 5, 3, 'bar'], [22, 37, 3.2, 3, 'h'], [25, 46.5, 3, 2.6, 'h'], [-25, 48, 4, 2.6, 'st'], [-12, 32, 1.1, 1.1, 'well'], [14, 48, 2.6, 2.2, 'h']],
+  // 1.47.15: kale evleri de yeni modeller (tam boyda; çarpışma modelin kutusundan)
+  c: [[0, 46, 6, 4, 'keep'], SGH('House_L_2Story', -22, 38, Math.PI), SGH('House_Single', 22, 37, Math.PI), SGH('House_Single', 25, 46.5, Math.PI), [-25, 48, 4, 2.6, 'st'], [-12, 32, 1.1, 1.1, 'well'], SGH('House_Single', 14, 48, Math.PI)],
   // 1.47.12: büyütülmüş şehir (128 x 88 m, iç sur z=66). Evler mahalle mahalle dizili: [x, z, yarıX, yarıZ, 'h', '', model, dönüş, modelX, modelZ]
   // Kapıdan girene göre (yüzü +z'ye): sağ eli -x. Dış avlu: sağda (-x) arena ve arkasında, surun dibinde evler; solda (+x) han, demirci, pazar, lonca ve evler.
   // İç avlu: donjon, iki yanda konak ve sıra evler.
@@ -2709,10 +2710,10 @@ const SG_OBS = {
     SGH('House_Single', -42.5, 29, -Math.PI / 2), SGH('House_Single', -42.5, 37.5, -Math.PI / 2), SGH('House_Row_3x', -57.5, 33, Math.PI / 2), SGH('House_Row_3x', -57.5, 53, Math.PI / 2),
     SGH('House_L_2Story', -43, 57, -Math.PI / 2), SGH('House_Row_3x', -22, 57.5, Math.PI), [-26, 48.5, 1.1, 1.1, 'well'],
     SGH('House_Row_3x', 57.5, 33, -Math.PI / 2), SGH('House_Row_3x', 57.5, 53, -Math.PI / 2), SGH('House_Single', 42.5, 45.5, Math.PI / 2), SGH('House_Single', 42.5, 54, Math.PI / 2),
-    [19.81, 58, 2.91, 2.89, 'h', 'm'], [21.1, 62.34, 1.88, 1.53, 'h', 'm'], [10, 56, 1.1, 1.1, 'well'],
+    SGH('House_Single', 19, 58.5, -Math.PI / 2), [10, 56, 1.1, 1.1, 'well'], // 1.47.15: eski taş ev yerine yeni ev modeli
     [0, 90, 7, 4.5, 'keep'], SGH('House_L_2Story', -30, 82, Math.PI / 2), SGH('House_L_2Story', 30, 82, -Math.PI / 2), SGH('House_L_2Story', -50, 82, Math.PI / 2), SGH('House_L_2Story', 50, 82, -Math.PI / 2),
     SGH('House_Row_3x', -33, 100, Math.PI), SGH('House_Row_3x', 33, 100, Math.PI), SGH('House_Row_3x', -52.5, 100, Math.PI), SGH('House_Row_3x', 52.5, 100, Math.PI),
-    [16, 100, 5, 3, 'bar'], SGH('House_Single', -16, 100, Math.PI), [-40, 91.5, 1.1, 1.1, 'well'], [40, 91.5, 1.1, 1.1, 'well']]
+    SGH('House_Single', 16, 100, Math.PI), SGH('House_Single', -16, 100, Math.PI), [-40, 91.5, 1.1, 1.1, 'well'], [40, 91.5, 1.1, 1.1, 'well']] // 1.47.15: eski kışla yerine ev
 };
 // 1.47.11: Blender iç kulesi varsa kulenin çarpışma kutusu modelin ayak izine uyar (köşe payı 1.5 ile 11.8 x 12.2 m); taş basamak yok, kapı yerde
 const KEEP_MODEL = !!MODELS.Castle_Keep;
@@ -3528,10 +3529,11 @@ function kitPut(A, key, x, z, ry, sx, sz, yLo, yHi, y0 = 0) {
   const flat = key === 'Castle_Wall_Straight', mir = sx * sz < 0;
   const c = Math.cos(ry), s = Math.sin(ry), sy = y => y <= 4 ? y * yLo : 4 * yLo + (y - 4) * yHi;
   for (const p of parts) {
+    const fl = /Floor/.test(p.mat.name || '') ? 0.025 : 0; // 1.47.15: sur yolu döşemesi gövdenin üst yüzüyle aynı yükseklikteydi (titreme): 2,5 cm yukarıda
     const P = p.geo.attributes.position.array, N = p.geo.attributes.normal.array, n = P.length / 3, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
       const lx = P[i * 3] * sx, ly = sy(flat && P[i * 3 + 2] < -1.12 && P[i * 3 + 1] > 4 ? 4 : P[i * 3 + 1]), lz = P[i * 3 + 2] * sz;
-      pos[i * 3] = x + lx * c + lz * s; pos[i * 3 + 1] = y0 + ly; pos[i * 3 + 2] = z - lx * s + lz * c;
+      pos[i * 3] = x + lx * c + lz * s; pos[i * 3 + 1] = y0 + ly + fl; pos[i * 3 + 2] = z - lx * s + lz * c;
       let nx = N[i * 3] / sx, ny = N[i * 3 + 1] / (P[i * 3 + 1] <= 4 ? yLo : yHi), nz = N[i * 3 + 2] / sz; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
       nor[i * 3] = nx * c + nz * s; nor[i * 3 + 1] = ny; nor[i * 3 + 2] = -nx * s + nz * c;
     }
@@ -3550,9 +3552,17 @@ function kitBuild(A, name) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingSphere();
-    const me = new THREE.Mesh(geo, m); me.castShadow = me.receiveShadow = true; g.add(me);
+    const me = new THREE.Mesh(geo, kitMat(m)); me.castShadow = me.receiveShadow = true; g.add(me);
   }
   return g;
+}
+// 1.47.15: modelde gövde ile aynı düzlemde duran ince parçalar (döşeme, süs taşı, kapak taşları) derinlikte öne çekilir: kamera yürürken parıldamaz
+const KIT_MAT = {};
+function kitMat(m) {
+  const k = m.name || m.uuid; if (KIT_MAT[k]) return KIT_MAT[k];
+  const pull = /Floor/.test(k) ? -2 : /Trim/.test(k) ? -1 : 0;
+  if (!pull) return (KIT_MAT[k] = m);
+  const c = m.clone(); c.polygonOffset = true; c.polygonOffsetFactor = pull; c.polygonOffsetUnits = pull * 2; return (KIT_MAT[k] = c);
 }
 // x0..x1 arası düz sur (z'de), out: dış yüzün yönü (-1: -z, +1: +z). Parça boyu ~14 m, ölçek aralığı doldurur.
 function kitWallX(A, x0, x1, z, out, yLo = SG.WH / 4, sz = SG.WT / 1.4) {
@@ -3683,7 +3693,6 @@ function buildWallSet(CW, BZ, city) {
   B.add('mud', GPLANE(7, 60 + az, 8), 0, 0.03, (-60 + az) / 2);
   B.add('mud', GPLANE(2 * CW + 6, 8, 8), 0, 0.03, W.WZ - W.WT - 4);
   const g = B.build(city ? 'wallT' : 'wallC', k => k === 'roof' ? mat.roofRed : mat[k]);
-  if (city) { const th = modelClone('tasev', 20, 0, 58, -Math.PI / 2, 0.85); if (th) g.add(th); } // 1.36.12: Blender taş evi (şehir dış avlusu; 1.47.12: demircinin arkası)
   for (const [k, x, z, ry, s] of mods) walkModel(g, k, x, z, ry, s);
   if (K.size) g.add(kitBuild(K, 'wallKit'));
   for (const m of g.children) if (m.material === mat.cobble || m.material === mat.yard || m.material === mat.mud) m.castShadow = false;
@@ -7414,7 +7423,7 @@ function beginWalk(s, lead = 0) {
   });
   // 1.36: vatandaşlar — kimi gezer, kimi kapı önünde ya da kuyu başında durup sohbet eder
   const idle = city ? [[9, 37, 0], [-9, 37, 0], [-4, 48, 1.6], [4, 48, -1.6], [36, 36, 0], [1, 64, -0.3], [-1, 64, 2.8]]
-    : [[22, 33.3, 0], [14, 45, 0], [-10, 32, -1.6], [-14, 32, 1.6], [-2, 27, 0.4], [-0.5, 28.2, 3.4]];
+    : [[22, 31, 0], [16.5, 42.2, 0], [-10, 32, -1.6], [-14, 32, 1.6], [-2, 27, 0.4], [-0.5, 28.2, 3.4]];
   const nR = city ? 10 : 6, cr = rng(s.id * 31 + 7);
   for (let i = 0; i < nR + idle.length; i++) {
     const u = newUnit(0, 0, W.WZ + 8, { owner: 0, troopKey: cr() < 0.4 ? 'civf' : 'civ', role: 'inf', formIdx: 100 + i });
@@ -7442,7 +7451,7 @@ const VENUES = {
     { id: 'market', n: 'Şehir Pazarı', ic: '⚖️', x: 38, z: 30, hx: 8.2, hz: 1.2, ex: 38, ez: 33.4, sp: 1.65, mdl: 1 },
     { id: 'smithy', n: 'Demirci Dükkânı', ic: '⚒️', x: 19, z: 47, hx: 3.7, hz: 5.9, ex: 13.8, ez: 45.4, an: [14.2, 50.2], w: 5.4, d: 3.0, mdl: 1 },
     { id: 'tavern', n: 'Altın Kadeh Hanı', ic: '🍺', x: 20, z: 31, hx: 7.0, hz: 8.6, ex: 11.6, ez: 31, mdl: 1 },
-    { id: 'guild', n: 'Tüccar ve Savaşçı Loncası', ic: '🏛️', x: 30, z: 47, hx: 2.8, hz: 3.6, ex: 25.6, ez: 47 },
+    { id: 'guild', n: 'Tüccar ve Savaşçı Loncası', ic: '🏛️', x: 31, z: 52, hx: 7.05, hz: 8.7, ex: 23.2, ez: 52, mdl: 1 }, // 1.47.15: han binası modeli
     { id: 'arena', n: 'Şehir Arenası', ic: '⚔️', x: -25, z: 35, hx: 9.2, hz: 11.0, ex: -14.2, ez: 35, gs: 1, mdl: 1 }
   ],
   c: [
@@ -7470,7 +7479,7 @@ function buildWalkVenues(city) {
     walkVenues.push(v);
     const side = Math.abs(v.ez - v.z) > Math.abs(v.ex - v.x) ? 'z' : 'x'; // giriş hangi yüzde
     if (v.id !== 'arena') vob.push([v.x, v.z, v.hx, v.hz, 'b']);
-    const M = v.mdl && { smithy: 'City_Blacksmith', tavern: 'City_Tavern', arena: 'City_Arena' }[v.id];
+    const M = v.mdl && { smithy: 'City_Blacksmith', tavern: 'City_Tavern', guild: 'City_Tavern', arena: 'City_Arena' }[v.id];
     if (M && MODELS[M]) { // 1.47.12: Blender yapısı; kapısı girişe (ex, ez) bakar
       const ry = side === 'x' ? Math.sign(v.ex - v.x) * Math.PI / 2 : (v.ez > v.z ? 0 : Math.PI);
       const r2 = v.id === 'arena' ? v.gs * Math.PI / 2 : ry, b = modelBox(M), ox = (b.max.x + b.min.x) / 2, oz = (b.max.z + b.min.z) / 2; // 1.47.13: modelin merkez kayması düzeltilir (kutu v.x, v.z'de ortalanır)
@@ -7478,6 +7487,7 @@ function buildWalkVenues(city) {
       if (v.id === 'arena') { // 1.47.13: arenanın düz kum levhası yerine sahnenin toprak zemini (dövüş izli, kenarı yumuşak)
         const fl = new THREE.Mesh(GPLANE(17.4, 21.4, 6), mat.arenaFloor || (mat.arenaFloor = Object.assign(mat.mud.clone(), { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -12 }))); fl.position.set(v.x, 0.035, v.z); fl.receiveShadow = true; fl.userData.arenaFloor = 1; extra.push(fl);
       }
+      if (v.id === 'guild' && MODELS.Prop_Notice_Board) { const sx = Math.sign(v.ex - v.x) || 1; mods.push(['Prop_Notice_Board', v.x + sx * (v.hx + 0.7), v.z + 4.2, sx * Math.PI / 2, 1]); } // lonca ilan panosu kapının yanında
       if (v.id === 'smithy') { // örs dükkânın önünde: demirci orada çalışır
         B.add('beam', CYL(0.3, 0.34, 0.5, 8), v.an[0], 0.25, v.an[1]); B.add('steelDark', BOX(0.62, 0.22, 0.26), v.an[0], 0.6, v.an[1]);
         B.add('steelDark', CONE(0.12, 0.34, 6), v.an[0] + 0.45, 0.6, v.an[1], 0, 0, -Math.PI / 2); anvils.push({ x: v.an[0], z: v.an[1] });

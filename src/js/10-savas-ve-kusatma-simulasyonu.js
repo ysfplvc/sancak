@@ -277,7 +277,7 @@ function beginWalk(s, lead = 0) {
   });
   // 1.36: vatandaşlar — kimi gezer, kimi kapı önünde ya da kuyu başında durup sohbet eder
   const idle = city ? [[9, 37, 0], [-9, 37, 0], [-4, 48, 1.6], [4, 48, -1.6], [36, 36, 0], [1, 64, -0.3], [-1, 64, 2.8]]
-    : [[22, 33.3, 0], [14, 45, 0], [-10, 32, -1.6], [-14, 32, 1.6], [-2, 27, 0.4], [-0.5, 28.2, 3.4]];
+    : [[22, 31, 0], [16.5, 42.2, 0], [-10, 32, -1.6], [-14, 32, 1.6], [-2, 27, 0.4], [-0.5, 28.2, 3.4]];
   const nR = city ? 10 : 6, cr = rng(s.id * 31 + 7);
   for (let i = 0; i < nR + idle.length; i++) {
     const u = newUnit(0, 0, W.WZ + 8, { owner: 0, troopKey: cr() < 0.4 ? 'civf' : 'civ', role: 'inf', formIdx: 100 + i });

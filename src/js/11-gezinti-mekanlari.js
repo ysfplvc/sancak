@@ -8,7 +8,7 @@ const VENUES = {
     { id: 'market', n: 'Şehir Pazarı', ic: '⚖️', x: 38, z: 30, hx: 8.2, hz: 1.2, ex: 38, ez: 33.4, sp: 1.65, mdl: 1 },
     { id: 'smithy', n: 'Demirci Dükkânı', ic: '⚒️', x: 19, z: 47, hx: 3.7, hz: 5.9, ex: 13.8, ez: 45.4, an: [14.2, 50.2], w: 5.4, d: 3.0, mdl: 1 },
     { id: 'tavern', n: 'Altın Kadeh Hanı', ic: '🍺', x: 20, z: 31, hx: 7.0, hz: 8.6, ex: 11.6, ez: 31, mdl: 1 },
-    { id: 'guild', n: 'Tüccar ve Savaşçı Loncası', ic: '🏛️', x: 30, z: 47, hx: 2.8, hz: 3.6, ex: 25.6, ez: 47 },
+    { id: 'guild', n: 'Tüccar ve Savaşçı Loncası', ic: '🏛️', x: 31, z: 52, hx: 7.05, hz: 8.7, ex: 23.2, ez: 52, mdl: 1 }, // 1.47.15: han binası modeli
     { id: 'arena', n: 'Şehir Arenası', ic: '⚔️', x: -25, z: 35, hx: 9.2, hz: 11.0, ex: -14.2, ez: 35, gs: 1, mdl: 1 }
   ],
   c: [
@@ -36,7 +36,7 @@ function buildWalkVenues(city) {
     walkVenues.push(v);
     const side = Math.abs(v.ez - v.z) > Math.abs(v.ex - v.x) ? 'z' : 'x'; // giriş hangi yüzde
     if (v.id !== 'arena') vob.push([v.x, v.z, v.hx, v.hz, 'b']);
-    const M = v.mdl && { smithy: 'City_Blacksmith', tavern: 'City_Tavern', arena: 'City_Arena' }[v.id];
+    const M = v.mdl && { smithy: 'City_Blacksmith', tavern: 'City_Tavern', guild: 'City_Tavern', arena: 'City_Arena' }[v.id];
     if (M && MODELS[M]) { // 1.47.12: Blender yapısı; kapısı girişe (ex, ez) bakar
       const ry = side === 'x' ? Math.sign(v.ex - v.x) * Math.PI / 2 : (v.ez > v.z ? 0 : Math.PI);
       const r2 = v.id === 'arena' ? v.gs * Math.PI / 2 : ry, b = modelBox(M), ox = (b.max.x + b.min.x) / 2, oz = (b.max.z + b.min.z) / 2; // 1.47.13: modelin merkez kayması düzeltilir (kutu v.x, v.z'de ortalanır)
@@ -44,6 +44,7 @@ function buildWalkVenues(city) {
       if (v.id === 'arena') { // 1.47.13: arenanın düz kum levhası yerine sahnenin toprak zemini (dövüş izli, kenarı yumuşak)
         const fl = new THREE.Mesh(GPLANE(17.4, 21.4, 6), mat.arenaFloor || (mat.arenaFloor = Object.assign(mat.mud.clone(), { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -12 }))); fl.position.set(v.x, 0.035, v.z); fl.receiveShadow = true; fl.userData.arenaFloor = 1; extra.push(fl);
       }
+      if (v.id === 'guild' && MODELS.Prop_Notice_Board) { const sx = Math.sign(v.ex - v.x) || 1; mods.push(['Prop_Notice_Board', v.x + sx * (v.hx + 0.7), v.z + 4.2, sx * Math.PI / 2, 1]); } // lonca ilan panosu kapının yanında
       if (v.id === 'smithy') { // örs dükkânın önünde: demirci orada çalışır
         B.add('beam', CYL(0.3, 0.34, 0.5, 8), v.an[0], 0.25, v.an[1]); B.add('steelDark', BOX(0.62, 0.22, 0.26), v.an[0], 0.6, v.an[1]);
         B.add('steelDark', CONE(0.12, 0.34, 6), v.an[0] + 0.45, 0.6, v.an[1], 0, 0, -Math.PI / 2); anvils.push({ x: v.an[0], z: v.an[1] });

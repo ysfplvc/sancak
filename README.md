@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.47.14**
+**Version: 1.47.15**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,11 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.47.15
+- Wall walk no longer flickers: the walkway paving and trim stones of the wall model sat exactly on the wall body; paving is lifted and trim drawn in front
+- Old houses replaced: the old stone house, the city barracks and the castle houses now use the new house models at full size
+- The Merchants' and Warriors' Guild uses the tavern building model, with its notice board by the door
 
 ### 1.47.14
 - Wall stairs no longer flicker against the wall (stair back sits inside the wall), and their rail is always on the courtyard side, so the top step opens straight onto the wall walk
