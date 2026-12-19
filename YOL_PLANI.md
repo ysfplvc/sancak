@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 17 Aralık 2026 · Şu anki sürüm: 1.47.7 (yerleşim düzenleme modu; yayında değil) · 1.45.0 yayında · Sıradaki: Aşama 7 — Ekonomi (yapılacaklar listesi)*
+*Son güncelleme: 17 Aralık 2026 · Şu anki sürüm: 1.47.8 (yerleşim düzenleme modu; yayında değil) · 1.45.0 yayında · Sıradaki: Aşama 7 — Ekonomi (yapılacaklar listesi)*
 
 ## Temel kararlar
 
