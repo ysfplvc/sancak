@@ -154,7 +154,7 @@ function edUI() {
   <div class="g">${tb('sel', '👆 Seç')}${tb('move', '↔️ Taşı')}${tb('city', '➕ Şehir')}${tb('castle', '➕ Kale')}${tb('village', '➕ Köy')}${tb('del', '🗑️ Sil')}</div>
   <div class="t">Krallık ${e ? '(seçili yerleşke)' : '(yeni eklenenler)'}</div><select id="edK">${kOpts}</select>
   ${e ? `<div class="t">Görünüm</div><select id="edS">${sOpts}</select><button id="edName" style="width:100%">✏️ Adı değiştir</button>
-  <label style="display:flex;gap:5px;align-items:center;margin:4px 0"><input type="checkbox" id="edNF" ${e.nf ? 'checked' : ''}> ⛰️ Zemini düzleme (doğal arazi, taban eteği)</label>
+  <label style="display:flex;gap:5px;align-items:center;margin:4px 0"><input type="checkbox" id="edNF" ${e.nf || (e.st || '').endsWith('_Sloped') ? 'checked' : ''} ${(e.st || '').endsWith('_Sloped') ? 'disabled' : ''}> ⛰️ Zemini düzleme (doğal arazi, taban eteği)</label>
   <div class="t">Yön: <span id="edDeg">${edDegText(e)}</span></div><input id="edRot" type="range" min="0" max="359" value="${edDeg(e)}" style="width:100%"><div class="g"><button id="edRL">↺ −15°</button><button id="edRR">↻ +15°</button></div><button id="edRA" style="width:100%">🧭 Otomatik (yola baksın)</button>` : ''}
   <small>${e ? `Seçili: ${ED_ICON[e.type]} <b>${e.name}</b> (${ED_TYPE_TR[e.type]})` : 'Hiçbir şey seçili değil.'}<br>Toplam: ${c.city} şehir · ${c.castle} kale · ${c.village} köy</small>
   <div class="g"><button id="edTop">🦅 Kuş bakışı</button><button id="edAll">🗺️ Tüm harita</button></div>
