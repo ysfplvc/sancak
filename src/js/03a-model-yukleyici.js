@@ -28,10 +28,12 @@ const WORLD_MODEL_KEYS = [
 // 1.47.11: haydut sığınakları (bölgeye göre mağara, orman kampı ya da kazıklı çit)
 const HIDEOUT_MODEL_KEYS = ['Bandit_Hideout_Cave', 'Bandit_Hideout_Forest', 'Bandit_Hideout_Palisade'];
 // 1.47.11: şehir/kale gezintisinin yapıları ve eşyaları (avlu evleri, iç kule, demirci, han, arena, pazar tezgâhları, kuyu, fıçı, sandık, araba)
-const WALK_MODEL_KEYS = ['Castle_Keep', 'City_Arena', 'City_Blacksmith', 'City_Tavern', 'House_Single', 'House_L_2Story', 'House_Row_3x',
+const WALK_MODEL_KEYS = ['Castle_Keep', 'City_Arena_4x', 'City_Barracks', 'City_Guildhall', 'City_Stable', 'City_Training_Yard', 'City_Blacksmith', 'City_Tavern', 'House_Single', 'House_L_2Story', 'House_Row_3x',
   'Prop_Barrel_Cluster', 'Prop_Bench_Table', 'Prop_Cart', 'Prop_Crate_Cluster', 'Prop_Firewood_Rack', 'Prop_Hitching_Post', 'Prop_Market_Stall_A', 'Prop_Market_Stall_B',
   'Prop_Market_Stall_C', 'Prop_Market_Stall_D', 'Prop_Notice_Board', 'Prop_Torch_Stand', 'Prop_Well', 'Weapon_Defense_Ballista', 'Weapon_Oil_Cauldron',
-  'Castle_Wall_Straight', 'Castle_Tower_Corner', 'Castle_Tower_Straight', 'Castle_Gatehouse', 'Castle_Gate_Doors', 'Castle_Stairs_Wall'];
+  'Castle_Wall_Straight', 'Castle_Tower_Corner', 'Castle_Tower_Straight', 'Castle_Gatehouse', 'Castle_Gate_Doors', 'Castle_Stairs_Wall_V2', 'Castle_Tower_Short', 'Castle_Gate_Bridge',
+  // 1.62.0: yeni avlu eşyaları (çeşme, fener direği, sancak, mangal, saman, ikmal arabası, silah sergisi, barikat)
+  'Prop_Stone_Fountain', 'Prop_Lantern_Post', 'Prop_Banner_Standard', 'Prop_Brazier_Stand', 'Prop_Hay_Bales', 'Prop_Supply_Wagon', 'Prop_Armory_Display', 'Prop_Guard_Barricade'];
 // 1.47.10: kayıtlı düzen nihai haritadan eskiyse (rev) yok sayılır
 function savedLayoutOk(o) { return o && (o.rev || 0) >= DEFAULT_SETTLE_REV ? o : null; }
 // 1.47.2: düzende (kayıtlı ya da varsayılan) seçilmiş özel görünümler de açılışta yüklenir (ör. eğimli şehir modelleri)

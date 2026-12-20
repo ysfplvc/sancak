@@ -851,7 +851,7 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
     if (false && siegeState.walk && siegeState.active) { // 1.47.14: şehir uğultusu kaldırıldı (gürültü gibi duyuluyordu)
       const mu = ulist.find(u => u.id === myId); let c = 0;
       for (const u of ulist) if (!u.dead && (u.troopKey || '').startsWith('civ') && (!mu || Math.abs(u.x - mu.x) + Math.abs(u.z - mu.z) < 24)) c++;
-      hv = (SG.CW > 60 ? 0.032 : 0.02) + Math.min(0.026, c * 0.004);
+      hv = (SG.city ? 0.032 : 0.02) + Math.min(0.026, c * 0.004);
     }
     if (hv || humA) walkHum(hv);
   }

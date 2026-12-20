@@ -8,15 +8,15 @@ const VENUES = {
     { id: 'market', n: 'Şehir Pazarı', ic: '⚖️', x: 38, z: 30, hx: 8.2, hz: 1.2, ex: 38, ez: 33.4, sp: 1.65, mdl: 1 },
     { id: 'smithy', n: 'Demirci Dükkânı', ic: '⚒️', x: 19, z: 47, hx: 3.7, hz: 5.9, ex: 13.8, ez: 45.4, an: [14.2, 50.2], w: 5.4, d: 3.0, mdl: 1 },
     { id: 'tavern', n: 'Altın Kadeh Hanı', ic: '🍺', x: 20, z: 31, hx: 7.0, hz: 8.6, ex: 11.6, ez: 31, mdl: 1 },
-    { id: 'guild', n: 'Tüccar ve Savaşçı Loncası', ic: '🏛️', x: 31, z: 52, hx: 7.05, hz: 8.7, ex: 23.2, ez: 52, mdl: 1 }, // 1.47.15: han binası modeli
-    { id: 'arena', n: 'Şehir Arenası', ic: '⚔️', x: -25, z: 35, hx: 9.2, hz: 11.0, ex: -14.2, ez: 35, gs: 1, mdl: 1 }
+    { id: 'guild', n: 'Tüccar ve Savaşçı Loncası', ic: '🏛️', x: 35, z: 57, hx: 7.2, hz: 9.0, ex: 26.3, ez: 57, mdl: 1 }, // 1.62.0: lonca binası modeli
+    { id: 'arena', n: 'Şehir Arenası', ic: '⚔️', x: -32, z: 47, hx: 18.2, hz: 21.9, ex: -11.6, ez: 47, gs: 1, gw: 2.2, mdl: 1 } // 1.62.0: büyük arena (36 x 44 m)
   ],
   // 1.47.17: kale de şehirdeki yapılarla (aynı modeller, aynı ölçüler); kale büyütüldü. Solda arena ve pazar, sağda han ve demirci.
   c: [
-    { id: 'market', n: 'İkmal Pazarı', ic: '⚖️', x: -14, z: 30, hx: 8.2, hz: 1.2, ex: -14, ez: 33.4, sp: 1.65, mdl: 1 },
+    { id: 'market', n: 'İkmal Pazarı', ic: '⚖️', x: 16, z: 29, hx: 8.2, hz: 1.2, ex: 16, ez: 32.4, sp: 1.65, mdl: 1 },
     { id: 'smithy', n: 'Kale Demircisi', ic: '⚒️', x: 22, z: 52, hx: 3.7, hz: 5.9, ex: 16.8, ez: 50.4, an: [17.2, 55.2], w: 5.4, d: 3.0, mdl: 1 },
-    { id: 'tavern', n: 'Garnizon Hanı', ic: '🍺', x: 36, z: 36, hx: 7.0, hz: 8.6, ex: 27.6, ez: 36, mdl: 1 },
-    { id: 'arena', n: 'Talim Arenası', ic: '⚔️', x: -38, z: 38, hx: 9.2, hz: 11.0, ex: -27.2, ez: 38, gs: 1, mdl: 1 }
+    { id: 'tavern', n: 'Garnizon Hanı', ic: '🍺', x: 40, z: 36, hx: 7.0, hz: 8.6, ex: 31.6, ez: 36, mdl: 1 },
+    { id: 'arena', n: 'Talim Arenası', ic: '⚔️', x: -38, z: 47, hx: 18.2, hz: 21.9, ex: -17.4, ez: 47, gs: 1, gw: 2.2, mdl: 1 } // 1.62.0: kalede de büyük arena
   ]
 };
 let walkVenueGroup = null, walkVenues = [], walkLife = null, venueOpen = '', venueTimer = 0;
@@ -37,13 +37,13 @@ function buildWalkVenues(city) {
     walkVenues.push(v);
     const side = Math.abs(v.ez - v.z) > Math.abs(v.ex - v.x) ? 'z' : 'x'; // giriş hangi yüzde
     if (v.id !== 'arena') vob.push([v.x, v.z, v.hx, v.hz, 'b']);
-    const M = v.mdl && { smithy: 'City_Blacksmith', tavern: 'City_Tavern', guild: 'City_Tavern', arena: 'City_Arena' }[v.id];
+    const M = v.mdl && { smithy: 'City_Blacksmith', tavern: 'City_Tavern', guild: MODELS.City_Guildhall ? 'City_Guildhall' : 'City_Tavern', arena: 'City_Arena_4x' }[v.id]; // 1.62.0: lonca binası, büyük arena
     if (M && MODELS[M]) { // 1.47.12: Blender yapısı; kapısı girişe (ex, ez) bakar
       const ry = side === 'x' ? Math.sign(v.ex - v.x) * Math.PI / 2 : (v.ez > v.z ? 0 : Math.PI);
       const r2 = v.id === 'arena' ? v.gs * Math.PI / 2 : ry, b = modelBox(M), ox = (b.max.x + b.min.x) / 2, oz = (b.max.z + b.min.z) / 2; // 1.47.13: modelin merkez kayması düzeltilir (kutu v.x, v.z'de ortalanır)
-      mods.push([M, v.x - ox * Math.cos(r2) - oz * Math.sin(r2), v.z + ox * Math.sin(r2) - oz * Math.cos(r2), r2, 1, v.id === 'arena' ? /^Mat_Arena_Sand$/ : null]);
+      mods.push([M, v.x - ox * Math.cos(r2) - oz * Math.sin(r2), v.z + ox * Math.sin(r2) - oz * Math.cos(r2), r2, 1, v.id === 'arena' ? /^Mat_(Arena_Sand|Stone_Floor)$/ : null]);
       if (v.id === 'arena') { // 1.47.13: arenanın düz kum levhası yerine sahnenin toprak zemini (dövüş izli, kenarı yumuşak)
-        const fl = new THREE.Mesh(GPLANE(17.4, 21.4, 6), mat.arenaFloor || (mat.arenaFloor = Object.assign(mat.mud.clone(), { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -12 }))); fl.position.set(v.x, 0.035, v.z); fl.receiveShadow = true; fl.userData.arenaFloor = 1; extra.push(fl);
+        const fl = new THREE.Mesh(GPLANE(v.hx * 2 - 1.2, v.hz * 2 - 0.6, 10), mat.arenaFloor || (mat.arenaFloor = Object.assign(mat.mud.clone(), { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -12 }))); fl.position.set(v.x, 0.035, v.z); fl.receiveShadow = true; fl.userData.arenaFloor = 1; extra.push(fl);
       }
       if (v.id === 'guild' && MODELS.Prop_Notice_Board) { const sx = Math.sign(v.ex - v.x) || 1; mods.push(['Prop_Notice_Board', v.x + sx * (v.hx + 0.7), v.z + 4.2, sx * Math.PI / 2, 1]); } // lonca ilan panosu kapının yanında
       if (v.id === 'smithy') { // örs dükkânın önünde: demirci orada çalışır
@@ -51,10 +51,10 @@ function buildWalkVenues(city) {
         B.add('steelDark', CONE(0.12, 0.34, 6), v.an[0] + 0.45, 0.6, v.an[1], 0, 0, -Math.PI / 2); anvils.push({ x: v.an[0], z: v.an[1] });
       }
       if (v.id === 'arena') {
-        const hw = v.hx, hd = v.hz, gx = v.x + v.gs * hw, cx = v.x - v.gs * hw;
+        const hw = v.hx, hd = v.hz, gx = v.x + v.gs * hw, cx = v.x - v.gs * hw, gw = v.gw || 1.3;
         vob.push([v.x, v.z - hd, hw, 0.2, 'f'], [v.x, v.z + hd, hw, 0.2, 'f'], [cx, v.z, 0.2, hd, 'f'],
-          [gx, v.z - (hd + 1.3) / 2, 0.2, (hd - 1.3) / 2, 'f'], [gx, v.z + (hd + 1.3) / 2, 0.2, (hd - 1.3) / 2, 'f'], [v.x, v.z, hw + 0.1, hd + 0.1, 'A']);
-        torch(gx + v.gs * 0.5, v.z - 2.2); torch(gx + v.gs * 0.5, v.z + 2.2);
+          [gx, v.z - (hd + gw) / 2, 0.2, (hd - gw) / 2, 'f'], [gx, v.z + (hd + gw) / 2, 0.2, (hd - gw) / 2, 'f'], [v.x, v.z, hw + 0.1, hd + 0.1, 'A']);
+        torch(gx + v.gs * 0.5, v.z - gw - 0.9); torch(gx + v.gs * 0.5, v.z + gw + 0.9);
         continue;
       }
     } else if (v.id === 'smithy') { // açık önlü demirhane: arkada bacalı dükkân, önde taş ocak, örs, su fıçısı, silah rafı
@@ -110,7 +110,7 @@ function buildWalkVenues(city) {
       B.add('sand', GPLANE(hw * 2 - 0.3, hd * 2 - 0.3, 4), v.x, 0.1, v.z);
       gbFence(B, v.x - hw, v.z - hd, v.x + hw, v.z - hd); gbFence(B, v.x - hw, v.z + hd, v.x + hw, v.z + hd);
       gbFence(B, cx, v.z - hd, cx, v.z + hd);
-      gbFence(B, gx, v.z - hd, gx, v.z - 1.3); gbFence(B, gx, v.z + 1.3, gx, v.z + hd);
+      gbFence(B, gx, v.z - hd, gx, v.z - (v.gw || 1.3)); gbFence(B, gx, v.z + (v.gw || 1.3), gx, v.z + hd);
       vob.push([v.x, v.z - hd, hw, 0.2, 'f'], [v.x, v.z + hd, hw, 0.2, 'f'], [cx, v.z, 0.2, hd, 'f'],
         [gx, v.z - (hd + 1.3) / 2, 0.2, (hd - 1.3) / 2, 'f'], [gx, v.z + (hd + 1.3) / 2, 0.2, (hd - 1.3) / 2, 'f'], [v.x, v.z, hw + 0.1, hd + 0.1, 'A']);
       for (const sx of [-hw, hw]) for (const sz of [-hd, hd]) {
@@ -177,7 +177,7 @@ function animWalkLife(dt, ulist) {
   }
 }
 function syncWalkVenues(dt, ulist) {
-  const S = siegeState, on = S.active && S.walk, city = SG.CW > 60;
+  const S = siegeState, on = S.active && S.walk, city = !!SG.city;
   if (on && (!walkVenueGroup || walkVenueGroup.userData.city !== city)) buildWalkVenues(city);
   else if (!on && walkVenueGroup) clearWalkVenues();
   if (walkVenueGroup) animWalkLife(dt, ulist);
@@ -257,7 +257,7 @@ const prizeTxt = k => ARENA_PRIZE[k] ? `Ödül: ${ARENA_PRIZE[k]}🪙 + ` : "Öd
 function renderVenue() {
   const m = $('venueModal'); if (!m || !venueOpen) return;
   const v = venueOpen === 'innmerc' ? { id: 'innmerc', ic: '🗡️', n: 'Paralı Askerler' } : walkVenues.find(q => q.id === venueOpen); if (!v) return closeVenue();
-  const sl = mySlot(), ps = PL(sl), p = worldState.parties[sl], eq = ps.eq || {}, up = ps.upg || {}, city = SG.CW > 60;
+  const sl = mySlot(), ps = PL(sl), p = worldState.parties[sl], eq = ps.eq || {}, up = ps.upg || {}, city = !!SG.city;
   const row = (title, note, btn) => `<div class="list-row"><div class="rh"><span><b>${title}</b>${note ? `<br><small style="opacity:.85">${note}</small>` : ''}</span>${btn}</div></div>`;
   const bt = (lab, act, arg, cls = 'btn xs primary', off = false) => off ? `<span style="opacity:.55;font-size:11px">${lab}</span>` : `<button class="${cls}" onclick="venueDo('${act}','${arg}')">${lab}</button>`;
   let sub = `Hazine: ${ps.gold}🪙`, h = '';
@@ -384,9 +384,9 @@ function startArenaMatch(sub, slot) {
   const pp = [0, 1].map(k => units.find(u => u.player === k && !u.dead)), coop = sub.startsWith('coop');
   const who = coop ? pp : [pp[slot]];
   if (who.some(u => !u) || (coop && !isCoopConnected())) { ev(['k', '⚔️ Arena için iki oyuncunun da gezintide olması gerekir.']); return; }
-  const sw = S.sw, A = { sub, t: 0, x: v.x, z: v.z, hx: v.hx - 0.55, hz: v.hz - 0.55, home: [] };
-  // side +1: kapı tarafı (oyuncular), -1: karşı taraf
-  const at = (side, off) => [v.x + v.gs * side * (v.hx - 1.5), v.z + off];
+  const sw = S.sw, A = { sub, t: 0, x: v.x, z: v.z, hx: v.hx - 0.55, hz: Math.min(v.hz - 0.55, 17.4), home: [] }; // 1.62.0: büyük arenada uçlardaki seyirci sundurmalarına girilmez
+  // side +1: kapı tarafı (oyuncular), -1: karşı taraf. 1.62.0: büyük arenada dövüşçüler ortaya yakın başlar (en çok 8 m)
+  const at = (side, off) => [v.x + v.gs * side * Math.min(v.hx - 1.5, 8), v.z + off];
   const face = x => x < v.x ? Math.PI / 2 : -Math.PI / 2;
   const put = (u, team, side, off) => {
     const [x, z] = at(side, off);

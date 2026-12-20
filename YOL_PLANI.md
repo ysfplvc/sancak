@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.61.1 (yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.62.0 (yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -81,6 +81,14 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 - ✅ **Birden çok kayıt yuvası** (zaten 1.33'ten beri var: 1 otomatik + 2 elle kayıt) — *Sonnet.* (Önce şu anki kayıt düzenine bakılacak.)
 
 ---
+
+## ✅ Büyük arena ve yeni yapılar — 1.62.0 (yayında)
+
+- `City_Arena_4x` (eskisinin iki katı). Şehir CW 64→76, iç sur 66→74; kale CW 56→72, BZ 76→92 (05 `sgDims`). `SG.city` bayrağı (`SG.CW > 60` yerine).
+- Arena dövüş alanı uçlardaki sundurmaları dışarıda bırakır (hz en çok 17,4); dövüşçüler en çok 8 m açıkta başlar (11).
+- Yeni yapılar `SG_OBS` içinde `SGH` ile: kışla, ahır, talim alanı (kale), kışla ve ahır (şehir); lonca `City_Guildhall`.
+- İç kapı: `Castle_Tower_Short` + `Castle_Gate_Bridge`; merdivenler `Castle_Stairs_Wall_V2` (iç surda da). `Castle_Stairs_Short` kullanılmadı (2 m yüksekliğinde duvar yok).
+- Yeni eşyalar `SG_PM` (F, L, ban, bra, hay, wag, arm, grd). Yol ağları ve vatandaş yerleri yeni plana göre (10).
 
 ## ✅ Müzik sesi ayarı — 1.61.1 (yayında)
 

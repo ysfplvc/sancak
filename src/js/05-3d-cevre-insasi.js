@@ -24,7 +24,8 @@ const SG = { WZ: 18, WT: 1.4, WH: 7.2, CW: 40, BZ: 54, IZ: 0, SB: 28.8, stx: [-3
 // 1.47.12: model evin çarpışma kutusu (sabit ölçüler: model yüklenmese de aynı yerleşim, eski çizim aynı kutuya çizilir)
 // Ölçüler modelin yarı genişlik/derinliği ve kutu merkezinin modelin z ekseninde kayması; 0.65: evlerin çarpışma payı (çatı taşması)
 // 1.47.13: ölçüler model yüklüyse modelin kendi kutusundan alınır (Blender'da boyut değişse de çarpışma uyar)
-const SG_HDIM = { House_Single: [3.9, 3.75, 0, 0.45], House_L_2Story: [5.7, 5.4, 0, 0.3], House_Row_3x: [9.1, 4.05, 0, 0.35] };
+const SG_HDIM = { House_Single: [3.9, 3.75, 0, 0.45], House_L_2Story: [5.7, 5.4, 0, 0.3], House_Row_3x: [9.1, 4.05, 0, 0.35],
+  City_Barracks: [8.3, 5.25, 0, 0.45], City_Stable: [9.8, 4.6, -1.9, 0.3], City_Training_Yard: [10, 6.5, 0, 0] }; // 1.62.0: kışla, ahır, talim alanı
 function SGH(key, x, z, ry) {
   const b = MODELS[key] && modelBox(key);
   const [w, d, ox, oz] = b ? [(b.max.x - b.min.x) / 2, (b.max.z - b.min.z) / 2, (b.max.x + b.min.x) / 2, (b.max.z + b.min.z) / 2] : SG_HDIM[key], c = Math.cos(ry), sn = Math.sin(ry), sw = Math.abs(sn) > 0.5;
@@ -34,16 +35,19 @@ const SG_OBS = {
   // kale: arkada büyük iç kule (keep), yanlarda kışla, ahır, evler, ortada kuyu
   // 1.47.15: kale evleri de yeni modeller (tam boyda; çarpışma modelin kutusundan)
   // 1.47.17: kale büyüdü (112 x 58 m): şehirdeki arena, han, demirci ve pazar kaleye de sığar. Ön avlu mekânlara, arka avlu donjon, evler ve ahıra ayrıldı.
-  c: [[0, 64, 6, 4, 'keep'], SGH('House_L_2Story', -24, 66, Math.PI), SGH('House_Single', 24, 67, Math.PI), SGH('House_Single', 40, 66, Math.PI), [-42, 64, 4, 2.6, 'st'], [-14, 51, 1.1, 1.1, 'well'], SGH('House_Single', -49, 55, Math.PI / 2)],
+  // 1.62.0: kale yine büyüdü (144 x 92 m): solda büyük arena, sağda pazar, han, demirci ve kışla; arka avluda donjon, ahır, talim alanı ve evler
+  c: [[0, 80, 6, 4, 'keep'], SGH('House_L_2Story', -24, 82, Math.PI), SGH('House_Single', 24, 83, Math.PI), SGH('House_Single', 64, 60, -Math.PI / 2),
+    SGH('City_Stable', -55, 82, Math.PI), SGH('City_Barracks', 44, 62, -Math.PI / 2), SGH('City_Training_Yard', 45, 82, Math.PI), [-8, 64, 1.1, 1.1, 'well']],
   // 1.47.12: büyütülmüş şehir (128 x 88 m, iç sur z=66). Evler mahalle mahalle dizili: [x, z, yarıX, yarıZ, 'h', '', model, dönüş, modelX, modelZ]
   // Kapıdan girene göre (yüzü +z'ye): sağ eli -x. Dış avlu: sağda (-x) arena ve arkasında, surun dibinde evler; solda (+x) han, demirci, pazar, lonca ve evler.
   // İç avlu: donjon, iki yanda konak ve sıra evler.
+  // 1.62.0: şehir büyüdü (152 m genişlik, iç sur z=74): solda büyük arena, arkasında ahır ve evler; sağda han, demirci, pazar, lonca binası ve kışla
   t: [
-    SGH('House_Single', -42.5, 29, -Math.PI / 2), SGH('House_Single', -42.5, 37.5, -Math.PI / 2), SGH('House_Row_3x', -57.5, 33, Math.PI / 2), SGH('House_Row_3x', -57.5, 53, Math.PI / 2),
-    SGH('House_L_2Story', -43, 57, -Math.PI / 2), SGH('House_Row_3x', -22, 57.5, Math.PI), [-26, 48.5, 1.1, 1.1, 'well'],
-    SGH('House_Row_3x', 57.5, 33, -Math.PI / 2), SGH('House_Row_3x', 57.5, 53, -Math.PI / 2), SGH('House_Single', 42.5, 45.5, Math.PI / 2), SGH('House_Single', 42.5, 54, Math.PI / 2),
+    SGH('City_Stable', -60, 34, Math.PI / 2), SGH('House_Row_3x', -69.5, 61, Math.PI / 2), SGH('House_Single', -59, 58, Math.PI / 2), SGH('House_Single', -59, 66.5, Math.PI / 2),
+    SGH('House_Row_3x', 69.5, 33, -Math.PI / 2), SGH('House_Row_3x', 69.5, 53, -Math.PI / 2), SGH('City_Barracks', 56, 50, -Math.PI / 2),
+    SGH('House_Single', 56, 67, Math.PI), SGH('House_Single', 47, 68.5, Math.PI),
     SGH('House_Single', 19, 58.5, -Math.PI / 2), [10, 56, 1.1, 1.1, 'well'], // 1.47.15: eski taş ev yerine yeni ev modeli
-    [0, 90, 7, 4.5, 'keep'], SGH('House_L_2Story', -30, 82, Math.PI / 2), SGH('House_L_2Story', 30, 82, -Math.PI / 2), SGH('House_L_2Story', -50, 82, Math.PI / 2), SGH('House_L_2Story', 50, 82, -Math.PI / 2),
+    [0, 90, 7, 4.5, 'keep'], SGH('House_L_2Story', -30, 84, Math.PI / 2), SGH('House_L_2Story', 30, 84, -Math.PI / 2), SGH('House_L_2Story', -50, 84, Math.PI / 2), SGH('House_L_2Story', 50, 84, -Math.PI / 2),
     SGH('House_Row_3x', -33, 100, Math.PI), SGH('House_Row_3x', 33, 100, Math.PI), SGH('House_Row_3x', -52.5, 100, Math.PI), SGH('House_Row_3x', 52.5, 100, Math.PI),
     SGH('House_Single', 16, 100, Math.PI), SGH('House_Single', -16, 100, Math.PI), [-40, 91.5, 1.1, 1.1, 'well'], [40, 91.5, 1.1, 1.1, 'well']] // 1.47.15: eski kışla yerine ev
 };
@@ -53,23 +57,35 @@ const KEEP_MODEL = !!MODELS.Castle_Keep;
 const KEEP_OZ = KEEP_MODEL ? (modelBox('Castle_Keep').max.z + modelBox('Castle_Keep').min.z) / 2 : 0;
 if (KEEP_MODEL) { const b = modelBox('Castle_Keep'); for (const L of Object.values(SG_OBS)) for (const o of L) if (o[4] === 'keep') { o[1] -= KEEP_OZ; o[2] = (b.max.x - b.min.x) / 2 - 1.5; o[3] = (b.max.z - b.min.z) / 2 - 1.5; } }
 // 1.35: avlu eşyaları (görüntü ve çarpışma aynı listeden)
+// 1.62.0: yeni eşyalar [x, z, tür, dönüş]: F çeşme, L fener direği, ban sancak, bra mangal, hay saman, wag ikmal arabası, arm silah sergisi, grd barikat
 const SG_PROPS = {
-  t: [[10, 38, 'b'], [34, 25.5, 'c'], [49, 26, 'b'], [-7.5, 44, 'cart'], [-38, 47, 'c'], [9, 61, 'b'], [-8, 62, 'c'], [-24, 72, 'cart'], [36, 92, 'b'], [-36, 92, 'c']],
-  c: [[-16, 26, 'b'], [17, 27, 'c'], [6, 31, 'cart'], [-10, 42, 'h'], [10, 42, 'b'], [-50, 30, 'c'], [47, 50, 'b'], [8, 67, 'c'], [-10, 69, 'b'], [48, 30, 'cart']]
+  t: [[10, 38, 'b'], [34, 25.5, 'c'], [47, 24, 'b'], [9, 61, 'b'], [36, 92, 'b'], [-36, 92, 'c'], [-7, 30, 'F'],
+    [3.3, 28, 'L'], [-3.3, 42, 'L'], [3.3, 42, 'L'], [-3.3, 56, 'L'], [3.3, 56, 'L'], [-3.3, 84, 'L'], [3.3, 84, 'L'],
+    [-7.5, 71.5, 'ban'], [7.5, 71.5, 'ban'], [-58, 49.5, 'hay'], [61, 31, 'wag'], [53, 37.5, 'bra'], [47, 60.5, 'bra']],
+  c: [[-16, 26, 'b'], [10, 42, 'b'], [52, 46, 'b'], [8, 67, 'c'], [-7, 26, 'grd'], [7, 26, 'grd'], [-5.5, 70, 'bra'], [5.5, 70, 'bra'], [-8, 72.5, 'ban'], [8, 72.5, 'ban'],
+    [36, 60, 'arm', -Math.PI / 2], [-40, 78, 'hay'], [62, 40, 'wag'], [3.3, 30, 'L'], [-3.3, 45, 'L'], [3.3, 45, 'L'], [-3.3, 60, 'L'], [3.3, 60, 'L']]
 };
+// 1.62.0: model eşyaların ölçüsü (model yoksa sabit ölçü): [model, yarıX, yarıZ]
+const SG_PM = { F: ['Prop_Stone_Fountain', 1.9, 1.9], L: ['Prop_Lantern_Post', 0.3, 0.3], ban: ['Prop_Banner_Standard', 0.45, 0.45], bra: ['Prop_Brazier_Stand', 0.45, 0.45],
+  hay: ['Prop_Hay_Bales', 1.25, 0.65], wag: ['Prop_Supply_Wagon', 1.0, 2.5], arm: ['Prop_Armory_Display', 1.95, 0.35], grd: ['Prop_Guard_Barricade', 1.5, 0.6] };
+// dünyadaki çarpışma kutusu [ortaX, ortaZ, yarıX, yarıZ] (dönüş 90 derecenin katları)
+function sgPmBox(x, z, ty, ry = 0) {
+  const P = SG_PM[ty], b = MODELS[P[0]] && modelBox(P[0]);
+  const [hx, hz, ox, oz] = b ? [(b.max.x - b.min.x) / 2, (b.max.z - b.min.z) / 2, (b.max.x + b.min.x) / 2, (b.max.z + b.min.z) / 2] : [P[1], P[2], 0, 0];
+  const c = Math.cos(ry), s = Math.sin(ry), sw = Math.abs(s) > 0.5;
+  return [x + ox * c + oz * s, z - ox * s + oz * c, Math.max(0.25, (sw ? hz : hx) - 0.1), Math.max(0.25, (sw ? hx : hz) - 0.1)];
+}
 function sgPropBoxes(city) {
-  const out = (SG.propL || SG_PROPS[city ? 't' : 'c']).map(([x, z, ty]) => ty === 'b' ? [x, z, 0.95, 0.95] : ty === 'c' ? [x + 0.42, z + 0.1, 0.9, 0.65] : ty === 'h' ? [x + 1.15, z, 1.75, 0.6] : [x, z, 1.25, 1.35]);
-  if (!city) out.push([-42, 68, 6.1, 0.3], [-44.8, 60, 1.2, 0.6]); // çit, ahır önündeki saman (1.47.17: ahır arka avluda)
-  return out;
+  return (SG.propL || SG_PROPS[city ? 't' : 'c']).map(([x, z, ty, ry]) => SG_PM[ty] ? sgPmBox(x, z, ty, ry) : ty === 'b' ? [x, z, 0.95, 0.95] : ty === 'c' ? [x + 0.42, z + 0.1, 0.9, 0.65] : ty === 'h' ? [x + 1.15, z, 1.75, 0.6] : [x, z, 1.25, 1.35]);
 }
 function sgDims(city) {
-  SG.CW = city ? 64 : 56; SG.BZ = city ? 106 : 76; SG.IZ = city ? 66 : 0; // 1.47.12: şehir büyüdü (eskiden 44 / 74 / 46); 1.47.14: kale 36 -> 40 (burç ile köşe kulesi ayrık)
+  SG.city = city; SG.CW = city ? 76 : 72; SG.BZ = city ? 106 : 92; SG.IZ = city ? 74 : 0; // 1.62.0: büyük arena sığsın diye şehir 64 -> 76 / iç sur 66 -> 74, kale 56 -> 72 / 76 -> 92 // 1.47.12: şehir büyüdü (eskiden 44 / 74 / 46); 1.47.14: kale 36 -> 40 (burç ile köşe kulesi ayrık)
   // 1.36.5: taş merdivenler surun iç yüzüne yaslı (sura paralel). stb: dip x, stx: tepe x (sur yoluna bağlanan uç, yanında sahanlık).
   // Kapı geçidi (|x|<3) ve gedik (x 18..24) arkası boş kalır.
-  SG.stb = city ? [-46, -13.2, 13.2, 46] : [-24.6, -13.2, 13.2, 24.6];
-  SG.stx = city ? [-54.4, -4.8, 4.8, 54.4] : [-32, -4.8, 4.8, 32];
+  SG.stb = city ? [-58, -13.2, 13.2, 58] : [-24.6, -13.2, 13.2, 24.6];
+  SG.stx = city ? [-66.4, -4.8, 4.8, 66.4] : [-32, -4.8, 4.8, 32];
   SG.obs = SG_OBS[city ? 't' : 'c'];
-  SG.kx = city ? 50 : 38; // 1.47.17: kale büyüdü (CW 40 -> 56, BZ 54 -> 76), burçlar 27 -> 38
+  SG.kx = city ? 60 : 52; // 1.62.0: 50 / 38'den // 1.47.17: kale büyüdü (CW 40 -> 56, BZ 54 -> 76), burçlar 27 -> 38
   // 1.47.14: burç ile köşe kulesi arası en az 7,6 m (eskiden kalede 2,6 m: iki kule iç içe görünüyordu)
   SG.istx = city ? [[-16, -10], [16, 10]] : []; SG.IH = 4.4; // 1.36.4: iç sura İÇ avludan çıkan taş merdivenler: surun iç yüzüne yaslı, [dip x, tepe x]; z bandı IZ+1..IZ+3
   SG.wrt = null; // sur yolu yol ağı yeniden kurulur
@@ -136,9 +152,9 @@ function sgPropList(city) {
   R.push([17.5, 24.5, W.WZ, W.WZ + 5]);
   for (const T of W.tt || []) R.push([T.x - T.w / 2, T.x + T.w / 2, T.z - T.d / 2, T.z + T.d / 2]);
   for (const [bx, bz, hx, hz] of SG_OBS[city ? 't' : 'c']) R.push([bx - hx, bx + hx, bz - hz, bz + hz]);
-  const half = ty => ty === 'b' ? [0.95, 0.95] : ty === 'c' ? [1.35, 0.9] : ty === 'h' ? [2.95, 0.6] : [1.3, 1.4];
-  return SG_PROPS[city ? 't' : 'c'].map(([x, z, ty]) => {
-    const [hx, hz] = half(ty), m = 1.0; // 1.36.6: pay 0.6 → 1.0 (iki eşya/duvar arasından asker sığar)
+  const half = (ty, ry) => SG_PM[ty] ? sgPmBox(0, 0, ty, ry).slice(2) : ty === 'b' ? [0.95, 0.95] : ty === 'c' ? [1.35, 0.9] : ty === 'h' ? [2.95, 0.6] : [1.3, 1.4];
+  return SG_PROPS[city ? 't' : 'c'].map(([x, z, ty, ry]) => {
+    const [hx, hz] = half(ty, ry), m = SG_PM[ty] ? 0.4 : 1.0; // 1.36.6: pay 0.6 → 1.0 (iki eşya/duvar arasından asker sığar)
     for (let it = 0; it < 6; it++) {
       let hit = false;
       for (const r of R) {
@@ -147,7 +163,7 @@ function sgPropList(city) {
       }
       if (!hit) break;
     }
-    return [x, z, ty];
+    return [x, z, ty, ry || 0];
   });
 }
 const catStones = [];
@@ -869,7 +885,7 @@ function setWorldView(on) {
 
 // 1.47.13: Blender sur takımı (düz sur, kapı binası, kapı kanatları, merdiven). Parçalar ölçeklenip tek geometride birleştirilir.
 // Modellerde sur yolu y=4'te: altı yLo ile (sur yolu oyundaki WH'ye oturur), üstü (korkuluk, mazgal) yHi ile ölçeklenir. Dış yüz modelin +z'si.
-const KIT_WALL = !!MODELS.Castle_Wall_Straight, KIT_GATE = !!MODELS.Castle_Gatehouse, KIT_DOOR = !!MODELS.Castle_Gate_Doors, KIT_STAIR = !!MODELS.Castle_Stairs_Wall;
+const KIT_WALL = !!MODELS.Castle_Wall_Straight, KIT_GATE = !!MODELS.Castle_Gatehouse, KIT_DOOR = !!MODELS.Castle_Gate_Doors, KIT_STAIR = !!MODELS.Castle_Stairs_Wall_V2; // 1.62.0: merdivenin yeni sürümü
 // 1.47.14: sx < 0 aynalar (üçgen sırası çevrilir); düz surda iç kenardaki alçak taş şerit sur yoluna indirilir (merdiven çıkışları açık kalır)
 function kitPut(A, key, x, z, ry, sx, sz, yLo, yHi, y0 = 0) {
   const parts = bakeWorldModel(key); if (!parts) return;
@@ -1051,7 +1067,7 @@ function buildWallSet(CW, BZ, city) {
     const { xb, xt, dir, L, zc } = sgSt(i), n = 14;
     // 1.47.13: model merdiven (dibi xb, sahanlığı xt). 1.47.14: korkuluğu hep avlu tarafında (sağa çıkanlar aynalanır); arka yüzü
     // surun 0,1 m içine gömülür, sur yüzüyle aynı düzlemde durup titremez (z-fighting)
-    if (KIT_STAIR) { kitPut(K, 'Castle_Stairs_Wall', xb + dir * (3.33 * L / 6.33), zc - 0.1, Math.PI, -dir * L / 6.33, 1.11, WH / 4, 0.8); continue; }
+    if (KIT_STAIR) { kitPut(K, 'Castle_Stairs_Wall_V2', xb + dir * (3.33 * L / 6.33), zc - 0.1, Math.PI, -dir * L / 6.33, 1.0, WH / 4, 0.8); continue; }
     for (let k = 0; k < n; k++) { const h = WH * (k + 1) / n; B.add('stoneTD', SBOX(L / n + 0.02, h, 2.0), xb + dir * (k + 0.5) * L / n, h / 2, zc); }
     B.add('stoneTD', SBOX(0.92, WH, 2.0), xt + dir * 0.45, WH / 2, zc); // sahanlık
     B.add('stoneT', SBOX(L + 0.9, 0.2, 0.24), xb + dir * (L + 0.9) / 2, 0.1, zc + 1.0); // dipte taş etek
@@ -1089,20 +1105,20 @@ function buildWallSet(CW, BZ, city) {
     gbHouse(B, bx, bz, hx * 2, hz * 2, big ? 4.6 : 3.4, bx > 0 ? -0.0 : 0, { two: big, ch: (bx * 7 + bz) % 3 < 1.5, roof: 'roofH' });
   }
   // Eşyalar: fıçılar, sandıklar, arabalar, saman, çitler
-  for (const [px, pz, ty] of SG.propL || SG_PROPS[city ? 't' : 'c']) {
+  for (const [px, pz, ty, pry] of SG.propL || SG_PROPS[city ? 't' : 'c']) {
+    if (SG_PM[ty]) { if (MODELS[SG_PM[ty][0]]) mods.push([SG_PM[ty][0], px, pz, pry || 0, 1]); continue; } // 1.62.0: yeni eşyalar (model yoksa çizilmez)
     const pm = { b: 'Prop_Barrel_Cluster', c: 'Prop_Crate_Cluster', cart: 'Prop_Cart' }[ty]; // 1.47.11: Blender eşyaları (saman eski çizim)
     if (pm && MODELS[pm]) { mods.push([pm, ty === 'c' ? px + 0.42 : px, ty === 'c' ? pz + 0.1 : pz, ty === 'b' ? (px * 7 + pz) % TAU : ty === 'c' ? Math.PI : 0, 1]); continue; }
     if (ty === 'b') gbBarrel(B, px, pz); else if (ty === 'c') gbCrates(B, px, pz); else if (ty === 'h') gbHay(B, px, pz); else gbCart(B, px, pz, 0.6);
   }
-  if (!city) gbFence(B, -48, 68, -36, 68);
   // 1.35: avlu zemini — şehirde arnavut kaldırımı, kalede sıkışmış toprak ve kapıdan iç kuleye taş yol; dışarıda kapıya giden çamurlu yol
   const z0 = W.WZ + W.WT, z1 = BZ - W.WT, ww = 2 * (CW - W.WT);
   // 1.36.6: zemin katmanları üst üste binmez (aynı malzemeden iki düzlem çakışınca titrer); katmanlar arası yükseklik ve derinlik kaydırması belirgin
   if (city) { B.add('cobble', GPLANE(ww, z1 - z0, 4), 0, 0.04, (z0 + z1) / 2); }
   else {
     B.add('yard', GPLANE(ww, z1 - z0, 9), 0, 0.03, (z0 + z1) / 2);
-    B.add('cobble', GPLANE(5, 57 - z0, 4), 0, 0.07, (z0 + 57) / 2);                    // kapıdan iç kuleye taş yol
-    B.add('cobble', GPLANE(19.5, 4, 4), -12.25, 0.07, 40); B.add('cobble', GPLANE(19.5, 4, 4), 12.25, 0.07, 40); // 1.47.17: ona dik cadde (arena ve han önüne; ana yolun üstüne binmez)
+    B.add('cobble', GPLANE(5, 72 - z0, 4), 0, 0.07, (z0 + 72) / 2);                    // kapıdan iç kuleye taş yol
+    B.add('cobble', GPLANE(17.3, 4, 4), -11.15, 0.07, 47); B.add('cobble', GPLANE(28.5, 4, 4), 16.75, 0.07, 36); // 1.62.0: ona dik caddeler (solda arena kapısına, sağda pazar ve han önüne)
   }
   const az = W.WZ - W.WT - 8; // kapı önündeki çamur alanının dış kenarı: yol orada biter
   B.add('mud', GPLANE(7, 60 + az, 8), 0, 0.03, (-60 + az) / 2);
@@ -1133,10 +1149,14 @@ function buildWallSet(CW, BZ, city) {
     }
     for (const [xb, xt] of W.istx) { // 1.36.4: iç sura çıkan taş merdiven — surun iç yüzüne yaslı, iç avluda (savunma hattının arkasında)
       const n = 10, L = Math.abs(xt - xb), dir = Math.sign(xt - xb);
+      if (KIT_STAIR) { kitPut(KI, 'Castle_Stairs_Wall_V2', xb + dir * (3.33 * L / 6.33), IZ + 1.82, Math.PI, -dir * L / 6.33, 1.0, W.IH / 4, 0.8); continue; } // 1.62.0: iç surda da model merdiven
       for (let k = 0; k < n; k++) { const h = W.IH * (k + 1) / n; I.add('stoneTD', SBOX(L / n + 0.02, h, 2.0), xb + dir * (k + 0.5) * L / n, h / 2, IZ + 1.92); } // 1.47.14: arka yüzü surun içinde (titremez)
       I.add('stoneTD', SBOX(0.92, W.IH, 2.0), xt + dir * 0.45, W.IH / 2, IZ + 1.92); // 1.36.5: tepedeki sahanlık yerden yükselir, son basamak ve sur yoluyla bitişik
     }
-    for (const tx of [-4.2, 4.2]) gbTower(I, tx, IZ, 2.6, 3.2, 6.4, false);
+    if (MODELS.Castle_Tower_Short) { // 1.62.0: iç kapının iki kısa kulesi ve üstlerini bağlayan kemer
+      for (const tx of [-4.2, 4.2]) kitPut(KI, 'Castle_Tower_Short', tx, IZ, Math.PI, 2.9 / 5, 3.4 / 5.1, 1, 1);
+      if (MODELS.Castle_Gate_Bridge) kitPut(KI, 'Castle_Gate_Bridge', 0, IZ, Math.PI, 5.6 / 5.2, 0.5, 0.9, 0.9, 1.85);
+    } else for (const tx of [-4.2, 4.2]) gbTower(I, tx, IZ, 2.6, 3.2, 6.4, false);
     g.add(I.build('inner')); if (KI.size) g.add(kitBuild(KI, 'innerKit'));
     innerGate = new THREE.Group();
     innerGate.add(mesh(BOX(5.4, 4.0, 0.6), mat.wood, 0, 2.0, 0), mesh(BOX(5.5, 0.3, 0.7), mat.metal, 0, 1.2, 0), mesh(BOX(5.5, 0.3, 0.7), mat.metal, 0, 2.9, 0));
@@ -1153,7 +1173,7 @@ const SG_ENV = {
   R: [[-40, -14, 1.3], [42, -22, 1.6], [-46, 4, 1.1], [36, -40, 1.0], [-31, -44, 1.2], [47, 20, 1.4], [-50, 30, 1.2], [8, -58, 0.9]]
 };
 // 1.47.12: büyüyen şehrin surlarının içinde kalan ağaç ve kayalar dışarı alınır
-for (const L of [SG_ENV.T, SG_ENV.R]) for (const e of L) if (e[1] > 10 && Math.abs(e[0]) < 72) e[0] = Math.sign(e[0]) * (Math.abs(e[0]) + 24);
+for (const L of [SG_ENV.T, SG_ENV.R]) for (const e of L) if (e[1] > 10 && Math.abs(e[0]) < 80) e[0] = Math.sign(e[0]) * (Math.abs(e[0]) + 36); // 1.62.0: surlar genişledi (24 -> 36)
 SG.envW = SG_ENV.W;
 // 1.36.6: siper hendekleri (çukur + kazıklar + önündeki toprak set) katıdır: [x, z, yarıX, yarıZ]; uçlarından dolaşılır
 // (mancınığın önündeki sepet siperler sağdaki ortanca hendeğin ucuna bitişik: ikisi tek engel sayılır, arada sıkışılacak cep kalmaz)
