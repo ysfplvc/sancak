@@ -11,11 +11,12 @@ const VENUES = {
     { id: 'guild', n: 'Tüccar ve Savaşçı Loncası', ic: '🏛️', x: 31, z: 52, hx: 7.05, hz: 8.7, ex: 23.2, ez: 52, mdl: 1 }, // 1.47.15: han binası modeli
     { id: 'arena', n: 'Şehir Arenası', ic: '⚔️', x: -25, z: 35, hx: 9.2, hz: 11.0, ex: -14.2, ez: 35, gs: 1, mdl: 1 }
   ],
+  // 1.47.17: kale de şehirdeki yapılarla (aynı modeller, aynı ölçüler); kale büyütüldü. Solda arena ve pazar, sağda han ve demirci.
   c: [
-    { id: 'smithy', n: 'Kale Demircisi', ic: '⚒️', x: 29.6, z: 26.8, hx: 2.6, hz: 2.6, ex: 27.6, ez: 31.1, an: [30.3, 28.7], w: 4.6, d: 2.8 },
-    { id: 'market', n: 'İkmal Pazarı', ic: '⚖️', x: -8.6, z: 25.6, hx: 2.6, hz: 1.3, ex: -8.6, ez: 28.5, sp: 1.3 },
-    { id: 'tavern', n: 'Garnizon Hanı', ic: '🍺', x: 31.2, z: 37, hx: 2.45, hz: 2.95, ex: 27.0, ez: 37 },
-    { id: 'arena', n: 'Talim Arenası', ic: '⚔️', x: -30, z: 27, hx: 3.9, hz: 3.2, ex: -24.8, ez: 27, gs: 1 }
+    { id: 'market', n: 'İkmal Pazarı', ic: '⚖️', x: -14, z: 30, hx: 8.2, hz: 1.2, ex: -14, ez: 33.4, sp: 1.65, mdl: 1 },
+    { id: 'smithy', n: 'Kale Demircisi', ic: '⚒️', x: 22, z: 52, hx: 3.7, hz: 5.9, ex: 16.8, ez: 50.4, an: [17.2, 55.2], w: 5.4, d: 3.0, mdl: 1 },
+    { id: 'tavern', n: 'Garnizon Hanı', ic: '🍺', x: 36, z: 36, hx: 7.0, hz: 8.6, ex: 27.6, ez: 36, mdl: 1 },
+    { id: 'arena', n: 'Talim Arenası', ic: '⚔️', x: -38, z: 38, hx: 9.2, hz: 11.0, ex: -27.2, ez: 38, gs: 1, mdl: 1 }
   ]
 };
 let walkVenueGroup = null, walkVenues = [], walkLife = null, venueOpen = '', venueTimer = 0;
@@ -176,7 +177,7 @@ function animWalkLife(dt, ulist) {
   }
 }
 function syncWalkVenues(dt, ulist) {
-  const S = siegeState, on = S.active && S.walk, city = SG.CW > 50;
+  const S = siegeState, on = S.active && S.walk, city = SG.CW > 60;
   if (on && (!walkVenueGroup || walkVenueGroup.userData.city !== city)) buildWalkVenues(city);
   else if (!on && walkVenueGroup) clearWalkVenues();
   if (walkVenueGroup) animWalkLife(dt, ulist);
@@ -229,7 +230,7 @@ function openVenue(id) {
   venueOpen = id; m.classList.remove('hidden'); renderVenue();
   clearInterval(venueTimer); venueTimer = setInterval(renderVenue, 600);
 }
-function closeVenue() { venueOpen = ''; clearInterval(venueTimer); const m = $('venueModal'); if (m) m.classList.add('hidden'); }
+function closeVenue() { npcClose(); venueOpen = ''; clearInterval(venueTimer); const m = $('venueModal'); if (m) m.classList.add('hidden'); }
 const SMITH_STOCK = { t: ['w2', 'w3', 'a2', 'a3', 'h2', 'b2', 'b4'], c: ['w2', 'a2', 'h1', 'b2'] };
 const upgCost = (sl, lv) => priceOf(sl, 140 + 110 * lv);
 const FOOD_PACK = 10, foodBuyP = sl => priceOf(sl, 22), foodSellP = sl => Math.max(8, Math.round(foodBuyP(sl) * 0.55));
@@ -240,7 +241,7 @@ const prizeTxt = k => ARENA_PRIZE[k] ? `Ödül: ${ARENA_PRIZE[k]}🪙 + ` : "Öd
 function renderVenue() {
   const m = $('venueModal'); if (!m || !venueOpen) return;
   const v = walkVenues.find(q => q.id === venueOpen); if (!v) return closeVenue();
-  const sl = mySlot(), ps = PL(sl), p = worldState.parties[sl], eq = ps.eq || {}, up = ps.upg || {}, city = SG.CW > 50;
+  const sl = mySlot(), ps = PL(sl), p = worldState.parties[sl], eq = ps.eq || {}, up = ps.upg || {}, city = SG.CW > 60;
   const row = (title, note, btn) => `<div class="list-row"><div class="rh"><span><b>${title}</b>${note ? `<br><small style="opacity:.85">${note}</small>` : ''}</span>${btn}</div></div>`;
   const bt = (lab, act, arg, cls = 'btn xs primary', off = false) => off ? `<span style="opacity:.55;font-size:11px">${lab}</span>` : `<button class="${cls}" onclick="venueDo('${act}','${arg}')">${lab}</button>`;
   let sub = `Hazine: ${ps.gold}🪙`, h = '';
@@ -281,6 +282,7 @@ function renderVenue() {
     for (let a = 1; a < KINGDOMS.length; a++) for (let b = a + 1; b < KINGDOMS.length; b++) if (atWar(a, b)) wars.push(`${KINGDOMS[a].n} ↔ ${KINGDOMS[b].n}`);
     h += row('🍗 Askerlere han ziyafeti', 'Birlik morali +15.', bt(`Ziyafet (${feastCost(p)}🪙)`, 'feast', 1, 'btn xs primary', ps.morale >= 100));
     h += row('🗡️ Kıdemli paralı askerler (2 Kıdemli Piyade)', 'Handa iş bekleyen deneyimli savaşçılar.', bt(`Kirala (${priceOf(sl, 190)}🪙)`, 'merc', 1, 'btn xs'));
+    h += cmpTavernHtml(sl, (worldState.activeEncounter || {}).targetId ?? -1); // 1.48.0: handaki NPC'ler ve yoldaşlar
     h += `<div class="list-row"><b>🗣️ Hancıdan söylentiler</b><div style="font-size:11.5px;margin-top:4px;opacity:.9">${wars.length ? 'Diyarda süren savaşlar: ' + wars.join(' · ') : 'Krallıklar arasında şimdilik sessizlik var.'}</div></div>`;
   } else if (v.id === 'guild') {
     sub += ` · Klan kademesi: ${clanTier()} · Ün: ${Math.round(clanRen())}`;
@@ -294,6 +296,7 @@ function renderVenue() {
     h += row(`🤝 Co-op düello: ${names[0]} ↔ ${names[1] || 'Müttefik'}`, `İki oyuncu karşı karşıya. ${ARENA_PRIZE.coopPvp ? "Kazanana " + ARENA_PRIZE.coopPvp + "🪙" : "Kazanan silah ustalığı alır"}`, bt(coop ? 'Düelloyu başlat' : '2P co-op gerekir', 'arena', 'coopPvp', 'btn xs info', !coop));
     h += row('👑 Co-op turnuva (2 oyuncu, 4 şampiyona karşı)', `${ARENA_PRIZE.coopTeam ? "Kişi başı " + ARENA_PRIZE.coopTeam + "🪙 + " : ""}Silah ustalığı kazanılır`, bt(coop ? 'Turnuvaya gir' : '2P co-op gerekir', 'arena', 'coopTeam', 'btn xs info', !coop));
   }
+  renderNpc();
   $('venTitle').textContent = `${v.ic} ${v.n.toLocaleUpperCase('tr-TR')}`; $('venSub').textContent = sub;
   const body = $('venBody'); if (body.dataset.h !== h) { body.dataset.h = h; body.innerHTML = h; }
 }
@@ -312,6 +315,7 @@ function venueAct(slot, act, arg) {
   const say = m => { if (local) showToast(m); else ev(['k', m]); };
   const pay = c => { if (ps.gold < c) { say('🪙 Altın yetmiyor.'); return false; } ps.gold -= c; return true; };
   const me = units.find(u => u.player === slot), city = s.type === 'city';
+  if (act === 'hire' || act === 'fire') { if (s.type !== 'village') cmpAct(slot, act, arg, say, pay, s); return; } // 1.48.0: yoldaş
   if (act === 'tbuy' || act === 'tsell') {
     const [gk, q] = String(arg || '').split(':');
     tradeGood(slot, s, gk, +q || 1, act === 'tbuy', say);
@@ -519,12 +523,16 @@ function syncSurvivingRoster(party, ownerSlot) {
   }
   // 1.7: sahaya hiç çıkmayan yedekler de birliğe döner
   for (const w of waves) if (w.team === 0 && w.owner === ownerSlot && !w.al) for (const k in w.r) if (nextRoster[k] !== undefined) nextRoster[k] += w.r[k];
+  // 1.48.0: hekim yoldaş: düşenlerin bir kısmı yaralı olarak kurtulur
+  const hek = cmpB(ownerSlot, 'hekim'); let saved = 0;
+  if (hek > 0) for (const u of units) if (u.dead && !u.fled && u.team === 0 && u.player < 0 && u.owner === ownerSlot && !u.gar && !u.al && !u.civ && nextRoster[u.troopKey] !== undefined && Math.random() < hek) { nextRoster[u.troopKey]++; saved++; }
+  if (saved) ev(['k', `⚕️ Hekim ${saved} yaralı askeri kurtardı.`]);
   // Asker türü XP havuzu: sağ kalanlar kendi kazandıklarını korur, tamamen yok olan türün havuzu sıfırlanır
   party.txp = party.txp || {};
-  const earned = bxp.troop[ownerSlot] || {};
+  const earned = bxp.troop[ownerSlot] || {}, xm = 1 + cmpB(ownerSlot, 'asker'); // 1.48.0: kıdemli asker yoldaş
   for (const k of ALL_TROOP_KEYS) {
     if (!nextRoster[k]) { delete party.txp[k]; continue; }
-    party.txp[k] = Math.round((party.txp[k] || 0) + (earned[k] || 0));
+    party.txp[k] = Math.round((party.txp[k] || 0) + (earned[k] || 0) * xm);
   }
   party.roster = nextRoster;
 }

@@ -1,0 +1,141 @@
+// ---------- 1.48.0: AŞAMA 6 — YOLDAŞLAR (MESLEKLİ NPC'LER) VE HANDA SOHBET ----------
+// Diyarda 15 meslekli NPC dolaşır: asker, tüccar, hekim, mühendis, soylu (her meslekten 3 kişi, ustalıkları 1-3).
+// Kiralanmamış NPC'ler şehir ve kale hanlarında oturur; 10 günde bir başka hana geçerler. Yer, günden ve NPC'nin sırasından
+// hesaplanır (ev sahibi ve misafirde aynı sonuç, ağdan ayrıca bir şey gönderilmez). Kiralananlar oyuncunun kaydında durur: PL(slot).cmp
+// Han içi çizimi henüz yok: konuşma açılır pencerede geçer.
+const CMP_MAX = 3; // bir komutanın yanında en çok 3 yoldaş
+const CMP_PROF = {
+  asker: { n: 'Kıdemli Asker', ic: '⚔️', v: [0.2, 0.35, 0.5], d: p => `Askerlerinin savaşta kazandığı deneyim %${p} artar.` },
+  tuccar: { n: 'Tüccar', ic: '⚖️', v: [0.04, 0.07, 0.1], d: p => `Pazarda, demircide ve handa fiyatlar %${p} ucuzlar; mal satışın %${p} kazançlı olur.` },
+  hekim: { n: 'Hekim', ic: '⚕️', v: [0.15, 0.25, 0.35], d: p => `Savaşta düşen askerlerinin %${p} kadarı yaralı olarak kurtulur ve birliğe döner.` },
+  muhendis: { n: 'Mühendis', ic: '🛠️', v: [0.25, 0.4, 0.6], d: p => `Kuşatma araçları (merdiven, koçbaşı, kule, mancınık) %${p} daha hızlı yapılır.` },
+  soylu: { n: 'Soylu', ic: '👑', v: [0.15, 0.25, 0.4], d: p => `Zaferlerden kazanılan ün ve lordlarla iyi ilişki kazancı %${p} artar.` }
+};
+const CMP_HIRE = [0, 180, 360, 600], CMP_WAGE = [0, 2, 3, 5];
+// [ad, meslek, ustalık, cinsiyet, selam, geçmişi, katılınca]
+const NPC_DEFS = [
+  ['Bozkurt Tegin', 'asker', 3, 'm', 'Kılıcım yirmi kış gördü, hâlâ körelmedi. Bir komutan mı arıyorsun, yoksa yalnız bir kadeh mi?', 'Kayra sınırında akıncı beyinin yanında yetiştim. Beyim öldü, sancağı yere düştü; ben düşmedim.', 'Askerlerine kalkan tutmayı ben öğreteyim. Sen yalnız yolu göster.'],
+  ['Alp Turhan', 'asker', 2, 'm', 'Selam, komutan. Şu masada çok oturdum; ayaklarım yeniden yola özlem duyuyor.', 'Arion ordusunda on yıl mızrak taşıdım. Paramı alamayınca kendi yoluma çıktım.', 'Acemilerini bana bırak, bir ayda adam ederim onları.'],
+  ['Nilüfer Hatun', 'asker', 1, 'f', 'Ne bakıyorsun? Kadın asker görmedin mi hiç?', 'Köyümü haydutlar yaktığında yayı elime ben aldım. O gün bugün bırakmadım.', 'Senin sancağın altında öğrendiklerimi başkalarına da öğretirim.'],
+  ['Hoca Kemaleddin', 'tuccar', 3, 'm', 'Hoş geldin! Oturan kazanmaz derler, ben ise oturarak kazanırım. Ne dersin, bir hesap görelim mi?', 'Safarid çarşısında üç dükkânım vardı. Savaş yolları kesti, ben de yollara düştüm.', 'Pazarda kimse seni kazıklayamaz artık. Hesabını ben tutarım.'],
+  ['Yasemin Bezzaz', 'tuccar', 2, 'f', 'Kumaşa bakar gibi bakma bana, beyim. Ben pazarlık bilirim.', 'Babamın dokuma tezgâhını büyüttüm, sonra kervanla Severia\'ya kadar gittim.', 'Kervan yolunu da pazarın dilini de bilirim. Kesen bende kalsın, sen savaşla uğraş.'],
+  ['Ozan Simsar', 'tuccar', 1, 'm', 'Her şeyin bir fiyatı var. Senin fiyatın ne, komutan?', 'Liman şehirlerinde aracılık yaptım. Henüz büyük bir servetim yok ama kulağım deliktir.', 'Ucuzu pahalıdan ayırmayı bilirim. Bana bir şans ver.'],
+  ['Hekim Lokman', 'hekim', 3, 'm', 'Yaralın varsa getir. Yoksa da bir gün olacak; o gün beni hatırla.', 'Valen\'in medresesinde okudum, sonra yirmi yıl savaş meydanlarında yara sardım.', 'Ölümü her zaman yenemem ama çoğu zaman geciktiririm.'],
+  ['Şifa Ana', 'hekim', 2, 'f', 'Otlarımı kokladın mı? Kekik, sarıkantaron, biraz da sabır.', 'Dağ köylerinde ebelik yaptım. Kırık sardım, ateş düşürdüm, can kurtardım.', 'Askerlerin benim elimde emanettir.'],
+  ['Cerrah Yusuf', 'hekim', 1, 'm', 'Kan görünce bayılmam, merak etme. Yalnız bıçağımı biraz bileylemem gerek.', 'Bir berberin yanında çıraktım. Diş çektim, çıban deştim, sonra işi büyüttüm.', 'Öğrenecek çok şeyim var ama ellerim çabuk.'],
+  ['Mimar Sinaneddin', 'muhendis', 3, 'm', 'Şu hanın tavanına bak: kiriş yanlış konmuş. Kusura bakma, huyum böyle.', 'Kale surları ve köprüler yaptım. Yıkmayı da bilirim; ikisi aynı ilimdir.', 'Bana kereste ve iki elin adamı ver, sura kule dayayayım.'],
+  ['Demirci Ece', 'muhendis', 2, 'f', 'Mancınığın karşı ağırlığını hesaplayan kadın sen olsan sen de içerdin.', 'Babam kuşatma ustasıydı. Bütün bildiğini bana bıraktı, bir de borçlarını.', 'Koçbaşın daha çabuk biter, merdivenlerin daha sağlam olur.'],
+  ['Usta Kerem', 'muhendis', 1, 'm', 'Marangozum ama büyük işler yapmak istiyorum. Mesela bir kuşatma kulesi!', 'Köyde ambar ve değirmen kurdum. Kuşatma aracını henüz yalnız uzaktan gördüm.', 'Çabuk öğrenirim, söz.'],
+  ['Bey Atabek', 'soylu', 3, 'm', 'Adımı duymuşsundur. Duymadıysan da yakında duyarsın; yanımda olursan seninkini de duyarlar.', 'Ailem üç kuşak boyunca Kayra divanında oturdu. Bir saray oyununda her şeyimi kaybettim.', 'Lordların dilini bilirim. Kapılar sana benimle daha kolay açılır.'],
+  ['Hanzade Gülbahar', 'soylu', 2, 'f', 'Bir hanımefendi hanlarda ne arar, diye düşünüyorsun. Ben de aynısını düşünüyorum.', 'Severia\'nın bir prensiyle nişanlıydım. Nişan bozuldu, ben de kendi yolumu seçtim.', 'Sarayların kapısında bekletilmezsin artık.'],
+  ['Genç Bey Orhan', 'soylu', 1, 'm', 'Babam bana ad bıraktı, para bırakmadı. Ad da bir şeydir, değil mi?', 'Küçük bir beyliğin varisiyim. Topraklarımız komşu lordların eline geçti.', 'Adımı senin zaferlerinle yeniden duyuracağım.']
+];
+const npcDef = i => { const d = NPC_DEFS[i]; return d && { i, n: d[0], pr: d[1], lv: d[2], g: d[3], hi: d[4], bio: d[5], join: d[6], P: CMP_PROF[d[1]] }; };
+const cmpList = slot => { const ps = PL(slot); return (ps && Array.isArray(ps.cmp)) ? ps.cmp : []; };
+const cmpHiredBy = i => [0, 1].find(sl => cmpList(sl).some(c => c.i === i));
+// meslekteki en usta yoldaşın etkisi (aynı meslekten ikinci yoldaş etkiyi büyütmez)
+function cmpB(slot, pr) {
+  if (slot !== 0 && slot !== 1) return 0;
+  let lv = 0; for (const c of cmpList(slot)) { const d = npcDef(c.i); if (d && d.pr === pr) lv = Math.max(lv, d.lv); }
+  return lv ? CMP_PROF[pr].v[lv - 1] : 0;
+}
+const cmpWage = slot => cmpList(slot).reduce((a, c) => { const d = npcDef(c.i); return a + (d ? CMP_WAGE[d.lv] : 0); }, 0);
+const cmpHireCost = (slot, d) => Math.round(CMP_HIRE[d.lv] * (1 - 0.03 * PL(slot).tr.tic));
+const cmpEffTxt = d => d.P.d(Math.round(d.P.v[d.lv - 1] * 100));
+// Han listesi (şehir ve kaleler, sırası sabit) ve NPC'nin şu anki hanı
+const npcTaverns = () => SETTLEMENTS.filter(s => s.type === 'city' || s.type === 'castle').map(s => s.id).sort((a, b) => a - b);
+function npcTavernOf(i, day = worldState.day || 0) {
+  const T = npcTaverns(); if (!T.length) return -1;
+  const per = Math.floor(day / 10), h = Math.imul(i * 7919 + 1013, 2654435761) ^ Math.imul(per + 17, 40503);
+  return T[(h >>> 0) % T.length];
+}
+// bu handa oturan (kimsenin yanında olmayan) NPC'ler
+const npcsAt = sid => NPC_DEFS.map((_, i) => i).filter(i => cmpHiredBy(i) === undefined && npcTavernOf(i) === sid);
+// hancının söylentisi: başka hanlardaki iki NPC
+function npcRumor(sid) {
+  const free = NPC_DEFS.map((_, i) => i).filter(i => cmpHiredBy(i) === undefined && npcTavernOf(i) !== sid);
+  const r = rng(sid * 131 + Math.floor((worldState.day || 0) / 10)), out = [];
+  for (let k = 0; k < 2 && free.length; k++) { const i = free.splice(Math.floor(r() * free.length), 1)[0], d = npcDef(i), s = SETTLEMENTS.find(x => x.id === npcTavernOf(i)); if (s) out.push(`${d.P.ic} ${d.n} (${d.P.n.toLocaleLowerCase('tr-TR')}) ${s.name} hanında görülmüş.`); }
+  return out;
+}
+// Ev sahibinde uygulanır (venueAct'ten): kirala / yollarını ayır
+function cmpAct(slot, act, arg, say, pay, s) {
+  const i = +arg, d = npcDef(i); if (!d) return;
+  const ps = PL(slot); if (!Array.isArray(ps.cmp)) ps.cmp = [];
+  if (act === 'hire') {
+    if (!npcsAt(s.id).includes(i)) return say('🚪 Bu kişi artık handa değil.');
+    if (ps.cmp.length >= CMP_MAX) return say(`👥 Yanında en çok ${CMP_MAX} yoldaş olabilir.`);
+    if (!pay(cmpHireCost(slot, d))) return;
+    ps.cmp.push({ i, d: worldState.day || 0 });
+    say(`${d.P.ic} ${d.n} sancağına katıldı!`);
+    wnews(`${d.P.ic} ${d.n} (${d.P.n}), ${names[slot]} komutanın yanına katıldı.`);
+  } else if (act === 'fire') {
+    const k = ps.cmp.findIndex(c => c.i === i); if (k < 0) return;
+    ps.cmp.splice(k, 1); say(`👋 ${d.n} yanından ayrıldı.`);
+  }
+}
+// Tavernanın paneline eklenen bölüm (renderVenue içinden)
+function cmpTavernHtml(sl, sid) {
+  const here = npcsAt(sid), mine = cmpList(sl), row = (t, n, b) => `<div class="list-row"><div class="rh"><span><b>${t}</b>${n ? `<br><small style="opacity:.85">${n}</small>` : ''}</span>${b}</div></div>`;
+  let h = `<div class="sec-h">🗣️ Handakiler</div>`;
+  if (!here.length) h += `<div class="list-row"><small style="opacity:.85">Bugün handa iş arayan kimse yok. Başka hanlara uğra ya da birkaç gün sonra yeniden gel.</small></div>`;
+  for (const i of here) { const d = npcDef(i); h += row(`${d.P.ic} ${d.n}`, `${d.P.n} · ${'★'.repeat(d.lv)}${'☆'.repeat(3 - d.lv)}`, `<button class="btn xs primary" onclick="npcTalk(${i})">Konuş</button>`); }
+  h += `<div class="sec-h">👥 Yoldaşların (${mine.length}/${CMP_MAX}) · günlük ücret ${cmpWage(sl)}🪙</div>`;
+  if (!mine.length) h += `<div class="list-row"><small style="opacity:.85">Henüz yanında yoldaş yok. Hanlardaki meslek sahiplerini sancağına katabilirsin.</small></div>`;
+  for (const c of mine) { const d = npcDef(c.i); if (d) h += row(`${d.P.ic} ${d.n}`, cmpEffTxt(d), `<button class="btn xs" onclick="npcTalk(${c.i})">Konuş</button>`); }
+  const ru = npcRumor(sid);
+  if (ru.length) h += `<div class="list-row"><b>🍺 Hancı fısıldıyor</b><div style="font-size:11.5px;margin-top:4px;opacity:.9">${ru.join('<br>')}</div></div>`;
+  return h;
+}
+// --- Konuşma penceresi (yalnız bu cihazda; kiralama ev sahibine gider) ---
+let npcOpenI = -1, npcPage = 'hi';
+function npcTalk(i) {
+  let m = $('npcModal');
+  if (!m) {
+    m = document.createElement('div'); m.id = 'npcModal'; m.className = 'screen hidden'; m.style.zIndex = '48';
+    m.innerHTML = `<div class="card wide" style="text-align:left;max-width:520px"><div style="display:flex;gap:12px;align-items:center"><div id="npcFace" style="font-size:44px;line-height:1"></div><div><h2 id="npcName" style="margin:0"></h2><p class="sub" id="npcRole" style="margin:2px 0 0"></p></div></div>
+      <div id="npcSay" style="margin:12px 0;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.06);font-size:14px;line-height:1.45;font-style:italic"></div>
+      <div id="npcOpts" style="display:flex;flex-direction:column;gap:6px"></div></div>`;
+    document.body.appendChild(m);
+  }
+  npcOpenI = i; npcPage = cmpList(mySlot()).some(c => c.i === i) ? 'mine' : 'hi'; m.classList.remove('hidden'); renderNpc();
+}
+window.npcTalk = npcTalk;
+function npcClose() { npcOpenI = -1; const m = $('npcModal'); if (m) m.classList.add('hidden'); }
+function npcPick(p) {
+  const sl = mySlot();
+  if (p === 'bye') return npcClose();
+  if (p === 'hire') { npcPage = 'wait'; venueDo('hire', String(npcOpenI)); setTimeout(renderNpc, 150); setTimeout(renderNpc, 900); return; }
+  if (p === 'fire2') { venueDo('fire', String(npcOpenI)); npcPage = 'gone'; }
+  else npcPage = p;
+  renderNpc();
+}
+window.npcPick = npcPick;
+function renderNpc() {
+  const m = $('npcModal'); if (!m || npcOpenI < 0) return;
+  const d = npcDef(npcOpenI); if (!d) return npcClose();
+  const sl = mySlot(), ps = PL(sl), mine = cmpList(sl).some(c => c.i === d.i), full = cmpList(sl).length >= CMP_MAX, cost = cmpHireCost(sl, d), wage = CMP_WAGE[d.lv];
+  if (npcPage === 'wait' && mine) npcPage = 'joined';
+  const L = {
+    hi: d.hi, bio: d.bio, job: `${cmpEffTxt(d)} Ustalığım: ${'★'.repeat(d.lv)}${'☆'.repeat(3 - d.lv)}.`,
+    offer: `Sancağına katılırım. Şimdi ${cost}🪙 peşin, sonra her gün ${wage}🪙 ücret. Anlaştık mı?`,
+    wait: 'Peki… (kese uzatılıyor)', joined: d.join, mine: 'Emrindeyim, komutan. Ne buyurursun?',
+    how: `${cmpEffTxt(d)} Yolumuz uzun ama gönlüm rahat.`, fire: 'Yollarımızı ayırmak mı istiyorsun? Emin misin?', gone: 'Hakkını helal et. Beni yine hanlarda bulursun.'
+  };
+  const btn = (lab, p, cls = 'btn') => `<button class="${cls}" onclick="npcPick('${p}')">${lab}</button>`;
+  let o = '';
+  if (npcPage === 'mine' || npcPage === 'how') o = btn('Nasıl gidiyor?', 'how') + btn('Yollarımız ayrılsın', 'fire') + btn('Devam edelim', 'bye', 'btn primary');
+  else if (npcPage === 'fire') o = btn('Evet, ayrılalım', 'fire2', 'btn danger') + btn('Hayır, kal', 'mine', 'btn primary');
+  else if (npcPage === 'gone' || npcPage === 'joined') o = btn('Kapat', 'bye', 'btn primary');
+  else if (npcPage === 'wait') o = btn('Kapat', 'bye');
+  else {
+    o = btn('Kendinden bahset', 'bio') + btn('Ne iş yaparsın?', 'job');
+    if (npcPage === 'offer') o += full ? `<div style="opacity:.75;font-size:12px">Yanında zaten ${CMP_MAX} yoldaş var.</div>` : btn(`Anlaştık (${cost}🪙)`, 'hire', ps.gold >= cost ? 'btn primary' : 'btn');
+    else o += btn('Sancağıma katılır mısın?', 'offer', 'btn info');
+    o += btn('Hoşça kal', 'bye');
+  }
+  $('npcFace').textContent = d.P.ic; $('npcName').textContent = d.n;
+  $('npcRole').textContent = `${d.P.n} · ${'★'.repeat(d.lv)}${'☆'.repeat(3 - d.lv)}${mine ? ' · yoldaşın' : ''}`;
+  $('npcSay').textContent = '“' + (L[npcPage] || d.hi) + '”';
+  $('npcOpts').innerHTML = o;
+}

@@ -299,15 +299,19 @@ function renderClan() {
   const fiefInc = SETTLEMENTS.filter(x => x.fief === ms + 1 && !(x.type === 'village' && x.raid > 0)).reduce((a, x) => a + FIEF_INC[x.type], 0);
   const seatInc = SETTLEMENTS.filter(x => x.owner === 0 && x.type === 'city').length * 22 + SETTLEMENTS.filter(x => x.owner === 0 && x.type === 'castle').length * 12;
   const seatShare = mode === 'solo' ? seatInc : Math.floor(seatInc / 2);
-  const merc = ps.merc ? mercWage(p) : 0, wage = wageOf(p);
+  const merc = ps.merc ? mercWage(p) : 0, wage = wageOf(p), cw = cmpWage(ms);
   const fiefs = SETTLEMENTS.filter(x => x.fief === ms + 1).length, seats0 = SETTLEMENTS.filter(x => x.type !== 'village' && x.owner === 0).length;
   const infDay = (ps.sworn ? 0.3 + 0.4 * fiefs : 0) + (worldState.realm ? 0.3 + 0.3 * seats0 : 0);
   h += '<div class="sec-h">Günlük gelir-gider (senin birliğin)</div><div class="list-row"><div class="kv">';
-  h += `<span>🏘️ Tımar geliri</span><b class="pos">+${fiefInc}</b><span>🏰 Krallık yerlerinden pay</span><b class="pos">+${seatShare}</b><span>🗡️ Paralı asker ücreti</span><b class="pos">+${merc}</b><span>👥 Asker maaşı (${partyCount(p)} asker)</span><b class="neg">-${wage.toFixed(1)}</b>`;
-  const est = fiefInc + seatShare + merc - wage;
+  h += `<span>🏘️ Tımar geliri</span><b class="pos">+${fiefInc}</b><span>🏰 Krallık yerlerinden pay</span><b class="pos">+${seatShare}</b><span>🗡️ Paralı asker ücreti</span><b class="pos">+${merc}</b><span>👥 Asker maaşı (${partyCount(p)} asker)</span><b class="neg">-${wage.toFixed(1)}</b><span>🧭 Yoldaş ücreti (${cmpList(ms).length} kişi)</span><b class="neg">-${cw}</b>`;
+  const est = fiefInc + seatShare + merc - wage - cw;
   h += `<span><b>Tahmini net</b></span><b class="${est < 0 ? 'neg' : 'pos'}">${est >= 0 ? '+' : ''}${est.toFixed(1)}</b><span>Son gün gerçekleşen</span><b>${(ps.net || 0) >= 0 ? '+' : ''}${ps.net || 0}</b>`;
   h += `<span>🔷 Nüfuz</span><b>${(ps.inf || 0).toFixed(1)} (+${infDay.toFixed(1)}/gün)</b></div>
     <div style="font-size:11px;opacity:.7;margin-top:6px">Bir sefer günü 6 saniyedir. Altın yetmezse moral düşer ve askerler birlikten ayrılır. Nüfuz yemin etmişken ya da krallık kurmuşken zaferlerden ve tımarlardan gelir.</div></div>`;
+  // 1.48.0: yoldaşlar
+  h += `<div class="sec-h">🧭 Yoldaşlar (${cmpList(ms).length}/${CMP_MAX})</div>`;
+  h += cmpList(ms).length ? cmpList(ms).map(c => { const d = npcDef(c.i); return d ? `<div class="list-row"><b>${d.P.ic} ${d.n}</b> <small>· ${d.P.n} ${'★'.repeat(d.lv)}</small><br><small style="opacity:.85">${cmpEffTxt(d)} Günlük ücret ${CMP_WAGE[d.lv]}🪙.</small></div>` : ''; }).join('')
+    : '<div class="list-row"><small style="opacity:.85">Yanında yoldaş yok. Şehir ve kale hanlarında iş arayan askerler, tüccarlar, hekimler, mühendisler ve soylular bulunur.</small></div>';
   $('clanBody').innerHTML = h;
 }
 

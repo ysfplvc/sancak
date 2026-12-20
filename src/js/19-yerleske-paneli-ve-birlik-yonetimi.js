@@ -72,7 +72,7 @@ function stepBuild(dt) {
     for (const sl of b.j.slice()) if (!near(sl) || !playerCanSiege(sl, s.owner)) leaveSiege(sl, s, 'uzaklaştı');
     if (s.owner === 0 || !near(b.o) || !playerCanSiege(b.o, s.owner) || besiegerOf(s)) { leaveSiege(b.o, s, near(b.o) ? '' : `${names[b.o]} uzaklaştı`); continue; }
     if (b.t >= BUILD_T[b.m]) continue;
-    b.t = Math.min(BUILD_T[b.m], b.t + dt);
+    b.t = Math.min(BUILD_T[b.m], b.t + dt * (1 + cmpB(b.o, 'muhendis'))); // 1.48.0: mühendis yoldaş
     if (b.t >= BUILD_T[b.m]) { wnews(`✅ ${METH_NAME[b.m]} hazır: ${s.name} hücuma açık!`, 1); lastRenderedSettleKey = ''; }
   }
 }

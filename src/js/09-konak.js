@@ -495,7 +495,7 @@ function stepWorld(dt) {
       const ps = PL(p.slot);
       if (soloBot && p.slot === 1) continue;
       if (ps.captive <= 0) {
-        ps.wacc = (ps.wacc || 0) + wageOf(p);
+        ps.wacc = (ps.wacc || 0) + wageOf(p) + cmpWage(p.slot); // 1.48.0: yoldaş ücreti
         const pay = Math.floor(ps.wacc); ps.wacc -= pay;
         if (ps.gold >= pay) ps.gold -= pay;
         else {

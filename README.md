@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.47.16**
+**Version: 1.48.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,13 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.48.0
+- Companions (stage 6, part 1): 15 named NPCs with a profession (veteran soldier, merchant, physician, engineer, noble) and a skill level of 1–3 sit in city and castle taverns and move to another tavern every 10 days
+- Talk to them in the tavern in a pop-up conversation (ask about their past and their skills, then offer them a place under your banner); up to 3 companions, each with a hiring fee and a small daily wage
+- Effects: soldiers gain more experience (veteran), cheaper prices and better sales (merchant), part of the fallen soldiers survive wounded (physician), faster siege engines (engineer), more renown and better lord relations (noble)
+- The innkeeper tells you where other NPCs were seen; your companions and their wages are listed in the clan panel
+- Castles are bigger (112 x 58 m courtyard) and use the same arena, tavern, smithy and market buildings as cities
 
 ### 1.47.16
 - Siege ballistas use the new ballista model: the turret turns and the arms tilt as before, the bolt disappears while reloading and the winch handle still spins

@@ -134,7 +134,8 @@ const FIEF_INC = { village: 5, castle: 14, city: 24 };
 const liegeOf = slot => PL(slot).sworn || 0;
 const lordById = id => worldState.lords.find(l => l.id === id);
 const lrel = (slot, id) => ((PL(slot).lr || {})[id]) || 0;
-function addRel(slot, id, d) { const ps = PL(slot); ps.lr = ps.lr || {}; ps.lr[id] = clamp((ps.lr[id] || 0) + d, -100, 100); }
+function addRel(slot, id, d) { const ps = PL(slot); if (d > 0) d *= 1 + cmpB(slot, 'soylu'); // 1.48.0: soylu yoldaş
+  ps.lr = ps.lr || {}; ps.lr[id] = clamp((ps.lr[id] || 0) + d, -100, 100); }
 function addKRel(slot, k, d) { for (const l of worldState.lords) if (l.k === k) addRel(slot, l.id, d); }
 const kFavor = (slot, k) => { const ls = worldState.lords.filter(l => l.k === k); return ls.length ? Math.round(ls.reduce((a, l) => a + lrel(slot, l.id), 0) / ls.length) : 0; };
 const fiefsOf = slot => SETTLEMENTS.filter(s => s.fief === slot + 1);
@@ -734,7 +735,7 @@ function finalizeBattleRewards(win, retreat) {
         if (item) sold = !giveItem(s, item);
       }
       res = gainCmdXp(s, xpGain);
-      ps.renown += renown;
+      ps.renown += Math.round(renown * (1 + cmpB(s, 'soylu'))); // 1.48.0: soylu yoldaş
       // 1.8: krallığa bağlıysan zafer nüfuz getirir
       if (ps.sworn || worldState.realm) ps.inf = r2((ps.inf || 0) + (enc && enc.kind === 'siege' ? 5 : enc && enc.kind === 'lord' ? 3 : 1));
       // Sağ kalan askerlere zafer deneyimi

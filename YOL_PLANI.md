@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.47.16 (yayında değil) · 1.45.0 yayında · Sıradaki: yayın ve telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.48.0 (yayında değil) · 1.45.0 yayında · Sıradaki: yayın ve telefonda deneme*
 
 ## Temel kararlar
 
@@ -13,7 +13,7 @@
 
 ---
 
-## 📋 Durum özeti (20 Aralık 2026, 1.47.16)
+## 📋 Durum özeti (20 Aralık 2026, 1.48.0)
 
 ✅ yapıldı · 🟡 bir kısmı yapıldı · ❌ henüz yapılmadı
 
@@ -22,29 +22,29 @@
 - ✅ **Aşama 3 — Büyük harita, 5 krallık** (1.37.0, 1.38.0'da yeniden çizildi).
 - ✅ **Aşama 4 — Ekonomi:** mal ticareti (1.39.0), kendi kervanın (1.41.0), işletmeler (1.42.0).
 - ✅ **Aşama 5 — Yerleşke ilişkisi** (1.38.5).
-- ❌ **Aşama 6 — NPC ve lord havuzu:** meslekli NPC'ler (asker, tüccar, doktor, mühendis, soylu) ve lordları kendi tarafına çekme yok.
-- 🟡 **Aşama 7 — Yaşayan şehirler:** pazar, han, meşaleler, dolaşan halk var. Handa NPC sohbeti ve gece ışıklı pencereler yok.
+- 🟡 **Aşama 6 — NPC ve lord havuzu:** 1. bölüm bitti (1.48.0): 15 meslekli NPC hanlarda, açılır pencerede konuşma, en çok 3 yoldaş, meslek etkileri. 2. bölüm yok: lordları kendi tarafına çekme, soyluyu lord atama.
+- 🟡 **Aşama 7 — Yaşayan şehirler:** pazar, han, meşaleler, dolaşan halk, handa NPC sohbeti (açılır pencere, 1.48.0) var. Han içi çizimi (kullanıcı verecek) ve gece ışıklı pencereler yok.
 - 🟡 **Ses:** müzik yenilendi (1.47.14, üretilen müzik; dinlenip onaylanmadı). Savaş sesleri eski; gerçek ses kayıtlarıyla yapılacak.
 
-### Blender modelleri (1.46 – 1.47.16)
+### Blender modelleri (1.46 – 1.48.0)
 - ✅ Dünya haritası: 95 yerleşke modeli (şehir, kale, köy), haydut sığınakları, yerleşim düzenleyici, nihai yerleşim (1.47.9–1.47.10).
 - ✅ Şehir gezintisi: büyütülmüş şehir (128 x 88 m), mahalle evleri, han, demirci, arena, lonca (han modeli), pazar tezgâhları, kuyu, eşyalar.
 - ✅ Sur takımı: düz sur, kapı binası, kapı kanatları, sur merdiveni (şehir ve kale). Parıldama ve iç içe geçme düzeltildi (1.47.14–1.47.15).
 - ✅ Köşe kuleleri ve burçlar: dış gövde kule modellerinden, içteki oda (tahta taban, merdiven, tepe kapağı) kodla korunuyor; burcun dışa bakan fazla kapısı taşla örülü (1.47.16).
 - ✅ Balista (dönen ve eğilen parçalarıyla) ve kaynar yağ kazanı (eğilen kazan) modelleri kuşatmada (1.47.16). Balista modelinde dolum kolu yok; kodla ekli.
-- ❌ Kale mekânları (han, demirci, pazar, arena) eski çizimde: modeller kale avlusuna sığmıyor.
+- ✅ Kale mekânları: kale büyütüldü (112 x 58 m avlu), han, demirci, pazar ve arena şehirdekiyle aynı modeller (1.48.0).
 
 ### Bilinen eksikler ve denenmeyenler
-- **1.46.0 – 1.47.16 yayınlanmadı.** Yayın yalnız "Yayınla" denince yapılır.
+- **1.46.0 – 1.48.0 yayınlanmadı.** Yayın yalnız "Yayınla" denince yapılır.
 - Telefonda ısınma: 1.45'te ısı ayarları eklendi, **gerçek telefonda denenmedi** → [ISI_PLANI.md](ISI_PLANI.md). Modeller açılışa ~5 MB indirme ekledi; telefonda hız ölçülmedi.
 - İki gerçek telefonla co-op denenmedi.
 - Arena altın ödülü kapalı (1.45); maçlar 1.47.13'ten beri yeniden başlıyor, yalnız silah ustalığı veriyor.
 - Köylerde gezinti yok.
 
 ## 🎯 Sıradaki işler (öncelik sırası)
-1. **Yayın ve telefonda deneme:** 1.47.16'yı yayınla; telefonda ısınma, hız, açılış süresi, sur üstü parıldama ve yeni müzik denensin.
-2. **Aşama 7'nin eksikleri:** handa NPC sohbeti, gece pencere ışıkları. Küçük iş.
-3. **Aşama 6 — NPC ve lord havuzu:** büyük iş; önce tasarım (kaç NPC, nerede bulunur, ücret, beceriler), sonra kod.
+1. **Yayın ve telefonda deneme:** 1.48.0'ı yayınla; telefonda ısınma, hız, açılış süresi, sur üstü parıldama, büyüyen kale ve yeni müzik denensin.
+2. **Aşama 6, 2. bölüm — lordları kendi tarafına çekme:** lordla ilişki yüksekse ve soylu yoldaş yanındaysa ikna konuşması; krallık kurulunca soylu yoldaşı lord atama. Önce tasarım konuşulacak.
+3. **Han içi:** kullanıcı han içi çizimini verince handaki NPC'ler masalarda oturacak, konuşma onlara yürüyerek açılacak. Ayrıca gece pencere ışıkları.
 4. **Arena ödülü:** sınırsız altın kasılmasın diye günlük sınır ya da artan zorlukla geri aç.
 5. **Ses:** gerçek, lisanslı küçük ses dosyaları; önce kısa bir ses deneme sayfası.
 
@@ -421,7 +421,12 @@ Not: Kapı sorununun asıl sebebi bekleme değildi. Askerler içeri giriyordu, a
 - **İlişkiyi düzelten şeyler:** köyü korumak, haydut temizlemek, bağış yapmak.
 - **İlişkiyi bozan şeyler:** yağma, ağır vergi, köyün yakınında kaybedilen savaş.
 
-## Aşama 6 — NPC ve lord havuzu (1.42–1.43)
+## Aşama 6 — NPC ve lord havuzu (1.48.0'da başladı)
+
+**1. bölüm (1.48.0, yapıldı):** 15 adlı NPC (her meslekten 3, ustalık 1-3) şehir ve kale hanlarında oturur, 10 günde bir başka hana geçer (yer günden hesaplanır, co-op'ta iki cihazda aynı). Handa açılır pencerede konuşulur: geçmişi, becerisi, teklif. Kiralama peşin ücret (180 / 360 / 600) ve günlük ücret (2 / 3 / 5). En çok 3 yoldaş; aynı meslekten ikincisi etkiyi büyütmez. Etkiler: kıdemli asker askerlerin deneyimi +%20/35/50; tüccar fiyatlar -%4/7/10, satış +%4/7/10; hekim düşenlerin %15/25/35'i yaralı kurtulur; mühendis kuşatma aracı %25/40/60 hızlı; soylu zafer ünü ve lord ilişki kazancı +%15/25/40. Hancı başka hanlardaki iki NPC'yi söyler. Yoldaşlar klan panelinde listelenir. Kod: `src/js/11a-yoldaslar-ve-han-sohbeti.js`.
+
+**Eski tasarım notları:**
+
 
 - Lordlar artık yoktan var olmayacak. Oyunda sabit bir **lord havuzu** ve bir **NPC havuzu** olacak.
 - **NPC'ler** şehirlerde bulunacak ve birliğine alınabilecek. Her NPC'nin bir mesleği olacak:

@@ -59,7 +59,8 @@ const newPlayerState = () => ({
   eq: { w: '', a: '', h: '', b: '' }, inv: [], // 0.8: ganimet teçhizatı
   last: { loot: 0, xp: 0, mor: 0, out: '' },
   inf: 0, wacc: 0, net: 0, army: null, ql: [], // 1.8: nüfuz, maaş birikimi, günlük net, ordu, biten görevler
-  goods: { tahil: 0, demir: 0, kumas: 0 }
+  goods: { tahil: 0, demir: 0, kumas: 0 },
+  cmp: [] // 1.48.0: yoldaşlar (meslekli NPC'ler): [{ i: NPC_DEFS sırası, d: katıldığı gün }]
 });
 
 const TRADE_GOODS = [
@@ -89,7 +90,9 @@ function goodShift(cityId, gk) {
   const m = worldState.mkt && worldState.mkt[cityId];
   return m && m[gk] ? m[gk] : 0;
 }
-function goodBuyPrice(slot, s, gk) {
+// 1.48.0: tüccar yoldaş alışı ucuzlatır, satışı kazançlı yapar
+function goodBuyPrice(slot, s, gk) { return Math.max(1, Math.round(goodRawPrice(s, gk) * (1 - cmpB(slot, 'tuccar')))); }
+function goodRawPrice(s, gk) {
   const gi = TRADE_GOODS.findIndex(x => x.k === gk);
   if (gi < 0) return 1;
   const base = TRADE_GOODS[gi].base;
@@ -99,7 +102,7 @@ function goodBuyPrice(slot, s, gk) {
   return Math.max(1, Math.round(base * (regMul + varOff) * (1 + shift)));
 }
 function goodSellPrice(slot, s, gk) {
-  return Math.max(1, Math.round(goodBuyPrice(slot, s, gk) * 0.85));
+  return Math.max(1, Math.round(goodRawPrice(s, gk) * 0.85 * (1 + cmpB(slot, 'tuccar'))));
 }
 function tradeGood(slot, s, gk, qty, isBuy, notify) {
   if (!s || s.type !== 'city') return;
@@ -357,7 +360,7 @@ const coDist = () => { const P = worldState.parties; return Math.hypot(P[0].x - 
 const moraleOf = slot => PL(slot).morale;
 const moraleDmg = m => m >= 75 ? 1.15 : (m < 30 ? 0.8 : 1.0);
 const moraleSpdOf = m => m >= 75 ? 1.12 : (m < 30 ? 0.85 : 1.0);
-const priceMul = slot => 1 - 0.03 * PL(slot).tr.tic;
+const priceMul = slot => 1 - 0.03 * PL(slot).tr.tic - cmpB(slot, 'tuccar'); // 1.48.0: tüccar yoldaş
 const priceOf = (slot, base) => Math.max(1, Math.round(base * priceMul(slot)));
 const partyCap = slot => 30 + 2 * PL(slot).tr.lid + 5 * clanTier(); // 1.8: her klan kademesi +5
 const escapeChance = slot => Math.min(0.95, 0.35 + 0.06 * PL(slot).tr.tak);
