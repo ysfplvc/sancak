@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.52.0 (1.51.0 ve 1.52.0 yayında değil; 1.50.0 yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.52.0 (yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -35,7 +35,7 @@
 - ✅ Kale mekânları: kale büyütüldü (112 x 58 m avlu), han, demirci, pazar ve arena şehirdekiyle aynı modeller (1.48.0).
 
 ### Bilinen eksikler ve denenmeyenler
-- **1.51.0 ve 1.52.0 yayınlanmadı** (yerleşke paneli, kervanlar, işletmeler, herkesle portreli konuşma, ansiklopedi Karakterler); bilgisayarda denendi. **1.50.0 yayında** (20 Aralık 2026). Han içi bilgisayarda denendi; telefonda ve iki gerçek cihazla co-op denenmedi. Yayın yalnız "Yayınla" denince yapılır.
+- **1.51.0 ve 1.52.0 yayında** (20 Aralık 2026; yerleşke paneli, kervanlar, işletmeler, herkesle portreli konuşma, ansiklopedi Karakterler); bilgisayarda denendi. Han içi bilgisayarda denendi; telefonda ve iki gerçek cihazla co-op denenmedi. Yayın yalnız "Yayınla" denince yapılır.
 - Telefonda ısınma: 1.45'te ısı ayarları eklendi, **gerçek telefonda denenmedi** → [ISI_PLANI.md](ISI_PLANI.md). Modeller açılışa ~5 MB indirme ekledi; telefonda hız ölçülmedi.
 - İki gerçek telefonla co-op denenmedi.
 - Arena altın ödülü kapalı (1.45); maçlar 1.47.13'ten beri yeniden başlıyor, yalnız silah ustalığı veriyor.
@@ -82,12 +82,12 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 
 ---
 
-## ✅ Herkesle portreli konuşma, ansiklopedi Karakterler — 1.52.0 (yayında değil)
+## ✅ Herkesle portreli konuşma, ansiklopedi Karakterler — 1.52.0 (yayında)
 - Konuşma penceresi herkesle açılır: lord (krallık renginde), kral (açık miğfer + altın taç), kervanbaşı, haydut başı, demirci, pazarcı, hancı, paralı asker, lonca kâhyası, arena ustası. Solda kıpırdayan 3B portre, sağda söylediği söz.
 - Eylem düğmeleri "… ile konuş" yazar (ör. "💬 Genç Bey Orhan ile konuş").
 - Ansiklopedi sırası: Krallıklar, Lordlar, Yerleşkeler, Karakterler, Birlikler. Karakterler sekmesinde meslek, ustalık, etkisi, ücreti, şu an nerede olduğu ve hikâyesi.
 
-## ✅ Yerleşke paneli, kervanlar, işletmeler, konuşma ekranı — 1.51.0 (yayında değil)
+## ✅ Yerleşke paneli, kervanlar, işletmeler, konuşma ekranı — 1.51.0 (yayında)
 - Yerleşke adının altında oranın lordu yazar (kralın oturduğu yerde kral; lordu olmayan yer "doğrudan krala bağlı"). 40 kale ve şehrin 11'inde lord yaşamıyor.
 - "Lord olmak için…" yerine "… ile görüşme talep et" (lord ya da kral); orada değilse düğme gri.
 - Bağışla ilişki artırma kaldırıldı. Paralı askerlik sol sütunda.
