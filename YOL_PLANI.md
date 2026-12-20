@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.53.0 (yayında değil; 1.52.0 yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.54.0 (1.53.0 ve 1.54.0 yayında değil; 1.52.0 yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -44,7 +44,7 @@
 ## 🎯 Sıradaki işler (öncelik sırası)
 1. **Telefonda deneme:** 1.49.0 yayında; telefonda ısınma, hız, açılış süresi, sur üstü parıldama, büyüyen kale ve yeni müzik denensin.
 2. **Gece pencere ışıkları:** geceleri han ve evlerin pencereleri ışıklı görünsün. (Han içi 1.50.0'da yapıldı: model `blender/han-ici.py`, kod `src/js/11b-han-ici.js`.)
-3. **Arena ödülü:** sınırsız altın kasılmasın diye günlük sınır ya da artan zorlukla geri aç.
+3. ✅ **Arena ödülü:** 1.54.0 turnuvalarıyla çözüldü (ödül seyrek turnuvada; sıradan maç yalnız ustalık verir).
 4. **Ses:** gerçek, lisanslı küçük ses dosyaları; önce kısa bir ses deneme sayfası.
 
 ---
@@ -55,8 +55,8 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 
 ### Öncelikli üç fikir
 1. ✅ **Esir lord ve fidye** (1.53.0) — *Opus.* Sahada yenilen lord esir alınabilir. Seçenekler: fidye (altın), serbest bırak (ilişki çok artar, 1.49'daki lord çekmeye yol açar), zindanda tut (kralı öfkelenir, lord bir süre savaşamaz). Kayıt, co-op eşlemesi ve lord yeniden doğma kuralı değişir.
-2. **Turnuvalar** — *Opus.* Birkaç haftada bir rastgele şehirde turnuva duyurulur. Tek oyunculu da girilir (şu an yalnız co-op). Ödül altın + ün + lord ilişkisi; turnuva seyrek olduğu için sınırlı. Bekleyen "arena ödülü" işini de çözer.
-3. **Rastgele olaylar** — *Sonnet.* Kıtlık (erzak pahalanır), salgın (asker kaybı), hasat bayramı (ilişki artar), göçmenler (asker), haydut ayaklanması. Bazıları seçim sorar ("200 altın ver ya da reddet").
+2. ✅ **Turnuvalar** (1.54.0) — *Opus.* Birkaç haftada bir rastgele şehirde turnuva duyurulur. Tek oyunculu da girilir (şu an yalnız co-op). Ödül altın + ün + lord ilişkisi; turnuva seyrek olduğu için sınırlı. Bekleyen "arena ödülü" işini de çözer.
+3. ✅ **Rastgele olaylar** (1.54.0) — *Sonnet.* Kıtlık (erzak pahalanır), salgın (asker kaybı), hasat bayramı (ilişki artar), göçmenler (asker), haydut ayaklanması. Bazıları seçim sorar ("200 altın ver ya da reddet").
 
 ### Krallık ve hanedan
 - **Evlilik** — *Opus.* Lord ya da kral ailesinden biriyle evlilik: ittifak + çeyiz.
@@ -82,9 +82,16 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 
 ---
 
+## ✅ Yeni plan Aşama 2: rastgele olaylar ve turnuvalar — 1.54.0 (yayında değil)
+- 12–20 günde bir olay: kıtlık (bir krallıkta erzak 25 gün %60 pahalı, gönüllüler yarıya), salgın (şehrin garnizonu erir, 20 gün yakınında kalan ordu her gün ~%4 asker kaybeder), hasat bayramı (15 gün erzak %30 ucuz, köyler dolu), göçmenler, haydut ayaklanması (çevredeki çeteler 1.6 kat büyür, köy yağmalanır).
+- Seçim soran olaylarda ulak portreli pencereyle gelir: ambarları aç (200🪙, kendi krallığında kıtlık), bayrama bağış (100🪙 → ün +4, lordlarla +3), göçmenleri askere al ya da köyüne yerleştir. Süren olaylar yerleşke adının altında yazar.
+- Turnuva: 30–45 günde bir dost şehirde 15 gün. Şehirde gez → Arena: giriş 60🪙, 3 tur (Kılıç ustası, Yeniçeri şampiyonu, Turnuva şampiyonu). Şampiyon 450🪙 + 10 ün + o krallığın lordlarıyla +5. Yenilen ya da çekilen elenir. Bekleyen "arena ödülü" işi böylece çözüldü (sıradan arena maçları yine yalnız ustalık verir).
+- Esir lordu karşılıksız bırakmak artık lordla +12, kralıyla +2 (zindandan +10 / +2).
+- Kod: `src/js/12c-dunya-olaylari.js`. Denenmedi: iki cihazla co-op'ta olay ve turnuva.
+
 ## ✅ Yeni plan Aşama 1: esir lord, fidye ve zindan — 1.53.0 (yayında değil)
 - Sahada ordusu yenilen lord %65 olasılıkla esir düşer (Kara Bey hep kaçar). Karar penceresi savaştan sonra kendiliğinden açılır.
-- Seçenekler: fidye (krallığı hemen öder), karşılıksız serbest bırak (lordla ilişki +22, kralıyla +5), en yakın kale/şehrinin zindanına at (lord −15, kral −10).
+- Seçenekler: fidye (krallığı hemen öder), karşılıksız serbest bırak (lordla ilişki +12, kralıyla +2), en yakın kale/şehrinin zindanına at (lord −15, kral −10).
 - Zindandaki lord yeni ordu kuramaz; fidyesi günde %2 artar (en çok 1.6 kat). Yerleşke panelinden "⛓️ Zindan" ile ziyaret: konuş, fidyeyle bırak, serbest bırak, krallığına katılmaya ikna et (şans esir gün sayısı ve ilişkiyle artar; katılırsa eski krallığına yeni lord gelir).
 - Günde ~%1 kaçma şansı; kale el değiştirirse esirler kurtulur. Ansiklopedide "zindanında esir" yazar; kayıt ve co-op eşlemesi var (kod: `src/js/12b-esir-lord.js`).
 - Denenmedi: iki cihazla co-op'ta esir kararı.

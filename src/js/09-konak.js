@@ -337,6 +337,7 @@ function recruitBlock(s) {
 }
 function addSRel(s, d) { if (s) s.rel = clamp((s.rel || 0) + d, -100, 100); }
 function resetWorldCampaign() {
+  Object.assign(worldState, { wev: [], nextEv: undefined, nextTour: undefined, tour: 0, evN: 0 }); // 1.54.0
   KINGDOMS[0].n = 'Sancak Hanesi';
   for (const s of SETTLEMENTS) {
     s.owner = s.k; s.bld = null; s.stvO = undefined;
@@ -461,6 +462,7 @@ function stepWorld(dt) {
     const soloBot = mode === 'solo';
     worldState.day = (worldState.day || 0) + 1; // 1.8: takvim
     prisonDay(); // 1.53.0: zindandan kaçış
+    worldEventsDay(); // 1.54.0: rastgele olaylar ve turnuva
     if (worldState.day % 10 === 0 && worldState.mkt) {
       for (const id in worldState.mkt) {
         const m = worldState.mkt[id];

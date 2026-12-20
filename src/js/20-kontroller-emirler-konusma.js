@@ -429,7 +429,7 @@ function openTalk(kd, id) {
   $('talkModal').classList.remove('hidden');
   // 1.52.0: konuşulan kişinin portresi
   const L = (kd === 'L' || kd === 'P') && worldState.lords.find(l => l.id === id), cv = kd === 'C' && (worldState.caravans || []).find(c => c.id === id);
-  talkPortrait('talkPic', L ? lordSpec(L) : cv ? { k: 'cv' + (cv.k || 0), t: 'civ', seed: 7 + (cv.k || 0) * 4 } : kingSpec(id));
+  talkPortrait('talkPic', kd === 'E' ? { k: 'ulak', t: 'civ', seed: 11 } : L ? lordSpec(L) : cv ? { k: 'cv' + (cv.k || 0), t: 'civ', seed: 7 + (cv.k || 0) * 4 } : kingSpec(id));
 }
 function closeTalk() { talkUI = null; $('talkModal').classList.add('hidden'); }
 function sendTalk(a) {
@@ -444,7 +444,11 @@ function renderTalk() {
   const tm = ps.tmsg && ps.tmsg.n > talkSeen && ps.tmsg.key === talkUI.kd + talkUI.id ? ps.tmsg.m : '';
   const btn = [];
   let title, text, info = null, role = '', noBye = false;
-  if (talkUI.kd === 'P') { // 1.53.0: esir lord
+  if (talkUI.kd === 'E') { // 1.54.0: olay ulağı
+    const o = (ps.evQ || []).find(x => x.id === talkUI.id);
+    if (!o) { if (!tm) return closeTalk(); title = '📜 Ulak'; role = 'Haber'; text = ''; }
+    else { const v = evTalkView(ms, o); ({ title, role, text } = v); btn.push(...v.btn); noBye = true; }
+  } else if (talkUI.kd === 'P') { // 1.53.0: esir lord
     const L = worldState.lords.find(l => l.id === talkUI.id);
     if (!L) return closeTalk();
     if (!L.pr || L.pr.o !== ms) { if (!tm) return closeTalk(); title = `⛓️ ${L.n}`; role = 'Eski esir'; text = ''; }
@@ -527,7 +531,7 @@ function renderTalk() {
     box.appendChild(b);
   }
   if (noBye) return; // esir kararı verilmeden pencere kapanmaz
-  const bye = document.createElement('button'); bye.className = 'btn'; bye.textContent = talkUI.kd === 'P' && !btn.length ? 'Tamam' : '🚶 Ayrıl'; bye.onclick = closeTalk; box.appendChild(bye);
+  const bye = document.createElement('button'); bye.className = 'btn'; bye.textContent = (talkUI.kd === 'P' || talkUI.kd === 'E') && !btn.length ? 'Tamam' : '🚶 Ayrıl'; bye.onclick = closeTalk; box.appendChild(bye);
 }
 const _pv = new THREE.Vector3();
 function pickWorldParty(cx, cy) {

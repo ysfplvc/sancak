@@ -53,7 +53,7 @@ function talkPrisoner(slot, id, a, say) {
     return say(`${L.n}: "Altınını aldın. Bir dahaki karşılaşmamızda bu kadar şanslı olmayacaksın."\n(+${g}🪙)`);
   }
   if (a === 'free') {
-    addRel(slot, L.id, inDun ? 15 : 22); addRel(slot, KING_ID(k), 5);
+    addRel(slot, L.id, inDun ? 10 : 12); addRel(slot, KING_ID(k), 2);
     wnews(`🕊️ ${names[slot]}, esir aldığı ${L.n} adlı lordu karşılıksız serbest bıraktı.`, 1);
     freeLord(L, 60);
     return say(`${L.n}: "Bu cömertliği unutmayacağım. Borcumu bir gün öderim."\n(ilişki artar)`);
@@ -109,13 +109,13 @@ function prisTalkView(ms, L) {
     text = `“Yenildim… Kılıcım senin. Ne yapacaksan yap.”\nOrdusu dağıldı; ${L.n} artık senin esirin. Kararını ver:`;
     const D = nearestDungeon(ms);
     btn.push([`💰 Fidye iste (${kn} ${g}🪙 öder, lord serbest)`, 'ransom', false, 'btn primary']);
-    btn.push(['🕊️ Karşılıksız serbest bırak (lordla ilişki +22, kralıyla +5)', 'free', false]);
+    btn.push(['🕊️ Karşılıksız serbest bırak (lordla ilişki +12, kralıyla +2)', 'free', false]);
     btn.push([D ? `⛓️ Zindana at: ${D.name} (fidyesi günden güne artar; kralı öfkelenir)` : '⛓️ Zindana at (zindanı olan kalen ya da şehrin yok)', 'jail', !D]);
   } else {
     text = `“${prisDays(L) < 3 ? 'Ne istiyorsun? Beni burada çürütmeye mi geldin?' : prisDays(L) < 15 ? 'Yine sen… Hükümdarım hâlâ fidyemi ödemedi mi?' : 'Bu zindanda aylar geçti. Artık her teklife kulağım açık.'}”\n${S ? S.name : ''} zindanında, ${prisDays(L)} gündür esir.`;
     btn.push(['💬 Konuş', 'chat', talkCd(ms, 'P' + L.id) > 0]);
     btn.push([`💰 Fidyeyle bırak (+${g}🪙)`, 'ransom', false, 'btn primary']);
-    btn.push(['🕊️ Karşılıksız serbest bırak (ilişki +15)', 'free', false]);
+    btn.push(['🕊️ Karşılıksız serbest bırak (lordla ilişki +10, kralıyla +2)', 'free', false]);
     const je = joinErr(ms, L);
     btn.push([`🤝 Krallığıma katıl, özgür kal (şans %${Math.round(joinChance(ms, L) * 100)})${je ? ' · ' + je : ''}`, 'join', !!je, 'btn info']);
   }

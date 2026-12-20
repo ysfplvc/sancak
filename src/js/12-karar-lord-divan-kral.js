@@ -311,6 +311,7 @@ function handleTalk(slot, kd, id, a) {
   if (kd === 'K') return talkKing(slot, id, a, say);
   if (kd === 'C') return talkCaravan(slot, id, a, say); // 1.37: kervanbaşı
   if (kd === 'P') return talkPrisoner(slot, id, a, say); // 1.53.0: esir lord
+  if (kd === 'E') return talkEvent(slot, id, a, say); // 1.54.0: olay ulağı
   const L = lordById(id);
   if (!L || L.dead) return;
   if (Math.hypot(p.x - L.x, p.z - L.z) > 16) return say(`${L.n} çok uzakta; yanına git.`);

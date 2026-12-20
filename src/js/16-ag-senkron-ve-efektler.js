@@ -14,6 +14,7 @@ function worldSnap() {
     reinforce: W.allyReinforced,
     ts: timeScale,
     dy: W.day || 0,
+    wev: [W.wev || [], W.tour || 0], // 1.54.0: olaylar ve turnuva
     kd: [W.war, W.kw, W.realm || 0, W.wars || 0, W.truce || 0, W.offer || 0, W.dipCd || 0, W.trust || kArr(50), W.pact || kArr(), W.ally || kArr(), W.mkt || {}],
     st: SETTLEMENTS.map(x => [x.id, x.owner, x.stock, Math.ceil(x.regenCd), x.pool, x.type === 'village' ? 0 : garPow(x), Math.ceil(x.raid || 0), x.bs || 0, x.fief || 0, x.rel || 0, bizSnap(x.id), x.bld ? [x.bld.o, x.bld.m, Math.round(x.bld.t), x.bld.j || []] : 0, x.type !== 'village' && Math.hypot(W.parties[1].x - x.x, W.parties[1].z - x.z) < 60 ? x.gar || {} : 0]), // 1.51.0: misafire yanındaki garnizonun dökümü
     p: W.parties.map(p => [p.slot, r2(p.x), r2(p.z), r2(p.tx), r2(p.tz), r2(p.yaw), p.roster, p.cap, p.txp || {}, p.inS || 0, p.stv || 0]),
@@ -92,6 +93,7 @@ function applySnapshot(s) {
     worldState.pending = s.w.pend || null;
     if (s.w.ts) timeScale = s.w.ts;
     if (s.w.dy !== undefined) worldState.day = s.w.dy;
+    if (s.w.wev) { worldState.wev = s.w.wev[0]; worldState.tour = s.w.wev[1]; }
     if (s.w.st) {
       let ownerChanged = false;
       for (const sa of s.w.st) {
