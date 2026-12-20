@@ -142,9 +142,9 @@ function innCtx(u) {
   for (const q of list) {
     if (q.dead || q.player >= 0 || !innIn(q)) continue;
     const k = q.troopKey || '', dx = q.x - u.x, dz = q.z - u.z;
-    if (k === 'civb') put(dx, dz, 2.9, { k: 'host', lab: '🍺 Hancı ile konuş' }, 0.2);
-    else if (k === 'inf3') put(dx, dz, 1.9, { k: 'merc', lab: '🗡️ Askerle konuş' }, 0.2);
-    else if (k.startsWith('civn')) { const i = +k.slice(4), n = npcDef(i); if (n) put(dx, dz, u.sit ? 2.6 : 1.9, { k: 'npc', i, lab: `${n.P.ic} ${n.n}` }, 0.2); }
+    if (k === 'civb') put(dx, dz, 2.9, { k: 'host', lab: '💬 Hancı ile konuş' }, 0.2);
+    else if (k === 'inf3') put(dx, dz, 1.9, { k: 'merc', lab: '💬 Paralı asker ile konuş' }, 0.2);
+    else if (k.startsWith('civn')) { const i = +k.slice(4), n = npcDef(i); if (n) put(dx, dz, u.sit ? 2.6 : 1.9, { k: 'npc', i, lab: `💬 ${n.n} ile konuş` }, 0.2); }
   }
   if (u.sit) return best;
   put(-x, (4.95 - z) * siegeState.sw, 1.35, { k: 'act', a: 'out', lab: '🚪 Dışarı çık' });

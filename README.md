@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.51.0**
+**Version: 1.52.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,11 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.52.0
+- Every conversation now uses the portrait window: lords (in their kingdom's colours), kings (open helmet and a gold crown), caravan masters, bandit leaders, the smith, the market trader, the innkeeper, mercenaries, the guild steward and the arena master each appear as a moving 3D figure with a line of speech
+- Action prompts read "Talk to …" (for example "💬 Genç Bey Orhan ile konuş", "💬 Demirci Usta ile konuş")
+- Encyclopedia: new Characters tab lists every tavern character by profession, with skill, effect, wage, where they are now and their story; tabs are ordered Kingdoms, Lords, Settlements, Characters, Troops
 
 ### 1.51.0
 - Settlement panel: the line under the name shows who rules the place (its lord, the king in his seat, or "held directly by the king"); the "become a lord" hint is replaced by "Request a meeting" with the local lord or the king, greyed out while they are away

@@ -393,7 +393,7 @@ function siegeActCtx(u) {
   if (!S.active || !u || u.dead || u.mounted || u.climb || u.clb || u.tl || !W.tt) return null;
   const lz = u.z * S.sw, y = u.yOffset || 0, att = u.team === S.at;
   if (S.walk && innIn(u)) return innCtx(u); // 1.50.0: han içi
-  const wv = walkVenueAt(u); if (wv) return { k: 'ven', id: wv.id, lab: wv.id === 'tavern' ? `${wv.ic} Hana gir` : `${wv.ic} ${wv.n}` }; // 1.36.10: gezinti mekânı
+  const wv = walkVenueAt(u); if (wv) return { k: 'ven', id: wv.id, lab: wv.id === 'tavern' ? `${wv.ic} Hana gir` : VENUE_PPL[wv.id] ? `💬 ${VENUE_PPL[wv.id].n} ile konuş` : `${wv.ic} ${wv.n}` }; // 1.52.0 // 1.36.10: gezinti mekânı
   // 1.36.9: savunan balistaya geçer / bırakır; kapı üstündeki kazandan yağ döker
   if (u.onBal) return { k: 'bl', lab: 'Balistayı bırak' };
   if (!att && !S.walk) {

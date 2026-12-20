@@ -347,7 +347,7 @@ function renderArmy() {
 }
 
 // ---- Ansiklopedi ----
-let encyTab = 'L';
+let encyTab = 'K'; // 1.52.0: sıra Krallıklar, Lordlar, Yerleşkeler, Karakterler, Birlikler
 document.querySelectorAll('[data-ency]').forEach(b => b.onclick = () => {
   encyTab = b.dataset.ency;
   document.querySelectorAll('[data-ency]').forEach(x => x.classList.toggle('active', x === b));
@@ -377,6 +377,18 @@ function renderEncy() {
         h += row(`<span style="color:${ownerCol(x.owner)}" data-go="${x.id}">🗺️ ${x.name}</span>`, `${kin}${x.bs ? ' · 🔥 kuşatmada' : ''}${x.raid > 0 ? ' · 🔥 yağmalı' : ''}`,
           `Sahibi: ${kin}${x.fief ? ' · ' + names[x.fief - 1] + ' tımarı' : ''}<br>${type !== 'village' ? `Garnizon gücü: ⚡${Math.round(typeof garPowShown === 'function' ? garPowShown(x) : garPow(x))}<br>` : ''}Gönüllü: ${x.stock}/${x.maxStock}${lin.length ? '<br>İçeride: ' + lin.join(', ') : ''}`);
       }
+    }
+  } else if (encyTab === 'C') { // 1.52.0: hanlarda dolaşan meslekli karakterler
+    for (const pr of Object.keys(CMP_PROF)) {
+      const P = CMP_PROF[pr];
+      h += `<div class="sec-h">${P.ic} ${P.n}</div>`;
+      NPC_DEFS.forEach((_, i) => {
+        const d = npcDef(i); if (!d || d.pr !== pr) return;
+        const by = cmpHiredBy(i), lord = cmpIsLord(i), inn = SETTLEMENTS.find(x => x.id === npcTavernOf(i));
+        const where = lord ? 'Lord oldu (Sancak beyi)' : by !== undefined ? `${names[by]} yoldaşı` : inn ? `${inn.name} hanında` : 'Yolda';
+        h += row(`${P.ic} ${d.n}`, `${'★'.repeat(d.lv)}${'☆'.repeat(3 - d.lv)} · ${where}`,
+          `Meslek: ${P.n} · ustalık ${d.lv}/3<br>${cmpEffTxt(d)}<br>Nerede: ${where}${by === undefined && !lord ? ' (10 günde bir başka hana geçer)' : ''}<br>Ücret: ${CMP_WAGE[d.lv]}🪙/gün<br><i>“${d.bio}”</i>`);
+      });
     }
   } else if (encyTab === 'T') {
     const BR = { inf: '🛡️ Piyade', rng: '🏹 Okçu', cav: '🐎 Atlı' };

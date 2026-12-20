@@ -248,10 +248,12 @@
 
 <!-- 0.8.1: SAVAŞ ÖNCESİ KARAR PENCERESİ -->
 <div class="screen hidden" id="encModal" style="z-index:43">
-  <div class="card">
-    <h2 id="encTitle">KARŞILAŞMA</h2>
-    <p class="sub" id="encText" style="white-space:pre-line;line-height:1.45"></p>
-    <div id="encBtns" style="display:flex;flex-direction:column;gap:8px"></div>
+  <div class="card wide npc-dlg">
+    <div class="npc-top">
+      <div class="npc-pic" id="encPic"><div class="npc-face" id="encFace"></div><div class="npc-tag"><b id="encWho"></b><span id="encRole"></span></div></div>
+      <div class="npc-say"><div class="npc-who" id="encTitle">KARŞILAŞMA</div><div id="encText" style="white-space:pre-line;line-height:1.45"></div></div>
+    </div>
+    <div id="encBtns" class="npc-opts"></div>
   </div>
 </div>
 
@@ -266,11 +268,12 @@
 
 <!-- 1.5: KONUŞMA (lord / kral) -->
 <div class="screen hidden" id="talkModal" style="z-index:42">
-  <div class="card">
-    <h2 id="talkTitle">KONUŞMA</h2>
-    <div id="talkInfo"></div>
-    <p class="sub" id="talkText" style="white-space:pre-line;line-height:1.45;text-align:left"></p>
-    <div id="talkBtns" style="display:flex;flex-direction:column;gap:8px"></div>
+  <div class="card wide npc-dlg">
+    <div class="npc-top">
+      <div class="npc-pic" id="talkPic"><div class="npc-face" id="talkFace"></div><div class="npc-tag"><b id="talkTitle">KONUŞMA</b><span id="talkRole"></span></div></div>
+      <div class="npc-say"><div class="npc-who" id="talkWho"></div><div id="talkInfo"></div><div id="talkText" style="white-space:pre-line;line-height:1.45"></div></div>
+    </div>
+    <div id="talkBtns" class="npc-opts"></div>
   </div>
 </div>
 
@@ -302,10 +305,11 @@
   <div class="card wide" style="text-align:left">
     <h2 style="text-align:center">📖 ANSİKLOPEDİ</h2>
     <div class="tabs scroll">
-      <button class="tab-btn active" data-ency="L">🛡️ Lordlar</button>
+      <button class="tab-btn active" data-ency="K">👑 Krallıklar</button>
+      <button class="tab-btn" data-ency="L">🛡️ Lordlar</button>
       <button class="tab-btn" data-ency="S">🏘️ Yerleşkeler</button>
+      <button class="tab-btn" data-ency="C">🧑 Karakterler</button>
       <button class="tab-btn" data-ency="T">🌳 Birlikler</button>
-      <button class="tab-btn" data-ency="K">👑 Krallıklar</button>
     </div>
     <div id="encyBody"></div>
     <button class="btn primary" data-close="encyModal" style="margin-top:8px">Kapat</button>

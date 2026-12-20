@@ -425,7 +425,11 @@ function openTalk(kd, id) {
   talkUI = { kd, id }; talkSig = '';
   const tm = PL(mySlot()).tmsg; talkSeen = tm ? tm.n : 0;
   renderTalk();
-  if (talkUI) $('talkModal').classList.remove('hidden');
+  if (!talkUI) return;
+  $('talkModal').classList.remove('hidden');
+  // 1.52.0: konuşulan kişinin portresi
+  const L = kd === 'L' && worldState.lords.find(l => l.id === id), cv = kd === 'C' && (worldState.caravans || []).find(c => c.id === id);
+  talkPortrait('talkPic', L ? lordSpec(L) : cv ? { k: 'cv' + (cv.k || 0), t: 'civ', seed: 7 + (cv.k || 0) * 4 } : kingSpec(id));
 }
 function closeTalk() { talkUI = null; $('talkModal').classList.add('hidden'); }
 function sendTalk(a) {
@@ -439,16 +443,16 @@ function renderTalk() {
   const ms = mySlot(), ps = PL(ms), p = worldState.parties[ms];
   const tm = ps.tmsg && ps.tmsg.n > talkSeen && ps.tmsg.key === talkUI.kd + talkUI.id ? ps.tmsg.m : '';
   const btn = [];
-  let title, text, info = null;
+  let title, text, info = null, role = '';
   if (talkUI.kd === 'L') {
     const L = worldState.lords.find(l => l.id === talkUI.id);
     if (!L || L.dead) return closeTalk();
     const hostile = hostileToPlayer(L.k, ms), own = L.k === 0, liege = L.k > 0 && (ps.sworn === L.k || ps.merc === L.k);
     const r = lrel(ms, L.id), myPow = calcRosterPower(p.roster, moraleOf(ms)), cd = key => talkCd(ms, key) > 0;
-    title = `🛡️ ${L.n}`;
+    title = `🛡️ ${L.n}`; role = `Lord · ${KINGDOMS[L.k].n}`;
     info = [['Krallık', `<span style="color:${ownerCol(L.k)}">${KINGDOMS[L.k].n}</span>`], ['Asker', L.count !== undefined ? L.count : partyCount(L)], ['Güç', '⚡' + L.power],
       ['İlişki', `<span style="color:${r < 0 ? '#fc8181' : r > 0 ? '#68d391' : 'inherit'}">${r > 0 ? '+' : ''}${r}</span>`]];
-    text = '';
+    text = '“' + (hostile ? 'Yolumdan çekil, yoksa kılıçlarımız konuşur!' : r >= 30 ? 'Hoş geldin dostum. Ne var ne yok?' : r < 0 ? 'Seni pek sevmem ama dinliyorum. Söyle.' : 'Selam komutan. Ne istiyorsun?') + '”';
     if (!hostile) {
       btn.push(['💬 Sohbet et', 'chat', cd('L' + L.id)]);
       if (!own) btn.push([ps.task ? '📜 Görev iste (elinde görev var)' : '📜 Görev iste', 'task', !!ps.task || r < -20]);
@@ -470,9 +474,9 @@ function renderTalk() {
     if (!cv || cv.dead) return closeTalk();
     const hostile = hostileToPlayer(cv.k, ms), own = cv.k === 0, liege = cv.k > 0 && (ps.sworn === cv.k || ps.merc === cv.k);
     const dest = SETTLEMENTS.find(s => s.id === cv.toId);
-    title = `🐫 ${cv.name}`;
+    title = `🐫 ${cv.name}`; role = 'Kervanbaşı';
     info = [['Krallık', `<span style="color:${ownerCol(cv.k)}">${KINGDOMS[cv.k].n}</span>`], ['Muhafız', cv.count !== undefined ? cv.count : partyCount(cv)], ['Güç', '⚡' + cv.power], ['Mal', '💰' + (cv.goods || 0)]];
-    text = `Kervanbaşı: "${dest ? dest.name + ' yolundayız.' : 'Yoldayız.'} ${hostile ? 'Senin gibilerle alışverişimiz yok!' : 'Erzak satarız; yolumuzu kesme.'}"\nKervandaki erzak: ${cv.food || 0}`;
+    text = `“${dest ? dest.name + ' yolundayız.' : 'Yoldayız.'} ${hostile ? 'Senin gibilerle alışverişimiz yok!' : 'Erzak satarız; yolumuzu kesme.'}”\nKervandaki erzak: ${cv.food || 0}`;
     if (!hostile) {
       btn.push([`🍖 Erzak al (+${Math.min(15, cv.food || 0)} erzak / ${priceOf(ms, 28)}🪙)`, 'buy', (cv.food || 0) < 5 || ps.gold < priceOf(ms, 28)]);
       if (!own && !liege) btn.push(['⚔️ Kervana pusu kur ve yağmala (ilişki −20, krallığına savaş açar!)', 'attack', false, 'btn danger']);
@@ -481,8 +485,8 @@ function renderTalk() {
     const k = talkUI.id, seat = kingSeat(k);
     if (!seat || !KINGS[k]) return closeTalk();
     const op = kingOpinion(ms, k);
-    title = `👑 ${KINGS[k].n}`;
-    text = `${KINGDOMS[k].n} hükümdarı · ${seat.name}\nKralın sana bakışı ${op > 0 ? '+' : ''}${op} · klan ünü ${clanRen()}`;
+    title = `👑 ${KINGS[k].n}`; role = `${KINGDOMS[k].n} hükümdarı`;
+    text = `“${op >= 20 ? 'Huzuruma hoş geldin. Seni dinliyorum.' : op < 0 ? 'Ne cüretle huzuruma çıkarsın? Çabuk söyle.' : 'Konuş, yabancı. Vaktim kısa.'}”\n${seat.name} sarayı\nKralın sana bakışı ${op > 0 ? '+' : ''}${op} · klan ünü ${clanRen()}`;
     btn.push(['🙇 Saygılarını sun', 'chat', talkCd(ms, 'K' + k) > 0]);
     if (ps.sworn === k) {
       text += '\n👑 Onun lordusun.';
@@ -503,7 +507,8 @@ function renderTalk() {
   const sig = title + full + JSON.stringify(btn) + JSON.stringify(info);
   if (sig === talkSig) return;
   talkSig = sig;
-  $('talkTitle').textContent = title;
+  const tt = title.match(/^(\S+)\s+(.*)$/) || ['', '', title]; // simge portrenin köşesine, ad altına
+  $('talkFace').textContent = tt[1]; $('talkTitle').textContent = tt[2]; $('talkRole').textContent = role; $('talkWho').textContent = tt[2] + ':';
   $('talkText').textContent = full;
   $('talkInfo').innerHTML = info ? info.map(([a, b]) => `<div class="ti">${a}<b>${b}</b></div>`).join('') : '';
   const box = $('talkBtns'); box.innerHTML = '';

@@ -1,5 +1,6 @@
 // ---------- 0.8.1: KARAR PENCERESİ, MENÜ VE KRALLIKLAR EKRANI ----------
 let encKey = '', encResult = null, kingT = 0;
+const L_TAUNT = ['Kesene bak, canına bakma! Ya altın ya kan!', 'Yolun sonu burası, yabancı.', 'Bu yoldan geçen bedelini öder.'];
 function chooseEnc(c) {
   if (mode === 'client') send({ t: 'enc', c });
   else resolveEncounter(c);
@@ -11,6 +12,7 @@ function renderEncounter() {
   if (encResult && gameState === 'world') {
     if (encKey === 'res') return;
     encKey = 'res';
+    $('encPic').classList.add('hidden');
     $('encTitle').textContent = 'SONUÇ';
     $('encText').textContent = encResult;
     $('encBtns').innerHTML = '';
@@ -28,7 +30,15 @@ function renderEncounter() {
   encKey = key;
   const slots = encSlots(pd);
   $('encTitle').textContent = pd.att ? '⚔️ SALDIRI FIRSATI' : '⚠️ SALDIRIYA UĞRADIN';
-  let txt = `${pd.name}\n${pd.eCount} asker · ⚡${pd.ePow}  —  sizin gücünüz ⚡${pd.myPow}\n`
+  { // 1.52.0: karşıdakinin portresi — lord kendi zırhıyla, kervanbaşı, haydut başı
+    const L = pd.kind === 'lord' && worldState.lords.find(l => l.id === pd.id), cv = pd.kind === 'caravan';
+    $('encPic').classList.remove('hidden');
+    $('encFace').textContent = L ? '🛡️' : cv ? '🐫' : '💀'; $('encWho').textContent = pd.name;
+    $('encRole').textContent = L ? `Lord · ${KINGDOMS[L.k].n}` : cv ? 'Kervanbaşı' : pd.kind === 'hideout' ? 'Sığınak reisi' : 'Haydut başı';
+    modal.classList.remove('hidden');
+    talkPortrait('encPic', L ? lordSpec(L) : cv ? { k: 'cvx', t: 'civ', seed: 7 } : { k: 'b' + (pd.id % 6), t: pd.ePow > 400 ? 'inf3' : 'inf2', team: 1, seed: pd.id * 3 + 1 });
+  }
+  let txt = `“${pd.kind === 'lord' ? (pd.att ? 'Pusu mu bu?! Mızrakları kaldırın!' : 'Sonunda yakaladık seni!') : pd.kind === 'caravan' ? 'Muhafızlar, kervanı koruyun!' : pd.att ? 'Kim var orada?!' : L_TAUNT[(pd.id || 0) % L_TAUNT.length]}”\n${pd.eCount} asker · ⚡${pd.ePow}  —  sizin gücünüz ⚡${pd.myPow}\n`
     + (pd.att ? 'Seni henüz fark etmediler ya da kaçıyorlar.' : 'Seni kovalıyorlar ve yetiştiler.');
   const dcv = (worldState.caravans || []).find(c => c.owner === ms && c.atk && (c.atk === 1 || (c.atk.kind === pd.kind && c.atk.id === pd.id)));
   if (dcv) txt += `\n🐫 ${dcv.name} saldırı altında! Vazgeçer ya da kaçarsan kervan soyulur.`; // 1.41

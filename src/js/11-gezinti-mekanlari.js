@@ -221,14 +221,30 @@ function openVenue(id) {
   let m = $('venueModal');
   if (!m) {
     m = document.createElement('div'); m.id = 'venueModal'; m.className = 'screen hidden'; m.style.zIndex = '46';
-    m.innerHTML = `<div class="card wide" style="text-align:left;max-width:560px"><h2 id="venTitle" style="text-align:center;margin-bottom:2px"></h2><p class="sub" id="venSub" style="text-align:center"></p>
-      <div id="venBody" style="display:flex;flex-direction:column;gap:2px;max-height:56vh;overflow-y:auto"></div>
-      <button class="btn primary" id="btnVenClose" style="margin-top:10px">Kapat</button></div>`;
+    m.innerHTML = `<div class="card wide npc-dlg ven-dlg"><div class="npc-top">
+        <div class="npc-pic" id="venPic"><div class="npc-face" id="venFace"></div><div class="npc-tag"><b id="venWho"></b><span id="venTitle"></span></div></div>
+        <div class="npc-say"><div class="npc-who" id="venSayWho"></div><div id="venSay" style="font-style:italic"></div><p class="sub" id="venSub" style="margin:8px 0 0;text-align:left"></p></div>
+      </div>
+      <div id="venBody" style="display:flex;flex-direction:column;gap:2px;max-height:42vh;overflow-y:auto;margin-top:8px"></div>
+      <button class="btn primary" id="btnVenClose" style="margin-top:10px">🚶 Ayrıl</button></div>`;
     document.body.appendChild(m);
     $('btnVenClose').onclick = closeVenue;
   }
-  venueOpen = id; m.classList.remove('hidden'); renderVenue();
+  venueOpen = id; m.classList.remove('hidden'); renderVenue(); venuePortrait();
   clearInterval(venueTimer); venueTimer = setInterval(renderVenue, 600);
+}
+// 1.52.0: her mekânda konuşulan kişi (portre, adı ve ilk sözü)
+const VENUE_PPL = {
+  smithy: { n: 'Demirci Usta', t: 'civs', seed: 9, say: ['Örs soğumadan söyle, ne dövelim?', 'Kılıcın körelmiş; bir bileyle, yeni gibi olsun.'] },
+  market: { n: 'Pazarcı', t: 'civ', seed: 6, say: ['Taze erzak, sağlam at, ucuz mal! Gel bak, komutan.', 'Pazarlık serbest, ama bugün fiyatlar iyi.'] },
+  tavern: { n: 'Hancı', t: 'civb', seed: 2, say: ['Hoş geldin! Ateş sıcak, çorba kaynıyor.', 'Yorgun görünüyorsun komutan; bir kupa ister misin?'] },
+  innmerc: { n: 'Paralı Asker', t: 'inf3', seed: 3, say: ['Kılıcımız keskin, kesemiz boş. Altını göster, sancağının altına girelim komutan.'] },
+  guild: { n: 'Lonca Kâhyası', t: 'civ', seed: 13, say: ['Lonca iş bilene iş verir. Kontrat mı arıyorsun?'] },
+  arena: { n: 'Arena Ustası', t: 'inf2', seed: 5, say: ['Tahta kılıç da acıtır, ama kimse ölmez. Hazır mısın?'] }
+};
+function venuePortrait() {
+  const P = VENUE_PPL[venueOpen]; if (!P) return;
+  talkPortrait('venPic', { k: 'v_' + venueOpen, t: P.t, seed: P.seed });
 }
 function closeVenue() { npcClose(); venueOpen = ''; clearInterval(venueTimer); const m = $('venueModal'); if (m) m.classList.add('hidden'); }
 const SMITH_STOCK = { t: ['w2', 'w3', 'a2', 'a3', 'h2', 'b2', 'b4'], c: ['w2', 'a2', 'h1', 'b2'] };
@@ -286,7 +302,6 @@ function renderVenue() {
     h += `<div class="list-row"><b>🗣️ Hancıdan söylentiler</b><div style="font-size:11.5px;margin-top:4px;opacity:.9">${wars.length ? 'Diyarda süren savaşlar: ' + wars.join(' · ') : 'Krallıklar arasında şimdilik sessizlik var.'}</div></div>`;
   } else if (v.id === 'innmerc') { // 1.50.0: han içinde askerin yanına gelince
     sub += ` · Birlik: ${partyCount(p)}/${partyCap(sl)}`;
-    h += `<div class="list-row" style="font-style:italic">“Kılıcımız keskin, kesemiz boş. Altını göster, sancağının altına girelim komutan.”</div>`;
     h += row('🗡️ 2 Kıdemli Piyade', 'Deneyimli savaşçılar; hemen birliğine katılır.', bt(`Kirala (${priceOf(sl, 190)}🪙)`, 'merc', 1, 'btn xs primary', partyCount(p) + 2 > partyCap(sl)));
   } else if (v.id === 'guild') {
     sub += ` · Klan kademesi: ${clanTier()} · Ün: ${Math.round(clanRen())}`;
@@ -301,7 +316,10 @@ function renderVenue() {
     h += row('👑 Co-op turnuva (2 oyuncu, 4 şampiyona karşı)', `${ARENA_PRIZE.coopTeam ? "Kişi başı " + ARENA_PRIZE.coopTeam + "🪙 + " : ""}Silah ustalığı kazanılır`, bt(coop ? 'Turnuvaya gir' : '2P co-op gerekir', 'arena', 'coopTeam', 'btn xs info', !coop));
   }
   renderNpc();
-  $('venTitle').textContent = `${v.ic} ${v.n.toLocaleUpperCase('tr-TR')}`; $('venSub').textContent = sub;
+  const P = VENUE_PPL[v.id] || { n: v.n, say: [''] };
+  $('venTitle').textContent = v.n; $('venFace').textContent = v.ic; $('venWho').textContent = P.n; $('venSayWho').textContent = P.n + ':';
+  if ($('venSay').dataset.v !== v.id) { $('venSay').dataset.v = v.id; $('venSay').textContent = '“' + P.say[Math.floor(Math.random() * P.say.length)] + '”'; }
+  $('venSub').textContent = sub;
   const body = $('venBody'); if (body.dataset.h !== h) { body.dataset.h = h; body.innerHTML = h; }
 }
 function venueDo(act, arg) {

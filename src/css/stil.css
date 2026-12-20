@@ -593,3 +593,8 @@ body.is-touch #sitHint,body.spec #sitHint{display:none!important}
 body.inn #touch #bAct,body.inn #touch #bSit{top:auto;right:calc(22px + env(safe-area-inset-right));height:50px;border-radius:25px;font-size:13px}
 body.inn #touch #bAct{bottom:calc(124px + env(safe-area-inset-bottom))}
 body.inn #touch #bSit{bottom:calc(62px + env(safe-area-inset-bottom));min-width:92px}
+/* 1.52.0: portreli konuşma her pencerede */
+.npc-say #talkInfo{grid-template-columns:repeat(2,1fr);margin:0 0 8px}
+.npc-say #talkInfo .ti b{font-size:14px}
+.ven-dlg .npc-pic{max-width:170px}
+@media (max-height:520px){.npc-say #talkInfo{grid-template-columns:repeat(4,1fr);gap:4px}.npc-say #talkInfo .ti{padding:3px 2px;font-size:10px}}

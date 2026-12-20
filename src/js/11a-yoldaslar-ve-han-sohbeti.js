@@ -90,8 +90,12 @@ function cmpTavernHtml(sl, sid) {
 // --- Konuşma penceresi (yalnız bu cihazda; kiralama ev sahibine gider) ---
 let npcOpenI = -1, npcPage = 'hi';
 // 1.51.0: konuşma ekranı — solda karşındakinin 3B modeli (yakın plan, hafifçe kıpırdar), sağda söylediği, altta seçenekler
-let npR = null, npScene = null, npCam = null, npModel = null, npFor = -1, npRaf = 0, npLast = 0;
-function npcPortrait(i) {
+// 1.52.0: aynı çizici bütün konuşmalarda (lord, kral, kervanbaşı, haydut, demirci, pazarcı, hancı, paralı asker) kullanılır.
+// Tek bir küçük çizici vardır; tuval hangi pencere açıksa onun kutusuna taşınır. spec: { k: önbellek adı, t: birlik türü, kc: krallık rengi, team, seed }
+let npR = null, npScene = null, npCam = null, npModel = null, npFor = '', npRaf = 0, npLast = 0, npBox = null;
+const lordSpec = L => ({ k: 'L' + L.id + '_' + L.k, t: L.id === KARA_BEY ? 'cav4' : 'cav3', kc: L.k > 0 ? L.k : 0, team: L.k > 0 ? 1 : 0, seed: L.id * 5 + 1 });
+const kingSpec = k => ({ k: 'K' + k, t: 'cav3', kc: k, team: 1, seed: k * 11, crown: 1 }); // yüzü görünsün diye açık miğfer + altın taç
+function talkPortrait(boxId, spec) {
   try {
     if (!npR) {
       npR = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -103,20 +107,29 @@ function npcPortrait(i) {
       const rim = new THREE.DirectionalLight(0x9fb8ff, 0.8); rim.position.set(-2, 2.2, -1.5); npScene.add(rim);
       const fill = new THREE.DirectionalLight(0xfff0dc, 1.1); fill.position.set(-0.4, 0.8, 3); npScene.add(fill);
       npCam = new THREE.PerspectiveCamera(26, 240 / 300, 0.1, 20);
-      npCam.position.set(0.4, 1.58, 3.1); npCam.lookAt(0, 1.47, 0);
+      npCam.position.set(0.4, 1.62, 3.15); npCam.lookAt(0, 1.52, 0);
     }
-    const box = $('npcPic'); if (box && npR.domElement.parentNode !== box) box.prepend(npR.domElement);
-    if (npFor !== i) {
+    const box = $(boxId); if (!box) return;
+    box.classList.remove('npc-noimg');
+    if (npR.domElement.parentNode !== box) box.prepend(npR.domElement);
+    npBox = box;
+    if (npFor !== spec.k) {
       if (npModel) npScene.remove(npModel);
-      npModel = makeSoldier(0, false, 0, 'civn' + i, i * 7 + 3);
+      npModel = makeSoldier(spec.team || 0, false, 0, spec.t, spec.seed || 0, 'w1', spec.kc || 0);
       const v = npModel.userData;
       for (const g of [v.swordGroup, v.sh, v.bowGroup, v.hammer, v.trainG, v.trainSh]) if (g) g.visible = false;
       if (v.armR) v.armR.rotation.set(0.1, 0, 0.1); if (v.armL) v.armL.rotation.set(0.1, 0, -0.1);
-      npModel.rotation.y = 0.25; npScene.add(npModel); npFor = i;
+      if (spec.crown && v.head) { // taç: miğferin çevresinde altın halka ve dişler
+        const gm = new THREE.MeshStandardMaterial({ color: 0xd9a92e, metalness: 0.85, roughness: 0.3 }), cr = new THREE.Group();
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.032, 8, 24), gm); ring.rotation.x = Math.PI / 2; cr.add(ring);
+        for (let q = 0; q < 8; q++) { const a = q / 8 * Math.PI * 2, c = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.1, 6), gm); c.position.set(Math.sin(a) * 0.2, 0.06, Math.cos(a) * 0.2); cr.add(c); }
+        cr.position.y = 0.3; v.head.add(cr);
+      }
+      npModel.rotation.y = 0.25; npScene.add(npModel); npFor = spec.k;
     }
     cancelAnimationFrame(npRaf);
     const loop = t => {
-      if (npcOpenI < 0) return;
+      if (!npBox || npR.domElement.parentNode !== npBox || npBox.closest('.screen.hidden')) return; // pencere kapandı: döngü durur
       npRaf = requestAnimationFrame(loop);
       if (t - npLast < 33) return; npLast = t; // ~30 kare yeter
       const v = npModel.userData, w = t / 1000;
@@ -126,8 +139,9 @@ function npcPortrait(i) {
       npR.render(npScene, npCam);
     };
     npRaf = requestAnimationFrame(loop);
-  } catch (e) { const box = $('npcPic'); if (box) box.classList.add('npc-noimg'); }
+  } catch (e) { const box = $(boxId); if (box) box.classList.add('npc-noimg'); }
 }
+const npcPortrait = i => talkPortrait('npcPic', { k: 'n' + i, t: 'civn' + i, seed: i * 7 + 3 });
 function npcTalk(i) {
   let m = $('npcModal');
   if (!m) {
@@ -141,7 +155,7 @@ function npcTalk(i) {
   npcOpenI = i; npcPage = cmpList(mySlot()).some(c => c.i === i) ? 'mine' : 'hi'; m.classList.remove('hidden'); renderNpc(); npcPortrait(i);
 }
 window.npcTalk = npcTalk;
-function npcClose() { npcOpenI = -1; cancelAnimationFrame(npRaf); const m = $('npcModal'); if (m) m.classList.add('hidden'); }
+function npcClose() { npcOpenI = -1; const m = $('npcModal'); if (m) m.classList.add('hidden'); if (venueOpen && !$('venueModal').classList.contains('hidden')) venuePortrait(); }
 function npcPick(p) {
   const sl = mySlot();
   if (p === 'bye') return npcClose();
