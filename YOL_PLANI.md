@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.49.0 (yayında değil) · 1.45.0 yayında · Sıradaki: yayın ve telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.49.0 (yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -35,21 +35,21 @@
 - ✅ Kale mekânları: kale büyütüldü (112 x 58 m avlu), han, demirci, pazar ve arena şehirdekiyle aynı modeller (1.48.0).
 
 ### Bilinen eksikler ve denenmeyenler
-- **1.46.0 – 1.49.0 yayınlanmadı.** Yayın yalnız "Yayınla" denince yapılır.
+- **1.49.0 yayında** (20 Aralık 2026). Yayın yalnız "Yayınla" denince yapılır.
 - Telefonda ısınma: 1.45'te ısı ayarları eklendi, **gerçek telefonda denenmedi** → [ISI_PLANI.md](ISI_PLANI.md). Modeller açılışa ~5 MB indirme ekledi; telefonda hız ölçülmedi.
 - İki gerçek telefonla co-op denenmedi.
 - Arena altın ödülü kapalı (1.45); maçlar 1.47.13'ten beri yeniden başlıyor, yalnız silah ustalığı veriyor.
 - Köylerde gezinti yok.
 
 ## 🎯 Sıradaki işler (öncelik sırası)
-1. **Yayın ve telefonda deneme:** 1.49.0'ı yayınla; telefonda ısınma, hız, açılış süresi, sur üstü parıldama, büyüyen kale ve yeni müzik denensin.
+1. **Telefonda deneme:** 1.49.0 yayında; telefonda ısınma, hız, açılış süresi, sur üstü parıldama, büyüyen kale ve yeni müzik denensin.
 2. **Han içi:** kullanıcı han içi çizimini verince handaki NPC'ler masalarda oturacak, konuşma onlara yürüyerek açılacak. Ayrıca gece pencere ışıkları.
 3. **Arena ödülü:** sınırsız altın kasılmasın diye günlük sınır ya da artan zorlukla geri aç.
 4. **Ses:** gerçek, lisanslı küçük ses dosyaları; önce kısa bir ses deneme sayfası.
 
 ---
 
-## ✅ Şehir gezintisi, sur ve kuşatma modelleri — 1.47.11 – 1.47.16 (yayında değil)
+## ✅ Şehir gezintisi, sur ve kuşatma modelleri — 1.47.11 – 1.47.16 (yayınlandı)
 
 - 1.47.11: gezinti modelleri (donjon, evler, kuyu, eşyalar, tezgâhlar), kapıdan doğru giriş, haritada boş yere dokununca yerleşkeye gitme düzeltildi, haydut sığınağı modelleri.
 - 1.47.12: şehir büyüdü; evler mahalle mahalle; girişte sağda arena, solda han, demirci, pazar, lonca.
@@ -60,7 +60,7 @@
 
 ---
 
-## ✅ Yerleşim düzenleme modu — 1.47.0 (yayında değil)
+## ✅ Yerleşim düzenleme modu — 1.47.0 (yayınlandı)
 
 - **Giriş:** ☰ menüsü → 🛠️ Yerleşim düzenle (yalnız tek kişilik oyun, dünya haritasında). Oyun durur, savaş sisi kalkar (bütün birlikler görünür), kamera serbest: tam kuş bakışı (eğim 86°), en çok ~2900 m yükseklik, 🗺️ Tüm harita düğmesi bütün haritayı gösterir.
 - **Araçlar:** Seç, Taşı, ➕ Şehir / Kale / Köy ekle, 🗑️ Sil; seçiliyken krallık, görünüm (model stili, köy mesleği) ve ad değiştirilir. Yeşilova (hikâye köyü) silinemez; nehire, dağ zirvesine ve başka yerleşkeye çok yakın yere konmaz.
@@ -69,7 +69,7 @@
 
 ---
 
-## ✅ Dünya haritası Blender modelleri — 1.46.0 (yayında değil)
+## ✅ Dünya haritası Blender modelleri — 1.46.0 (yayınlandı)
 
 - **Haritadaki 85 yerleşke** artık Blender modelleriyle çizilir: 15 şehir (`City_*`), 25 kale (`Castle_*`), 45 köy (`Village_*`). Yerleşke yerleri ve harita **değişmedi**.
 - **Kültür:** bina stili yerleşkenin ilk krallığına göre (Kayra, Safarid, Arion, Severia, Valen). Ele geçirilince bina aynı kalır; sancak ve renk şeridi (`Mat_Faction_Accent`) yeni sahibinin rengine boyanır.
@@ -117,14 +117,14 @@
 - Zemin rengi yüksekliğe göre: yeşil vadi, kuru ot, toprak, kaya. Tepe yamaçlarında çam, meşe ve kaya. Mini haritada kabartma ve eş yükselti çizgileri.
 - Eski kayıtlarda birlikler eski yerlerinde açılabilir. Telefonda hız ölçülmedi.
 
-## ✅ İşletmeler — 1.42.0 (yayınlanmadı)
+## ✅ İşletmeler — 1.42.0 (yayınlandı)
 
 - Değirmen (500), demirhane (900), dokuma atölyesi (900) ve han (700) kurulabilir. Kendi yerleşkende ya da ilişkisi 30 ve üstü olan yerde; yerleşke başına 1, oyuncu başına en çok 4.
 - Her 30 günde bir: mal üretenler malını en yakın şehrin pazar fiyatıyla satar (fiyatı da biraz düşürür), bakım gideri düşülür. Han, ilişkiden ve o ay uğrayan kervanlardan kazanır.
 - Üst üste 3 ay zarar eden işletme kapanır. Yağmalanan yerde gelir yok, gider var. Düşman krallık ele geçirirse kapanır. Satınca maliyetin yarısı geri gelir.
 - Kayda girer, co-op ortağına görünür. Yapay zekâ müttefik işletme kurmaz.
 
-## ✅ Harita çizimi yenilendi — 1.41.1 (yayınlanmadı, Antigravity)
+## ✅ Harita çizimi yenilendi — 1.41.1 (yayınlandı, Antigravity)
 
 - Her krallık bölgesinin kendi toprak görünümü var: çayır, orman, bozkır, çöl.
 - Yamaçlar ve yükseklikler gölgeli; zeminde yumuşak doku var. Tepeler daha doğal.
@@ -133,19 +133,19 @@
 - ⚠️ Yolda hızlı gitme (1,45 kat) bu güncellemede kalktı; geri gelip gelmeyeceği kullanıcıya soruldu.
 - Telefonda hız (FPS) henüz ölçülmedi.
 
-## ✅ Kendi kervanın — 1.41.0 (yayınlanmadı)
+## ✅ Kendi kervanın — 1.41.0 (yayınlandı)
 
 - Dost ya da tarafsız şehirde 800 altına kurulur (200'ü sermaye). Varış şehri seçilir; her seçenekte o anki fiyatlarla tahmini kâr görünür.
 - Sabit gelir yok: kervan en kârlı malı alıp öbür şehirde pazar fiyatıyla satar, fiyatları da kaydırır. Kârın %80'i oyuncuya, %20'si kervanın sermayesine; zarar sermayeden düşer.
 - Düşman lord ya da haydut durdurursa 20 saniye içinde yetişip savaşabilirsin; yetişemezsen sonuç hesaplanır. Soyulan kervan malını ve sermayesini kaybeder.
 - Şehirde dağıtılırsa 300 altın ve sermaye geri döner. Kayda girer, co-op ortağına görünür.
 
-## ✅ Yerleşkeye dokunma ve yeni pencere — 1.40.0 (yayınlanmadı)
+## ✅ Yerleşkeye dokunma ve yeni pencere — 1.40.0 (yayınlandı)
 
 - Her yerleşkeye dokunulur; birlik girişine yürür (kale ve şehirde güney kapısı, köyde her yön) ve pencere varınca açılır. Yanından geçmek artık pencere açmaz.
 - Üç sütunlu yeni pencere: ilişki ve garnizon çubukları, başlıkta yerleşkenin o anki görüntüsü.
 
-## ✅ Ticaret malları — 1.39.0 (yayınlanmadı)
+## ✅ Ticaret malları — 1.39.0 (yayınlandı)
 
 - Tahıl 12, demir 50, kumaş 120 (taban). Yalnız 15 şehirde; her bölgede bir mal ucuz, biri pahalı. Satış alışın %85'i.
 - Alınan her birim fiyatı %1 artırır, satılan düşürür (en çok ±%40); her 10 günde kayma yarıya iner.
