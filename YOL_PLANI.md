@@ -49,6 +49,39 @@
 
 ---
 
+## 💡 Yeni güncelleme planı (beyin fırtınası, 20 Aralık 2026)
+
+Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 3B sahne değiştiren büyük işler. **Sonnet** = tek bir alana dokunan, kuralları belli, daha basit işler. Her işe başlarken önce tasarım konuşulur.
+
+### Öncelikli üç fikir
+1. **Esir lord ve fidye** — *Opus.* Sahada yenilen lord esir alınabilir. Seçenekler: fidye (altın), serbest bırak (ilişki çok artar, 1.49'daki lord çekmeye yol açar), zindanda tut (kralı öfkelenir, lord bir süre savaşamaz). Kayıt, co-op eşlemesi ve lord yeniden doğma kuralı değişir.
+2. **Turnuvalar** — *Opus.* Birkaç haftada bir rastgele şehirde turnuva duyurulur. Tek oyunculu da girilir (şu an yalnız co-op). Ödül altın + ün + lord ilişkisi; turnuva seyrek olduğu için sınırlı. Bekleyen "arena ödülü" işini de çözer.
+3. **Rastgele olaylar** — *Sonnet.* Kıtlık (erzak pahalanır), salgın (asker kaybı), hasat bayramı (ilişki artar), göçmenler (asker), haydut ayaklanması. Bazıları seçim sorar ("200 altın ver ya da reddet").
+
+### Krallık ve hanedan
+- **Evlilik** — *Opus.* Lord ya da kral ailesinden biriyle evlilik: ittifak + çeyiz.
+- **Krallık yasaları** — *Sonnet.* Vergi oranı, asker toplama kuralı gibi seçimler; lordlar memnun ya da küs olur.
+- **Casusluk** — *Opus.* Düşman şehrine casus: garnizonu öğren, isyan çıkar.
+- **Lord kişilikleri** — *Sonnet.* Lordlara da kişilik (onurlu, hırslı, açgözlü): açgözlü lord altınla, onurlu lord iyilikle daha kolay ikna olur.
+
+### Savaş
+- **Arazi etkisi** — *Opus.* Tepedeki okçu daha uzağa atar, orman süvariyi yavaşlatır.
+- **Diziliş emirleri** — *Opus.* Sıkı saf, kalkan duvarı, kama.
+- **Yoldaş savaşta yanında** — *Opus.* Kıdemli asker yoldaş sahada karakter olarak dövüşür.
+- **Kuşatmada lağım kazma** — *Opus.* Surun altına tünel kazıp bir bölümünü çökertmek.
+
+### Dünya
+- **Mevsimler** — *Opus.* Kışın kar, yollar yavaş, erzak pahalı; baharda hasat. Harita görünümü de değişir.
+- **Köylerde gezinti** — *Opus.* Köye girip yürüyebilmek (yeni 3B sahne).
+- **Zindan** — *Opus.* Esir fikriyle birlikte: kalede esir lordları ziyaret edip konuşmak.
+
+### Oyuncu deneyimi
+- **Öğretici (tutorial)** — *Sonnet.* İlk 10 dakikada adım adım yol gösteren kısa rehber.
+- **Başarımlar** — *Sonnet.* "İlk kaleni al", "5 lordu kendine çek" gibi küçük ödüller.
+- **Birden çok kayıt yuvası** — *Sonnet.* (Önce şu anki kayıt düzenine bakılacak.)
+
+---
+
 ## ✅ Şehir gezintisi, sur ve kuşatma modelleri — 1.47.11 – 1.47.16 (yayınlandı)
 
 - 1.47.11: gezinti modelleri (donjon, evler, kuyu, eşyalar, tezgâhlar), kapıdan doğru giriş, haritada boş yere dokununca yerleşkeye gitme düzeltildi, haydut sığınağı modelleri.
