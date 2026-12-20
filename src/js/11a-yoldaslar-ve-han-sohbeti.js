@@ -50,10 +50,10 @@ function npcTavernOf(i, day = worldState.day || 0) {
   return T[(h >>> 0) % T.length];
 }
 // bu handa oturan (kimsenin yanında olmayan) NPC'ler
-const npcsAt = sid => NPC_DEFS.map((_, i) => i).filter(i => cmpHiredBy(i) === undefined && npcTavernOf(i) === sid);
+const npcsAt = sid => NPC_DEFS.map((_, i) => i).filter(i => cmpHiredBy(i) === undefined && !cmpIsLord(i) && npcTavernOf(i) === sid);
 // hancının söylentisi: başka hanlardaki iki NPC
 function npcRumor(sid) {
-  const free = NPC_DEFS.map((_, i) => i).filter(i => cmpHiredBy(i) === undefined && npcTavernOf(i) !== sid);
+  const free = NPC_DEFS.map((_, i) => i).filter(i => cmpHiredBy(i) === undefined && !cmpIsLord(i) && npcTavernOf(i) !== sid);
   const r = rng(sid * 131 + Math.floor((worldState.day || 0) / 10)), out = [];
   for (let k = 0; k < 2 && free.length; k++) { const i = free.splice(Math.floor(r() * free.length), 1)[0], d = npcDef(i), s = SETTLEMENTS.find(x => x.id === npcTavernOf(i)); if (s) out.push(`${d.P.ic} ${d.n} (${d.P.n.toLocaleLowerCase('tr-TR')}) ${s.name} hanında görülmüş.`); }
   return out;

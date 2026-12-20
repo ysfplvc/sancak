@@ -134,8 +134,8 @@ const FIEF_INC = { village: 5, castle: 14, city: 24 };
 const liegeOf = slot => PL(slot).sworn || 0;
 const lordById = id => worldState.lords.find(l => l.id === id);
 const lrel = (slot, id) => ((PL(slot).lr || {})[id]) || 0;
-function addRel(slot, id, d) { const ps = PL(slot); if (d > 0) d *= 1 + cmpB(slot, 'soylu'); // 1.48.0: soylu yoldaş
-  ps.lr = ps.lr || {}; ps.lr[id] = clamp((ps.lr[id] || 0) + d, -100, 100); }
+function addRel(slot, id, d) { const ps = PL(slot); if (d > 0) d = Math.round(d * (1 + cmpB(slot, 'soylu'))); // 1.48.0: soylu yoldaş
+  ps.lr = ps.lr || {}; ps.lr[id] = clamp(Math.round((ps.lr[id] || 0) + d), -100, 100); }
 function addKRel(slot, k, d) { for (const l of worldState.lords) if (l.k === k) addRel(slot, l.id, d); }
 const kFavor = (slot, k) => { const ls = worldState.lords.filter(l => l.k === k); return ls.length ? Math.round(ls.reduce((a, l) => a + lrel(slot, l.id), 0) / ls.length) : 0; };
 const fiefsOf = slot => SETTLEMENTS.filter(s => s.fief === slot + 1);
@@ -315,6 +315,7 @@ function handleTalk(slot, kd, id, a) {
   if (Math.hypot(p.x - L.x, p.z - L.z) > 16) return say(`${L.n} çok uzakta; yanına git.`);
   const hostile = hostileToPlayer(L.k, slot), own = L.k === 0, liege = L.k > 0 && (ps.sworn === L.k || ps.merc === L.k);
   const myPow = calcRosterPower(p.roster, moraleOf(slot));
+  if (a === 'win1' || a === 'win2') return lordWin(slot, L, a === 'win2', say); // 1.49.0
   if (a === 'chat') {
     if (talkCd(slot, 'L' + L.id) > 0) return say(`${L.n}: "Az önce konuştuk; yolum uzun."`);
     setTalkCd(slot, 'L' + L.id, 120);
@@ -470,13 +471,20 @@ function rebel(slot) {
   else wnews(`🚩 ${names[slot]}, ${KINGDOMS[k].n} hükümdarına isyan etti; toprakları artık ${KINGDOMS[0].n} sancağı altında!`, 1);
   checkVictory();
 }
-function appointLord(slot, s) {
+function appointLord(slot, s, npcI = -1) {
   const used = new Set(worldState.lords.map(l => l.n));
-  const n = VASSAL_NAMES.find(x => !used.has(x)) || `Sancak Beyi ${worldState.lords.length}`;
-  let nid = 100; while (worldState.lords.some(l => l.id === nid)) nid++;
-  const L = spawnLord({ id: nid, k: 0, n }, 10);
+  const nd = npcI >= 0 ? npcDef(npcI) : null; // 1.49.0: soylu yoldaş bey olur
+  const n = nd ? nd.n : VASSAL_NAMES.find(x => !used.has(x)) || `Sancak Beyi ${worldState.lords.length}`;
+  let nid = 110; while (worldState.lords.some(l => l.id === nid)) nid++; // 1.49.0: 101-105 kral kimlikleri, atlanır
+  const L = spawnLord({ id: nid, k: 0, n }, nd ? 10 + 4 * nd.lv : 10);
   Object.assign(L, { home: s.id, x: s.x + 6, z: s.z + 6, dead: 0, respawn: 0 });
   worldState.lords.push(L);
+  if (nd) {
+    const ps = PL(slot); ps.cmp = cmpList(slot).filter(c => c.i !== npcI); ps.cmpL = [...(ps.cmpL || []), npcI];
+    addRel(slot, L.id, 60); addRel(1 - slot, L.id, 40);
+    wnews(`👑 Soylu yoldaş ${n}, ${KINGDOMS[0].n} adına ${s.name} yerinin beyi oldu.`, 1);
+    return;
+  }
   addRel(slot, L.id, 40); addRel(1 - slot, L.id, 40);
   wnews(`🛡️ ${n}, ${KINGDOMS[0].n} adına ${s.name} yerinin beyi oldu. Krallığın düşmanlarıyla kendi başına savaşacak.`, 1);
 }

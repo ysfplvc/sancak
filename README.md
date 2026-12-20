@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.48.0**
+**Version: 1.49.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,13 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.49.0
+- Win lords over (stage 6, part 2): once you have your own kingdom and a relation of +50 with a lord (+30 if he is unhappy with his king; a noble companion lowers it further), you can ask him to join your kingdom from the lord conversation window
+- Two choices: he comes alone with his army (500 gold + 20 influence), or he brings his castle or city with him (1500-2500 gold + 50-80 influence); bringing land angers his old kingdom and may start a war
+- His old kingdom appoints a new lord in his place, so the lord pool never empties
+- Noble companions can be appointed as the lord of a castle or city of your kingdom; they leave your companions and become a loyal lord with a stronger army
+- Fixed: relation values could show decimals when a noble companion was with you
 
 ### 1.48.0
 - Companions (stage 6, part 1): 15 named NPCs with a profession (veteran soldier, merchant, physician, engineer, noble) and a skill level of 1–3 sit in city and castle taverns and move to another tavern every 10 days

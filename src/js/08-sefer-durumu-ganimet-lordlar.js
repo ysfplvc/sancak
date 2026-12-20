@@ -527,7 +527,7 @@ const LORD_DEFS = [
 ];
 const KARA_BEY = 9; // 1.24: hikayenin kötüsü artık Arion'un dükü Dük Palas
 // 1.0: oyuncuların atadığı vasal lordların tanımı kayıttan gelir
-const lordDef = L => LORD_DEFS.find(d => d.id === L.id) || { id: L.id, k: L.k, n: L.n };
+const lordDef = L => { const d = LORD_DEFS.find(d => d.id === L.id); return d ? { ...d, k: L.k ?? d.k } : { id: L.id, k: L.k, n: L.n }; }; // 1.49.0: krallık değiştiren lord yeni krallığında doğar
 const VASSAL_NAMES = ['Bora Bey', 'Çağrı Bey', 'Kaya Bey', 'Selin Hatun', 'Toygar Bey', 'Aybike Hatun', 'Ertuğ Bey', 'Umay Hatun', 'Atlas Bey', 'Gökçe Hatun', 'Tolga Bey', 'Alara Hatun'];
 const LORD_MAX = 36;
 // [piyade, okçu] oranı; kalanı atlı (Kayra atlı okçu, Safarid ağır atlı, Arion piyade, Severia ağır piyade + step atlısı, Valen lejyoner + ağır arbaletçi + şövalye)

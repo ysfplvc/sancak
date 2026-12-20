@@ -360,7 +360,10 @@ function updateSettlementPanel(s) {
   if (seat && s.owner === 0 && worldState.realm) {
     const bey = worldState.lords.find(l => l.k === 0 && l.home === s.id);
     if (bey) addAct(`🛡️ Bey: ${bey.n}${bey.dead ? ' (ordusu dağıldı, toparlanıyor)' : ` · ⚡${bey.power}`}`, 0, true, () => { });
-    else addAct(`🛡️ Vasal lord ata (${APPOINT_COST}🪙)`, APPOINT_COST, false, () => sendSettleAction(s.id, 'appoint'), 'btn primary sm');
+    else {
+      addAct(`🛡️ Vasal lord ata (${APPOINT_COST}🪙)`, APPOINT_COST, false, () => sendSettleAction(s.id, 'appoint'), 'btn primary sm');
+      for (const c of nobleCmps(ms)) { const d = npcDef(c.i); addAct(`🛡️ Soylu yoldaşın ${d.n} bey olsun (${APPOINT_COST}🪙)`, APPOINT_COST, false, () => { if (confirm(`${d.n} yoldaşlıktan ayrılıp ${s.name} beyi olacak. Emin misin?`)) sendSettleAction(s.id, 'apn:' + c.i); }, 'btn info sm'); } // 1.49.0
+    }
   }
   // 1.34: gezinti — 1.38.1: girilebilen her kale ve şehirde
   if (seat && canEnter(ms, s) && inS0) addAct(s.type === 'city' ? '🚶 Şehirde gez' : '🚶 Kalede gez', 0, false, () => sendSettleAction(s.id, 'walk'), 'btn primary sm');
@@ -563,10 +566,12 @@ function handleSettlementAction(slot, settleId, action) {
     ps.gold -= FOUND_COST; foundRealm(slot, 'found'); lastRenderedSettleKey = '';
     return;
   }
-  if (action === 'appoint') {
+  if (action === 'appoint' || String(action).startsWith('apn:')) {
+    const ni = action === 'appoint' ? -1 : +String(action).slice(4); // 1.49.0: soylu yoldaşı bey atama
+    if (ni >= 0 && !nobleCmps(slot).some(c => c.i === ni)) return;
     if (s.type === 'village' || s.owner !== 0 || !worldState.realm || worldState.lords.some(l => l.k === 0 && l.home === s.id)) return;
     if (ps.gold < APPOINT_COST) return notify('🪙 Yetersiz Dinar!');
-    ps.gold -= APPOINT_COST; appointLord(slot, s); lastRenderedSettleKey = '';
+    ps.gold -= APPOINT_COST; appointLord(slot, s, ni); lastRenderedSettleKey = '';
     return;
   }
   if (s.raid > 0) return notify('🔥 Köy yağmalandı, burada bir şey yapılamaz.');

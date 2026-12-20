@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.48.0 (yayında değil) · 1.45.0 yayında · Sıradaki: yayın ve telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.49.0 (yayında değil) · 1.45.0 yayında · Sıradaki: yayın ve telefonda deneme*
 
 ## Temel kararlar
 
@@ -13,7 +13,7 @@
 
 ---
 
-## 📋 Durum özeti (20 Aralık 2026, 1.48.0)
+## 📋 Durum özeti (20 Aralık 2026, 1.49.0)
 
 ✅ yapıldı · 🟡 bir kısmı yapıldı · ❌ henüz yapılmadı
 
@@ -22,7 +22,7 @@
 - ✅ **Aşama 3 — Büyük harita, 5 krallık** (1.37.0, 1.38.0'da yeniden çizildi).
 - ✅ **Aşama 4 — Ekonomi:** mal ticareti (1.39.0), kendi kervanın (1.41.0), işletmeler (1.42.0).
 - ✅ **Aşama 5 — Yerleşke ilişkisi** (1.38.5).
-- 🟡 **Aşama 6 — NPC ve lord havuzu:** 1. bölüm bitti (1.48.0): 15 meslekli NPC hanlarda, açılır pencerede konuşma, en çok 3 yoldaş, meslek etkileri. 2. bölüm yok: lordları kendi tarafına çekme, soyluyu lord atama.
+- ✅ **Aşama 6 — NPC ve lord havuzu:** 1. bölüm (1.48.0): 15 meslekli NPC hanlarda, açılır pencerede konuşma, en çok 3 yoldaş, meslek etkileri. 2. bölüm (1.49.0): lordları yalnız ya da toprağıyla kendi krallığına çekme, yerine yeni lord, soylu yoldaşı bey atama.
 - 🟡 **Aşama 7 — Yaşayan şehirler:** pazar, han, meşaleler, dolaşan halk, handa NPC sohbeti (açılır pencere, 1.48.0) var. Han içi çizimi (kullanıcı verecek) ve gece ışıklı pencereler yok.
 - 🟡 **Ses:** müzik yenilendi (1.47.14, üretilen müzik; dinlenip onaylanmadı). Savaş sesleri eski; gerçek ses kayıtlarıyla yapılacak.
 
@@ -35,18 +35,17 @@
 - ✅ Kale mekânları: kale büyütüldü (112 x 58 m avlu), han, demirci, pazar ve arena şehirdekiyle aynı modeller (1.48.0).
 
 ### Bilinen eksikler ve denenmeyenler
-- **1.46.0 – 1.48.0 yayınlanmadı.** Yayın yalnız "Yayınla" denince yapılır.
+- **1.46.0 – 1.49.0 yayınlanmadı.** Yayın yalnız "Yayınla" denince yapılır.
 - Telefonda ısınma: 1.45'te ısı ayarları eklendi, **gerçek telefonda denenmedi** → [ISI_PLANI.md](ISI_PLANI.md). Modeller açılışa ~5 MB indirme ekledi; telefonda hız ölçülmedi.
 - İki gerçek telefonla co-op denenmedi.
 - Arena altın ödülü kapalı (1.45); maçlar 1.47.13'ten beri yeniden başlıyor, yalnız silah ustalığı veriyor.
 - Köylerde gezinti yok.
 
 ## 🎯 Sıradaki işler (öncelik sırası)
-1. **Yayın ve telefonda deneme:** 1.48.0'ı yayınla; telefonda ısınma, hız, açılış süresi, sur üstü parıldama, büyüyen kale ve yeni müzik denensin.
-2. **Aşama 6, 2. bölüm — lordları kendi tarafına çekme:** lordla ilişki yüksekse ve soylu yoldaş yanındaysa ikna konuşması; krallık kurulunca soylu yoldaşı lord atama. Önce tasarım konuşulacak.
-3. **Han içi:** kullanıcı han içi çizimini verince handaki NPC'ler masalarda oturacak, konuşma onlara yürüyerek açılacak. Ayrıca gece pencere ışıkları.
-4. **Arena ödülü:** sınırsız altın kasılmasın diye günlük sınır ya da artan zorlukla geri aç.
-5. **Ses:** gerçek, lisanslı küçük ses dosyaları; önce kısa bir ses deneme sayfası.
+1. **Yayın ve telefonda deneme:** 1.49.0'ı yayınla; telefonda ısınma, hız, açılış süresi, sur üstü parıldama, büyüyen kale ve yeni müzik denensin.
+2. **Han içi:** kullanıcı han içi çizimini verince handaki NPC'ler masalarda oturacak, konuşma onlara yürüyerek açılacak. Ayrıca gece pencere ışıkları.
+3. **Arena ödülü:** sınırsız altın kasılmasın diye günlük sınır ya da artan zorlukla geri aç.
+4. **Ses:** gerçek, lisanslı küçük ses dosyaları; önce kısa bir ses deneme sayfası.
 
 ---
 
@@ -424,6 +423,16 @@ Not: Kapı sorununun asıl sebebi bekleme değildi. Askerler içeri giriyordu, a
 ## Aşama 6 — NPC ve lord havuzu (1.48.0'da başladı)
 
 **1. bölüm (1.48.0, yapıldı):** 15 adlı NPC (her meslekten 3, ustalık 1-3) şehir ve kale hanlarında oturur, 10 günde bir başka hana geçer (yer günden hesaplanır, co-op'ta iki cihazda aynı). Handa açılır pencerede konuşulur: geçmişi, becerisi, teklif. Kiralama peşin ücret (180 / 360 / 600) ve günlük ücret (2 / 3 / 5). En çok 3 yoldaş; aynı meslekten ikincisi etkiyi büyütmez. Etkiler: kıdemli asker askerlerin deneyimi +%20/35/50; tüccar fiyatlar -%4/7/10, satış +%4/7/10; hekim düşenlerin %15/25/35'i yaralı kurtulur; mühendis kuşatma aracı %25/40/60 hızlı; soylu zafer ünü ve lord ilişki kazancı +%15/25/40. Hancı başka hanlardaki iki NPC'yi söyler. Yoldaşlar klan panelinde listelenir. Kod: `src/js/11a-yoldaslar-ve-han-sohbeti.js`.
+
+**2. bölüm — lordları kendi tarafına çekme (1.49.0, yapıldı; kod: `src/js/12a-lord-ikna.js`):**
+- **Şart:** kendi krallığını kurmuş olmalısın ve lordla ilişkin en az +50 olmalı. Lord kendi kralına küsse (krallığı savaşta kaybediyor ya da toprağı yok) şart +30'a iner. Yanında soylu yoldaş varsa ikna şansı artar.
+- **Bedel:** altın + nüfuz. Topraksız lord yaklaşık 500 altın + 20 nüfuz; topraklı lord daha pahalı (yaklaşık 1500 altın + 50 nüfuz, toprağıyla gelirse).
+- **Toprak, iki seçenek:** konuşmada oyuncu seçer.
+  - *"Toprağını bırak, yalnız gel":* lord ordusuyla gelir, kalesi eski krallıkta kalır. Daha ucuz; eski krallık biraz kırılır.
+  - *"Toprağınla gel":* lord kalesi ya da şehriyle krallığına geçer. Pahalı; eski krallık sana karşı öfkelenir (o krallığın lordlarıyla ilişki ciddi düşer, savaş çıkabilir).
+- **Soylu yoldaşı bey atama:** krallık kurulunca yeni fethedilen yere bey atarken rastgele isim yerine soylu yoldaş seçilebilir. Yoldaşlıktan ayrılır, sadık bir lord olur (ilişki +60, ustalığına göre daha güçlü ordu).
+- Lord krallık değiştirirse eski krallıkta yerine yeni biri geçer (havuz boşalmaz). Ölen lord zaten yeni orduyla geri döner; krallık değiştiren lord yeni krallığında döner.
+- Kral, hikâyenin kötüsü Dük Palas ve seferdeki (yürüyen, kuşatan, akın eden, orduya katılmış) lord ikna edilemez.
 
 **Eski tasarım notları:**
 
