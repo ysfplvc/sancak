@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.57.0 (1.53.0 – 1.57.0 yayında değil; 1.52.0 yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.58.0 (1.53.0 – 1.58.0 yayında değil; 1.52.0 yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -81,6 +81,17 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 - ✅ **Birden çok kayıt yuvası** (zaten 1.33'ten beri var: 1 otomatik + 2 elle kayıt) — *Sonnet.* (Önce şu anki kayıt düzenine bakılacak.)
 
 ---
+
+## ✅ Zaman, ekonomi, yük ve gece-gündüz — 1.58.0 (yayında değil)
+- Gün 6 sn → 15 sn (`DAY_SEC`, 01-ayarlar). Günlük erzak ve maaş aynı kaldı: aynı yolculuk 2,5 kat az gün sürer, o kadar ucuzdur. Pasif gelir günde ×2: şehir 44, kale 24 (`SEAT_INC`), tımar köy 10 / kale 28 / şehir 48, paralı asker ücreti ×2, işletme 30 yerine 15 günde bir öder (`BIZ_DAYS`). Kuşatma aracı yapımı gerçek saniyeyle aynı, gün sayısı DAY_SEC'e göre yazılır. Gün sayısıyla ölçülen süreler (olaylar 30–45 gün, mevsim 21 gün, ateşkes, casus, yasa kilidi) gerçek zamanda 2,5 kat uzadı; bilerek böyle bırakıldı.
+- Kayıbalık – Yeşilova 216 m. 12 m/sn ile tek yön 18 sn: eskiden 3 gün, şimdi 1,2 gün.
+- Harita hızı en yavaş askere göre: yaya 12, ağır zırhlı yaya (zırh 6+) 10,8, atlı 16 m/sn. Lord ve kervan hızları değişmedi.
+- Yük: erzak 2 = 1 yük, ticaret malı 1 = 1 yük, eşya 2 yük. Sınır 30 + yaya ×2 + atlı ×4; aşılırsa %25 yavaş. Erzak alımı, kervandan erzak ve ganimet yük sınırına bakar; çanta 8 eşya sınırı kalktı (en çok 30). Ticaret malı sınırı artık ortak yükten.
+- Çete (field) zaferi: altın formülü aynı (75 + güç×0,45), ayrıca 5 + güç×0,04 + 0–6 erzak; %30 şansla 1. sv. kılıç ya da gambeson (güç 300+ ise %20 ihtimalle 2. sv.).
+- Maaş borcu: para bitince borç birikir (`ps.debt`, `ps.owe`), 3 gün moral −1 ve uyarı; 4. günden sonra eski ceza (moral −4, %50 kaçış). Para gelince borç kendiliğinden ödenir.
+- Gece-gündüz: gün 06:00'da başlar; 19–21 akşam, 21–04 gece, 04–06 şafak (gecenin payı ~%37). Dünya ışığı hafif karanlık bir gece görünümüne yumuşak geçer. Gezinti gece başlarsa 'gece' havası, gündüz başlarsa gece havası çıkmaz. Misafire saat `ft` ile gider.
+- Düzeltme: alt bardaki erzak sayısı hiç güncellenmiyordu (hep 45).
+- Kod: `src/js/12f-gun-yuk-hiz.js`. Denenmedi: iki cihazla co-op, telefon, uzun oyunda ekonomi dengesi.
 
 ## ✅ Yeni plan Aşama 5–6: yoldaşlar savaşta, mevsimler, başarımlar, hikâyeli öğretici — 1.57.0 (yayında değil)
 - Yoldaşlar savaşta: komutanın yanında doğar, başında adı yazar. Komutanın 11 m yakınına gelen düşmana dalar, yoksa yanında yürür; komutan düşünce serbest dövüşür. Silah mesleğe ve ustalığa göre (asker: 3–5. sv. piyade, kadın asker okçu; diğerleri 1–4. sv.), can 1.6–2 kat. Saf dizilişine, morale, birlik sayısına ve asker XP'sine karışmaz; düşen yoldaş yalnız yaralanır.

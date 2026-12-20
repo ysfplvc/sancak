@@ -860,7 +860,7 @@ function setWorldView(on) {
   scene.fog.near = on ? 90 + lo * 0.5 : 110;
   scene.fog.far = on ? 280 + lo : 460;
   if (on && editMode) { scene.fog.near = 20000; scene.fog.far = 40000; } // 1.47: düzenleme modunda sis yok
-  applyWeatherLook(on);
+  applyWeatherLook(on); dayLightReset(); // 1.58.0
 }
 
 // 1.47.13: Blender sur takımı (düz sur, kapı binası, kapı kanatları, merdiven). Parçalar ölçeklenip tek geometride birleştirilir.

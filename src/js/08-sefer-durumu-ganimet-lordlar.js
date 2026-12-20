@@ -83,8 +83,8 @@ function goodsTotal(ps) {
   const g = plGoods(ps);
   return (g.tahil || 0) + (g.demir || 0) + (g.kumas || 0);
 }
-function goodsCap(slot) {
-  return partyCount(worldState.parties[slot]) * 2;
+function goodsCap(slot) { // 1.58.0: mallar ortak yük sınırını paylaşır (erzak ve eşyayla)
+  return Math.max(0, goodsTotal(PL(slot)) + loadFree(slot));
 }
 function goodShift(cityId, gk) {
   const m = worldState.mkt && worldState.mkt[cityId];
@@ -256,7 +256,7 @@ function bizTick() {
   lastRenderedSettleKey = '';
 }
 const MERC_RENOWN = 10, MERC_TIME = 600; // 1.8: klan kademesi 1
-const mercWage = p => Math.round(3 + partyCount(p) * 0.3);
+const mercWage = p => Math.round((3 + partyCount(p) * 0.3) * 2); // 1.58.0: pasif gelir ×2
 // ---------- 1.8: KLAN, MAAŞ, TAKVİM ----------
 // İki oyuncu tek klanı paylaşır; klanın ünü en ünlü üyesinin ünüdür. Kademe kapasite verir ve kapıları açar.
 const TIER_REN = [0, 10, 40, 70, 120, 200];
@@ -265,13 +265,13 @@ const TIER_UNLOCK = ['', 'Paralı askerlik', 'Yemin ve köy tımarı', 'Kale tı
 const clanRen = () => mode === 'solo' ? PL(0).renown : Math.max(PL(0).renown, PL(1).renown);
 const clanTier = () => { const r = clanRen(); let t = 0; while (t < 5 && r >= TIER_REN[t + 1]) t++; return t; };
 const clanName = () => dynName() + (worldState.realm ? ' Hanedanı' : ' Hanesi');
-// Asker başına günlük maaş (seviyeye göre). Bir sefer günü 6 sn.
+// Asker başına günlük maaş (seviyeye göre). Bir sefer günü DAY_SEC (15) sn.
 const WAGE = [0, 0.25, 0.4, 0.6, 0.9, 1.3];
 function wageOf(p) { let w = 0; for (const k of ALL_TROOP_KEYS) w += (p.roster[k] || 0) * WAGE[TROOP_TYPES[k].tier]; return w; }
 const SEASONS = ['İlkbahar', 'Yaz', 'Sonbahar', 'Kış'], SEASON_DAYS = 21, START_YEAR = 1250;
 function dateText(d) { d = d || 0; return `${SEASONS[Math.floor(d / SEASON_DAYS) % 4]} ${d % SEASON_DAYS + 1}, ${START_YEAR + Math.floor(d / (SEASON_DAYS * 4))}`; }
 const foodNeed = p => Math.max(1, Math.ceil(partyCount(p) / 7));
-const mapSpeed = p => 12 * moraleSpdOf(moraleOf(p.slot)) * terrainSpeed(p.x, p.z);
+const mapSpeed = p => partyBaseSpd(p) * loadSpdMul(p.slot) * moraleSpdOf(moraleOf(p.slot)) * terrainSpeed(p.x, p.z);
 // ---------- 1.8: NÜFUZ VE ORDU ----------
 // Yemin etmiş ya da krallık kurmuş oyuncu, nüfuz harcayarak krallığının lordlarını ordusuna çağırır
 const armyK = slot => PL(slot).sworn || (worldState.realm ? 0 : -1);
@@ -343,6 +343,10 @@ const eqv = (slot, s, f) => { // 1.36.10: demirci geliştirmesi (+1..+3) eşyan�
   return !lv || !b || f === 'xb' || f === 'hxb' || f === 'p' ? b : f === 'ar' ? b + lv : f === 'hp' ? b + 5 * lv : +(b + 0.04 * lv).toFixed(3);
 };
 function rollLoot(kind, pow) {
+  if (kind === 'field') { // 1.58.0: çeteden bazen düşük seviyeli silah ya da zırh
+    if (Math.random() > 0.3) return '';
+    return (Math.random() < 0.5 ? 'w' : 'a') + (pow >= 300 && Math.random() < 0.2 ? 2 : 1);
+  }
   const ch = kind === 'siege' ? 1 : (kind === 'lord' ? 0.75 : Math.min(0.7, 0.3 + pow / 800));
   if (Math.random() > ch) return '';
   const r = Math.random();
@@ -353,7 +357,7 @@ function rollLoot(kind, pow) {
 function giveItem(slot, id) {
   const ps = PL(slot); ps.inv = ps.inv || [];
   if (!ITEMS[id]) return false;
-  if (ps.inv.length >= INV_MAX) { ps.gold += Math.round(ITEMS[id].p / 2); return false; }
+  if (!invRoom(slot)) { ps.gold += Math.round(ITEMS[id].p / 2); return false; }
   ps.inv.push(id);
   return true;
 }

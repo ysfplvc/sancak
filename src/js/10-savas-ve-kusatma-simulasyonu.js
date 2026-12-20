@@ -233,6 +233,7 @@ function beginWalk(s, lead = 0) {
   const P = worldState.parties, other = 1 - lead, ally = mode !== 'solo' && P[other].inS === s.id + 1 && PL(other).captive <= 0;
   const slots = ally ? [0, 1] : [lead];
   pickBattlefield('siege', s, true);
+  BF.w = isNight() ? 'gece' : (BF.w === 'gece' ? 'acik' : BF.w); // 1.58.0: gezinti dünyadaki saate göre gece ya da gündüz
   isSiegeMode = true;
   updateTerrainGeometry();
   applyWeatherLook(false);

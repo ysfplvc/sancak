@@ -25,7 +25,7 @@ function openSiegeChoice(s, j = 0, noStarve = 0) {
   const c = document.createElement('button'); c.className = 'btn'; c.textContent = 'Vazgeç'; c.onclick = () => $('siegeModal').classList.add('hidden'); box.appendChild(c);
   $('siegeModal').classList.remove('hidden');
 }
-// 1.31: kuşatma aracı yapım süresi (dünya saniyesi; 6 sn = 1 gün)
+// 1.31: kuşatma aracı yapım süresi (dünya saniyesi; DAY_SEC sn = 1 gün)
 const BUILD_T = { lad: 6, ram: 18, tow: 48, cat: 48 };
 // 1.45: kuşatma yerleşkeye aittir — her yerde tek kuşatma: s.bld = { o: kuran, m: yöntem, t: ilerleme, j: katılanlar }
 // Ortak ya da müttefik ayrı kuşatma kuramaz, mevcut kuşatmaya katılır. Kuran vazgeçerse herkes çıkar; hücumda herkes birlikte savaşır.
@@ -61,7 +61,7 @@ function startBuild(slot, s, meth) {
   const prev = sgOf(slot); if (prev && prev !== s) leaveSiege(slot, prev);
   s.bld = { o: slot, m: meth, t: 0, j: b ? b.j : [] }; p.stv = 0; p.tx = p.x; p.tz = p.z; p.fol = null;
   warOnSiege(s);
-  const d = Math.round(BUILD_T[meth] / 6);
+  const d = Math.round(BUILD_T[meth] / DAY_SEC);
   wnews(`🔨 ${names[slot]}, ${s.name} önünde ${METH_NAME[meth]} yapıyor (${d} gün). Zaman kendiliğinden akar.`, 1);
   lastRenderedSettleKey = '';
 }
@@ -188,7 +188,7 @@ function updateSettlementPanel(s) {
   if (bd0) {
     const T = BUILD_T[bd0.m], pc = Math.round(Math.min(1, bd0.t / T) * 100);
     if (bd0.t >= T && bd0.o === ms) atk = () => requestSiege(s, 0, bd0.m);
-    ph = (bd0.t >= T ? `✅ ${METH_NAME[bd0.m]} hazır · hücuma açık` : `🔨 ${METH_NAME[bd0.m]} yapılıyor · %${pc} · ${Math.ceil((T - bd0.t) / 6)} gün`) + `<div class="sp-bar"><i style="width:${clamp(pc, 2, 100)}%"></i></div>`;
+    ph = (bd0.t >= T ? `✅ ${METH_NAME[bd0.m]} hazır · hücuma açık` : `🔨 ${METH_NAME[bd0.m]} yapılıyor · %${pc} · ${Math.ceil((T - bd0.t) / DAY_SEC)} gün`) + `<div class="sp-bar"><i style="width:${clamp(pc, 2, 100)}%"></i></div>`;
   } else if (myP.stv === s.id + 1) {
     const pc = Math.round((worldState.stvH || [0, 0])[ms] || 0);
     atk = () => openSiegeChoice(s, 0, 1);
@@ -302,7 +302,7 @@ function updateSettlementPanel(s) {
     if (bd) {
       const T = BUILD_T[bd.m], ok = bd.t >= T, own = bd.o === ms, joined = (bd.j || []).includes(ms);
       const who = (bd.j || []).length ? ` · katılan: ${bd.j.map(x => names[x]).join(', ')}` : '';
-      addAct(ok ? `✅ ${METH_NAME[bd.m]} hazır (${names[bd.o]})${who}` : `🔨 ${METH_NAME[bd.m]} yapılıyor: %${Math.round(bd.t / T * 100)} (${Math.ceil((T - bd.t) / 6)} gün) · kuran: ${names[bd.o]}${who}`, 0, true, () => { });
+      addAct(ok ? `✅ ${METH_NAME[bd.m]} hazır (${names[bd.o]})${who}` : `🔨 ${METH_NAME[bd.m]} yapılıyor: %${Math.round(bd.t / T * 100)} (${Math.ceil((T - bd.t) / DAY_SEC)} gün) · kuran: ${names[bd.o]}${who}`, 0, true, () => { });
       if (own) {
         if (ok) addAct('⚔️ Hücum et (katılanlar da savaşır)', 0, false, () => requestSiege(s, 0, bd.m), 'btn danger sm');
         addAct('🔁 Başka yöntem', 0, false, () => openSiegeChoice(s, 0, 1));
@@ -429,7 +429,7 @@ function updateSettlementPanel(s) {
     } else if (ps.merc === s.owner) addAct('✖️ Sözleşmeyi bitir', 0, false, () => sendSettleAction(s.id, 'merc_end'));
     else if (!ps.merc && enterOk) {
       const ok = clanRen() >= MERC_RENOWN;
-      addAct(ok ? `📜 ${kn} için paralı asker ol (${mercWage(worldState.parties[ms])}🪙 / 6 sn)` : `📜 Paralı askerlik (${MERC_RENOWN} ün gerekir · klan ünü ${clanRen()})`, 0, !ok, () => sendSettleAction(s.id, 'merc'));
+      addAct(ok ? `📜 ${kn} için paralı asker ol (${mercWage(worldState.parties[ms])}🪙 / gün)` : `📜 Paralı askerlik (${MERC_RENOWN} ün gerekir · klan ünü ${clanRen()})`, 0, !ok, () => sendSettleAction(s.id, 'merc'));
     }
     if (playerCanSiege(ms, s.owner)) addAct(`⚔️ Kuşat (${kn} ile savaş!)`, 0, false, () => {
       if (confirm(`${kn} ile savaşa girilecek. Lordları sana ve Sancak'ın yerlerine saldıracak. Emin misin?`)) openSiegeChoice(s);
@@ -492,7 +492,7 @@ function renderCvPage(s, ms, myCvs, addAct) {
 // 1.51.0: işletme sayfası — solda buradaki işletmeler, sağda kurulabilecekler
 function renderBizPage(s, ms, addAct) {
   const tp = $('spTrade'); tp.classList.add('tp');
-  const here = bizsAt(s.id), al = bizAllow(ms, s), mine = here.filter(b => b.own === ms).length, daysLeft = 30 - ((worldState.day || 0) % 30);
+  const here = bizsAt(s.id), al = bizAllow(ms, s), mine = here.filter(b => b.own === ms).length, daysLeft = BIZ_DAYS - ((worldState.day || 0) % BIZ_DAYS);
   const L = tpCol(tp, `🏭 ${s.name} işletmeleri (${here.length}/${BIZ_SITE_MAX})`), R = tpCol(tp, '🏭 İşletme kur');
   if (!here.length) tpNote(L, 'Burada henüz işletme yok.');
   for (const b of here) {
@@ -649,6 +649,7 @@ function handleSettlementAction(slot, settleId, action) {
     const foodAmt = s.type === 'city' ? 25 : 15;
     const foodCost = priceOf(slot, Math.round((s.type === 'city' ? 50 : 35) * foodMulAt(s)));
     if (ps.gold < foodCost) return notify('🪙 Yetersiz Dinar!');
+    if (foodRoom(slot) < foodAmt) return notify('📦 Yük dolu: erzağa yer yok. Daha çok asker ya da atlı yük taşır.');
     ps.gold -= foodCost;
     ps.food += foodAmt;
     ev(['k', `🍖 ${names[slot]} +${foodAmt} Erzak satın aldı!`]);
@@ -867,7 +868,7 @@ function handlePartyManage(slot, act) {
   } else if (act.startsWith('uneq_')) {
     ps.inv = ps.inv || []; ps.eq = ps.eq || {};
     const s = act.slice(5);
-    if (ps.eq[s] && ps.inv.length < INV_MAX) { ps.inv.push(ps.eq[s]); ps.eq[s] = ''; }
+    if (ps.eq[s] && invRoom(slot)) { ps.inv.push(ps.eq[s]); ps.eq[s] = ''; }
   } else if (act.startsWith('dis_') && partyCount(p) > 2) {
     const k = act.slice(4);
     if ((p.roster[k] || 0) > 0) {
@@ -925,7 +926,7 @@ function renderEquip(slot) {
       ? `<b class="g">${it.n}</b> <span style="opacity:.75">(${itemDesc(it)})</span> <button class="btn xs" data-uneq="${s}">Çıkar</button>`
       : '<span style="opacity:.6">boş</span>') + '</div>';
   }
-  h += `</div><div style="font-size:11px;opacity:.75;margin:4px 2px">Çanta ${inv.length}/${INV_MAX}. Çanta doluyken düşen ganimet yarı fiyatına satılır.</div>`;
+  h += `</div>` + loadHtml(slot) + `<div style="font-size:11px;opacity:.75;margin:4px 2px"><b>🎁 Ganimet ve eşya (${inv.length})</b> · Yük doluyken düşen ganimet yarı fiyatına satılır.</div>`;
   if (!inv.length) h += '<div class="troop-row" style="opacity:.75">Çanta boş. Savaşlardan ganimet olarak silah, zırh, at ve yay düşer.</div>';
   inv.forEach((id, i) => {
     const it = ITEMS[id]; if (!it) return;

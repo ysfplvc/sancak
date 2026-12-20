@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.57.0">
-<title>Sancak v1.57.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.58.0">
+<title>Sancak v1.58.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1119,7 +1119,8 @@ body.inn #touch #bSit{bottom:calc(62px + env(safe-area-inset-bottom));min-width:
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.57.0';
+const VERSION = '1.58.0';
+const DAY_SEC = 15; // 1.58.0: bir sefer günü 15 gerçek saniye (eskiden 6)
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -3615,7 +3616,7 @@ function setWorldView(on) {
   scene.fog.near = on ? 90 + lo * 0.5 : 110;
   scene.fog.far = on ? 280 + lo : 460;
   if (on && editMode) { scene.fog.near = 20000; scene.fog.far = 40000; } // 1.47: düzenleme modunda sis yok
-  applyWeatherLook(on);
+  applyWeatherLook(on); dayLightReset(); // 1.58.0
 }
 
 // 1.47.13: Blender sur takımı (düz sur, kapı binası, kapı kanatları, merdiven). Parçalar ölçeklenip tek geometride birleştirilir.
@@ -5404,8 +5405,8 @@ function goodsTotal(ps) {
   const g = plGoods(ps);
   return (g.tahil || 0) + (g.demir || 0) + (g.kumas || 0);
 }
-function goodsCap(slot) {
-  return partyCount(worldState.parties[slot]) * 2;
+function goodsCap(slot) { // 1.58.0: mallar ortak yük sınırını paylaşır (erzak ve eşyayla)
+  return Math.max(0, goodsTotal(PL(slot)) + loadFree(slot));
 }
 function goodShift(cityId, gk) {
   const m = worldState.mkt && worldState.mkt[cityId];
@@ -5577,7 +5578,7 @@ function bizTick() {
   lastRenderedSettleKey = '';
 }
 const MERC_RENOWN = 10, MERC_TIME = 600; // 1.8: klan kademesi 1
-const mercWage = p => Math.round(3 + partyCount(p) * 0.3);
+const mercWage = p => Math.round((3 + partyCount(p) * 0.3) * 2); // 1.58.0: pasif gelir ×2
 // ---------- 1.8: KLAN, MAAŞ, TAKVİM ----------
 // İki oyuncu tek klanı paylaşır; klanın ünü en ünlü üyesinin ünüdür. Kademe kapasite verir ve kapıları açar.
 const TIER_REN = [0, 10, 40, 70, 120, 200];
@@ -5586,13 +5587,13 @@ const TIER_UNLOCK = ['', 'Paralı askerlik', 'Yemin ve köy tımarı', 'Kale tı
 const clanRen = () => mode === 'solo' ? PL(0).renown : Math.max(PL(0).renown, PL(1).renown);
 const clanTier = () => { const r = clanRen(); let t = 0; while (t < 5 && r >= TIER_REN[t + 1]) t++; return t; };
 const clanName = () => dynName() + (worldState.realm ? ' Hanedanı' : ' Hanesi');
-// Asker başına günlük maaş (seviyeye göre). Bir sefer günü 6 sn.
+// Asker başına günlük maaş (seviyeye göre). Bir sefer günü DAY_SEC (15) sn.
 const WAGE = [0, 0.25, 0.4, 0.6, 0.9, 1.3];
 function wageOf(p) { let w = 0; for (const k of ALL_TROOP_KEYS) w += (p.roster[k] || 0) * WAGE[TROOP_TYPES[k].tier]; return w; }
 const SEASONS = ['İlkbahar', 'Yaz', 'Sonbahar', 'Kış'], SEASON_DAYS = 21, START_YEAR = 1250;
 function dateText(d) { d = d || 0; return `${SEASONS[Math.floor(d / SEASON_DAYS) % 4]} ${d % SEASON_DAYS + 1}, ${START_YEAR + Math.floor(d / (SEASON_DAYS * 4))}`; }
 const foodNeed = p => Math.max(1, Math.ceil(partyCount(p) / 7));
-const mapSpeed = p => 12 * moraleSpdOf(moraleOf(p.slot)) * terrainSpeed(p.x, p.z);
+const mapSpeed = p => partyBaseSpd(p) * loadSpdMul(p.slot) * moraleSpdOf(moraleOf(p.slot)) * terrainSpeed(p.x, p.z);
 // ---------- 1.8: NÜFUZ VE ORDU ----------
 // Yemin etmiş ya da krallık kurmuş oyuncu, nüfuz harcayarak krallığının lordlarını ordusuna çağırır
 const armyK = slot => PL(slot).sworn || (worldState.realm ? 0 : -1);
@@ -5664,6 +5665,10 @@ const eqv = (slot, s, f) => { // 1.36.10: demirci geliştirmesi (+1..+3) eşyan�
   return !lv || !b || f === 'xb' || f === 'hxb' || f === 'p' ? b : f === 'ar' ? b + lv : f === 'hp' ? b + 5 * lv : +(b + 0.04 * lv).toFixed(3);
 };
 function rollLoot(kind, pow) {
+  if (kind === 'field') { // 1.58.0: çeteden bazen düşük seviyeli silah ya da zırh
+    if (Math.random() > 0.3) return '';
+    return (Math.random() < 0.5 ? 'w' : 'a') + (pow >= 300 && Math.random() < 0.2 ? 2 : 1);
+  }
   const ch = kind === 'siege' ? 1 : (kind === 'lord' ? 0.75 : Math.min(0.7, 0.3 + pow / 800));
   if (Math.random() > ch) return '';
   const r = Math.random();
@@ -5674,7 +5679,7 @@ function rollLoot(kind, pow) {
 function giveItem(slot, id) {
   const ps = PL(slot); ps.inv = ps.inv || [];
   if (!ITEMS[id]) return false;
-  if (ps.inv.length >= INV_MAX) { ps.gold += Math.round(ITEMS[id].p / 2); return false; }
+  if (!invRoom(slot)) { ps.gold += Math.round(ITEMS[id].p / 2); return false; }
   ps.inv.push(id);
   return true;
 }
@@ -6473,9 +6478,9 @@ function stepWorld(dt) {
     }
   }
 
-  // Erzak tüketimi, moral ve vergi geliri (6 saniyede bir sefer günü)
+  // Erzak tüketimi, moral ve vergi geliri (DAY_SEC saniyede bir sefer günü; 1.58.0: 15 sn)
   worldState.foodTick += dt;
-  if (worldState.foodTick >= 6.0) {
+  if (worldState.foodTick >= DAY_SEC) {
     worldState.foodTick = 0;
     const soloBot = mode === 'solo';
     worldState.day = (worldState.day || 0) + 1; // 1.8: takvim
@@ -6508,11 +6513,11 @@ function stepWorld(dt) {
     // Yerleşke geliri ortak: iki oyuncuya eşit bölünür (tek kişilik seferde hepsi oyuncuya)
     const ownedCities = SETTLEMENTS.filter(s => s.type === 'city' && s.owner === 0).length;
     const ownedCastles = SETTLEMENTS.filter(s => s.type === 'castle' && s.owner === 0).length;
-    const income = Math.round((ownedCities * 22 + ownedCastles * 12) * taxMul()); // 1.55.0: vergi yasası
+    const income = Math.round((ownedCities * SEAT_INC.city + ownedCastles * SEAT_INC.castle) * taxMul()); // 1.58.0: ×2 // 1.55.0: vergi yasası
     if (soloBot) PL(0).gold += income;
     else { PL(0).gold += Math.floor(income / 2); PL(1).gold += Math.ceil(income / 2); }
     fiefTick();
-    if (worldState.day % 30 === 0) bizTick();
+    if (worldState.day % BIZ_DAYS === 0) bizTick(); // 1.58.0: 15 günde bir (pasif gelir ×2)
     // 1.8: asker maaşı, nüfuz ve ordu birliği
     const seats0 = SETTLEMENTS.filter(x => x.type !== 'village' && x.owner === 0).length;
     for (const p of worldState.parties) {
@@ -6520,10 +6525,13 @@ function stepWorld(dt) {
       if (soloBot && p.slot === 1) continue;
       if (ps.captive <= 0) {
         ps.wacc = (ps.wacc || 0) + wageOf(p) + cmpWage(p.slot); // 1.48.0: yoldaş ücreti
-        const pay = Math.floor(ps.wacc); ps.wacc -= pay;
-        if (ps.gold >= pay) ps.gold -= pay;
-        else {
-          ps.gold = 0; ps.morale = Math.max(10, ps.morale - 4);
+        const pay = Math.floor(ps.wacc) + (ps.debt || 0); ps.wacc -= Math.floor(ps.wacc);
+        if (ps.gold >= pay) { ps.gold -= pay; if (ps.owe) ev(['k', `💰 ${names[p.slot]}: birikmiş maaşlar ödendi.`]); ps.debt = 0; ps.owe = 0; }
+        else if ((ps.owe || 0) < WAGE_GRACE) { // 1.58.0: 3 gün tolerans — borç birikir, asker henüz kaçmaz
+          ps.debt = pay - ps.gold; ps.gold = 0; ps.owe = (ps.owe || 0) + 1; ps.morale = Math.max(10, ps.morale - 1);
+          ev(['k', `💸 ${names[p.slot]}: maaş ödenemedi (borç ${ps.debt}🪙). ${WAGE_GRACE - ps.owe + 1} gün içinde ödenmezse askerler kaçmaya başlar!`]);
+        } else {
+          ps.debt = Math.min(pay - ps.gold, 9999); ps.gold = 0; ps.owe++; ps.morale = Math.max(10, ps.morale - 4);
           const ks = ALL_TROOP_KEYS.filter(k => p.roster[k] > 0);
           if (ks.length && Math.random() < 0.5) { const k = ks[Math.floor(Math.random() * ks.length)]; p.roster[k]--; ev(['k', `💸 ${names[p.slot]}: maaş ödenemedi, bir ${TROOP_TYPES[k].name} birliği terk etti!`]); }
           else ev(['k', `💸 ${names[p.slot]}: askerlerin maaşı ödenemiyor! Moral düşüyor.`]);
@@ -6590,7 +6598,7 @@ function stepWorld(dt) {
     if (d <= 0.35 && !p.fol) tryEnterSettlement(p);
     if (d > 0.35) {
       // 1.4: yenilgiden/çekilmeden sonra kısa süre iki kat hızlı kaçış
-      const sp = 12 * moraleSpdOf(moraleOf(p.slot)) * terrainSpeed(p.x, p.z) * (p.boost > 0 ? 2 : 1);
+      const sp = partyBaseSpd(p) * loadSpdMul(p.slot) * moraleSpdOf(moraleOf(p.slot)) * terrainSpeed(p.x, p.z) * (p.boost > 0 ? 2 : 1); // 1.58.0: en yavaş askere göre
       // 1.21: ırmağın karşısına köprüden ya da sığ geçitten dolaşarak gider
       const [wx, wz] = navTarget(p, p.tx, p.tz, dt), ox = p.x, oz = p.z;
       navStep(p, wx, wz, sp * dt);
@@ -7188,7 +7196,8 @@ function talkCaravan(slot, id, a, say) {
     if (cv.food < 5) return say('Kervanbaşı: "Erzağımız tükendi, bir sonraki şehirde yükleyeceğiz."');
     const cost = priceOf(slot, 28);
     if (ps.gold < cost) return say(`Erzak için ${cost}🪙 gerekir.`);
-    const n = Math.min(15, cv.food);
+    const n = Math.min(15, cv.food, foodRoom(slot));
+    if (n <= 0) return say('📦 Yükün dolu, erzağa yer yok.');
     ps.gold -= cost; ps.food += n; cv.food -= n;
     return say(`Kervanbaşı ${n} erzak sattı (−${cost}🪙). Yolun açık olsun!`);
   }
@@ -7589,6 +7598,7 @@ function beginWalk(s, lead = 0) {
   const P = worldState.parties, other = 1 - lead, ally = mode !== 'solo' && P[other].inS === s.id + 1 && PL(other).captive <= 0;
   const slots = ally ? [0, 1] : [lead];
   pickBattlefield('siege', s, true);
+  BF.w = isNight() ? 'gece' : (BF.w === 'gece' ? 'acik' : BF.w); // 1.58.0: gezinti dünyadaki saate göre gece ya da gündüz
   isSiegeMode = true;
   updateTerrainGeometry();
   applyWeatherLook(false);
@@ -8013,10 +8023,10 @@ function venueAct(slot, act, arg) {
     say(`⚒️ ${it.n} +${lv + 1} oldu!`);
   } else if (act === 'buy') {
     const it = ITEMS[arg]; if (!it || !SMITH_STOCK[city ? 't' : 'c'].includes(arg)) return;
-    if ((ps.inv || []).length >= INV_MAX) return say('🎒 Çanta dolu.');
+    if (!invRoom(slot)) return say('📦 Yük dolu: yeni eşyaya yer yok.');
     if (!pay(priceOf(slot, it.p))) return;
     giveItem(slot, arg); say(`⚒️ ${it.n} alındı (çantada).`);
-  } else if (act === 'food') { if (!pay(foodBuyP(slot))) return; ps.food += FOOD_PACK; say(`🍖 +${FOOD_PACK} erzak alındı.`); }
+  } else if (act === 'food') { if (foodRoom(slot) < FOOD_PACK) return say('📦 Yük dolu: erzağa yer yok.'); if (!pay(foodBuyP(slot))) return; ps.food += FOOD_PACK; say(`🍖 +${FOOD_PACK} erzak alındı.`); }
   else if (act === 'sell') { if (ps.food < FOOD_PACK) return say('🍖 Yeterli erzak yok.'); ps.food -= FOOD_PACK; const g = foodSellP(slot); ps.gold += g; say(`🪙 +${g} altın.`); }
   else if (act === 'cav') {
     if (partyCount(p) >= partyCap(slot)) return say('👥 Birlik dolu.');
@@ -8898,7 +8908,8 @@ function mercWin(k, slots) {
 }
 // ---------- 0.9: LORD — yemin, tımar, lord ilişkileri, sefer çağrısı, görevler ----------
 const VASSAL_RENOWN = 40, TASK_TIME = 420, CALL_TIME = 200;
-const FIEF_INC = { village: 5, castle: 14, city: 24 };
+const FIEF_INC = { village: 10, castle: 28, city: 48 }; // 1.58.0: pasif gelir ×2
+const SEAT_INC = { castle: 24, city: 44 }, BIZ_DAYS = 15, WAGE_GRACE = 3;
 const liegeOf = slot => PL(slot).sworn || 0;
 const lordById = id => worldState.lords.find(l => l.id === id);
 const lrel = (slot, id) => ((PL(slot).lr || {})[id]) || 0;
@@ -9411,7 +9422,7 @@ function finalizeBattleRewards(win, retreat) {
     }
   }
 
-  let loot = 0, xpGain = 0, moralDelta = 0, renown = 3;
+  let loot = 0, xpGain = 0, moralDelta = 0, renown = 3, lootFood = 0;
   if (enc && enc.kind === 'siege') {
     const settle = SETTLEMENTS.find(s => s.id === enc.targetId);
     if (win) {
@@ -9474,6 +9485,7 @@ function finalizeBattleRewards(win, retreat) {
     if (win) {
       if (b) {
         loot = 75 + Math.round(b.power * 0.45);
+        lootFood = 5 + Math.round(b.power * 0.04 + Math.random() * 6); // 1.58.0: çeteden erzak
         xpGain = 45 + Math.round(b.power * 0.35);
         b.dead = 1;
         b.respawn = b.hunt ? 180 : 22;
@@ -9511,10 +9523,11 @@ function finalizeBattleRewards(win, retreat) {
   for (const s of slots) {
     const ps = PL(s);
     const act = gainCmdXp(s, bxp.cmd[s]);
-    let res = 0, out = win ? 'win' : '', item = '', sold = false;
+    let res = 0, out = win ? 'win' : '', item = '', sold = false, food = 0, foodLost = 0;
     if (win) {
       if (lootSlots.includes(s)) {
         ps.gold += share;
+        if (lootFood) { const want = Math.floor(lootFood / lootSlots.length); food = addFood(s, want); foodLost = want - food; }
         item = rollLoot(enc ? enc.kind : 'field', enc ? enc.epow : 100);
         if (item) sold = !giveItem(s, item);
       }
@@ -9545,7 +9558,7 @@ function finalizeBattleRewards(win, retreat) {
       if (wd) ps.wnd[k] = (ps.wnd[k] || 0) + wd;
       rp.push([k, Math.round((earned[k] || 0) + (win ? b * 4 : 0)), tk[k] || 0, fell - wd, wd, b]);
     }
-    ps.last = { loot: win && lootSlots.includes(s) ? share : 0, xp: act + res, mor: moralDelta, out, kills: bxp.kills[s], item, sold, rp, ag, co: slots.length > 1 ? 1 : 0 };
+    ps.last = { food, foodLost, loot: win && lootSlots.includes(s) ? share : 0, xp: act + res, mor: moralDelta, out, kills: bxp.kills[s], item, sold, rp, ag, co: slots.length > 1 ? 1 : 0 };
   }
   if (win && enc && enc.kind === 'siege') checkVictory();
 }
@@ -10310,6 +10323,75 @@ function tutTick(dt) {
   if (ps.tut < TUT.length) tutShowChapter(ps.tut);
   else storyShow('📖 Son söz', TUT_END, [['Yola devam', null, 'primary']]);
 }
+// ---------- 1.58.0: HARİTA HIZI, YÜK (TAŞIMA SINIRI), GECE-GÜNDÜZ ----------
+// Gün uzunluğu DAY_SEC (01-ayarlar). Ordu haritada en yavaş askerinin hızıyla yürür.
+const SPD_FOOT = 12, SPD_HEAVY = 10.8, SPD_CAV = 16;
+const troopMapSpd = k => { const T = TROOP_TYPES[k]; return T.branch === 'cav' ? SPD_CAV : T.armor >= 6 ? SPD_HEAVY : SPD_FOOT; };
+function partyBaseSpd(p) {
+  let s = SPD_CAV; // asker yoksa komutan atıyla tek başına
+  if (p && p.roster) for (const k of ALL_TROOP_KEYS) if ((p.roster[k] || 0) > 0) s = Math.min(s, troopMapSpd(k));
+  return s;
+}
+const spdName = s => s >= SPD_CAV ? 'atlı ordu' : s >= SPD_FOOT ? 'yaya' : 'ağır zırhlı piyade';
+
+// Yük: erzak (2 erzak = 1 yük), ticaret malı (1 = 1 yük), çantadaki eşya (2 yük).
+// Taşıma sınırı: komutan ve yük hayvanları 30, her yaya +2, her atlı +4. Aşılırsa ordu %25 yavaşlar.
+const LOAD_BASE = 30, LOAD_FOOT = 2, LOAD_CAV = 4, FOOD_PER_LOAD = 2, ITEM_LOAD = 2, INV_HARD = 30;
+function loadCap(slot) {
+  const p = worldState.parties[slot]; let c = LOAD_BASE;
+  if (p && p.roster) for (const k of ALL_TROOP_KEYS) c += (p.roster[k] || 0) * (TROOP_TYPES[k].branch === 'cav' ? LOAD_CAV : LOAD_FOOT);
+  return c;
+}
+const foodLoad = ps => Math.ceil((ps.food || 0) / FOOD_PER_LOAD);
+const itemLoad = ps => (ps.inv || []).length * ITEM_LOAD;
+const loadUsed = slot => { const ps = PL(slot); return foodLoad(ps) + goodsTotal(ps) + itemLoad(ps); };
+const loadFree = slot => loadCap(slot) - loadUsed(slot);
+const overLoad = slot => !PL(slot).test && loadFree(slot) < 0;
+const loadSpdMul = slot => overLoad(slot) ? 0.75 : 1;
+const foodRoom = slot => PL(slot).test ? 999 : Math.max(0, loadFree(slot) * FOOD_PER_LOAD + ((PL(slot).food || 0) % 2));
+const invRoom = slot => (PL(slot).inv || []).length < INV_HARD && (PL(slot).test || loadFree(slot) >= ITEM_LOAD);
+// Erzak ekler; yer yoksa sığanı alır. Kaç erzak alındığını döndürür.
+function addFood(slot, n) { const ps = PL(slot), k = Math.max(0, Math.min(n, foodRoom(slot))); ps.food = (ps.food || 0) + k; return k; }
+function loadHtml(slot) {
+  const ps = PL(slot), cap = loadCap(slot), used = loadUsed(slot), g = plGoods(ps), gt = goodsTotal(ps), inv = ps.inv || [];
+  const pc = Math.min(100, Math.round(used / Math.max(1, cap) * 100)), over = used > cap;
+  let h = `<div class="troop-row" style="display:block"><b>📦 Yük ${used}/${cap}</b>${over ? ' <span class="neg">· aşırı yük: ordu %25 yavaş</span>' : ''}`;
+  h += `<div class="sp-bar" style="margin:5px 0"><i style="width:${Math.max(2, pc)}%;background:${over ? '#e53e3e' : 'var(--gold)'}"></i></div>`;
+  h += `<div style="font-size:12px;margin-top:3px">🍖 Erzak: <b>${ps.food || 0}</b> <span style="opacity:.7">(${foodLoad(ps)} yük · günde ${foodNeed(worldState.parties[slot])} yenir)</span></div>`;
+  h += `<div style="font-size:12px;margin-top:3px">⚖️ Ticaret malı: <b>${gt}</b> <span style="opacity:.7">(tahıl ${g.tahil || 0} · demir ${g.demir || 0} · kumaş ${g.kumas || 0} · ${gt} yük)</span></div>`;
+  h += `<div style="font-size:12px;margin-top:3px">🎁 Ganimet ve eşya: <b>${inv.length}</b> <span style="opacity:.7">(${itemLoad(ps)} yük)</span></div>`;
+  h += `<div style="font-size:11px;opacity:.7;margin-top:5px">Taşıma sınırı: komutan ve yük hayvanları ${LOAD_BASE}, her yaya +${LOAD_FOOT}, her atlı +${LOAD_CAV}. 2 erzak 1 yük, 1 mal 1 yük, 1 eşya ${ITEM_LOAD} yük.</div></div>`;
+  return h;
+}
+
+// Gece-gündüz: gün 06:00'da başlar ve DAY_SEC saniyede 24 saat geçer. Geceler hafif karanlık.
+const dayFrac = () => clamp((worldState.foodTick || 0) / DAY_SEC, 0, 1);
+const dayHour = () => (6 + dayFrac() * 24) % 24;
+function nightK(h = dayHour()) { // 0 gündüz, 1 gece; 19-21 akşam, 4-6 şafak
+  if (h >= 21 || h < 4) return 1;
+  if (h >= 19) return (h - 19) / 2;
+  if (h < 6) return 1 - (h - 4) / 2;
+  return 0;
+}
+const isNight = () => nightK() >= 0.5;
+const NIGHT_W = { bg: 0x5a6683, hc: 0x95a5d2, gc: 0x4c4b55, hi: 0.74, sc: 0xaab9f2, si: 1.0, fi: 0.34, ex: 1.02, dome: 0x5a6683 };
+let nightNow = -1;
+const _dlA = new THREE.Color(), _dlB = new THREE.Color();
+const dlMix = (c, a, b, k) => c.copy(_dlA.setHex(a)).lerp(_dlB.setHex(b), k);
+function dayLight(dt, off) {
+  const want = off ? 0 : nightK();
+  const prev = nightNow;
+  nightNow = prev < 0 ? want : prev + (want - prev) * Math.min(1, dt * 4);
+  if (prev >= 0 && Math.abs(nightNow - prev) < 0.002 && Math.abs(want - nightNow) < 0.002) return;
+  const A = WX_LOOK.acik, N = NIGHT_W, k = nightNow;
+  dlMix(scene.background, A.bg, N.bg, k); scene.fog.color.copy(scene.background);
+  dlMix(hemi.color, A.hc, N.hc, k); dlMix(hemi.groundColor, A.gc, N.gc, k); hemi.intensity = A.hi + (N.hi - A.hi) * k;
+  dlMix(sun.color, A.sc, N.sc, k); sun.intensity = A.si + (N.si - A.si) * k;
+  fillL.intensity = A.fi + (N.fi - A.fi) * k; renderer.toneMappingExposure = A.ex + (N.ex - A.ex) * k;
+  if (skyDome) dlMix(skyDome.material.color, A.dome, N.dome, k);
+}
+// Dünya görünümüne dönülünce ışık yeniden hesaplansın
+const dayLightReset = () => { nightNow = -1; };
 // ---------- OKÇU / ARBALETÇİ FİZİĞİ ----------
 // ---------- 1.1 "KILIÇ": SİLAH SINIFLARI, KALKAN, YAN/ARKA VURUŞ, AT CANI, DAYANIKLILIK ----------
 const ARROWS_AI = 20, ARROWS_PLAYER = 30;
@@ -12659,7 +12741,7 @@ function worldSnap() {
     pend: W.pending || null,
     reinforce: W.allyReinforced,
     ts: timeScale,
-    dy: W.day || 0,
+    dy: W.day || 0, ft: Math.round((W.foodTick || 0) * 10) / 10, // 1.58.0: gece-gündüz
     wev: [W.wev || [], W.tour || 0, W.law || 0], // 1.54.0: olaylar ve turnuva; 1.55.0: yasalar
     kd: [W.war, W.kw, W.realm || 0, W.wars || 0, W.truce || 0, W.offer || 0, W.dipCd || 0, W.trust || kArr(50), W.pact || kArr(), W.ally || kArr(), W.mkt || {}],
     st: SETTLEMENTS.map(x => [x.id, x.owner, x.stock, Math.ceil(x.regenCd), x.pool, x.type === 'village' ? 0 : garPow(x), Math.ceil(x.raid || 0), x.bs || 0, x.fief || 0, x.rel || 0, bizSnap(x.id), x.bld ? [x.bld.o, x.bld.m, Math.round(x.bld.t), x.bld.j || []] : 0, x.type !== 'village' && (Math.hypot(W.parties[1].x - x.x, W.parties[1].z - x.z) < 60 || spyReady(1, x)) ? x.gar || {} : 0]), // 1.55.0: casus raporu // 1.51.0: misafire yanındaki garnizonun dökümü
@@ -12739,6 +12821,7 @@ function applySnapshot(s) {
     worldState.pending = s.w.pend || null;
     if (s.w.ts) timeScale = s.w.ts;
     if (s.w.dy !== undefined) worldState.day = s.w.dy;
+    if (s.w.ft !== undefined) worldState.foodTick = s.w.ft;
     if (s.w.wev) { worldState.wev = s.w.wev[0]; worldState.tour = s.w.wev[1]; worldState.law = s.w.wev[2] || null; }
     if (s.w.st) {
       let ownerChanged = false;
@@ -13119,7 +13202,7 @@ function checkQuest() {
 const setTxt = (id, t) => { const el = $(id); t = String(t); if (el.textContent !== t) el.textContent = t; };
 function updateStatBar(me) {
   const sl = mySlot(), p = worldState.parties[sl];
-  setTxt('dateTxt', SEASON_IC[seasonIdx()] + ' ' + dateText(worldState.day)); applySeasonLook(); // 1.57.0
+  setTxt('dateTxt', SEASON_IC[seasonIdx()] + ' ' + dateText(worldState.day) + ' ' + (isNight() ? '🌙' : '☀️')); applySeasonLook(); // 1.57.0
   setTxt('hudGold', me.test ? '∞' : me.gold);
   const net = me.net || 0, nEl = $('hudNet');
   setTxt('hudNet', (net > 0 ? '+' : '') + net);
@@ -13132,9 +13215,9 @@ function updateStatBar(me) {
     setTxt('hudTroops', partyCount(p) + '/' + (p.cap || partyCap(sl)));
     setTxt('hudPow', calcRosterPower(p.roster, moraleOf(sl)) + armyPow(sl));
     const days = Math.floor(me.food / foodNeed(p));
-    setTxt('hudFoodD', '(' + days + 'g)');
+    setTxt('hudFood', me.test ? '∞' : (me.food || 0)); setTxt('hudFoodD', '(' + days + 'g)'); // 1.58.0: erzak sayısı artık güncellenir
     $('hudFoodD').className = days <= 3 ? 'neg' : '';
-    setTxt('hudSpd', mapSpeed(p).toFixed(1));
+    setTxt('hudSpd', mapSpeed(p).toFixed(1)); $('hudSpd').parentElement.title = `Harita hızı (${spdName(partyBaseSpd(p))}${overLoad(sl) ? ' · aşırı yük −%25' : ''})`; $('hudSpd').className = overLoad(sl) ? 'neg' : '';
   }
   setTxt('hudMorale', me.morale);
   // zaman düğmeleri: hangisi etkin
@@ -13241,21 +13324,21 @@ function renderClan() {
   // Tımarlar ve yerler
   h += '<div class="sec-h">Tımarlar ve yerler</div>';
   const own = SETTLEMENTS.filter(x => x.fief || (x.owner === 0 && x.type !== 'village'));
-  h += own.length ? own.map(x => `<div class="list-row"><div class="rh"><b>${x.type === 'city' ? '🏙️' : x.type === 'castle' ? '🏰' : '🏘️'} ${x.name}</b><span style="font-size:11px">${x.fief ? names[x.fief - 1] + ' tımarı' : 'Sancak'} · ${x.fief ? FIEF_INC[x.type] : (x.type === 'city' ? 22 : 12)}🪙/gün${x.raid > 0 ? ' · 🔥 yağmalı' : ''}</span></div></div>`).join('') : '<div class="list-row" style="opacity:.7">Henüz tımarın ya da yerin yok. Yemin edince köy tımarı alırsın.</div>';
+  h += own.length ? own.map(x => `<div class="list-row"><div class="rh"><b>${x.type === 'city' ? '🏙️' : x.type === 'castle' ? '🏰' : '🏘️'} ${x.name}</b><span style="font-size:11px">${x.fief ? names[x.fief - 1] + ' tımarı' : 'Sancak'} · ${x.fief ? FIEF_INC[x.type] : SEAT_INC[x.type]}🪙/gün${x.raid > 0 ? ' · 🔥 yağmalı' : ''}</span></div></div>`).join('') : '<div class="list-row" style="opacity:.7">Henüz tımarın ya da yerin yok. Yemin edince köy tımarı alırsın.</div>';
   // Gelir-gider (senin birliğin)
   const ps = PL(ms), p = worldState.parties[ms];
   const fiefInc = SETTLEMENTS.filter(x => x.fief === ms + 1 && !(x.type === 'village' && x.raid > 0)).reduce((a, x) => a + FIEF_INC[x.type], 0);
-  const seatInc = Math.round((SETTLEMENTS.filter(x => x.owner === 0 && x.type === 'city').length * 22 + SETTLEMENTS.filter(x => x.owner === 0 && x.type === 'castle').length * 12) * taxMul());
+  const seatInc = Math.round((SETTLEMENTS.filter(x => x.owner === 0 && x.type === 'city').length * SEAT_INC.city + SETTLEMENTS.filter(x => x.owner === 0 && x.type === 'castle').length * SEAT_INC.castle) * taxMul());
   const seatShare = mode === 'solo' ? seatInc : Math.floor(seatInc / 2);
   const merc = ps.merc ? mercWage(p) : 0, wage = wageOf(p), cw = cmpWage(ms);
   const fiefs = SETTLEMENTS.filter(x => x.fief === ms + 1).length, seats0 = SETTLEMENTS.filter(x => x.type !== 'village' && x.owner === 0).length;
   const infDay = (ps.sworn ? 0.3 + 0.4 * fiefs : 0) + (worldState.realm ? 0.3 + 0.3 * seats0 : 0);
   h += '<div class="sec-h">Günlük gelir-gider (senin birliğin)</div><div class="list-row"><div class="kv">';
-  h += `<span>🏘️ Tımar geliri</span><b class="pos">+${fiefInc}</b><span>🏰 Krallık yerlerinden pay</span><b class="pos">+${seatShare}</b><span>🗡️ Paralı asker ücreti</span><b class="pos">+${merc}</b><span>👥 Asker maaşı (${partyCount(p)} asker)</span><b class="neg">-${wage.toFixed(1)}</b><span>🧭 Yoldaş ücreti (${cmpList(ms).length} kişi)</span><b class="neg">-${cw}</b>`;
+  h += `<span>🏘️ Tımar geliri</span><b class="pos">+${fiefInc}</b><span>🏰 Krallık yerlerinden pay</span><b class="pos">+${seatShare}</b><span>🗡️ Paralı asker ücreti</span><b class="pos">+${merc}</b><span>👥 Asker maaşı (${partyCount(p)} asker)</span><b class="neg">-${wage.toFixed(1)}</b><span>🧭 Yoldaş ücreti (${cmpList(ms).length} kişi)</span><b class="neg">-${cw}</b><span>🍖 Erzak tüketimi</span><b>${foodNeed(p)} erzak</b>` + (ps.debt ? `<span>💸 Maaş borcu (${ps.owe} gün)</span><b class="neg">-${ps.debt}</b>` : '');
   const est = fiefInc + seatShare + merc - wage - cw;
   h += `<span><b>Tahmini net</b></span><b class="${est < 0 ? 'neg' : 'pos'}">${est >= 0 ? '+' : ''}${est.toFixed(1)}</b><span>Son gün gerçekleşen</span><b>${(ps.net || 0) >= 0 ? '+' : ''}${ps.net || 0}</b>`;
   h += `<span>🔷 Nüfuz</span><b>${(ps.inf || 0).toFixed(1)} (+${infDay.toFixed(1)}/gün)</b></div>
-    <div style="font-size:11px;opacity:.7;margin-top:6px">Bir sefer günü 6 saniyedir. Altın yetmezse moral düşer ve askerler birlikten ayrılır. Nüfuz yemin etmişken ya da krallık kurmuşken zaferlerden ve tımarlardan gelir.</div></div>`;
+    <div style="font-size:11px;opacity:.7;margin-top:6px">Bir sefer günü 15 saniyedir. Altın yetmezse maaş borcu birikir; 3 gün içinde ödenmezse moral düşer ve askerler birlikten ayrılır. Nüfuz yemin etmişken ya da krallık kurmuşken zaferlerden ve tımarlardan gelir.</div></div>`;
   // 1.48.0: yoldaşlar
   h += `<div class="sec-h">🧭 Yoldaşlar (${cmpList(ms).length}/${CMP_MAX})</div>`;
   h += cmpList(ms).length ? cmpList(ms).map(c => { const d = npcDef(c.i); return d ? `<div class="list-row"><b>${d.P.ic} ${d.n}</b> <small>· ${d.P.n} ${'★'.repeat(d.lv)}</small><br><small style="opacity:.85">${cmpEffTxt(d)} Günlük ücret ${CMP_WAGE[d.lv]}🪙.</small></div>` : ''; }).join('')
@@ -14284,7 +14367,7 @@ function openSiegeChoice(s, j = 0, noStarve = 0) {
   const c = document.createElement('button'); c.className = 'btn'; c.textContent = 'Vazgeç'; c.onclick = () => $('siegeModal').classList.add('hidden'); box.appendChild(c);
   $('siegeModal').classList.remove('hidden');
 }
-// 1.31: kuşatma aracı yapım süresi (dünya saniyesi; 6 sn = 1 gün)
+// 1.31: kuşatma aracı yapım süresi (dünya saniyesi; DAY_SEC sn = 1 gün)
 const BUILD_T = { lad: 6, ram: 18, tow: 48, cat: 48 };
 // 1.45: kuşatma yerleşkeye aittir — her yerde tek kuşatma: s.bld = { o: kuran, m: yöntem, t: ilerleme, j: katılanlar }
 // Ortak ya da müttefik ayrı kuşatma kuramaz, mevcut kuşatmaya katılır. Kuran vazgeçerse herkes çıkar; hücumda herkes birlikte savaşır.
@@ -14320,7 +14403,7 @@ function startBuild(slot, s, meth) {
   const prev = sgOf(slot); if (prev && prev !== s) leaveSiege(slot, prev);
   s.bld = { o: slot, m: meth, t: 0, j: b ? b.j : [] }; p.stv = 0; p.tx = p.x; p.tz = p.z; p.fol = null;
   warOnSiege(s);
-  const d = Math.round(BUILD_T[meth] / 6);
+  const d = Math.round(BUILD_T[meth] / DAY_SEC);
   wnews(`🔨 ${names[slot]}, ${s.name} önünde ${METH_NAME[meth]} yapıyor (${d} gün). Zaman kendiliğinden akar.`, 1);
   lastRenderedSettleKey = '';
 }
@@ -14447,7 +14530,7 @@ function updateSettlementPanel(s) {
   if (bd0) {
     const T = BUILD_T[bd0.m], pc = Math.round(Math.min(1, bd0.t / T) * 100);
     if (bd0.t >= T && bd0.o === ms) atk = () => requestSiege(s, 0, bd0.m);
-    ph = (bd0.t >= T ? `✅ ${METH_NAME[bd0.m]} hazır · hücuma açık` : `🔨 ${METH_NAME[bd0.m]} yapılıyor · %${pc} · ${Math.ceil((T - bd0.t) / 6)} gün`) + `<div class="sp-bar"><i style="width:${clamp(pc, 2, 100)}%"></i></div>`;
+    ph = (bd0.t >= T ? `✅ ${METH_NAME[bd0.m]} hazır · hücuma açık` : `🔨 ${METH_NAME[bd0.m]} yapılıyor · %${pc} · ${Math.ceil((T - bd0.t) / DAY_SEC)} gün`) + `<div class="sp-bar"><i style="width:${clamp(pc, 2, 100)}%"></i></div>`;
   } else if (myP.stv === s.id + 1) {
     const pc = Math.round((worldState.stvH || [0, 0])[ms] || 0);
     atk = () => openSiegeChoice(s, 0, 1);
@@ -14561,7 +14644,7 @@ function updateSettlementPanel(s) {
     if (bd) {
       const T = BUILD_T[bd.m], ok = bd.t >= T, own = bd.o === ms, joined = (bd.j || []).includes(ms);
       const who = (bd.j || []).length ? ` · katılan: ${bd.j.map(x => names[x]).join(', ')}` : '';
-      addAct(ok ? `✅ ${METH_NAME[bd.m]} hazır (${names[bd.o]})${who}` : `🔨 ${METH_NAME[bd.m]} yapılıyor: %${Math.round(bd.t / T * 100)} (${Math.ceil((T - bd.t) / 6)} gün) · kuran: ${names[bd.o]}${who}`, 0, true, () => { });
+      addAct(ok ? `✅ ${METH_NAME[bd.m]} hazır (${names[bd.o]})${who}` : `🔨 ${METH_NAME[bd.m]} yapılıyor: %${Math.round(bd.t / T * 100)} (${Math.ceil((T - bd.t) / DAY_SEC)} gün) · kuran: ${names[bd.o]}${who}`, 0, true, () => { });
       if (own) {
         if (ok) addAct('⚔️ Hücum et (katılanlar da savaşır)', 0, false, () => requestSiege(s, 0, bd.m), 'btn danger sm');
         addAct('🔁 Başka yöntem', 0, false, () => openSiegeChoice(s, 0, 1));
@@ -14688,7 +14771,7 @@ function updateSettlementPanel(s) {
     } else if (ps.merc === s.owner) addAct('✖️ Sözleşmeyi bitir', 0, false, () => sendSettleAction(s.id, 'merc_end'));
     else if (!ps.merc && enterOk) {
       const ok = clanRen() >= MERC_RENOWN;
-      addAct(ok ? `📜 ${kn} için paralı asker ol (${mercWage(worldState.parties[ms])}🪙 / 6 sn)` : `📜 Paralı askerlik (${MERC_RENOWN} ün gerekir · klan ünü ${clanRen()})`, 0, !ok, () => sendSettleAction(s.id, 'merc'));
+      addAct(ok ? `📜 ${kn} için paralı asker ol (${mercWage(worldState.parties[ms])}🪙 / gün)` : `📜 Paralı askerlik (${MERC_RENOWN} ün gerekir · klan ünü ${clanRen()})`, 0, !ok, () => sendSettleAction(s.id, 'merc'));
     }
     if (playerCanSiege(ms, s.owner)) addAct(`⚔️ Kuşat (${kn} ile savaş!)`, 0, false, () => {
       if (confirm(`${kn} ile savaşa girilecek. Lordları sana ve Sancak'ın yerlerine saldıracak. Emin misin?`)) openSiegeChoice(s);
@@ -14751,7 +14834,7 @@ function renderCvPage(s, ms, myCvs, addAct) {
 // 1.51.0: işletme sayfası — solda buradaki işletmeler, sağda kurulabilecekler
 function renderBizPage(s, ms, addAct) {
   const tp = $('spTrade'); tp.classList.add('tp');
-  const here = bizsAt(s.id), al = bizAllow(ms, s), mine = here.filter(b => b.own === ms).length, daysLeft = 30 - ((worldState.day || 0) % 30);
+  const here = bizsAt(s.id), al = bizAllow(ms, s), mine = here.filter(b => b.own === ms).length, daysLeft = BIZ_DAYS - ((worldState.day || 0) % BIZ_DAYS);
   const L = tpCol(tp, `🏭 ${s.name} işletmeleri (${here.length}/${BIZ_SITE_MAX})`), R = tpCol(tp, '🏭 İşletme kur');
   if (!here.length) tpNote(L, 'Burada henüz işletme yok.');
   for (const b of here) {
@@ -14908,6 +14991,7 @@ function handleSettlementAction(slot, settleId, action) {
     const foodAmt = s.type === 'city' ? 25 : 15;
     const foodCost = priceOf(slot, Math.round((s.type === 'city' ? 50 : 35) * foodMulAt(s)));
     if (ps.gold < foodCost) return notify('🪙 Yetersiz Dinar!');
+    if (foodRoom(slot) < foodAmt) return notify('📦 Yük dolu: erzağa yer yok. Daha çok asker ya da atlı yük taşır.');
     ps.gold -= foodCost;
     ps.food += foodAmt;
     ev(['k', `🍖 ${names[slot]} +${foodAmt} Erzak satın aldı!`]);
@@ -15126,7 +15210,7 @@ function handlePartyManage(slot, act) {
   } else if (act.startsWith('uneq_')) {
     ps.inv = ps.inv || []; ps.eq = ps.eq || {};
     const s = act.slice(5);
-    if (ps.eq[s] && ps.inv.length < INV_MAX) { ps.inv.push(ps.eq[s]); ps.eq[s] = ''; }
+    if (ps.eq[s] && invRoom(slot)) { ps.inv.push(ps.eq[s]); ps.eq[s] = ''; }
   } else if (act.startsWith('dis_') && partyCount(p) > 2) {
     const k = act.slice(4);
     if ((p.roster[k] || 0) > 0) {
@@ -15184,7 +15268,7 @@ function renderEquip(slot) {
       ? `<b class="g">${it.n}</b> <span style="opacity:.75">(${itemDesc(it)})</span> <button class="btn xs" data-uneq="${s}">Çıkar</button>`
       : '<span style="opacity:.6">boş</span>') + '</div>';
   }
-  h += `</div><div style="font-size:11px;opacity:.75;margin:4px 2px">Çanta ${inv.length}/${INV_MAX}. Çanta doluyken düşen ganimet yarı fiyatına satılır.</div>`;
+  h += `</div>` + loadHtml(slot) + `<div style="font-size:11px;opacity:.75;margin:4px 2px"><b>🎁 Ganimet ve eşya (${inv.length})</b> · Yük doluyken düşen ganimet yarı fiyatına satılır.</div>`;
   if (!inv.length) h += '<div class="troop-row" style="opacity:.75">Çanta boş. Savaşlardan ganimet olarak silah, zırh, at ve yay düşer.</div>';
   inv.forEach((id, i) => {
     const it = ITEMS[id]; if (!it) return;
@@ -17105,7 +17189,7 @@ function showResult() {
   if (!win && OUT[L.out]) $('banSub').textContent = OUT[L.out];
   if (result === 'retreat') { $('banTitle').textContent = 'GERİ ÇEKİLDİN'; $('banSub').textContent = '🏃 Birliğin savaş alanından çekildi; kurtulan askerler seninle.'; }
   if (win && worldState.won) { $('banTitle').textContent = 'SEFER KAZANILDI'; $('banSub').textContent = 'Bütün kale ve şehirler sancağının altında!'; }
-  $('resGold').textContent = `+${L.loot || 0} 🪙` + (L.item && ITEMS[L.item] ? ` · 🎁 ${ITEMS[L.item].n}${L.sold ? ' (satıldı)' : ''}` : '');
+  $('resGold').textContent = `+${L.loot || 0} 🪙` + (L.food ? ` · +${L.food} 🍖` : '') + (L.foodLost ? ` (yük dolu, ${L.foodLost} 🍖 bırakıldı)` : '') + (L.item && ITEMS[L.item] ? ` · 🎁 ${ITEMS[L.item].n}${L.sold ? ' (satıldı)' : ''}` : '');
   $('resXp').textContent = `+${L.xp || 0} XP`;
   // 1.28: birlikteki her asker türü için kazanılan XP, öldürülen, ölen, yaralı ve kalan
   const rp = L.rp || [], tot = [0, 0, 0, 0, 0];
@@ -17348,7 +17432,7 @@ function renderKingdoms() {
   const seatList = o => sOf(o).filter(s => s.type !== 'village').map(s => (s.type === 'city' ? '🏛️ ' : '🏰 ') + s.name + (s.bs ? ' <span style="color:#fc8181">(kuşatmada)</span>' : '')).join(', ') || '<span style="opacity:.6">yok</span>';
   const ST = { siege: '🔥 kuşatıyor', raid: '🔥 yağmalıyor', march: '➡️ sefere çıktı', flee: '🏃 çekiliyor', home: '🏠 evine dönüyor', idle: '🏠 evinde, asker topluyor', chase: '⚔️ birini kovalıyor' };
   const row = (title, col, body) => `<div class="troop-row" style="display:block;border-left:4px solid ${col}"><div style="font-family:Cinzel,serif;font-weight:800;color:${col};font-size:15px">${title}</div>${body}</div>`;
-  const inc = sOf(0).filter(s => s.type === 'city').length * 22 + sOf(0).filter(s => s.type === 'castle').length * 12;
+  const inc = sOf(0).filter(s => s.type === 'city').length * SEAT_INC.city + sOf(0).filter(s => s.type === 'castle').length * SEAT_INC.castle;
   const mercTxt = s => {
     const p = PL(s);
     if (p.sworn) { const f = fiefsOf(s).map(x => x.name).join(', '); return `👑 ${KINGDOMS[p.sworn].n} vasalı · 🌾 tımar: ${f || 'yok'}`; }
@@ -17360,7 +17444,7 @@ function renderKingdoms() {
   const myWars = AI_KS.filter(k => W.kw[k] || hostileToPlayer(k, ms)), myPeace = AI_KS.filter(k => !myWars.includes(k));
   const myWarTxt = k => KINGDOMS[k].n + (W.kw[k] ? '' : ' <span style="opacity:.7">(' + (ps.sworn ? 'hükümdarının' : 'işvereninin') + ' savaşı)</span>');
   let h = row(`${flagImg(0)}${KINGDOMS[0].n} (siz)`, ownerCol(0),
-    `<div style="font-size:12px">${sum(0)} · gelir ${inc}🪙 / 6 sn</div>`
+    `<div style="font-size:12px">${sum(0)} · gelir ${inc}🪙 / gün</div>`
     + `<div style="font-size:12px;margin-top:3px">⚔️ Savaşta: ${myWars.length ? `<span style="color:#fc8181">${myWars.map(myWarTxt).join(', ')}</span>` : 'kimseyle'} · 🕊️ Barış: ${myPeace.map(k => KINGDOMS[k].n).join(', ') || '—'}</div>`
     + `<div style="font-size:12px;margin-top:3px">${seatList(0)}</div>`
     + `<div style="font-size:12px;margin-top:3px">${names[0]}: ${mercTxt(0)}${mode !== 'solo' ? ` · ${names[1]}: ${mercTxt(1)}` : ''}</div>`
@@ -17778,6 +17862,7 @@ function frame(now) {
     }
     sun.position.set(tx + 35, ty + 65, tz + 22); if (cshadIM) cshadIM.visible = false;
     sun.target.position.set(tx, ty, tz); fillL.position.set(tx - 35, ty + 40, tz - 22); fillL.target.position.set(tx, ty, tz);
+    dayLight(dt, !!ic || editMode || gameState !== 'world'); // 1.58.0: gece-gündüz
   } else if (inBattle()) {
     const ulist = mode !== 'client' ? units : [...cUnits.values()];
     const hmap = mode !== 'client' ? new Map(horses.map(h => [h.id, h])) : cHorses;

@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.57.0**
+**Version: 1.58.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,15 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.58.0
+- Longer days: one campaign day now lasts 15 seconds instead of 6. A trip from Kayıbalık to Yeşilova and back takes about 2½ days instead of 6. Food and wages per day stay the same, so trips and bandit hunts cost much less. Passive income (fiefs, cities, castles, businesses, mercenary pay) is doubled per day
+- Day and night on the world map: evenings get gently darker and nights are dim but never pitch black. The date shows ☀️ or 🌙. Walking through a town happens by day or by night according to the hour on the map
+- Army speed on the map depends on the slowest soldier: foot 12, all-cavalry 16, heavy armoured infantry 10.8. Hover the speed number to see why
+- Carrying limit: food (2 per load), trade goods (1 per load) and items (2 load each) share one limit. The commander and pack animals carry 30, every foot soldier +2, every rider +4. An overloaded army is 25% slower. The Equipment tab shows load, food, goods and loot separately
+- Bandits now leave some food and sometimes a low-tier sword or gambeson besides the usual gold. Food that does not fit is left behind
+- Wages: when gold runs out, the debt builds up for 3 days with a warning before soldiers start to desert; the debt is paid automatically once you have gold. The clan window shows food use and wage debt
+- Fix: the food number on the bottom bar was stuck at 45; it now shows the real amount
 
 ### 1.57.0
 - Companions fight beside you: every hired companion now enters battle next to you, with their name above their head. They stay at your side and attack enemies that come near you. Their arms depend on profession and skill (a master veteran fights like a royal guard). A fallen companion is only wounded and is back with you after the battle. Companions do not count as troops

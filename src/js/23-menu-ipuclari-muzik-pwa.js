@@ -93,7 +93,7 @@ function renderKingdoms() {
   const seatList = o => sOf(o).filter(s => s.type !== 'village').map(s => (s.type === 'city' ? '🏛️ ' : '🏰 ') + s.name + (s.bs ? ' <span style="color:#fc8181">(kuşatmada)</span>' : '')).join(', ') || '<span style="opacity:.6">yok</span>';
   const ST = { siege: '🔥 kuşatıyor', raid: '🔥 yağmalıyor', march: '➡️ sefere çıktı', flee: '🏃 çekiliyor', home: '🏠 evine dönüyor', idle: '🏠 evinde, asker topluyor', chase: '⚔️ birini kovalıyor' };
   const row = (title, col, body) => `<div class="troop-row" style="display:block;border-left:4px solid ${col}"><div style="font-family:Cinzel,serif;font-weight:800;color:${col};font-size:15px">${title}</div>${body}</div>`;
-  const inc = sOf(0).filter(s => s.type === 'city').length * 22 + sOf(0).filter(s => s.type === 'castle').length * 12;
+  const inc = sOf(0).filter(s => s.type === 'city').length * SEAT_INC.city + sOf(0).filter(s => s.type === 'castle').length * SEAT_INC.castle;
   const mercTxt = s => {
     const p = PL(s);
     if (p.sworn) { const f = fiefsOf(s).map(x => x.name).join(', '); return `👑 ${KINGDOMS[p.sworn].n} vasalı · 🌾 tımar: ${f || 'yok'}`; }
@@ -105,7 +105,7 @@ function renderKingdoms() {
   const myWars = AI_KS.filter(k => W.kw[k] || hostileToPlayer(k, ms)), myPeace = AI_KS.filter(k => !myWars.includes(k));
   const myWarTxt = k => KINGDOMS[k].n + (W.kw[k] ? '' : ' <span style="opacity:.7">(' + (ps.sworn ? 'hükümdarının' : 'işvereninin') + ' savaşı)</span>');
   let h = row(`${flagImg(0)}${KINGDOMS[0].n} (siz)`, ownerCol(0),
-    `<div style="font-size:12px">${sum(0)} · gelir ${inc}🪙 / 6 sn</div>`
+    `<div style="font-size:12px">${sum(0)} · gelir ${inc}🪙 / gün</div>`
     + `<div style="font-size:12px;margin-top:3px">⚔️ Savaşta: ${myWars.length ? `<span style="color:#fc8181">${myWars.map(myWarTxt).join(', ')}</span>` : 'kimseyle'} · 🕊️ Barış: ${myPeace.map(k => KINGDOMS[k].n).join(', ') || '—'}</div>`
     + `<div style="font-size:12px;margin-top:3px">${seatList(0)}</div>`
     + `<div style="font-size:12px;margin-top:3px">${names[0]}: ${mercTxt(0)}${mode !== 'solo' ? ` · ${names[1]}: ${mercTxt(1)}` : ''}</div>`
@@ -523,6 +523,7 @@ function frame(now) {
     }
     sun.position.set(tx + 35, ty + 65, tz + 22); if (cshadIM) cshadIM.visible = false;
     sun.target.position.set(tx, ty, tz); fillL.position.set(tx - 35, ty + 40, tz - 22); fillL.target.position.set(tx, ty, tz);
+    dayLight(dt, !!ic || editMode || gameState !== 'world'); // 1.58.0: gece-gündüz
   } else if (inBattle()) {
     const ulist = mode !== 'client' ? units : [...cUnits.values()];
     const hmap = mode !== 'client' ? new Map(horses.map(h => [h.id, h])) : cHorses;

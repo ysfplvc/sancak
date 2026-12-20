@@ -358,10 +358,10 @@ function venueAct(slot, act, arg) {
     say(`⚒️ ${it.n} +${lv + 1} oldu!`);
   } else if (act === 'buy') {
     const it = ITEMS[arg]; if (!it || !SMITH_STOCK[city ? 't' : 'c'].includes(arg)) return;
-    if ((ps.inv || []).length >= INV_MAX) return say('🎒 Çanta dolu.');
+    if (!invRoom(slot)) return say('📦 Yük dolu: yeni eşyaya yer yok.');
     if (!pay(priceOf(slot, it.p))) return;
     giveItem(slot, arg); say(`⚒️ ${it.n} alındı (çantada).`);
-  } else if (act === 'food') { if (!pay(foodBuyP(slot))) return; ps.food += FOOD_PACK; say(`🍖 +${FOOD_PACK} erzak alındı.`); }
+  } else if (act === 'food') { if (foodRoom(slot) < FOOD_PACK) return say('📦 Yük dolu: erzağa yer yok.'); if (!pay(foodBuyP(slot))) return; ps.food += FOOD_PACK; say(`🍖 +${FOOD_PACK} erzak alındı.`); }
   else if (act === 'sell') { if (ps.food < FOOD_PACK) return say('🍖 Yeterli erzak yok.'); ps.food -= FOOD_PACK; const g = foodSellP(slot); ps.gold += g; say(`🪙 +${g} altın.`); }
   else if (act === 'cav') {
     if (partyCount(p) >= partyCap(slot)) return say('👥 Birlik dolu.');

@@ -13,7 +13,7 @@ function worldSnap() {
     pend: W.pending || null,
     reinforce: W.allyReinforced,
     ts: timeScale,
-    dy: W.day || 0,
+    dy: W.day || 0, ft: Math.round((W.foodTick || 0) * 10) / 10, // 1.58.0: gece-gündüz
     wev: [W.wev || [], W.tour || 0, W.law || 0], // 1.54.0: olaylar ve turnuva; 1.55.0: yasalar
     kd: [W.war, W.kw, W.realm || 0, W.wars || 0, W.truce || 0, W.offer || 0, W.dipCd || 0, W.trust || kArr(50), W.pact || kArr(), W.ally || kArr(), W.mkt || {}],
     st: SETTLEMENTS.map(x => [x.id, x.owner, x.stock, Math.ceil(x.regenCd), x.pool, x.type === 'village' ? 0 : garPow(x), Math.ceil(x.raid || 0), x.bs || 0, x.fief || 0, x.rel || 0, bizSnap(x.id), x.bld ? [x.bld.o, x.bld.m, Math.round(x.bld.t), x.bld.j || []] : 0, x.type !== 'village' && (Math.hypot(W.parties[1].x - x.x, W.parties[1].z - x.z) < 60 || spyReady(1, x)) ? x.gar || {} : 0]), // 1.55.0: casus raporu // 1.51.0: misafire yanındaki garnizonun dökümü
@@ -93,6 +93,7 @@ function applySnapshot(s) {
     worldState.pending = s.w.pend || null;
     if (s.w.ts) timeScale = s.w.ts;
     if (s.w.dy !== undefined) worldState.day = s.w.dy;
+    if (s.w.ft !== undefined) worldState.foodTick = s.w.ft;
     if (s.w.wev) { worldState.wev = s.w.wev[0]; worldState.tour = s.w.wev[1]; worldState.law = s.w.wev[2] || null; }
     if (s.w.st) {
       let ownerChanged = false;

@@ -355,7 +355,7 @@ function showResult() {
   if (!win && OUT[L.out]) $('banSub').textContent = OUT[L.out];
   if (result === 'retreat') { $('banTitle').textContent = 'GERİ ÇEKİLDİN'; $('banSub').textContent = '🏃 Birliğin savaş alanından çekildi; kurtulan askerler seninle.'; }
   if (win && worldState.won) { $('banTitle').textContent = 'SEFER KAZANILDI'; $('banSub').textContent = 'Bütün kale ve şehirler sancağının altında!'; }
-  $('resGold').textContent = `+${L.loot || 0} 🪙` + (L.item && ITEMS[L.item] ? ` · 🎁 ${ITEMS[L.item].n}${L.sold ? ' (satıldı)' : ''}` : '');
+  $('resGold').textContent = `+${L.loot || 0} 🪙` + (L.food ? ` · +${L.food} 🍖` : '') + (L.foodLost ? ` (yük dolu, ${L.foodLost} 🍖 bırakıldı)` : '') + (L.item && ITEMS[L.item] ? ` · 🎁 ${ITEMS[L.item].n}${L.sold ? ' (satıldı)' : ''}` : '');
   $('resXp').textContent = `+${L.xp || 0} XP`;
   // 1.28: birlikteki her asker türü için kazanılan XP, öldürülen, ölen, yaralı ve kalan
   const rp = L.rp || [], tot = [0, 0, 0, 0, 0];

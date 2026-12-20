@@ -130,7 +130,8 @@ function mercWin(k, slots) {
 }
 // ---------- 0.9: LORD — yemin, tımar, lord ilişkileri, sefer çağrısı, görevler ----------
 const VASSAL_RENOWN = 40, TASK_TIME = 420, CALL_TIME = 200;
-const FIEF_INC = { village: 5, castle: 14, city: 24 };
+const FIEF_INC = { village: 10, castle: 28, city: 48 }; // 1.58.0: pasif gelir ×2
+const SEAT_INC = { castle: 24, city: 44 }, BIZ_DAYS = 15, WAGE_GRACE = 3;
 const liegeOf = slot => PL(slot).sworn || 0;
 const lordById = id => worldState.lords.find(l => l.id === id);
 const lrel = (slot, id) => ((PL(slot).lr || {})[id]) || 0;
@@ -643,7 +644,7 @@ function finalizeBattleRewards(win, retreat) {
     }
   }
 
-  let loot = 0, xpGain = 0, moralDelta = 0, renown = 3;
+  let loot = 0, xpGain = 0, moralDelta = 0, renown = 3, lootFood = 0;
   if (enc && enc.kind === 'siege') {
     const settle = SETTLEMENTS.find(s => s.id === enc.targetId);
     if (win) {
@@ -706,6 +707,7 @@ function finalizeBattleRewards(win, retreat) {
     if (win) {
       if (b) {
         loot = 75 + Math.round(b.power * 0.45);
+        lootFood = 5 + Math.round(b.power * 0.04 + Math.random() * 6); // 1.58.0: çeteden erzak
         xpGain = 45 + Math.round(b.power * 0.35);
         b.dead = 1;
         b.respawn = b.hunt ? 180 : 22;
@@ -743,10 +745,11 @@ function finalizeBattleRewards(win, retreat) {
   for (const s of slots) {
     const ps = PL(s);
     const act = gainCmdXp(s, bxp.cmd[s]);
-    let res = 0, out = win ? 'win' : '', item = '', sold = false;
+    let res = 0, out = win ? 'win' : '', item = '', sold = false, food = 0, foodLost = 0;
     if (win) {
       if (lootSlots.includes(s)) {
         ps.gold += share;
+        if (lootFood) { const want = Math.floor(lootFood / lootSlots.length); food = addFood(s, want); foodLost = want - food; }
         item = rollLoot(enc ? enc.kind : 'field', enc ? enc.epow : 100);
         if (item) sold = !giveItem(s, item);
       }
@@ -777,7 +780,7 @@ function finalizeBattleRewards(win, retreat) {
       if (wd) ps.wnd[k] = (ps.wnd[k] || 0) + wd;
       rp.push([k, Math.round((earned[k] || 0) + (win ? b * 4 : 0)), tk[k] || 0, fell - wd, wd, b]);
     }
-    ps.last = { loot: win && lootSlots.includes(s) ? share : 0, xp: act + res, mor: moralDelta, out, kills: bxp.kills[s], item, sold, rp, ag, co: slots.length > 1 ? 1 : 0 };
+    ps.last = { food, foodLost, loot: win && lootSlots.includes(s) ? share : 0, xp: act + res, mor: moralDelta, out, kills: bxp.kills[s], item, sold, rp, ag, co: slots.length > 1 ? 1 : 0 };
   }
   if (win && enc && enc.kind === 'siege') checkVictory();
 }
