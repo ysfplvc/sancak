@@ -128,6 +128,7 @@ function talkPortrait(boxId, spec) {
       npModel.rotation.y = 0.25; npScene.add(npModel); npFor = spec.k;
     }
     cancelAnimationFrame(npRaf);
+    npModel.updateMatrixWorld(true); npR.render(npScene, npCam); // hemen bir kez çiz (sekme arka plandaysa döngü bekler)
     const loop = t => {
       if (!npBox || npR.domElement.parentNode !== npBox || npBox.closest('.screen.hidden')) return; // pencere kapandı: döngü durur
       npRaf = requestAnimationFrame(loop);

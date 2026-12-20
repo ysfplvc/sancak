@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.52.0">
-<title>Sancak v1.52.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.53.0">
+<title>Sancak v1.53.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1101,7 +1101,7 @@ body.inn #touch #bSit{bottom:calc(62px + env(safe-area-inset-bottom));min-width:
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.52.0';
+const VERSION = '1.53.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -6024,6 +6024,7 @@ function stepLords(dt) {
   const W = worldState;
   for (const L of W.lords) {
     if (L.dead) {
+      if (L.pr) continue; // 1.53.0: esir lord yeni ordu kuramaz
       L.respawn -= dt;
       if (L.respawn <= 0) {
         if (!kingdomSeats(L.k).length) { L.respawn = 60; continue; } // krallığın kalesi kalmadı
@@ -6433,6 +6434,7 @@ function stepWorld(dt) {
     worldState.foodTick = 0;
     const soloBot = mode === 'solo';
     worldState.day = (worldState.day || 0) + 1; // 1.8: takvim
+    prisonDay(); // 1.53.0: zindandan kaçış
     if (worldState.day % 10 === 0 && worldState.mkt) {
       for (const id in worldState.mkt) {
         const m = worldState.mkt[id];
@@ -8353,6 +8355,7 @@ function talkPortrait(boxId, spec) {
       npModel.rotation.y = 0.25; npScene.add(npModel); npFor = spec.k;
     }
     cancelAnimationFrame(npRaf);
+    npModel.updateMatrixWorld(true); npR.render(npScene, npCam); // hemen bir kez çiz (sekme arka plandaysa döngü bekler)
     const loop = t => {
       if (!npBox || npR.domElement.parentNode !== npBox || npBox.closest('.screen.hidden')) return; // pencere kapandı: döngü durur
       npRaf = requestAnimationFrame(loop);
@@ -9003,6 +9006,7 @@ function handleTalk(slot, kd, id, a) {
   const say = m => talkSay(slot, kd, id, m);
   if (kd === 'K') return talkKing(slot, id, a, say);
   if (kd === 'C') return talkCaravan(slot, id, a, say); // 1.37: kervanbaşı
+  if (kd === 'P') return talkPrisoner(slot, id, a, say); // 1.53.0: esir lord
   const L = lordById(id);
   if (!L || L.dead) return;
   if (Math.hypot(p.x - L.x, p.z - L.z) > 16) return say(`${L.n} çok uzakta; yanına git.`);
@@ -9350,7 +9354,9 @@ function finalizeBattleRewards(win, retreat) {
         xpGain = 60 + Math.round(L.power * 0.3);
         wnews(`⚔️ ${L.n} (${KINGDOMS[L.k].n}) ordusu Sancak'a yenildi!`, 1);
         warNote(L.k, 'won', 2);
+        const pow0 = L.power;
         killLord(L);
+        tryCapture(L, slots[0], pow0); // 1.53.0: yenilen lord esir düşebilir
         mercWin(L.k, slots);
         for (const s of slots) {
           addRel(s, L.id, -15);
@@ -9572,6 +9578,146 @@ function spawnRepl(k) {
 const nobleCmps = slot => cmpList(slot).filter(c => { const d = npcDef(c.i); return d && d.pr === 'soylu'; });
 // lord olmuş yoldaşlar bir daha hanlarda görünmez (PL(slot).cmpL; kayıtla ve ağla kendiliğinden taşınır)
 const cmpIsLord = i => [0, 1].some(sl => { const ps = PL(sl); return !!ps && Array.isArray(ps.cmpL) && ps.cmpL.includes(i); });
+// ---------- 1.53.0: YENİ PLAN AŞAMA 1 — ESİR LORD, FİDYE VE ZİNDAN ----------
+// Sahada ordusu yenilen lord çoğu zaman esir düşer (Kara Bey her zaman kaçar).
+// Esir önce galip oyuncunun yanındadır; oyuncu karar verir: fidye iste, serbest bırak ya da kendi kale/şehrinin zindanına at.
+// Zindandaki lord: krallığı onu kaybeder (yeniden doğmaz), fidyesi her gün biraz artar; ziyaret edilip konuşulur,
+// fidyeyle bırakılır, serbest bırakılır ya da kendi krallığına katılmaya ikna edilir. Zindan el değiştirirse ya da şansı yaver giderse kaçar.
+// Kayıt: lordun L.pr alanı { o: sahibi (yuva), s: zindan yerleşke id'si (-1 = ordunun yanında), d: esir düştüğü gün, v: ilk fidye }.
+const CAPTURE_CHANCE = 0.65;
+const PRIS_ESCAPE = 0.012; // günlük kaçma olasılığı (zindanda)
+const isPris = L => !!(L && L.pr);
+const prisOf = slot => worldState.lords.filter(L => L.pr && L.pr.o === slot);
+const prisIn = sid => worldState.lords.filter(L => L.pr && L.pr.s === sid);
+// zindan kurulabilecek yerler: oyuncunun tımarı ya da kendi krallığının (sahibi 0) kale ve şehirleri
+const dungeonOk = (slot, s) => !!s && s.type !== 'village' && (s.fief === slot + 1 || s.owner === 0);
+function nearestDungeon(slot) {
+  const p = worldState.parties[slot]; if (!p) return null;
+  let best = null, bd = 1e9;
+  for (const s of SETTLEMENTS) if (dungeonOk(slot, s)) { const d = Math.hypot(s.x - p.x, s.z - p.z); if (d < bd) { bd = d; best = s; } }
+  return best;
+}
+// fidye: ilk değer lordun yenilmeden önceki gücünden; zindanda her gün %2 artar (en çok 1.6 kat)
+const ransomOf = L => !L.pr ? 0 : Math.round(L.pr.v * (L.pr.s >= 0 ? Math.min(1.6, 1 + 0.02 * Math.max(0, (worldState.day || 0) - L.pr.d)) : 1) / 10) * 10;
+const prisDays = L => L.pr ? Math.max(0, (worldState.day || 0) - L.pr.d) : 0;
+
+// savaş sonrası (ev sahibinde): yenilen lord esir düşer mi
+function tryCapture(L, slot, pow) {
+  if (!L || L.id === KARA_BEY || L.k === 0 || Math.random() > CAPTURE_CHANCE) return false;
+  L.pr = { o: slot, s: -1, d: worldState.day || 0, v: Math.max(150, Math.round((150 + pow * 0.9) / 50) * 50) };
+  L.respawn = 999999; // esirken yeni ordu kuramaz
+  const ps = PL(slot); ps.capQ = [...(ps.capQ || []).filter(id => id !== L.id), L.id];
+  wnews(`⛓️ ${L.n} (${KINGDOMS[L.k].n}) ${names[slot]} tarafından esir alındı!`, 1);
+  return true;
+}
+function freeLord(L, respawn) {
+  if (!L) return;
+  for (const sl of [0, 1]) { const ps = PL(sl); if (ps && ps.capQ) ps.capQ = ps.capQ.filter(id => id !== L.id); }
+  L.pr = null; L.dead = 1; L.respawn = respawn; lastRenderedSettleKey = '';
+}
+// ev sahibinde: konuşma penceresinden gelen esir kararları (kd 'P')
+function talkPrisoner(slot, id, a, say) {
+  const L = lordById(id), ps = PL(slot);
+  if (!L || !L.pr || L.pr.o !== slot) return;
+  const k = L.k, kn = KINGDOMS[k] ? KINGDOMS[k].n : '';
+  const inDun = L.pr.s >= 0, S = inDun ? SETTLEMENTS.find(x => x.id === L.pr.s) : null;
+  if (inDun) { // zindandayken yalnız oradayken konuşulur
+    const p = worldState.parties[slot];
+    if (!S || !p || Math.hypot(p.x - S.x, p.z - S.z) > 40) return say(`${L.n} ${S ? S.name : 'uzak bir'} zindanında; konuşmak için oraya git.`);
+  }
+  if (a === 'ransom') {
+    const g = ransomOf(L);
+    ps.gold += g; addRel(slot, L.id, -5);
+    wnews(`💰 ${kn}, ${L.n} için ${g}🪙 fidye ödedi; lord serbest.`, 1);
+    freeLord(L, 90);
+    return say(`${L.n}: "Altınını aldın. Bir dahaki karşılaşmamızda bu kadar şanslı olmayacaksın."\n(+${g}🪙)`);
+  }
+  if (a === 'free') {
+    addRel(slot, L.id, inDun ? 15 : 22); addRel(slot, KING_ID(k), 5);
+    wnews(`🕊️ ${names[slot]}, esir aldığı ${L.n} adlı lordu karşılıksız serbest bıraktı.`, 1);
+    freeLord(L, 60);
+    return say(`${L.n}: "Bu cömertliği unutmayacağım. Borcumu bir gün öderim."\n(ilişki artar)`);
+  }
+  if (a === 'jail') {
+    if (inDun) return;
+    const D = nearestDungeon(slot);
+    if (!D) return say('Zindanı olan bir kalen ya da şehrin yok.');
+    L.pr.s = D.id; L.pr.d = worldState.day || 0;
+    ps.capQ = (ps.capQ || []).filter(x => x !== L.id);
+    addRel(slot, L.id, -15); addRel(slot, KING_ID(k), -10);
+    wnews(`⛓️ ${L.n}, ${D.name} zindanına atıldı. ${kn} hükümdarı öfkeli.`, 1);
+    lastRenderedSettleKey = '';
+    return say(`${L.n}: "Zindanın beni yıldıramaz! Hükümdarım beni unutmaz."\n(${D.name} zindanına götürüldü)`);
+  }
+  if (a === 'chat' && inDun) {
+    if (talkCd(slot, 'P' + L.id) > 0) return say(`${L.n} sırtını dönmüş, konuşmak istemiyor.`);
+    setTalkCd(slot, 'P' + L.id, 120);
+    addRel(slot, L.id, 2);
+    const t = ['"Taş duvarlar soğuk, ekmek kuru. Ama kılıcımı unutmadım."', '"Hükümdarım fidyemi er geç öder; sen yalnız fiyatı söyle."', '"Seni tanıdıkça düşman olmaktan sıkılıyorum, itiraf edeyim."', '"Bir gün bu kapı açılacak. O gün nerede duracağını iyi seç."'];
+    return say(`${L.n}: ${t[(prisDays(L) + L.id) % t.length]} (ilişki +2)`);
+  }
+  if (a === 'join' && inDun) { // kendi krallığına katılmaya ikna
+    const e = joinErr(slot, L); if (e) return say(`${L.n}: "${e}"`);
+    if (Math.random() > joinChance(slot, L)) {
+      setTalkCd(slot, 'J' + L.id, 300); addRel(slot, L.id, -3);
+      return say(`${L.n}: "Yeminimi zincirle kıramazsın. Hayır!" (ilişki −3; bir süre sonra yine sorabilirsin)`);
+    }
+    const old = L.k;
+    freeLord(L, 0); L.dead = 0;
+    Object.assign(L, spawnLord({ ...lordDef(L), k: 0 }, 8), { k: 0, home: S.id, x: S.x + 3, z: S.z + 3, dead: 0, respawn: 0, st: 'idle', pr: null });
+    addRel(slot, L.id, 20); addRel(slot, KING_ID(old), -15); addKRel(slot, old, -5);
+    spawnRepl(old);
+    wnews(`🤝 ${L.n}, ${S.name} zindanından çıkıp ${KINGDOMS[0].n} sancağına yemin etti!`, 1);
+    return say(`${L.n}: "Zincirlerim çözüldü, kılıcım senindir hükümdarım."`);
+  }
+}
+const joinChance = (slot, L) => Math.max(0.05, Math.min(0.9, 0.15 + prisDays(L) * 0.02 + lrel(slot, L.id) * 0.01 + cmpB(slot, 'soylu')));
+function joinErr(slot, L) {
+  if (!worldState.realm) return 'Önce kendi krallığını kur; boş bir sancağa yemin edilmez.';
+  if (PL(slot).sworn) return 'Sen de bir krala yeminlisin; kime katılayım?';
+  if (talkCd(slot, 'J' + L.id) > 0) return 'Cevabımı verdim. Biraz bekle.';
+  return '';
+}
+// konuşma penceresinin içeriği (renderTalk'tan çağrılır)
+function prisTalkView(ms, L) {
+  const inDun = L.pr.s >= 0, S = inDun ? SETTLEMENTS.find(x => x.id === L.pr.s) : null, g = ransomOf(L), kn = KINGDOMS[L.k].n;
+  const btn = [], r = lrel(ms, L.id);
+  const info = [['Krallık', `<span style="color:${ownerCol(L.k)}">${kn}</span>`], ['Esir', inDun ? prisDays(L) + ' gün' : 'yeni'], ['Fidye', g + '🪙'],
+    ['İlişki', `<span style="color:${r < 0 ? '#fc8181' : r > 0 ? '#68d391' : 'inherit'}">${r > 0 ? '+' : ''}${r}</span>`]];
+  let text;
+  if (!inDun) {
+    text = `“Yenildim… Kılıcım senin. Ne yapacaksan yap.”\nOrdusu dağıldı; ${L.n} artık senin esirin. Kararını ver:`;
+    const D = nearestDungeon(ms);
+    btn.push([`💰 Fidye iste (${kn} ${g}🪙 öder, lord serbest)`, 'ransom', false, 'btn primary']);
+    btn.push(['🕊️ Karşılıksız serbest bırak (lordla ilişki +22, kralıyla +5)', 'free', false]);
+    btn.push([D ? `⛓️ Zindana at: ${D.name} (fidyesi günden güne artar; kralı öfkelenir)` : '⛓️ Zindana at (zindanı olan kalen ya da şehrin yok)', 'jail', !D]);
+  } else {
+    text = `“${prisDays(L) < 3 ? 'Ne istiyorsun? Beni burada çürütmeye mi geldin?' : prisDays(L) < 15 ? 'Yine sen… Hükümdarım hâlâ fidyemi ödemedi mi?' : 'Bu zindanda aylar geçti. Artık her teklife kulağım açık.'}”\n${S ? S.name : ''} zindanında, ${prisDays(L)} gündür esir.`;
+    btn.push(['💬 Konuş', 'chat', talkCd(ms, 'P' + L.id) > 0]);
+    btn.push([`💰 Fidyeyle bırak (+${g}🪙)`, 'ransom', false, 'btn primary']);
+    btn.push(['🕊️ Karşılıksız serbest bırak (ilişki +15)', 'free', false]);
+    const je = joinErr(ms, L);
+    btn.push([`🤝 Krallığıma katıl, özgür kal (şans %${Math.round(joinChance(ms, L) * 100)})${je ? ' · ' + je : ''}`, 'join', !!je, 'btn info']);
+  }
+  return { title: `⛓️ ${L.n}`, role: `Esir lord · ${kn}`, text, info, btn };
+}
+// her gün (ev sahibinde): zindandan kaçış; zindan el değiştirdiyse esirler kurtulur
+function prisonDay() {
+  for (const L of worldState.lords) {
+    if (!L.pr || L.pr.s < 0) continue;
+    const S = SETTLEMENTS.find(x => x.id === L.pr.s);
+    if (!S || !dungeonOk(L.pr.o, S)) { wnews(`🔓 ${S ? S.name : 'Zindan'} el değiştirdi; esir ${L.n} kurtuldu.`, 1); freeLord(L, 30); continue; }
+    if (Math.random() < PRIS_ESCAPE) { wnews(`🏃 ${L.n}, ${S.name} zindanından kaçtı!`, 1); addRel(L.pr.o, L.id, -5); freeLord(L, 40); }
+  }
+}
+// savaştan sonra dünyaya dönünce bekleyen esir kararını açar (her istemcide kendi yuvası için)
+function capPrompt() {
+  const ps = PL(mySlot()), q = ps && ps.capQ;
+  if (!q || !q.length || talkUI || gameState !== 'world' || worldState.pending || encResult) return;
+  const L = lordById(q[0]);
+  if (!L || !L.pr) return;
+  openTalk('P', L.id);
+}
 // ---------- OKÇU / ARBALETÇİ FİZİĞİ ----------
 // ---------- 1.1 "KILIÇ": SİLAH SINIFLARI, KALKAN, YAN/ARKA VURUŞ, AT CANI, DAYANIKLILIK ----------
 const ARROWS_AI = 20, ARROWS_PLAYER = 30;
@@ -11870,7 +12016,7 @@ function worldSnap() {
     p: W.parties.map(p => [p.slot, r2(p.x), r2(p.z), r2(p.tx), r2(p.tz), r2(p.yaw), p.roster, p.cap, p.txp || {}, p.inS || 0, p.stv || 0]),
     fl: [W.flow || 0, W.wait || 0].concat(W.parties.map(p => { const s = p.stv && SETTLEMENTS.find(x => x.id === p.stv - 1); return s ? Math.round(s.hun || 0) : 0; })),
     b: W.bandits.filter(b => full || nearAnyPlayer(b.x, b.z)).map(b => [b.id, b.name, r2(b.x), r2(b.z), b.power, b.aiState, b.dead, partyCount(b), b.hid ? 1 : 0, b.hunt ? 1 : 0]),
-    L: W.lords.filter(l => full || nearAnyPlayer(l.x, l.z)).map(l => [l.id, l.k, l.n, r2(l.x), r2(l.z), l.power, l.st, l.dead, partyCount(l), r2(l.yaw || 0), l.tgt, l.inS || 0, l.home ?? -1]),
+    L: W.lords.filter(l => full || l.pr || nearAnyPlayer(l.x, l.z)).map(l => [l.id, l.k, l.n, r2(l.x), r2(l.z), l.power, l.st, l.dead, partyCount(l), r2(l.yaw || 0), l.tgt, l.inS || 0, l.home ?? -1, l.pr ? [l.pr.o, l.pr.s, l.pr.d, l.pr.v] : 0]),
     // 1.37: kervanlar ve haydut sığınakları (oyuncu kervanları her zaman gider)
     cv: (W.caravans || []).filter(c => c.owner >= 0 || full || nearAnyPlayer(c.x, c.z)).map(c => [c.id, c.name, c.k, r2(c.x), r2(c.z), r2(c.yaw || 0), c.power, c.dead ? 1 : 0, partyCount(c), c.toId, c.goods || 0, c.food || 0, c.owner >= 0 ? c.owner : -1, c.cap || 0, c.cargo || 0, c.atk ? 1 : 0, c.wait ? 1 : 0]),
     ho: (W.hideouts || []).map(h => [h.id, h.regId, h.name, h.x, h.z, h.power, h.cleared ? 1 : 0, partyCount(h), h.discovered ? 1 : 0]) // 1.38: 5 küçük kayıt, her mesajda
@@ -11961,6 +12107,7 @@ function applySnapshot(s) {
       let l = worldState.lords.find(x => x.id === la[0]);
       if (!l) { l = { id: la[0], x: la[3], z: la[4], roster: {} }; worldState.lords.push(l); }
       Object.assign(l, { k: la[1], n: la[2], tx: la[3], tz: la[4], power: la[5], st: la[6], dead: la[7], count: la[8], yaw: la[9], tgt: la[10], inS: la[11] || 0 }); if (la[12] !== undefined && la[12] >= 0) l.home = la[12];
+      l.pr = la[13] ? { o: la[13][0], s: la[13][1], d: la[13][2], v: la[13][3] } : null; // 1.53.0: esir
     }
     for (const pa of s.w.p) {
       const p = worldState.parties[pa[0]];
@@ -12512,7 +12659,8 @@ function renderEncy() {
     for (const L of ls) {
       const kin = KINGDOMS[L.k] ? KINGDOMS[L.k].n : '';
       const home = SETTLEMENTS.find(x => x.id === L.home), inS = L.inS && SETTLEMENTS.find(x => x.id === L.inS - 1);
-      const where = L.dead ? 'Yenik düştü, yeni ordu topluyor' : inS ? inS.name + ' içinde' : L.army ? names[L.army - 1] + ' ordusunda' : ({ army: 'Bir orduda', siege: 'Kuşatıyor', raid: 'Yağmalıyor', march: 'Seferde', flee: 'Çekiliyor', home: 'Evine dönüyor', chase: 'Takipte' }[L.st] || 'Haritada');
+      const prS = L.pr && L.pr.s >= 0 && SETTLEMENTS.find(x => x.id === L.pr.s);
+      const where = L.pr ? (prS ? `⛓️ ${prS.name} zindanında esir (${names[L.pr.o]})` : `⛓️ ${names[L.pr.o]} elinde esir`) : L.dead ? 'Yenik düştü, yeni ordu topluyor' : inS ? inS.name + ' içinde' : L.army ? names[L.army - 1] + ' ordusunda' : ({ army: 'Bir orduda', siege: 'Kuşatıyor', raid: 'Yağmalıyor', march: 'Seferde', flee: 'Çekiliyor', home: 'Evine dönüyor', chase: 'Takipte' }[L.st] || 'Haritada');
       const rel = lrel(ms, L.id);
       h += row(`<span style="color:${ownerCol(L.k)}">🛡️ ${L.n}</span>`, `${kin} · ⚡${L.dead ? 0 : L.power}`,
         `Krallık: ${kin}${L.id >= 100 ? ' (senin vasalın)' : ''}<br>Durum: ${where}<br>Asker: ${L.dead ? 0 : partyCount(L)} · Güç ⚡${L.dead ? 0 : L.power}<br>Yurdu: ${home ? home.name : '—'}<br>Sana bakışı: <b class="${rel < 0 ? 'neg' : 'pos'}">${rel > 0 ? '+' : ''}${rel}</b>${hostileToPlayer(L.k, ms) ? ' · <span class="neg">düşman</span>' : ''}`);
@@ -13670,7 +13818,7 @@ function updateSettlementPanel(s) {
   const cvSig = myCvs.map(c => `${c.id}_${c.cap}_${c.toId}_${c.cargo ? c.cargo.qty : 0}_${c.atk ? 1 : 0}_${c.wait ? 1 : 0}`).join('|');
   const bizSig = `${bizsAt(s.id).map(b => `${b.ty}${b.own}_${b.last || 0}`).join(',')}_${bizCountOf(ms)}_${worldState.day || 0}_${spGarOpen}_${Object.entries(s.gar || {}).map(e => e.join('')).join('')}_${lordTag(s)}`;
   const g0 = plGoods(ps), mSig = s.type === 'city' ? TRADE_GOODS.map(t => `${g0[t.k] || 0}:${goodShift(s.id, t.k)}`).join(',') : '';
-  const key = `${enterOk}_${srel}_${mSig}_${cvSig}_${bizSig}_${worldState.parties[ms].inS}_${lordsIn.map(l => l.id).join('.')}_${worldState.realm}_${worldState.lords.length}_${s.id}_${s.owner}_${s.stock}_${ps.gold}_${ps.tr.tic}_${poolSig}_${ps.merc}_${Math.ceil((ps.mercT || 0) / 30)}_${(worldState.kw || []).join('')}_${(worldState.war || []).join('')}_${ps.renown}_${s.bs}_${s.raid > 0}_${ps.sworn}_${s.fief}_${ps.task ? ps.task.tgt : 0}_${ps.food >= 20}_${Math.round(garPowShown(s) / 20)}_${partyCount(worldState.parties[ms])}_${(b => b ? b.o + b.m + Math.round(b.t) + (b.j || []).join('') : '')(s.bld)}_${worldState.parties.map(p => p.stv).join('')}_${spPage}_${spMin}`;
+  const key = `${prisIn(s.id).map(l => l.id + ':' + prisDays(l)).join('.')}_${enterOk}_${srel}_${mSig}_${cvSig}_${bizSig}_${worldState.parties[ms].inS}_${lordsIn.map(l => l.id).join('.')}_${worldState.realm}_${worldState.lords.length}_${s.id}_${s.owner}_${s.stock}_${ps.gold}_${ps.tr.tic}_${poolSig}_${ps.merc}_${Math.ceil((ps.mercT || 0) / 30)}_${(worldState.kw || []).join('')}_${(worldState.war || []).join('')}_${ps.renown}_${s.bs}_${s.raid > 0}_${ps.sworn}_${s.fief}_${ps.task ? ps.task.tgt : 0}_${ps.food >= 20}_${Math.round(garPowShown(s) / 20)}_${partyCount(worldState.parties[ms])}_${(b => b ? b.o + b.m + Math.round(b.t) + (b.j || []).join('') : '')(s.bld)}_${worldState.parties.map(p => p.stv).join('')}_${spPage}_${spMin}`;
   if (key === lastRenderedSettleKey) return;
   lastRenderedSettleKey = key;
   requestAnimationFrame(fitPanel);
@@ -13719,6 +13867,8 @@ function updateSettlementPanel(s) {
   // 1.4: konaklama — içerideysen çık, dışarıdaysan (izin varsa) gir
   const inside = worldState.parties[ms].inS === s.id + 1;
   if (inside) for (const l of lordsIn) addAct(`💬 ${l.n} ile konuş`, 0, false, () => openTalk('L', l.id));
+  // 1.53.0: zindan — burada tuttuğun esir lordlar
+  for (const L of prisIn(s.id)) if (L.pr.o === ms) addAct(`⛓️ Zindan: ${L.n} (${prisDays(L)} gündür esir)`, 0, false, () => openTalk('P', L.id));
   else if (canEnter(ms, s)) addAct('🏠 İçeri gir ve konakla', 0, false, () => sendSettleAction(s.id, 'enter'), 'btn primary sm');
   else { // 1.38.6: kapılar kapalıyken yalnız lord ya da kralla görüşme istenebilir
     for (const l of lordsIn) addAct(`💬 ${l.n} ile görüşme talep et`, 0, false, () => openTalk('L', l.id));
@@ -14547,7 +14697,7 @@ function fillBtn(b, label) {
   b.classList.add('sp-btn');
   b.appendChild(mk('sp-ic', m[1])); b.appendChild(tx);
 }
-const colOf = label => /^(💰|📜|✖️ Görevi|✖️ Sözleşmeyi|👑|💔|💬|📦|✉️)/.test(label) ? 'spColL' // 1.51.0: paralı askerlik de solda
+const colOf = label => /^(💰|📜|✖️ Görevi|✖️ Sözleşmeyi|👑|💔|💬|📦|✉️|⛓️)/.test(label) ? 'spColL' // 1.51.0: paralı askerlik de solda
   : /^(🔥|⚔️|🛡️|🏳️|⏳|🔨|✅|🔁|⬆️|🚩)/.test(label) ? 'spColM' : 'settleActions';
 
 // İlişki ve askeri güç kartları
@@ -15021,7 +15171,7 @@ function openTalk(kd, id) {
   if (!talkUI) return;
   $('talkModal').classList.remove('hidden');
   // 1.52.0: konuşulan kişinin portresi
-  const L = kd === 'L' && worldState.lords.find(l => l.id === id), cv = kd === 'C' && (worldState.caravans || []).find(c => c.id === id);
+  const L = (kd === 'L' || kd === 'P') && worldState.lords.find(l => l.id === id), cv = kd === 'C' && (worldState.caravans || []).find(c => c.id === id);
   talkPortrait('talkPic', L ? lordSpec(L) : cv ? { k: 'cv' + (cv.k || 0), t: 'civ', seed: 7 + (cv.k || 0) * 4 } : kingSpec(id));
 }
 function closeTalk() { talkUI = null; $('talkModal').classList.add('hidden'); }
@@ -15036,8 +15186,13 @@ function renderTalk() {
   const ms = mySlot(), ps = PL(ms), p = worldState.parties[ms];
   const tm = ps.tmsg && ps.tmsg.n > talkSeen && ps.tmsg.key === talkUI.kd + talkUI.id ? ps.tmsg.m : '';
   const btn = [];
-  let title, text, info = null, role = '';
-  if (talkUI.kd === 'L') {
+  let title, text, info = null, role = '', noBye = false;
+  if (talkUI.kd === 'P') { // 1.53.0: esir lord
+    const L = worldState.lords.find(l => l.id === talkUI.id);
+    if (!L) return closeTalk();
+    if (!L.pr || L.pr.o !== ms) { if (!tm) return closeTalk(); title = `⛓️ ${L.n}`; role = 'Eski esir'; text = ''; }
+    else { const v = prisTalkView(ms, L); ({ title, role, text, info } = v); btn.push(...v.btn); noBye = L.pr.s < 0; }
+  } else if (talkUI.kd === 'L') {
     const L = worldState.lords.find(l => l.id === talkUI.id);
     if (!L || L.dead) return closeTalk();
     const hostile = hostileToPlayer(L.k, ms), own = L.k === 0, liege = L.k > 0 && (ps.sworn === L.k || ps.merc === L.k);
@@ -15105,7 +15260,7 @@ function renderTalk() {
   $('talkText').textContent = full;
   $('talkInfo').innerHTML = info ? info.map(([a, b]) => `<div class="ti">${a}<b>${b}</b></div>`).join('') : '';
   const box = $('talkBtns'); box.innerHTML = '';
-  const ask = { attack: 'Saldırmak istediğine emin misin?', swear: 'Yemin edeceksin: paralı askerlik biter, bu krallığın düşmanları senin de düşmanın olur. Emin misin?', renounce: 'Yeminden dönersen bütün tımarların krala döner ve bu krallıkla ilişkin düşer. Emin misin?', ...winAsk };
+  const ask = { jail: 'Lordu zindana atarsan kralı ve kendisi sana öfkelenir; fidyesi her gün artar. Emin misin?', attack: 'Saldırmak istediğine emin misin?', swear: 'Yemin edeceksin: paralı askerlik biter, bu krallığın düşmanları senin de düşmanın olur. Emin misin?', renounce: 'Yeminden dönersen bütün tımarların krala döner ve bu krallıkla ilişkin düşer. Emin misin?', ...winAsk };
   for (const [l, a, dis, cls] of btn) {
     const b = document.createElement('button'); b.className = cls || 'btn'; b.textContent = l; b.disabled = !!dis;
     b.onclick = () => {
@@ -15114,7 +15269,8 @@ function renderTalk() {
       if (q && !confirm(q)) return; sendTalk(a); if (a === 'attack' || a === 'march') closeTalk(); };
     box.appendChild(b);
   }
-  const bye = document.createElement('button'); bye.className = 'btn'; bye.textContent = '🚶 Ayrıl'; bye.onclick = closeTalk; box.appendChild(bye);
+  if (noBye) return; // esir kararı verilmeden pencere kapanmaz
+  const bye = document.createElement('button'); bye.className = 'btn'; bye.textContent = talkUI.kd === 'P' && !btn.length ? 'Tamam' : '🚶 Ayrıl'; bye.onclick = closeTalk; box.appendChild(bye);
 }
 const _pv = new THREE.Vector3();
 function pickWorldParty(cx, cy) {
@@ -15968,7 +16124,7 @@ function buildSave() {
       pl: W.pl, quest: W.quest, won: W.won, lost: W.lost || 0, day: W.day || 0, dyn: W.dyn || { n: 'Sancak', c: 'mavi' },
       parties: W.parties.map(p => ({ slot: p.slot, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), roster: p.roster, txp: p.txp || {} })),
       bandits: W.bandits.map(b => ({ id: b.id, tplIdx: b.tplIdx, x: r2(b.x), z: r2(b.z), ox: b.ox, oz: b.oz, roster: b.roster, dead: b.dead, respawn: r2(b.respawn || 0) })),
-      lords: W.lords.map(l => ({ id: l.id, x: r2(l.x), z: r2(l.z), roster: l.roster, dead: l.dead, respawn: r2(l.respawn || 0), home: l.home, k: l.k })), // 1.49.0: k (krallık değiştiren lord)
+      lords: W.lords.map(l => ({ id: l.id, x: r2(l.x), z: r2(l.z), roster: l.roster, dead: l.dead, respawn: r2(l.respawn || 0), home: l.home, k: l.k, pr: l.pr || 0 })), // 1.49.0; 1.53.0: pr (esir): k (krallık değiştiren lord)
       war: W.war, kw: W.kw, warT: r2(W.warT || 0), realm: W.realm || 0, truce: W.truce || kArr(), wars: W.wars || kArr(), trust: W.trust || kArr(50), pact: W.pact || kArr(), ally: W.ally || kArr(), mkt: W.mkt || {},
       vl: W.lords.filter(l => l.id >= 100).map(l => ({ id: l.id, k: l.k, n: l.n })),
       // 1.37: sığınaklar (yeri, temizlendi mi, kalan çete); NPC kervanları kaydedilmez, oyuncu kervanları kaydedilir
@@ -16058,7 +16214,7 @@ function applySave(sv) {
   if (!old && !relayout) {
     for (const l of W.lords) {
       const L = worldState.lords.find(x => x.id === l.id);
-      if (L) Object.assign(L, { x: l.x * ws, z: l.z * ws, roster: l.roster || L.roster, dead: l.dead || 0, respawn: l.respawn || 0, home: l.home ?? L.home, k: l.k ?? L.k, st: 'idle' });
+      if (L) Object.assign(L, { x: l.x * ws, z: l.z * ws, roster: l.roster || L.roster, dead: l.dead || 0, respawn: l.respawn || 0, home: l.home ?? L.home, k: l.k ?? L.k, st: 'idle', pr: l.pr || null });
     }
     for (const L of worldState.lords) [L.x, L.z] = dryPt(L.x, L.z);
     if (!kv2) for (const L of worldState.lords) { const h = SETTLEMENTS.find(x => x.id === L.home); if (L.k > 0 && (!h || h.owner !== L.k)) { const n = nearestSeat(L.k, L.x, L.z); if (n) L.home = n.id; } }
@@ -16378,6 +16534,7 @@ function chooseEnc(c) {
 }
 function renderEncounter() {
   const modal = $('encModal');
+  capPrompt(); // 1.53.0: bekleyen esir kararı
   if (encResult && gameState === 'world') {
     if (encKey === 'res') return;
     encKey = 'res';

@@ -50,6 +50,7 @@ function stepLords(dt) {
   const W = worldState;
   for (const L of W.lords) {
     if (L.dead) {
+      if (L.pr) continue; // 1.53.0: esir lord yeni ordu kuramaz
       L.respawn -= dt;
       if (L.respawn <= 0) {
         if (!kingdomSeats(L.k).length) { L.respawn = 60; continue; } // krallığın kalesi kalmadı
@@ -459,6 +460,7 @@ function stepWorld(dt) {
     worldState.foodTick = 0;
     const soloBot = mode === 'solo';
     worldState.day = (worldState.day || 0) + 1; // 1.8: takvim
+    prisonDay(); // 1.53.0: zindandan kaçış
     if (worldState.day % 10 === 0 && worldState.mkt) {
       for (const id in worldState.mkt) {
         const m = worldState.mkt[id];

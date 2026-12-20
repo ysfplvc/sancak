@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.52.0**
+**Version: 1.53.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,11 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.53.0
+- Captive lords: a lord whose army you beat in the field is usually taken prisoner (Kara Bey always escapes). You choose: ask for a ransom (his kingdom pays at once), set him free for nothing (big relation gain with him, small with his king), or throw him into the dungeon of your nearest castle or city (he and his king resent it)
+- Dungeon: an imprisoned lord cannot raise a new army; his ransom grows 2% a day (up to 1.6x). Visit him from the settlement panel to talk, ransom him, free him, or, once you have your own kingdom, persuade him to join you (the chance grows with days in the cell and his opinion of you)
+- Prisoners escape now and then (about 1% a day), and all go free if the castle changes hands; they show in the encyclopedia and are kept in saves and co-op
 
 ### 1.52.0
 - Every conversation now uses the portrait window: lords (in their kingdom's colours), kings (open helmet and a gold crown), caravan masters, bandit leaders, the smith, the market trader, the innkeeper, mercenaries, the guild steward and the arena master each appear as a moving 3D figure with a line of speech

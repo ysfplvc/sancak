@@ -428,7 +428,7 @@ function openTalk(kd, id) {
   if (!talkUI) return;
   $('talkModal').classList.remove('hidden');
   // 1.52.0: konuşulan kişinin portresi
-  const L = kd === 'L' && worldState.lords.find(l => l.id === id), cv = kd === 'C' && (worldState.caravans || []).find(c => c.id === id);
+  const L = (kd === 'L' || kd === 'P') && worldState.lords.find(l => l.id === id), cv = kd === 'C' && (worldState.caravans || []).find(c => c.id === id);
   talkPortrait('talkPic', L ? lordSpec(L) : cv ? { k: 'cv' + (cv.k || 0), t: 'civ', seed: 7 + (cv.k || 0) * 4 } : kingSpec(id));
 }
 function closeTalk() { talkUI = null; $('talkModal').classList.add('hidden'); }
@@ -443,8 +443,13 @@ function renderTalk() {
   const ms = mySlot(), ps = PL(ms), p = worldState.parties[ms];
   const tm = ps.tmsg && ps.tmsg.n > talkSeen && ps.tmsg.key === talkUI.kd + talkUI.id ? ps.tmsg.m : '';
   const btn = [];
-  let title, text, info = null, role = '';
-  if (talkUI.kd === 'L') {
+  let title, text, info = null, role = '', noBye = false;
+  if (talkUI.kd === 'P') { // 1.53.0: esir lord
+    const L = worldState.lords.find(l => l.id === talkUI.id);
+    if (!L) return closeTalk();
+    if (!L.pr || L.pr.o !== ms) { if (!tm) return closeTalk(); title = `⛓️ ${L.n}`; role = 'Eski esir'; text = ''; }
+    else { const v = prisTalkView(ms, L); ({ title, role, text, info } = v); btn.push(...v.btn); noBye = L.pr.s < 0; }
+  } else if (talkUI.kd === 'L') {
     const L = worldState.lords.find(l => l.id === talkUI.id);
     if (!L || L.dead) return closeTalk();
     const hostile = hostileToPlayer(L.k, ms), own = L.k === 0, liege = L.k > 0 && (ps.sworn === L.k || ps.merc === L.k);
@@ -512,7 +517,7 @@ function renderTalk() {
   $('talkText').textContent = full;
   $('talkInfo').innerHTML = info ? info.map(([a, b]) => `<div class="ti">${a}<b>${b}</b></div>`).join('') : '';
   const box = $('talkBtns'); box.innerHTML = '';
-  const ask = { attack: 'Saldırmak istediğine emin misin?', swear: 'Yemin edeceksin: paralı askerlik biter, bu krallığın düşmanları senin de düşmanın olur. Emin misin?', renounce: 'Yeminden dönersen bütün tımarların krala döner ve bu krallıkla ilişkin düşer. Emin misin?', ...winAsk };
+  const ask = { jail: 'Lordu zindana atarsan kralı ve kendisi sana öfkelenir; fidyesi her gün artar. Emin misin?', attack: 'Saldırmak istediğine emin misin?', swear: 'Yemin edeceksin: paralı askerlik biter, bu krallığın düşmanları senin de düşmanın olur. Emin misin?', renounce: 'Yeminden dönersen bütün tımarların krala döner ve bu krallıkla ilişkin düşer. Emin misin?', ...winAsk };
   for (const [l, a, dis, cls] of btn) {
     const b = document.createElement('button'); b.className = cls || 'btn'; b.textContent = l; b.disabled = !!dis;
     b.onclick = () => {
@@ -521,7 +526,8 @@ function renderTalk() {
       if (q && !confirm(q)) return; sendTalk(a); if (a === 'attack' || a === 'march') closeTalk(); };
     box.appendChild(b);
   }
-  const bye = document.createElement('button'); bye.className = 'btn'; bye.textContent = '🚶 Ayrıl'; bye.onclick = closeTalk; box.appendChild(bye);
+  if (noBye) return; // esir kararı verilmeden pencere kapanmaz
+  const bye = document.createElement('button'); bye.className = 'btn'; bye.textContent = talkUI.kd === 'P' && !btn.length ? 'Tamam' : '🚶 Ayrıl'; bye.onclick = closeTalk; box.appendChild(bye);
 }
 const _pv = new THREE.Vector3();
 function pickWorldParty(cx, cy) {

@@ -9,6 +9,7 @@ function chooseEnc(c) {
 }
 function renderEncounter() {
   const modal = $('encModal');
+  capPrompt(); // 1.53.0: bekleyen esir kararı
   if (encResult && gameState === 'world') {
     if (encKey === 'res') return;
     encKey = 'res';

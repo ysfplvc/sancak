@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.52.0 (yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.53.0 (yayında değil; 1.52.0 yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -54,7 +54,7 @@
 Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 3B sahne değiştiren büyük işler. **Sonnet** = tek bir alana dokunan, kuralları belli, daha basit işler. Her işe başlarken önce tasarım konuşulur.
 
 ### Öncelikli üç fikir
-1. **Esir lord ve fidye** — *Opus.* Sahada yenilen lord esir alınabilir. Seçenekler: fidye (altın), serbest bırak (ilişki çok artar, 1.49'daki lord çekmeye yol açar), zindanda tut (kralı öfkelenir, lord bir süre savaşamaz). Kayıt, co-op eşlemesi ve lord yeniden doğma kuralı değişir.
+1. ✅ **Esir lord ve fidye** (1.53.0) — *Opus.* Sahada yenilen lord esir alınabilir. Seçenekler: fidye (altın), serbest bırak (ilişki çok artar, 1.49'daki lord çekmeye yol açar), zindanda tut (kralı öfkelenir, lord bir süre savaşamaz). Kayıt, co-op eşlemesi ve lord yeniden doğma kuralı değişir.
 2. **Turnuvalar** — *Opus.* Birkaç haftada bir rastgele şehirde turnuva duyurulur. Tek oyunculu da girilir (şu an yalnız co-op). Ödül altın + ün + lord ilişkisi; turnuva seyrek olduğu için sınırlı. Bekleyen "arena ödülü" işini de çözer.
 3. **Rastgele olaylar** — *Sonnet.* Kıtlık (erzak pahalanır), salgın (asker kaybı), hasat bayramı (ilişki artar), göçmenler (asker), haydut ayaklanması. Bazıları seçim sorar ("200 altın ver ya da reddet").
 
@@ -73,7 +73,7 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 ### Dünya
 - **Mevsimler** — *Opus.* Kışın kar, yollar yavaş, erzak pahalı; baharda hasat. Harita görünümü de değişir.
 - **Köylerde gezinti** — *Opus.* Köye girip yürüyebilmek (yeni 3B sahne).
-- **Zindan** — *Opus.* Esir fikriyle birlikte: kalede esir lordları ziyaret edip konuşmak.
+- ✅ **Zindan** (1.53.0) — *Opus.* Esir fikriyle birlikte: kalede esir lordları ziyaret edip konuşmak.
 
 ### Oyuncu deneyimi
 - **Öğretici (tutorial)** — *Sonnet.* İlk 10 dakikada adım adım yol gösteren kısa rehber.
@@ -81,6 +81,13 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 - **Birden çok kayıt yuvası** — *Sonnet.* (Önce şu anki kayıt düzenine bakılacak.)
 
 ---
+
+## ✅ Yeni plan Aşama 1: esir lord, fidye ve zindan — 1.53.0 (yayında değil)
+- Sahada ordusu yenilen lord %65 olasılıkla esir düşer (Kara Bey hep kaçar). Karar penceresi savaştan sonra kendiliğinden açılır.
+- Seçenekler: fidye (krallığı hemen öder), karşılıksız serbest bırak (lordla ilişki +22, kralıyla +5), en yakın kale/şehrinin zindanına at (lord −15, kral −10).
+- Zindandaki lord yeni ordu kuramaz; fidyesi günde %2 artar (en çok 1.6 kat). Yerleşke panelinden "⛓️ Zindan" ile ziyaret: konuş, fidyeyle bırak, serbest bırak, krallığına katılmaya ikna et (şans esir gün sayısı ve ilişkiyle artar; katılırsa eski krallığına yeni lord gelir).
+- Günde ~%1 kaçma şansı; kale el değiştirirse esirler kurtulur. Ansiklopedide "zindanında esir" yazar; kayıt ve co-op eşlemesi var (kod: `src/js/12b-esir-lord.js`).
+- Denenmedi: iki cihazla co-op'ta esir kararı.
 
 ## ✅ Herkesle portreli konuşma, ansiklopedi Karakterler — 1.52.0 (yayında)
 - Konuşma penceresi herkesle açılır: lord (krallık renginde), kral (açık miğfer + altın taç), kervanbaşı, haydut başı, demirci, pazarcı, hancı, paralı asker, lonca kâhyası, arena ustası. Solda kıpırdayan 3B portre, sağda söylediği söz.

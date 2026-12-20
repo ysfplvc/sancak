@@ -310,6 +310,7 @@ function handleTalk(slot, kd, id, a) {
   const say = m => talkSay(slot, kd, id, m);
   if (kd === 'K') return talkKing(slot, id, a, say);
   if (kd === 'C') return talkCaravan(slot, id, a, say); // 1.37: kervanbaşı
+  if (kd === 'P') return talkPrisoner(slot, id, a, say); // 1.53.0: esir lord
   const L = lordById(id);
   if (!L || L.dead) return;
   if (Math.hypot(p.x - L.x, p.z - L.z) > 16) return say(`${L.n} çok uzakta; yanına git.`);
@@ -657,7 +658,9 @@ function finalizeBattleRewards(win, retreat) {
         xpGain = 60 + Math.round(L.power * 0.3);
         wnews(`⚔️ ${L.n} (${KINGDOMS[L.k].n}) ordusu Sancak'a yenildi!`, 1);
         warNote(L.k, 'won', 2);
+        const pow0 = L.power;
         killLord(L);
+        tryCapture(L, slots[0], pow0); // 1.53.0: yenilen lord esir düşebilir
         mercWin(L.k, slots);
         for (const s of slots) {
           addRel(s, L.id, -15);
