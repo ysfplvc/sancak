@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.55.0 (1.53.0 – 1.55.0 yayında değil; 1.52.0 yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.56.0 (1.53.0 – 1.56.0 yayında değil; 1.52.0 yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -65,10 +65,10 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 - ✅ **Lord kişilikleri** (1.55.0) — *Sonnet.* Lordlara da kişilik (onurlu, hırslı, açgözlü): açgözlü lord altınla, onurlu lord iyilikle daha kolay ikna olur.
 
 ### Savaş
-- **Arazi etkisi** — *Opus.* Tepedeki okçu daha uzağa atar, orman süvariyi yavaşlatır.
-- **Diziliş emirleri** — *Opus.* Sıkı saf, kalkan duvarı, kama.
+- ✅ **Arazi etkisi** (1.56.0: eğimli meydan, yüksekten vuruş ve uzun ok menzili) — *Opus.* Tepedeki okçu daha uzağa atar, orman süvariyi yavaşlatır.
+- ✅ **Diziliş** (1.56.0: 15 sn kuş bakışı diziliş; grup seç, yerleştir, taktik ver) — *Opus.* Sıkı saf, kalkan duvarı, kama.
 - **Yoldaş savaşta yanında** — *Opus.* Kıdemli asker yoldaş sahada karakter olarak dövüşür.
-- **Kuşatmada lağım kazma** — *Opus.* Surun altına tünel kazıp bir bölümünü çökertmek.
+- ❌ **Kuşatmada lağım kazma** (kullanıcı istemedi, plandan çıkarıldı) — *Opus.* Surun altına tünel kazıp bir bölümünü çökertmek.
 
 ### Dünya
 - **Mevsimler** — *Opus.* Kışın kar, yollar yavaş, erzak pahalı; baharda hasat. Harita görünümü de değişir.
@@ -81,6 +81,14 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 - **Birden çok kayıt yuvası** — *Sonnet.* (Önce şu anki kayıt düzenine bakılacak.)
 
 ---
+
+## ✅ Yeni plan Aşama 4: savaş derinliği — 1.56.0 (yayında değil)
+- Meydan büyüdü: açık arazide ordular ±45'te (90 m arayla) başlar; meydanın şekillendiği alan yarıçapı 50 → 74, savaş haritası yarıçapı 60 → 76.
+- Kuş bakışı diziliş (15 sn): kamera ordunun 58 m üstünde ve 44 m gerisinde. Sürükle = kaydır, dokun = seçili grubu araziye diz (kendi yarımız, z < −14). Yerleştirilen grup sonra HÜCUM/KANAT seçilse de yerinden başlar. Savaş haritasında tepeler açık, çukurlar koyu, su mavi, orman koyu yeşil.
+- Eğimli arazi: her meydanın tohumundan 3–4 yumuşak tepe/çukur ve hafif yatıklık (toplam 6–8 m fark). Çimen ve çiçekler yeni yüzeye oturur. Yüksekteki okçunun menzili yükseklik farkı × 1.3 m (en çok +10) uzar; yakın dövüşte yukarıdan vuruş zaten güçlü. Düşman kendi yarısındaki en yüksek yeri bulur, yükseklik lehineyse orada bekler.
+- Daha az ağaç: orman eşiği 0.35 → 0.55, ızgara seyreldi, yarısı atlanır; iki ordunun diziliş yeri boş; meydan içinde (92 m) dağınık ağaç yok.
+- Asker zekâsı: hedef dağıtımı (2'den çok kişinin sardığı düşman cezalı), atlı mızrakçı duvarından kaçar, okçuya ve kaçana dalar; piyade grubunun önüne fırlamaz; ok yiyen kalkanlı piyade 3 sn kalkan kaldırarak ilerler; okçu dost askerle boğuşan düşmana atmaz, yaklaşan piyadeden en çok 5 sn geri adım atar; yaralı (%35 altı) asker daha sık savunur.
+- Denenmedi: iki cihazla co-op'ta kuş bakışı diziliş, gerçek telefonda performans.
 
 ## ✅ Yeni plan Aşama 3: krallık ve hanedan — 1.55.0 (yayında değil)
 - Lord kişilikleri (kimlikten hesaplanır, 10'ar lord): ⚖️ Onurlu (görev ve serbest bırakma ilişkisi 1.5 kat, hediyeden +2), 🔥 Hırslı (krallığın onunkinden güçlüyse ikna eşiği −10, hediyeden +4), 💰 Açgözlü (hediyeden +9, ikna bedeli %25 ucuz, eşik −5). Lord konuşmasında "🎁 Hediye ver (150🪙)". Konuşma penceresinde ve ansiklopedide yazar.

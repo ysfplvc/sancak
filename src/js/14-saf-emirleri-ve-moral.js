@@ -1,5 +1,5 @@
 // ---------- 1.2 SAF: GRUPLAR, DİZİLİŞ VE EMİRLER ----------
-const DEPLOY_SEC = 10;
+const DEPLOY_SEC = 15; // 1.56: kuş bakışı diziliş için 15 sn
 const groupOf = u => u.role === 'rng' ? 'rng' : u.role === 'cav' ? 'cav' : 'inf';
 // Her oyuncunun her grubundaki askerlere saf içinde bir sıra numarası ver (ölenlerin yeri kapanır)
 let slotT = 0;
@@ -48,10 +48,50 @@ function slotPos(u, o) {
 }
 // Her adımda bir kez hesaplanan ordu merkezleri (kanattan dolanma için)
 let teamCtr = [null, null];
+let grpCtr = {};
 function calcTeamCenters() {
-  const s = [[0, 0, 0], [0, 0, 0]];
-  for (const u of units) if (!u.dead && !u.onWall) { const a = s[u.team]; a[0] += u.x; a[1] += u.z; a[2]++; }
+  const s = [[0, 0, 0], [0, 0, 0]], g = {};
+  for (const u of units) {
+    u._eng = 0;
+    if (u.dead || u.onWall) continue;
+    const a = s[u.team]; a[0] += u.x; a[1] += u.z; a[2]++;
+    if (u.player < 0 && !u.rout && !u.boss) { const k = u.team + groupOf(u), q = g[k] || (g[k] = [0, 0, 0]); q[0] += u.x; q[1] += u.z; q[2]++; }
+  }
   teamCtr = s.map(a => a[2] ? { x: a[0] / a[2], z: a[1] / a[2] } : null);
+  grpCtr = {}; for (const k in g) grpCtr[k] = { x: g[k][0] / g[k][2], z: g[k][1] / g[k][2] };
+  // 1.56: bir düşmanın dibinde kaç kişi dövüşüyor (hedef dağıtımı ve okçunun dost vurmaması için)
+  for (const u of units) { const t = u.tgt; if (!u.dead && t && !t.dead && !u.rangedMode && Math.abs(t.x - u.x) + Math.abs(t.z - u.z) < 4.5) t._eng = (t._eng || 0) + 1; }
+}
+// 1.56: akıllı hedef seçimi (açık arazi): sarılmış düşmanı bırakıp boştakine yönelir; atlı mızrak duvarından kaçar, okçuya ve kaçana dalar
+function smartTarget(u) {
+  if (siegeState.active || siegeState.arena) return nearestEnemy(u);
+  let best = null, bd = 1e9;
+  for (const t of units) {
+    if (t.dead || t.team === u.team || t.onWall || t.aOut) continue;
+    let d = Math.hypot(t.x - u.x, t.z - u.z);
+    if (d > bd + 20) continue;
+    d += Math.random() * 2.5;
+    if (d < 14) d += Math.max(0, (t._eng || 0) - (u.tgt === t ? 2 : 1)) * 2.4;
+    if (u.mounted) { if (t.spear && !t.mounted && !t.rout) d += 9; if (t.role === 'rng') d -= 7; if (t.rout) d -= 4; }
+    else if (t.mounted) d += u.spear ? -8 : speedOf(t) * 1.5;
+    if (d < bd) { bd = d; best = t; }
+  }
+  return best;
+}
+// 1.56: okçu hedefi: menzildeki, dostlarla boğuşmayan düşmanı seçer; atlıyı ve okçuyu öne alır
+function archerTarget(u, vis) {
+  let best = null, bd = 1e9;
+  for (const t of units) {
+    if (t.dead || t.team === u.team) continue;
+    let d = Math.hypot(t.x - u.x, t.z - u.z) + Math.random() * 4;
+    if (siegeState.active) { if (d < bd) { bd = d; best = t; } continue; }
+    if (d > vis) d += 15;
+    if ((t._eng || 0) > 0) d += 10;
+    if (t.role === 'rng') d -= 4; else if (t.mounted) d -= 3;
+    if (t.rout) d += 8;
+    if (d < bd) { bd = d; best = t; }
+  }
+  return best;
 }
 // Kanattan dolanma: önce geniş bir yay çiz, sonra düşmanın yanına/arkasına geç
 function flankGoal(u, o) {
@@ -89,7 +129,7 @@ function stepDeploy(dt) {
   for (const u of units) {
     if (u.dead || u.team !== 0 || u.player >= 0) continue;
     const o = inputs[cmdSlot(u)]?.ord?.[groupOf(u)];
-    if (!o || !o.p || (o.c !== 'hold' && o.c !== 'wall')) continue;
+    if (!o || !o.p) continue; // 1.56: yerleştirilen grup, sonra HÜCUM/KANAT seçilse de dizildiği yerden başlar
     const sl = slotPos(u, o);
     u.x = sl.x; u.z = sl.z; u.vx = u.vz = 0; u.yaw = u.aim = o.f || 0;
     if (u.mounted) { const h = hb(u.horse); if (h) { h.x = u.x; h.z = u.z; h.yaw = u.yaw; h.speed = 0; } }
@@ -190,7 +230,7 @@ function spawnBoss(kind, name, roster) {
     const k = ['inf4', 'inf3', 'inf2'].find(x => roster[x]) || 'inf2', t = TROOP_TYPES[k];
     o = { troopKey: k, role: 'inf', hp: Math.round(t.hp * 1.6), dmg: Math.round(t.dmg * 1.15), armor: t.armor + 1 };
   }
-  const u = newUnit(1, 0, 42, { ...o, owner: 2 });
+  const u = newUnit(1, 0, isSiegeMode ? 42 : 57, { ...o, owner: 2 });
   u.boss = 1; u.bossName = lord ? name : kind === 'caravan' ? 'Kervanbaşı' : kind === 'hideout' ? 'Sığınak Reisi' : 'Çete Reisi';
   if (lord) {
     const h = { id: nextId++, x: u.x, z: u.z, yaw: Math.PI, speed: 0, rider: u.id, ci: 4, team: 1, owner: 2, tier: 5, hp: horseHp(5), dead: 0 };
@@ -218,12 +258,17 @@ function pickEnemyPlan(kind) {
   if (kind === 'lord') ePlan = rngS >= 0.25 && r < 0.6 ? 'savunma' : cavS >= 0.2 && r < 0.85 ? 'kanat' : 'hat';
   else ePlan = rngS >= 0.3 && r < 0.45 ? 'savunma' : cavS >= 0.25 && r < 0.55 ? 'kanat' : 'hat';
   if (BF.k === 'tepe' && BF.sd === 1) ePlan = 'savunma'; // 1.7: tepeyi tutan düşman yerinden kımıldamaz
+  // 1.56: düşman kendi yarısındaki en yüksek yeri bulur; yükseklik onun lehineyse oradan beklemeyi seçer
+  let hx = 0, hz = 38, hh = -1e9;
+  for (let x = -36; x <= 36; x += 6) for (let z = 28; z <= 50; z += 4) { const h = H(x, z) - Math.abs(x) * 0.03; if (h > hh) { hh = h; hx = x; hz = z; } }
+  let mine = -1e9; for (let x = -36; x <= 36; x += 12) for (let z = -50; z <= -28; z += 11) mine = Math.max(mine, H(x, z));
+  if (hh - mine > 2.2 && ePlan === 'hat' && r < 0.75) ePlan = 'savunma';
   eOrd = { inf: { c: 'charge', s: 1 }, rng: { c: 'charge', s: 1 }, cav: { c: 'charge', s: 1 } };
   if (ePlan === 'savunma') {
-    eOrd.inf = { c: 'hold', s: 1, p: { x: 0, z: 24 }, f: Math.PI };
-    eOrd.rng = { c: 'hold', s: 1, p: { x: 0, z: 31 }, f: Math.PI };
-    eOrd.cav = { c: 'hold', s: 1, p: { x: (r < 0.5 ? -1 : 1) * 16, z: 28 }, f: Math.PI };
-    if (BF.k === 'tepe' && BF.sd === 1) { eOrd.inf.p.z = 15; eOrd.rng.p.z = 21; eOrd.cav.p.z = 20; } // 1.7: sırtın önünde, okçular tepede
+    // 1.56: piyade tepenin önünde, okçular tepede, atlı kanatta
+    eOrd.inf = { c: 'hold', s: 1, p: { x: hx, z: hz - 5 }, f: Math.PI };
+    eOrd.rng = { c: 'hold', s: 1, p: { x: hx, z: hz + 2 }, f: Math.PI };
+    eOrd.cav = { c: 'hold', s: 1, p: { x: clamp(hx + (r < 0.5 ? -1 : 1) * 18, -50, 50), z: hz }, f: Math.PI };
   } else if (ePlan === 'kanat') {
     eOrd.cav = { c: 'flank', s: 1, sd: Math.random() < 0.5 ? 1 : -1 };
   }
@@ -366,15 +411,9 @@ function aiUpdate(u, dt) {
   if (u.think <= 0 || !u.tgt || u.tgt.dead) {
     u.think = 0.5 + Math.random() * 0.4;
     if (u.role === 'rng') {
-      let best = null, bd = 1e9;
-      for (const t of units) {
-        if (t.dead || t.team === u.team) continue;
-        const d = Math.hypot(t.x - u.x, t.z - u.z) + Math.random() * 4;
-        if (d < bd) { bd = d; best = t; }
-      }
-      u.tgt = best;
+      u.tgt = archerTarget(u, bfVis());
     } else {
-      u.tgt = siegeState.active && u.team === 0 && u.team !== siegeState.at && !u.mounted ? sgDefTarget(u) : nearestEnemy(u); // 1.36.4: savunan, ulaşabileceği tehdidi seçer
+      u.tgt = siegeState.active && u.team === 0 && u.team !== siegeState.at && !u.mounted ? sgDefTarget(u) : smartTarget(u); // 1.36.4: savunan, ulaşabileceği tehdidi seçer
     }
   }
   let t = u.tgt;
@@ -384,7 +423,7 @@ function aiUpdate(u, dt) {
       if (e.dead || e.team === u.team || !e.atk || e.atkT > ATK_STRIKE || u.react[e.id] === e.atkId) continue;
       if (Math.hypot(e.x - u.x, e.z - u.z) > 3.5) continue;
       u.react[e.id] = e.atkId;
-      if (!u.atk && Math.random() < (0.3 + u.tier * 0.05)) { u.blockT = 0.65; u.aim = u.yaw = Math.atan2(e.x - u.x, e.z - u.z); }
+      if (!u.atk && Math.random() < (0.3 + u.tier * 0.05 + (u.hp < (u.max || 1) * 0.35 ? 0.2 : 0))) { u.blockT = 0.65; u.aim = u.yaw = Math.atan2(e.x - u.x, e.z - u.z); } // 1.56: yaralı asker daha çok savunur
     }
   }
   u.blockT -= dt;
@@ -438,7 +477,8 @@ function aiUpdate(u, dt) {
       u.rangedMode = 1;
       const isXbow = isXbK(u.troopKey);
       const reloadBase = u.troopKey === 'rng2' ? 2.8 : u.troopKey === 'hxb' ? 5.6 : (isXbow ? 4.6 : 3.4); // 1.36.9: ağır arbalet en uzun kurulur // 1.9: gerçekçi dolum
-      const spread = (u.tier >= 2 ? 0.045 : 0.09) * (BF.w === 'yagmur' ? 1.8 : 1), vis = bfVis(); // 1.7: yağmurda isabet düşer, sis ve gecede görüş kısalır
+      const spread = (u.tier >= 2 ? 0.045 : 0.09) * (BF.w === 'yagmur' ? 1.8 : 1); // 1.7: yağmurda isabet düşer, sis ve gecede görüş kısalır
+      const vis = bfVis() + (isSiegeMode || !t ? 0 : clamp((H(u.x, u.z) - H(t.x, t.z)) * 1.3, 0, 10)); // 1.56: yüksekteki okçu daha uzağa atar
 
       if (u.onWall) {
         u.vx = 0; u.vz = 0;
@@ -457,7 +497,13 @@ function aiUpdate(u, dt) {
 
       let moveTarget = null;
       const sgIn = siegeArcherGoal(u, t, activeCmd);
-      if (sgIn) {
+      // 1.56: yakına gelen piyadeden okçu birkaç adım geri çekilip atmayı sürdürür (sınırlı süre; sonra kılıca sarılır)
+      const kite = !siegeState.active && !slot && activeCmd !== 'retreat' && t && !t.rangedMode && t.role !== 'rng' && distToEnemy < 9 && distToEnemy > 4.5 && (u.kiteT || 0) < 5;
+      if (kite) u.kiteT = (u.kiteT || 0) + dt; else if (distToEnemy > 16) u.kiteT = 0;
+      if (kite) {
+        const ax = u.x - t.x, az = u.z - t.z, ad = Math.hypot(ax, az) || 1, B = BATTLE_BOUND - 6;
+        moveTarget = { x: clamp(u.x + ax / ad * 6, -B, B), z: clamp(u.z + az / ad * 6, -B, B) };
+      } else if (sgIn) {
         moveTarget = sgIn;
       } else if (slot) {
         moveTarget = slot;
@@ -619,8 +665,16 @@ function aiUpdate(u, dt) {
   // hazır olunca öne atılıp vurur, vurduktan sonra geri adım atar. Kendi askerlerine yapışmaz.
   const walkSp = (u.moveSpd || 3.5) * moraleSpd;
   let sp = 0, side = 0, sepX = 0, sepZ = 0;
-  if (d > 4.5) sp = (u.block ? 2.0 : walkSp) * (d > 20 && !u.boss ? 0.6 : 1);
-  else {
+  if (d > 4.5) {
+    sp = (u.block ? 2.0 : walkSp) * (d > 20 && !u.boss ? 0.6 : 1);
+    if (!u.boss && u.player < 0 && !siegeState.active && d > 12) {
+      // 1.56: saf bütünlüğü — grubunun önüne fırlayan yavaşlar, geride kalan hızlanır
+      const C = grpCtr[u.team + groupOf(u)];
+      if (C) { const ah = ((u.x - C.x) * dx + (u.z - C.z) * dz) / d; if (ah > 5) sp *= 0.45; else if (ah < -6) sp *= 1.2; }
+      // 1.56: ok yiyen kalkanlı piyade kalkanını kaldırarak ilerler
+      if (u.shield && (u.arT || 0) > 0 && u.cd <= 0.2 && !u.atk) { u.block = 1; u.blockT = Math.max(u.blockT, 0.15); sp = Math.min(sp, 2.4); }
+    }
+  } else {
     u.circT = (u.circT || 0) - dt;
     if (u.circT <= 0) { u.circT = 1.2 + Math.random() * 2.2; u.strafe = Math.random() < 0.2 ? 0 : (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.7); }
     const pd = range + 0.75;

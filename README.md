@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.55.0**
+**Version: 1.56.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,13 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.56.0
+- Bigger battlefield: in open-field battles the armies now start about 90 m apart instead of 60 m
+- Bird's-eye deployment (15 seconds): before a field battle the camera rises above your army. Drag the screen to look around, pick a group (all / infantry / archers / cavalry), tap the ground or the map to place it, then give it a tactic (charge, flank, shield wall…). A placed group starts from its spot even if you then order it to charge or flank. The battle map now shows hills, hollows, water and woods
+- Sloped battlefields: every field battle has its own gentle hills, hollows and tilt. High ground matters: blows from above hit harder, archers on high ground shoot further, and an enemy that holds the high ground likes to wait for you there
+- Fewer trees: forest battlefields have about half as many trees, the armies' starting areas are clear, and there are no stray trees inside the field
+- Smarter soldiers: they spread out over enemies instead of crowding one man; cavalry avoids braced spearmen and hunts archers and fleeing men; infantry advances together instead of running ahead alone and raises shields when arrows hit them; archers pick targets not tangled with their own men, step back from approaching infantry for a few seconds, and wounded soldiers defend more
 
 ### 1.55.0
 - Lord personalities: every lord is honourable, ambitious or greedy (shown in the talk window and the encyclopedia). Greedy lords love gifts and cost 25% less to win over; ambitious lords join a stronger realm more easily; honourable lords reward tasks and mercy 1.5 times more. New "Give a gift (150 gold)" option when talking to a lord

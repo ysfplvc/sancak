@@ -138,6 +138,7 @@ function stepProjectiles(dt) {
           break;
         }
         const attacker = units.find(x => x.id === a.ownerId);
+        u.arT = 3; // 1.56: ok yiyen asker birkaç saniye kalkanını kaldırarak ilerler
         // 1.1: arbalet zırhı deler, yay zırha takılır
         let dmg = Math.max(8, a.dmg - (u.armor || 0) * (a.bolt ? 0.1 : a.hxb ? 0.12 : a.xb ? 0.25 : 0.9)) * (a.xb ? 1 : 1 - Math.min(0.35, (u.armor || 0) * 0.03)) * (attacker && attacker.team === 0 ? moraleDmg(moraleOf(attacker.owner)) : 1.0);
         if (attacker && attacker.player >= 0) dmg *= (1 + 0.07 * PL(attacker.player).tr.ok) * (1 + eqv(attacker.player, 'b', 'v')) * (1 + (wsOf(attacker.player).ok || 0) * 0.002);

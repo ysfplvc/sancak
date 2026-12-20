@@ -543,7 +543,15 @@ function frame(now) {
     }
     // 1.4: sol omuz üstünden çapraz kamera; ekranın ortası (nişangâh) bakış yönünü gösterir
     // 1.9: iki kamera — yakın çekim (omuz üstü) ve biraz uzak çekim (askeri ve çevresini birlikte gösterir)
-    if (!spec) {
+    if (birdDeploy()) { // 1.56: diziliş kuş bakışı: ordunun arkasından ve yukarıdan meydanı gösterir
+      meMounted = false;
+      if (!depOn) { depOn = 1; depCam = { x: 0, z: -33 }; }
+      const by = H(depCam.x, depCam.z), cv = new THREE.Vector3(depCam.x, by + 58, depCam.z - 44);
+      if (camera.position.distanceTo(cv) > 45) camera.position.copy(cv); else camera.position.lerp(cv, Math.min(1, dt * 8));
+      camera.lookAt(camera.position.x, by, camera.position.z + 50);
+      if (Math.abs(camera.fov - 60) > 0.05) { camera.fov = 60; camera.updateProjectionMatrix(); }
+    } else if (!spec) {
+    depOn = 0;
     meMounted = !!(me && me.mounted && !me.dead);
     let dist = (me && me.mounted ? 6.2 : 4.2) * (camFar ? 1.85 : 1);
     const cp = Math.cos(camPitch), dirX = Math.sin(camYaw) * cp, dirY = -Math.sin(camPitch), dirZ = Math.cos(camYaw) * cp;

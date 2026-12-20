@@ -66,7 +66,23 @@ function H(x, z) {
   const f = clamp((d - 30) / 80, 0, 1);
   const base = Math.sin(x * 0.022) * 2.4 + Math.cos(z * 0.021) * 2.2 + Math.sin((x + z) * 0.045) * 0.9 + Math.cos((x - z) * 0.036) * 1.3;
   const h0 = base * (0.28 + 0.72 * f) + f * f * 8.5 * (0.6 + 0.4 * Math.sin(x * 0.015 + 1) * Math.cos(z * 0.014));
-  return BF.k === 'tepe' || BF.k === 'dere' ? bfShape(x, z, h0) : h0;
+  const h1 = h0 + bfRelief(x, z); // 1.56: her meydan eğimli: rastgele tepecikler, çukurlar ve hafif yatıklık
+  return BF.k === 'tepe' || BF.k === 'dere' ? bfShape(x, z, h1) : h1;
+}
+// 1.56: meydanın tohumundan (BF.se) üretilen yumuşak tepeler; istemci de aynı tohumdan aynı araziyi kurar
+let bfHillK = '', bfHills = [], bfTilt = [0, 0];
+function bfRelief(x, z) {
+  const w = bfBlend(x, z); if (!w) return 0;
+  const k = BF.se + BF.k;
+  if (bfHillK !== k) {
+    const r = rng(BF.se * 131 + 7); bfHillK = k; bfHills = [];
+    const n = BF.k === 'ova' ? 4 : 3, amp = BF.k === 'dere' ? 0.6 : 1;
+    for (let i = 0; i < n; i++) bfHills.push([(r() - 0.5) * 120, (r() - 0.5) * 100, 15 + r() * 17, (r() < 0.72 ? 1 : -0.55) * (2.4 + r() * 3.6) * amp]);
+    bfTilt = [(r() - 0.5) * 0.05 * amp, (r() - 0.5) * 0.05 * amp];
+  }
+  let h = x * bfTilt[0] + z * bfTilt[1];
+  for (const [hx, hz, R, A] of bfHills) { const q = ((x - hx) ** 2 + (z - hz) ** 2) / (R * R); if (q < 9) h += A * Math.exp(-q); }
+  return h * w;
 }
 // 1.7: MEYDAN — savaş alanı karşılaşmanın yerinden şekillenir (ova, tepe, orman, dere) ve hava değişir
 let BF = { k: 'ova', sd: 1, w: 'acik', se: 1 }, bfKey = '';
@@ -75,13 +91,13 @@ const WX_N = { acik: '☀️ Açık', yagmur: '🌧️ Yağmur', sis: '☁️ Si
 const WX_VIS = { acik: 44, yagmur: 40, sis: 24, gece: 28 };
 const bfVis = () => WX_VIS[BF.w] || 44;
 const streamZ = x => 4 * Math.sin(x * 0.05);
-const bfBlend = (x, z) => clamp((50 - Math.hypot(x, z)) / 14, 0, 1);
+const bfBlend = (x, z) => clamp((74 - Math.hypot(x, z)) / 18, 0, 1); // 1.56: meydan büyüdü (50 → 74)
 const bfFord = x => Math.min(Math.abs(x - 18), Math.abs(x + 18)) < 3.5;
 function bfShape(x, z, h0) {
   const w = bfBlend(x, z);
   if (!w) return h0;
   // Tepe: bir ordunun tarafında yükselen sırt
-  if (BF.k === 'tepe') return h0 + w * 7.5 * Math.exp(-((x / 34) ** 2) - ((z - 22 * BF.sd) / 18) ** 2);
+  if (BF.k === 'tepe') return h0 + w * 7.5 * Math.exp(-((x / 40) ** 2) - ((z - 34 * BF.sd) / 20) ** 2);
   // Dere: iki ordunun arasından kıvrılarak akar; iki sığ geçit var
   const d = Math.abs(z - streamZ(x)), band = 1 - clamp((d - 3) / 3.5, 0, 1);
   const t = band * (bfFord(x) ? -1.15 : -2.1) + (1 - band) * Math.max(h0, 0.15);
@@ -89,7 +105,7 @@ function bfShape(x, z, h0) {
 }
 const bfWater = (x, z) => BF.k === 'dere' && !isSiegeMode && bfBlend(x, z) > 0.5 && Math.abs(z - streamZ(x)) < 4.2;
 const fieldForestN = (x, z) => Math.sin(x * 0.09 + BF.se) * Math.cos(z * 0.08 + BF.se * 1.3) + 0.5 * Math.sin((x - z) * 0.05 + BF.se * 0.7);
-const bfForest = (x, z) => BF.k === 'orman' && !isSiegeMode && fieldForestN(x, z) > 0.35 && Math.hypot(x, z) < 52;
+const bfForest = (x, z) => BF.k === 'orman' && !isSiegeMode && fieldForestN(x, z) > 0.55 && Math.hypot(x, z) < 74; // 1.56: daha seyrek orman
 const roadZ = x => 14 * Math.sin(x * 0.022) - 4;
 
 // ---------- 1.43: İZOHİPS ARAZİSİ — kullanıcının gri tonlu yükseklik haritasından okunan 128 x 128 yükseklik ızgarası ----------

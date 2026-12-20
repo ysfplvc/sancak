@@ -410,18 +410,18 @@ body.ph-deploy #touch,body.ph-deploy #me,body.ph-deploy #help,body.ph-deploy #cr
   width:112px;height:112px;border-radius:12px;border:1.5px solid var(--gold);background:rgba(16,22,14,.84);
   box-shadow:0 6px 18px rgba(0,0,0,.55);pointer-events:auto;touch-action:none;z-index:14
 }
-body.ph-deploy #bmap{
-  top:auto;right:auto;left:50%;transform:translateX(-50%);bottom:calc(122px + env(safe-area-inset-bottom));
-  width:min(250px,64vw,42vh);height:min(250px,64vw,42vh)
+body.ph-deploy #bmap{ /* 1.56: kuş bakışı dizilişte harita sağ altta; meydanın kendisi görünür */
+  top:auto;left:auto;transform:none;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));
+  width:min(180px,40vw,34vh);height:min(180px,40vw,34vh)
 }
 #deployBox{
-  position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);
-  width:min(360px,92vw);background:var(--panel);border:1px solid var(--gold);border-radius:12px;padding:8px 12px;
+  position:absolute;left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));transform:none;
+  width:min(360px,calc(100vw - min(180px,40vw,34vh) - 34px));background:var(--panel);border:1px solid var(--gold);border-radius:12px;padding:8px 12px;
   text-align:center;pointer-events:auto;z-index:15;box-shadow:0 8px 24px rgba(0,0,0,.6)
 }
 @media (max-height:520px){
   body.ph-deploy #bmap{left:auto;right:calc(10px + env(safe-area-inset-right));transform:none;bottom:calc(10px + env(safe-area-inset-bottom));width:min(190px,48vh);height:min(190px,48vh)}
-  #deployBox{width:min(320px,46vw);padding:5px 8px}
+  #deployBox{width:min(320px,calc(100vw - min(190px,48vh) - 34px));padding:5px 8px}
 }
 
 #me{

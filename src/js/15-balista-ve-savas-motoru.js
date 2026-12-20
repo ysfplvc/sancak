@@ -1010,7 +1010,7 @@ function stepBattle(dt) {
 
   for (const u of units) {
     if (u.dead) { u.deadT += dt; continue; }
-    u.stagger -= dt; u.cd -= dt; u.bumpCd -= dt;
+    u.stagger -= dt; u.cd -= dt; u.bumpCd -= dt; if (u.arT > 0) u.arT -= dt;
     if (u.kdT > 0) { u.kdT -= dt; u.atk = 0; u.block = 0; u.stagger = Math.max(u.stagger, 0.3); continue; } // 1.16: yerde yatan asker bir şey yapamaz
     if (u.aOut) { stepArenaOut(u, dt); if (u.aOut < 3 || u.player < 0) continue; } // 1.36.11: yenilen arenadan yürüyerek çıkar; dışarı varınca oyuncu kontrolü geri alır
     if (u.atk) {

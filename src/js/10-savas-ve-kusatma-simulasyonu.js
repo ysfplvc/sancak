@@ -87,7 +87,7 @@ function newUnit(team, x, z, o = {}) {
 }
 
 function addPlayer(slot, isSiege) {
-  const startZ = isSiege ? -26 : -36;
+  const startZ = isSiege ? -26 : -51; // 1.56: meydan büyüdü
   const tr = PL(slot).tr;
   // 0.9: komutanın seviyesi savaşta fark edilir (can, hasar, zırh)
   const lv = PL(slot).lvl - 1;
@@ -170,7 +170,7 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
   addPlayer(lead, isSiege);
   if (allyJoined) addPlayer(other, isSiege);
 
-  const z0 = opt.def ? -30 : (isSiege ? -20 : -30); // savunmada (aynalı) avlunun içi
+  const z0 = opt.def ? -30 : (isSiege ? -20 : -45); // 1.56: açık arazide ordular 90 m arayla başlar // savunmada (aynalı) avlunun içi
   // 1.7: her ordudan sahaya en çok 36 asker çıkar; kalanlar yedekte bekler, dalga dalga gelir
   waves = [];
   const restOf = (r, s) => { const o = {}; for (const k in r) { const n = (r[k] || 0) - (s[k] || 0); if (n > 0) o[k] = n; } return o; };
@@ -201,7 +201,7 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
     spawnRosterUnits(spawnR, 1, 2, 0, 24, true); // saldıran lord ordusu surların dışında
     spawnBoss(kind, encName, eRoster);
   } else {
-    spawnRosterUnits(spawnR, 1, 2, 0, 30, false);
+    spawnRosterUnits(spawnR, 1, 2, 0, 45, false);
     spawnBoss(kind, encName, eRoster); // 1.3: lord ya da çete reisi de sahada
   }
 

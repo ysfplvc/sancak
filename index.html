@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.55.0">
-<title>Sancak v1.55.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.56.0">
+<title>Sancak v1.56.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -427,18 +427,18 @@ body.ph-deploy #touch,body.ph-deploy #me,body.ph-deploy #help,body.ph-deploy #cr
   width:112px;height:112px;border-radius:12px;border:1.5px solid var(--gold);background:rgba(16,22,14,.84);
   box-shadow:0 6px 18px rgba(0,0,0,.55);pointer-events:auto;touch-action:none;z-index:14
 }
-body.ph-deploy #bmap{
-  top:auto;right:auto;left:50%;transform:translateX(-50%);bottom:calc(122px + env(safe-area-inset-bottom));
-  width:min(250px,64vw,42vh);height:min(250px,64vw,42vh)
+body.ph-deploy #bmap{ /* 1.56: kuş bakışı dizilişte harita sağ altta; meydanın kendisi görünür */
+  top:auto;left:auto;transform:none;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));
+  width:min(180px,40vw,34vh);height:min(180px,40vw,34vh)
 }
 #deployBox{
-  position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);
-  width:min(360px,92vw);background:var(--panel);border:1px solid var(--gold);border-radius:12px;padding:8px 12px;
+  position:absolute;left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));transform:none;
+  width:min(360px,calc(100vw - min(180px,40vw,34vh) - 34px));background:var(--panel);border:1px solid var(--gold);border-radius:12px;padding:8px 12px;
   text-align:center;pointer-events:auto;z-index:15;box-shadow:0 8px 24px rgba(0,0,0,.6)
 }
 @media (max-height:520px){
   body.ph-deploy #bmap{left:auto;right:calc(10px + env(safe-area-inset-right));transform:none;bottom:calc(10px + env(safe-area-inset-bottom));width:min(190px,48vh);height:min(190px,48vh)}
-  #deployBox{width:min(320px,46vw);padding:5px 8px}
+  #deployBox{width:min(320px,calc(100vw - min(190px,48vh) - 34px));padding:5px 8px}
 }
 
 #me{
@@ -780,7 +780,7 @@ body.inn #touch #bSit{bottom:calc(62px + env(safe-area-inset-bottom));min-width:
   <canvas id="bmap" width="240" height="240"></canvas>
   <div id="deployBox" class="hidden">
     <div style="font-family:Cinzel,serif;font-weight:800;color:var(--gold);font-size:14px">⚑ DİZİLİŞ · <span id="deployT">10</span> sn</div>
-    <div style="font-size:11px;opacity:.9;margin:3px 0 6px">Üstten grup seç, haritaya dokun: grup oraya dizilir. HERKES seçiliyse piyade öne, okçu arkaya, atlı kanada.</div>
+    <div style="font-size:11px;opacity:.9;margin:3px 0 6px">Ekranı sürükle: meydanı gez. Üstten grup seç, araziye ya da haritaya dokun: grup oraya dizilir (TÜMÜ: piyade önde, okçu arkada, atlı kanatta). Sonra emir seç: HÜCUM, KANAT, DUVAR… Tepeler savaşta avantaj verir.</div>
     <div id="deployPlan" style="font-size:11px;color:#fbd38d;margin:-2px 0 6px"></div>
     <button class="btn primary sm" id="btnDeployGo">⚔️ SAVAŞA BAŞLA</button>
   </div>
@@ -1101,7 +1101,7 @@ body.inn #touch #bSit{bottom:calc(62px + env(safe-area-inset-bottom));min-width:
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.55.0';
+const VERSION = '1.56.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -1211,7 +1211,23 @@ function H(x, z) {
   const f = clamp((d - 30) / 80, 0, 1);
   const base = Math.sin(x * 0.022) * 2.4 + Math.cos(z * 0.021) * 2.2 + Math.sin((x + z) * 0.045) * 0.9 + Math.cos((x - z) * 0.036) * 1.3;
   const h0 = base * (0.28 + 0.72 * f) + f * f * 8.5 * (0.6 + 0.4 * Math.sin(x * 0.015 + 1) * Math.cos(z * 0.014));
-  return BF.k === 'tepe' || BF.k === 'dere' ? bfShape(x, z, h0) : h0;
+  const h1 = h0 + bfRelief(x, z); // 1.56: her meydan eğimli: rastgele tepecikler, çukurlar ve hafif yatıklık
+  return BF.k === 'tepe' || BF.k === 'dere' ? bfShape(x, z, h1) : h1;
+}
+// 1.56: meydanın tohumundan (BF.se) üretilen yumuşak tepeler; istemci de aynı tohumdan aynı araziyi kurar
+let bfHillK = '', bfHills = [], bfTilt = [0, 0];
+function bfRelief(x, z) {
+  const w = bfBlend(x, z); if (!w) return 0;
+  const k = BF.se + BF.k;
+  if (bfHillK !== k) {
+    const r = rng(BF.se * 131 + 7); bfHillK = k; bfHills = [];
+    const n = BF.k === 'ova' ? 4 : 3, amp = BF.k === 'dere' ? 0.6 : 1;
+    for (let i = 0; i < n; i++) bfHills.push([(r() - 0.5) * 120, (r() - 0.5) * 100, 15 + r() * 17, (r() < 0.72 ? 1 : -0.55) * (2.4 + r() * 3.6) * amp]);
+    bfTilt = [(r() - 0.5) * 0.05 * amp, (r() - 0.5) * 0.05 * amp];
+  }
+  let h = x * bfTilt[0] + z * bfTilt[1];
+  for (const [hx, hz, R, A] of bfHills) { const q = ((x - hx) ** 2 + (z - hz) ** 2) / (R * R); if (q < 9) h += A * Math.exp(-q); }
+  return h * w;
 }
 // 1.7: MEYDAN — savaş alanı karşılaşmanın yerinden şekillenir (ova, tepe, orman, dere) ve hava değişir
 let BF = { k: 'ova', sd: 1, w: 'acik', se: 1 }, bfKey = '';
@@ -1220,13 +1236,13 @@ const WX_N = { acik: '☀️ Açık', yagmur: '🌧️ Yağmur', sis: '☁️ Si
 const WX_VIS = { acik: 44, yagmur: 40, sis: 24, gece: 28 };
 const bfVis = () => WX_VIS[BF.w] || 44;
 const streamZ = x => 4 * Math.sin(x * 0.05);
-const bfBlend = (x, z) => clamp((50 - Math.hypot(x, z)) / 14, 0, 1);
+const bfBlend = (x, z) => clamp((74 - Math.hypot(x, z)) / 18, 0, 1); // 1.56: meydan büyüdü (50 → 74)
 const bfFord = x => Math.min(Math.abs(x - 18), Math.abs(x + 18)) < 3.5;
 function bfShape(x, z, h0) {
   const w = bfBlend(x, z);
   if (!w) return h0;
   // Tepe: bir ordunun tarafında yükselen sırt
-  if (BF.k === 'tepe') return h0 + w * 7.5 * Math.exp(-((x / 34) ** 2) - ((z - 22 * BF.sd) / 18) ** 2);
+  if (BF.k === 'tepe') return h0 + w * 7.5 * Math.exp(-((x / 40) ** 2) - ((z - 34 * BF.sd) / 20) ** 2);
   // Dere: iki ordunun arasından kıvrılarak akar; iki sığ geçit var
   const d = Math.abs(z - streamZ(x)), band = 1 - clamp((d - 3) / 3.5, 0, 1);
   const t = band * (bfFord(x) ? -1.15 : -2.1) + (1 - band) * Math.max(h0, 0.15);
@@ -1234,7 +1250,7 @@ function bfShape(x, z, h0) {
 }
 const bfWater = (x, z) => BF.k === 'dere' && !isSiegeMode && bfBlend(x, z) > 0.5 && Math.abs(z - streamZ(x)) < 4.2;
 const fieldForestN = (x, z) => Math.sin(x * 0.09 + BF.se) * Math.cos(z * 0.08 + BF.se * 1.3) + 0.5 * Math.sin((x - z) * 0.05 + BF.se * 0.7);
-const bfForest = (x, z) => BF.k === 'orman' && !isSiegeMode && fieldForestN(x, z) > 0.35 && Math.hypot(x, z) < 52;
+const bfForest = (x, z) => BF.k === 'orman' && !isSiegeMode && fieldForestN(x, z) > 0.55 && Math.hypot(x, z) < 74; // 1.56: daha seyrek orman
 const roadZ = x => 14 * Math.sin(x * 0.022) - 4;
 
 // ---------- 1.43: İZOHİPS ARAZİSİ — kullanıcının gri tonlu yükseklik haritasından okunan 128 x 128 yükseklik ızgarası ----------
@@ -2895,6 +2911,12 @@ function updateTerrainGeometry() {
   p.needsUpdate = true; col.needsUpdate = true;
   terrainMesh.geometry.computeVertexNormals();
   grassGroup.visible = !isSiegeMode && (BF.k === 'ova' || BF.k === 'orman');
+  if (grassGroup.visible) for (const m of grassGroup.children) { // 1.56: çimen ve çiçekler yeni arazinin yüzüne oturur
+    if (m.userData.off === undefined) continue;
+    const a = m.instanceMatrix.array;
+    for (let i = 0; i < m.count; i++) a[i * 16 + 13] = H(a[i * 16 + 12], a[i * 16 + 14]) + m.userData.off;
+    m.instanceMatrix.needsUpdate = true;
+  }
   rebuildBfDecor();
 }
 // 1.7: meydanın kendi süsü — dere suyu ve orman ağaçları (savaş başında yeniden dizilir)
@@ -2941,7 +2963,7 @@ function fadeTrees(cx, cy, cz, tx, ty, tz) {
 }
 function rebuildBfDecor() {
   if (!bfWaterMesh) {
-    const wg = new THREE.PlaneGeometry(116, 9.6, 58, 1); wg.rotateX(-Math.PI / 2);
+    const wg = new THREE.PlaneGeometry(170, 9.6, 85, 1); wg.rotateX(-Math.PI / 2);
     const wp = wg.attributes.position;
     for (let i = 0; i < wp.count; i++) wp.setZ(i, wp.getZ(i) + streamZ(wp.getX(i)));
     bfWaterMesh = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0x4f86a8, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.85 }));
@@ -2957,9 +2979,10 @@ function rebuildBfDecor() {
   bfTrees = []; bfFaded = new Set();
   if (BF.k === 'orman' && !isSiegeMode) {
     const r = rng(BF.se * 977), o = new THREE.Object3D(), tc = new THREE.Color();
-    for (let gx = -48; gx <= 48; gx += 4.2) for (let gz = -48; gz <= 48; gz += 4.2) {
-      const x = gx + (r() - 0.5) * 3.4, z = gz + (r() - 0.5) * 3.4;
-      if (!bfForest(x, z) || r() < 0.25) continue;
+    for (let gx = -70; gx <= 70; gx += 5.2) for (let gz = -70; gz <= 70; gz += 5.2) {
+      const x = gx + (r() - 0.5) * 4, z = gz + (r() - 0.5) * 4;
+      if (!bfForest(x, z) || r() < 0.5) continue; // 1.56: ağaç sıklığı yarıya indi
+      if (Math.abs(x) < 30 && Math.abs(Math.abs(z) - 45) < 11) continue; // 1.56: iki ordunun diziliş yeri açık kalır
       const isPine = r() < 0.55;
       if (isPine ? ip >= 160 : ir >= 160) continue;
       const y = H(x, z), s = 0.8 + r() * 0.6;
@@ -3017,7 +3040,7 @@ function buildGrassAndClouds(r) {
     grass.setMatrixAt(n, o.matrix);
     c.setHSL(0.2 + r() * 0.07, 0.45 + r() * 0.15, 0.3 + r() * 0.14); grass.setColorAt(n++, c);
   }
-  grass.count = n; grassGroup.add(grass);
+  grass.count = n; grass.userData.off = -0.05; grassGroup.add(grass);
   const NF = isTouch ? 220 : 420, FC = [0xf7fafc, 0xf6e05e, 0xb794f4, 0xfc8181, 0xfbd38d];
   const flow = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.11, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, flatShading: true }), NF);
   n = 0;
@@ -3027,7 +3050,7 @@ function buildGrassAndClouds(r) {
     o.position.set(x, H(x, z) + 0.32, z); o.rotation.set(0, 0, 0); o.scale.setScalar(0.8 + r() * 0.7); o.updateMatrix();
     flow.setMatrixAt(n, o.matrix); c.setHex(FC[Math.floor(r() * FC.length)]); flow.setColorAt(n++, c);
   }
-  flow.count = n; grassGroup.add(flow);
+  flow.count = n; flow.userData.off = 0.32; grassGroup.add(flow);
 
   // Bulutlar: yassı, yumuşak topaklar; sis etkilemez
   const cm = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x8a96a8, flatShading: true, fog: false });
@@ -3100,7 +3123,7 @@ function buildEnvironment() {
   let ip = 0, ir = 0, it = 0, ik = 0;
 
   const farFromSettle = (x, z) => {
-    if (Math.hypot(x, z) < 48) return false;
+    if (Math.hypot(x, z) < 92) return false; // 1.56: meydanın içinde dağınık ağaç yok (görüşü kapatıyordu)
     return Math.abs(z - roadZ(x)) > 4.5;
   };
 
@@ -3138,7 +3161,7 @@ function buildEnvironment() {
 
   // Meydan Savaşı Sancakları
   for (const team of [0, 1]) {
-    const z = team ? 46 : -46, x = 0, y = H(x, z);
+    const z = team ? 80 : -80, x = 0, y = H(x, z); // 1.56: meydanın dışında (arazi değişse de yere oturur)
     battleDecorGroup.add(mesh(CYL(0.07, 0.09, 6, 6), mat.wood, x, y + 3, z));
     battleDecorGroup.add(mesh(CONE(0.14, 0.3, 6), mat.gold, x, y + 6.15, z));
     const cg = new THREE.PlaneGeometry(2.2, 1.4, 10, 2);
@@ -7398,7 +7421,7 @@ function newUnit(team, x, z, o = {}) {
 }
 
 function addPlayer(slot, isSiege) {
-  const startZ = isSiege ? -26 : -36;
+  const startZ = isSiege ? -26 : -51; // 1.56: meydan büyüdü
   const tr = PL(slot).tr;
   // 0.9: komutanın seviyesi savaşta fark edilir (can, hasar, zırh)
   const lv = PL(slot).lvl - 1;
@@ -7481,7 +7504,7 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
   addPlayer(lead, isSiege);
   if (allyJoined) addPlayer(other, isSiege);
 
-  const z0 = opt.def ? -30 : (isSiege ? -20 : -30); // savunmada (aynalı) avlunun içi
+  const z0 = opt.def ? -30 : (isSiege ? -20 : -45); // 1.56: açık arazide ordular 90 m arayla başlar // savunmada (aynalı) avlunun içi
   // 1.7: her ordudan sahaya en çok 36 asker çıkar; kalanlar yedekte bekler, dalga dalga gelir
   waves = [];
   const restOf = (r, s) => { const o = {}; for (const k in r) { const n = (r[k] || 0) - (s[k] || 0); if (n > 0) o[k] = n; } return o; };
@@ -7512,7 +7535,7 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
     spawnRosterUnits(spawnR, 1, 2, 0, 24, true); // saldıran lord ordusu surların dışında
     spawnBoss(kind, encName, eRoster);
   } else {
-    spawnRosterUnits(spawnR, 1, 2, 0, 30, false);
+    spawnRosterUnits(spawnR, 1, 2, 0, 45, false);
     spawnBoss(kind, encName, eRoster); // 1.3: lord ya da çete reisi de sahada
   }
 
@@ -10223,6 +10246,7 @@ function stepProjectiles(dt) {
           break;
         }
         const attacker = units.find(x => x.id === a.ownerId);
+        u.arT = 3; // 1.56: ok yiyen asker birkaç saniye kalkanını kaldırarak ilerler
         // 1.1: arbalet zırhı deler, yay zırha takılır
         let dmg = Math.max(8, a.dmg - (u.armor || 0) * (a.bolt ? 0.1 : a.hxb ? 0.12 : a.xb ? 0.25 : 0.9)) * (a.xb ? 1 : 1 - Math.min(0.35, (u.armor || 0) * 0.03)) * (attacker && attacker.team === 0 ? moraleDmg(moraleOf(attacker.owner)) : 1.0);
         if (attacker && attacker.player >= 0) dmg *= (1 + 0.07 * PL(attacker.player).tr.ok) * (1 + eqv(attacker.player, 'b', 'v')) * (1 + (wsOf(attacker.player).ok || 0) * 0.002);
@@ -10557,7 +10581,7 @@ function playerUpdate(u, inp, dt) {
 }
 
 // ---------- 1.2 SAF: GRUPLAR, DİZİLİŞ VE EMİRLER ----------
-const DEPLOY_SEC = 10;
+const DEPLOY_SEC = 15; // 1.56: kuş bakışı diziliş için 15 sn
 const groupOf = u => u.role === 'rng' ? 'rng' : u.role === 'cav' ? 'cav' : 'inf';
 // Her oyuncunun her grubundaki askerlere saf içinde bir sıra numarası ver (ölenlerin yeri kapanır)
 let slotT = 0;
@@ -10606,10 +10630,50 @@ function slotPos(u, o) {
 }
 // Her adımda bir kez hesaplanan ordu merkezleri (kanattan dolanma için)
 let teamCtr = [null, null];
+let grpCtr = {};
 function calcTeamCenters() {
-  const s = [[0, 0, 0], [0, 0, 0]];
-  for (const u of units) if (!u.dead && !u.onWall) { const a = s[u.team]; a[0] += u.x; a[1] += u.z; a[2]++; }
+  const s = [[0, 0, 0], [0, 0, 0]], g = {};
+  for (const u of units) {
+    u._eng = 0;
+    if (u.dead || u.onWall) continue;
+    const a = s[u.team]; a[0] += u.x; a[1] += u.z; a[2]++;
+    if (u.player < 0 && !u.rout && !u.boss) { const k = u.team + groupOf(u), q = g[k] || (g[k] = [0, 0, 0]); q[0] += u.x; q[1] += u.z; q[2]++; }
+  }
   teamCtr = s.map(a => a[2] ? { x: a[0] / a[2], z: a[1] / a[2] } : null);
+  grpCtr = {}; for (const k in g) grpCtr[k] = { x: g[k][0] / g[k][2], z: g[k][1] / g[k][2] };
+  // 1.56: bir düşmanın dibinde kaç kişi dövüşüyor (hedef dağıtımı ve okçunun dost vurmaması için)
+  for (const u of units) { const t = u.tgt; if (!u.dead && t && !t.dead && !u.rangedMode && Math.abs(t.x - u.x) + Math.abs(t.z - u.z) < 4.5) t._eng = (t._eng || 0) + 1; }
+}
+// 1.56: akıllı hedef seçimi (açık arazi): sarılmış düşmanı bırakıp boştakine yönelir; atlı mızrak duvarından kaçar, okçuya ve kaçana dalar
+function smartTarget(u) {
+  if (siegeState.active || siegeState.arena) return nearestEnemy(u);
+  let best = null, bd = 1e9;
+  for (const t of units) {
+    if (t.dead || t.team === u.team || t.onWall || t.aOut) continue;
+    let d = Math.hypot(t.x - u.x, t.z - u.z);
+    if (d > bd + 20) continue;
+    d += Math.random() * 2.5;
+    if (d < 14) d += Math.max(0, (t._eng || 0) - (u.tgt === t ? 2 : 1)) * 2.4;
+    if (u.mounted) { if (t.spear && !t.mounted && !t.rout) d += 9; if (t.role === 'rng') d -= 7; if (t.rout) d -= 4; }
+    else if (t.mounted) d += u.spear ? -8 : speedOf(t) * 1.5;
+    if (d < bd) { bd = d; best = t; }
+  }
+  return best;
+}
+// 1.56: okçu hedefi: menzildeki, dostlarla boğuşmayan düşmanı seçer; atlıyı ve okçuyu öne alır
+function archerTarget(u, vis) {
+  let best = null, bd = 1e9;
+  for (const t of units) {
+    if (t.dead || t.team === u.team) continue;
+    let d = Math.hypot(t.x - u.x, t.z - u.z) + Math.random() * 4;
+    if (siegeState.active) { if (d < bd) { bd = d; best = t; } continue; }
+    if (d > vis) d += 15;
+    if ((t._eng || 0) > 0) d += 10;
+    if (t.role === 'rng') d -= 4; else if (t.mounted) d -= 3;
+    if (t.rout) d += 8;
+    if (d < bd) { bd = d; best = t; }
+  }
+  return best;
 }
 // Kanattan dolanma: önce geniş bir yay çiz, sonra düşmanın yanına/arkasına geç
 function flankGoal(u, o) {
@@ -10647,7 +10711,7 @@ function stepDeploy(dt) {
   for (const u of units) {
     if (u.dead || u.team !== 0 || u.player >= 0) continue;
     const o = inputs[cmdSlot(u)]?.ord?.[groupOf(u)];
-    if (!o || !o.p || (o.c !== 'hold' && o.c !== 'wall')) continue;
+    if (!o || !o.p) continue; // 1.56: yerleştirilen grup, sonra HÜCUM/KANAT seçilse de dizildiği yerden başlar
     const sl = slotPos(u, o);
     u.x = sl.x; u.z = sl.z; u.vx = u.vz = 0; u.yaw = u.aim = o.f || 0;
     if (u.mounted) { const h = hb(u.horse); if (h) { h.x = u.x; h.z = u.z; h.yaw = u.yaw; h.speed = 0; } }
@@ -10748,7 +10812,7 @@ function spawnBoss(kind, name, roster) {
     const k = ['inf4', 'inf3', 'inf2'].find(x => roster[x]) || 'inf2', t = TROOP_TYPES[k];
     o = { troopKey: k, role: 'inf', hp: Math.round(t.hp * 1.6), dmg: Math.round(t.dmg * 1.15), armor: t.armor + 1 };
   }
-  const u = newUnit(1, 0, 42, { ...o, owner: 2 });
+  const u = newUnit(1, 0, isSiegeMode ? 42 : 57, { ...o, owner: 2 });
   u.boss = 1; u.bossName = lord ? name : kind === 'caravan' ? 'Kervanbaşı' : kind === 'hideout' ? 'Sığınak Reisi' : 'Çete Reisi';
   if (lord) {
     const h = { id: nextId++, x: u.x, z: u.z, yaw: Math.PI, speed: 0, rider: u.id, ci: 4, team: 1, owner: 2, tier: 5, hp: horseHp(5), dead: 0 };
@@ -10776,12 +10840,17 @@ function pickEnemyPlan(kind) {
   if (kind === 'lord') ePlan = rngS >= 0.25 && r < 0.6 ? 'savunma' : cavS >= 0.2 && r < 0.85 ? 'kanat' : 'hat';
   else ePlan = rngS >= 0.3 && r < 0.45 ? 'savunma' : cavS >= 0.25 && r < 0.55 ? 'kanat' : 'hat';
   if (BF.k === 'tepe' && BF.sd === 1) ePlan = 'savunma'; // 1.7: tepeyi tutan düşman yerinden kımıldamaz
+  // 1.56: düşman kendi yarısındaki en yüksek yeri bulur; yükseklik onun lehineyse oradan beklemeyi seçer
+  let hx = 0, hz = 38, hh = -1e9;
+  for (let x = -36; x <= 36; x += 6) for (let z = 28; z <= 50; z += 4) { const h = H(x, z) - Math.abs(x) * 0.03; if (h > hh) { hh = h; hx = x; hz = z; } }
+  let mine = -1e9; for (let x = -36; x <= 36; x += 12) for (let z = -50; z <= -28; z += 11) mine = Math.max(mine, H(x, z));
+  if (hh - mine > 2.2 && ePlan === 'hat' && r < 0.75) ePlan = 'savunma';
   eOrd = { inf: { c: 'charge', s: 1 }, rng: { c: 'charge', s: 1 }, cav: { c: 'charge', s: 1 } };
   if (ePlan === 'savunma') {
-    eOrd.inf = { c: 'hold', s: 1, p: { x: 0, z: 24 }, f: Math.PI };
-    eOrd.rng = { c: 'hold', s: 1, p: { x: 0, z: 31 }, f: Math.PI };
-    eOrd.cav = { c: 'hold', s: 1, p: { x: (r < 0.5 ? -1 : 1) * 16, z: 28 }, f: Math.PI };
-    if (BF.k === 'tepe' && BF.sd === 1) { eOrd.inf.p.z = 15; eOrd.rng.p.z = 21; eOrd.cav.p.z = 20; } // 1.7: sırtın önünde, okçular tepede
+    // 1.56: piyade tepenin önünde, okçular tepede, atlı kanatta
+    eOrd.inf = { c: 'hold', s: 1, p: { x: hx, z: hz - 5 }, f: Math.PI };
+    eOrd.rng = { c: 'hold', s: 1, p: { x: hx, z: hz + 2 }, f: Math.PI };
+    eOrd.cav = { c: 'hold', s: 1, p: { x: clamp(hx + (r < 0.5 ? -1 : 1) * 18, -50, 50), z: hz }, f: Math.PI };
   } else if (ePlan === 'kanat') {
     eOrd.cav = { c: 'flank', s: 1, sd: Math.random() < 0.5 ? 1 : -1 };
   }
@@ -10924,15 +10993,9 @@ function aiUpdate(u, dt) {
   if (u.think <= 0 || !u.tgt || u.tgt.dead) {
     u.think = 0.5 + Math.random() * 0.4;
     if (u.role === 'rng') {
-      let best = null, bd = 1e9;
-      for (const t of units) {
-        if (t.dead || t.team === u.team) continue;
-        const d = Math.hypot(t.x - u.x, t.z - u.z) + Math.random() * 4;
-        if (d < bd) { bd = d; best = t; }
-      }
-      u.tgt = best;
+      u.tgt = archerTarget(u, bfVis());
     } else {
-      u.tgt = siegeState.active && u.team === 0 && u.team !== siegeState.at && !u.mounted ? sgDefTarget(u) : nearestEnemy(u); // 1.36.4: savunan, ulaşabileceği tehdidi seçer
+      u.tgt = siegeState.active && u.team === 0 && u.team !== siegeState.at && !u.mounted ? sgDefTarget(u) : smartTarget(u); // 1.36.4: savunan, ulaşabileceği tehdidi seçer
     }
   }
   let t = u.tgt;
@@ -10942,7 +11005,7 @@ function aiUpdate(u, dt) {
       if (e.dead || e.team === u.team || !e.atk || e.atkT > ATK_STRIKE || u.react[e.id] === e.atkId) continue;
       if (Math.hypot(e.x - u.x, e.z - u.z) > 3.5) continue;
       u.react[e.id] = e.atkId;
-      if (!u.atk && Math.random() < (0.3 + u.tier * 0.05)) { u.blockT = 0.65; u.aim = u.yaw = Math.atan2(e.x - u.x, e.z - u.z); }
+      if (!u.atk && Math.random() < (0.3 + u.tier * 0.05 + (u.hp < (u.max || 1) * 0.35 ? 0.2 : 0))) { u.blockT = 0.65; u.aim = u.yaw = Math.atan2(e.x - u.x, e.z - u.z); } // 1.56: yaralı asker daha çok savunur
     }
   }
   u.blockT -= dt;
@@ -10996,7 +11059,8 @@ function aiUpdate(u, dt) {
       u.rangedMode = 1;
       const isXbow = isXbK(u.troopKey);
       const reloadBase = u.troopKey === 'rng2' ? 2.8 : u.troopKey === 'hxb' ? 5.6 : (isXbow ? 4.6 : 3.4); // 1.36.9: ağır arbalet en uzun kurulur // 1.9: gerçekçi dolum
-      const spread = (u.tier >= 2 ? 0.045 : 0.09) * (BF.w === 'yagmur' ? 1.8 : 1), vis = bfVis(); // 1.7: yağmurda isabet düşer, sis ve gecede görüş kısalır
+      const spread = (u.tier >= 2 ? 0.045 : 0.09) * (BF.w === 'yagmur' ? 1.8 : 1); // 1.7: yağmurda isabet düşer, sis ve gecede görüş kısalır
+      const vis = bfVis() + (isSiegeMode || !t ? 0 : clamp((H(u.x, u.z) - H(t.x, t.z)) * 1.3, 0, 10)); // 1.56: yüksekteki okçu daha uzağa atar
 
       if (u.onWall) {
         u.vx = 0; u.vz = 0;
@@ -11015,7 +11079,13 @@ function aiUpdate(u, dt) {
 
       let moveTarget = null;
       const sgIn = siegeArcherGoal(u, t, activeCmd);
-      if (sgIn) {
+      // 1.56: yakına gelen piyadeden okçu birkaç adım geri çekilip atmayı sürdürür (sınırlı süre; sonra kılıca sarılır)
+      const kite = !siegeState.active && !slot && activeCmd !== 'retreat' && t && !t.rangedMode && t.role !== 'rng' && distToEnemy < 9 && distToEnemy > 4.5 && (u.kiteT || 0) < 5;
+      if (kite) u.kiteT = (u.kiteT || 0) + dt; else if (distToEnemy > 16) u.kiteT = 0;
+      if (kite) {
+        const ax = u.x - t.x, az = u.z - t.z, ad = Math.hypot(ax, az) || 1, B = BATTLE_BOUND - 6;
+        moveTarget = { x: clamp(u.x + ax / ad * 6, -B, B), z: clamp(u.z + az / ad * 6, -B, B) };
+      } else if (sgIn) {
         moveTarget = sgIn;
       } else if (slot) {
         moveTarget = slot;
@@ -11177,8 +11247,16 @@ function aiUpdate(u, dt) {
   // hazır olunca öne atılıp vurur, vurduktan sonra geri adım atar. Kendi askerlerine yapışmaz.
   const walkSp = (u.moveSpd || 3.5) * moraleSpd;
   let sp = 0, side = 0, sepX = 0, sepZ = 0;
-  if (d > 4.5) sp = (u.block ? 2.0 : walkSp) * (d > 20 && !u.boss ? 0.6 : 1);
-  else {
+  if (d > 4.5) {
+    sp = (u.block ? 2.0 : walkSp) * (d > 20 && !u.boss ? 0.6 : 1);
+    if (!u.boss && u.player < 0 && !siegeState.active && d > 12) {
+      // 1.56: saf bütünlüğü — grubunun önüne fırlayan yavaşlar, geride kalan hızlanır
+      const C = grpCtr[u.team + groupOf(u)];
+      if (C) { const ah = ((u.x - C.x) * dx + (u.z - C.z) * dz) / d; if (ah > 5) sp *= 0.45; else if (ah < -6) sp *= 1.2; }
+      // 1.56: ok yiyen kalkanlı piyade kalkanını kaldırarak ilerler
+      if (u.shield && (u.arT || 0) > 0 && u.cd <= 0.2 && !u.atk) { u.block = 1; u.blockT = Math.max(u.blockT, 0.15); sp = Math.min(sp, 2.4); }
+    }
+  } else {
     u.circT = (u.circT || 0) - dt;
     if (u.circT <= 0) { u.circT = 1.2 + Math.random() * 2.2; u.strafe = Math.random() < 0.2 ? 0 : (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.7); }
     const pd = range + 0.75;
@@ -12298,7 +12376,7 @@ function stepBattle(dt) {
 
   for (const u of units) {
     if (u.dead) { u.deadT += dt; continue; }
-    u.stagger -= dt; u.cd -= dt; u.bumpCd -= dt;
+    u.stagger -= dt; u.cd -= dt; u.bumpCd -= dt; if (u.arT > 0) u.arT -= dt;
     if (u.kdT > 0) { u.kdT -= dt; u.atk = 0; u.block = 0; u.stagger = Math.max(u.stagger, 0.3); continue; } // 1.16: yerde yatan asker bir şey yapamaz
     if (u.aOut) { stepArenaOut(u, dt); if (u.aOut < 3 || u.player < 0) continue; } // 1.36.11: yenilen arenadan yürüyerek çıkar; dışarı varınca oyuncu kontrolü geri alır
     if (u.atk) {
@@ -15341,11 +15419,31 @@ function setSquadCommand(cmd) {
 }
 
 // ---------- 1.2: SAVAŞ HARİTASI (dokun: seçili grup oraya gidip tutar) ----------
-const BMAP_R = () => siegeState.active ? 44 : 60;
+const BMAP_R = () => siegeState.active ? 44 : 76; // 1.56: meydan büyüdü
+const DEP_Z = -14; // 1.56: dizilişte kendi yarımızın sınırı
 function bmapToWorld(px, py, W) {
   const R = BMAP_R();
   // Harita kendi tarafımız altta olacak biçimde çizilir: yukarı = +z (düşman)
   return { x: -((px / W) * 2 - 1) * R, z: -((py / W) * 2 - 1) * R };
+}
+// 1.56: savaş haritasının arka planı: arazinin yüksekliği (her meydan için bir kez çizilir)
+let bmapRel = null, bmapRelK = '';
+function bmapRelief(W) {
+  const k = BF.k + BF.se + '_' + BF.sd + '_' + W;
+  if (bmapRelK === k && bmapRel) return bmapRel;
+  const N = 40, c = document.createElement('canvas'); c.width = c.height = N;
+  const x2 = c.getContext('2d'), hs = []; let lo = 1e9, hi = -1e9;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const w = bmapToWorld((i + 0.5) / N * W, (j + 0.5) / N * W, W), h = H(w.x, w.z), wet = bfWater(w.x, w.z), fo = bfForest(w.x, w.z);
+    hs.push([h, wet, fo]); lo = Math.min(lo, h); hi = Math.max(hi, h);
+  }
+  hi = Math.max(hi, lo + 3);
+  hs.forEach(([h, wet, fo], n) => {
+    const f = (h - lo) / (hi - lo);
+    x2.fillStyle = wet ? 'rgba(79,134,168,.8)' : fo ? 'rgba(34,70,30,.75)' : `rgba(${60 + f * 130 | 0},${85 + f * 95 | 0},${40 + f * 45 | 0},${(0.35 + f * 0.5).toFixed(2)})`;
+    x2.fillRect(n % N, Math.floor(n / N), 1, 1);
+  });
+  bmapRel = c; bmapRelK = k; return c;
 }
 function renderBattleMap() {
   const c = $('bmap'); if (!c) return;
@@ -15353,7 +15451,8 @@ function renderBattleMap() {
   const toM = (x, z) => [(-x / R * 0.5 + 0.5) * W, (-z / R * 0.5 + 0.5) * W];
   ctx.clearRect(0, 0, W, W);
   // Diziliş alanı (kendi yarımız)
-  if (deployT > 0) { ctx.fillStyle = 'rgba(99,179,237,.10)'; const [, y0] = toM(0, -8); ctx.fillRect(0, y0, W, W - y0); }
+  if (!siegeState.active) ctx.drawImage(bmapRelief(W), 0, 0, W, W); // 1.56: tepeler açık, çukurlar koyu
+  if (deployT > 0) { ctx.fillStyle = 'rgba(99,179,237,.12)'; const [, y0] = toM(0, DEP_Z); ctx.fillRect(0, y0, W, W - y0); }
   if (siegeState.active) { ctx.strokeStyle = 'rgba(216,178,90,.6)'; ctx.lineWidth = 3; const [, y] = toM(0, 18 * (siegeState.sw || 1)); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
   const ms = mySlot();
   const COL = { inf: '#63b3ed', rng: '#68d391', cav: '#f6e05e' };
@@ -15386,7 +15485,7 @@ $('bmap').addEventListener('pointerdown', e => {
   const W = r.width;
   const p = bmapToWorld(e.clientX - r.left, e.clientY - r.top, W);
   // Dizilişte yalnız kendi yarımıza yerleşilir
-  if (deployT > 0) p.z = Math.min(p.z, -8);
+  if (deployT > 0) p.z = Math.min(p.z, DEP_Z);
   orderHoldAt(p.x, p.z);
 });
 $('btnDeployGo').onclick = () => {
@@ -15690,6 +15789,11 @@ cvs.addEventListener('pointerdown', e => {
     }
     return;
   }
+  if (birdDeploy()) { // 1.56: kuş bakışı diziliş: sürükle = kaydır, dokun = seçili grubu oraya diz
+    depPtr = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, mv: false };
+    try { cvs.setPointerCapture(e.pointerId); } catch (err) { }
+    return;
+  }
   if (!isTouch && gameState === 'battle' && document.pointerLockElement !== cvs) {
     cvs.requestPointerLock?.();
   }
@@ -15726,6 +15830,30 @@ const wPtrUp = e => {
   if (gameState === 'world' && e.type === 'pointerup' && !p.moved && p.btn === 0) worldTap(e.clientX, e.clientY);
 };
 cvs.addEventListener('pointerup', wPtrUp);
+// 1.56: KUŞ BAKIŞI DİZİLİŞ — kamera ordunun üstünde; ekranı sürükleyerek kaydır, araziye dokunarak grubu yerleştir
+let depCam = { x: 0, z: -33 }, depPtr = null, depOn = 0;
+const birdDeploy = () => gameState === 'battle' && deployT > 0 && !siegeState.active && !(typeof innView !== 'undefined' && innView);
+cvs.addEventListener('pointermove', e => {
+  if (!depPtr || e.pointerId !== depPtr.id || !birdDeploy()) return;
+  const dx = e.clientX - depPtr.x, dy = e.clientY - depPtr.y;
+  depPtr.x = e.clientX; depPtr.y = e.clientY;
+  if (Math.hypot(e.clientX - depPtr.sx, e.clientY - depPtr.sy) > 9) depPtr.mv = true;
+  if (!depPtr.mv) return;
+  const k = 110 / Math.max(320, innerHeight);
+  depCam.x = clamp(depCam.x + dx * k, -60, 60); depCam.z = clamp(depCam.z + dy * k, -62, 24);
+});
+function depUp(e) {
+  if (!depPtr || e.pointerId !== depPtr.id) return;
+  const p = depPtr; depPtr = null;
+  if (p.mv || !birdDeploy() || !terrainMesh) return;
+  const r = cvs.getBoundingClientRect(), rc = new THREE.Raycaster();
+  rc.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+  const hit = rc.intersectObject(terrainMesh, false)[0];
+  if (!hit) return;
+  orderHoldAt(hit.point.x, Math.min(hit.point.z, DEP_Z));
+}
+cvs.addEventListener('pointerup', depUp);
+cvs.addEventListener('pointercancel', e => { if (depPtr && e.pointerId === depPtr.id) depPtr = null; });
 cvs.addEventListener('pointercancel', wPtrUp);
 cvs.addEventListener('contextmenu', e => { if (gameState === 'world') e.preventDefault(); });
 document.body.classList.toggle('is-touch', !!isTouch);
@@ -17461,7 +17589,15 @@ function frame(now) {
     }
     // 1.4: sol omuz üstünden çapraz kamera; ekranın ortası (nişangâh) bakış yönünü gösterir
     // 1.9: iki kamera — yakın çekim (omuz üstü) ve biraz uzak çekim (askeri ve çevresini birlikte gösterir)
-    if (!spec) {
+    if (birdDeploy()) { // 1.56: diziliş kuş bakışı: ordunun arkasından ve yukarıdan meydanı gösterir
+      meMounted = false;
+      if (!depOn) { depOn = 1; depCam = { x: 0, z: -33 }; }
+      const by = H(depCam.x, depCam.z), cv = new THREE.Vector3(depCam.x, by + 58, depCam.z - 44);
+      if (camera.position.distanceTo(cv) > 45) camera.position.copy(cv); else camera.position.lerp(cv, Math.min(1, dt * 8));
+      camera.lookAt(camera.position.x, by, camera.position.z + 50);
+      if (Math.abs(camera.fov - 60) > 0.05) { camera.fov = 60; camera.updateProjectionMatrix(); }
+    } else if (!spec) {
+    depOn = 0;
     meMounted = !!(me && me.mounted && !me.dead);
     let dist = (me && me.mounted ? 6.2 : 4.2) * (camFar ? 1.85 : 1);
     const cp = Math.cos(camPitch), dirX = Math.sin(camYaw) * cp, dirY = -Math.sin(camPitch), dirZ = Math.cos(camYaw) * cp;

@@ -218,11 +218,31 @@ function setSquadCommand(cmd) {
 }
 
 // ---------- 1.2: SAVAŞ HARİTASI (dokun: seçili grup oraya gidip tutar) ----------
-const BMAP_R = () => siegeState.active ? 44 : 60;
+const BMAP_R = () => siegeState.active ? 44 : 76; // 1.56: meydan büyüdü
+const DEP_Z = -14; // 1.56: dizilişte kendi yarımızın sınırı
 function bmapToWorld(px, py, W) {
   const R = BMAP_R();
   // Harita kendi tarafımız altta olacak biçimde çizilir: yukarı = +z (düşman)
   return { x: -((px / W) * 2 - 1) * R, z: -((py / W) * 2 - 1) * R };
+}
+// 1.56: savaş haritasının arka planı: arazinin yüksekliği (her meydan için bir kez çizilir)
+let bmapRel = null, bmapRelK = '';
+function bmapRelief(W) {
+  const k = BF.k + BF.se + '_' + BF.sd + '_' + W;
+  if (bmapRelK === k && bmapRel) return bmapRel;
+  const N = 40, c = document.createElement('canvas'); c.width = c.height = N;
+  const x2 = c.getContext('2d'), hs = []; let lo = 1e9, hi = -1e9;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const w = bmapToWorld((i + 0.5) / N * W, (j + 0.5) / N * W, W), h = H(w.x, w.z), wet = bfWater(w.x, w.z), fo = bfForest(w.x, w.z);
+    hs.push([h, wet, fo]); lo = Math.min(lo, h); hi = Math.max(hi, h);
+  }
+  hi = Math.max(hi, lo + 3);
+  hs.forEach(([h, wet, fo], n) => {
+    const f = (h - lo) / (hi - lo);
+    x2.fillStyle = wet ? 'rgba(79,134,168,.8)' : fo ? 'rgba(34,70,30,.75)' : `rgba(${60 + f * 130 | 0},${85 + f * 95 | 0},${40 + f * 45 | 0},${(0.35 + f * 0.5).toFixed(2)})`;
+    x2.fillRect(n % N, Math.floor(n / N), 1, 1);
+  });
+  bmapRel = c; bmapRelK = k; return c;
 }
 function renderBattleMap() {
   const c = $('bmap'); if (!c) return;
@@ -230,7 +250,8 @@ function renderBattleMap() {
   const toM = (x, z) => [(-x / R * 0.5 + 0.5) * W, (-z / R * 0.5 + 0.5) * W];
   ctx.clearRect(0, 0, W, W);
   // Diziliş alanı (kendi yarımız)
-  if (deployT > 0) { ctx.fillStyle = 'rgba(99,179,237,.10)'; const [, y0] = toM(0, -8); ctx.fillRect(0, y0, W, W - y0); }
+  if (!siegeState.active) ctx.drawImage(bmapRelief(W), 0, 0, W, W); // 1.56: tepeler açık, çukurlar koyu
+  if (deployT > 0) { ctx.fillStyle = 'rgba(99,179,237,.12)'; const [, y0] = toM(0, DEP_Z); ctx.fillRect(0, y0, W, W - y0); }
   if (siegeState.active) { ctx.strokeStyle = 'rgba(216,178,90,.6)'; ctx.lineWidth = 3; const [, y] = toM(0, 18 * (siegeState.sw || 1)); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
   const ms = mySlot();
   const COL = { inf: '#63b3ed', rng: '#68d391', cav: '#f6e05e' };
@@ -263,7 +284,7 @@ $('bmap').addEventListener('pointerdown', e => {
   const W = r.width;
   const p = bmapToWorld(e.clientX - r.left, e.clientY - r.top, W);
   // Dizilişte yalnız kendi yarımıza yerleşilir
-  if (deployT > 0) p.z = Math.min(p.z, -8);
+  if (deployT > 0) p.z = Math.min(p.z, DEP_Z);
   orderHoldAt(p.x, p.z);
 });
 $('btnDeployGo').onclick = () => {
@@ -567,6 +588,11 @@ cvs.addEventListener('pointerdown', e => {
     }
     return;
   }
+  if (birdDeploy()) { // 1.56: kuş bakışı diziliş: sürükle = kaydır, dokun = seçili grubu oraya diz
+    depPtr = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, mv: false };
+    try { cvs.setPointerCapture(e.pointerId); } catch (err) { }
+    return;
+  }
   if (!isTouch && gameState === 'battle' && document.pointerLockElement !== cvs) {
     cvs.requestPointerLock?.();
   }
@@ -603,6 +629,30 @@ const wPtrUp = e => {
   if (gameState === 'world' && e.type === 'pointerup' && !p.moved && p.btn === 0) worldTap(e.clientX, e.clientY);
 };
 cvs.addEventListener('pointerup', wPtrUp);
+// 1.56: KUŞ BAKIŞI DİZİLİŞ — kamera ordunun üstünde; ekranı sürükleyerek kaydır, araziye dokunarak grubu yerleştir
+let depCam = { x: 0, z: -33 }, depPtr = null, depOn = 0;
+const birdDeploy = () => gameState === 'battle' && deployT > 0 && !siegeState.active && !(typeof innView !== 'undefined' && innView);
+cvs.addEventListener('pointermove', e => {
+  if (!depPtr || e.pointerId !== depPtr.id || !birdDeploy()) return;
+  const dx = e.clientX - depPtr.x, dy = e.clientY - depPtr.y;
+  depPtr.x = e.clientX; depPtr.y = e.clientY;
+  if (Math.hypot(e.clientX - depPtr.sx, e.clientY - depPtr.sy) > 9) depPtr.mv = true;
+  if (!depPtr.mv) return;
+  const k = 110 / Math.max(320, innerHeight);
+  depCam.x = clamp(depCam.x + dx * k, -60, 60); depCam.z = clamp(depCam.z + dy * k, -62, 24);
+});
+function depUp(e) {
+  if (!depPtr || e.pointerId !== depPtr.id) return;
+  const p = depPtr; depPtr = null;
+  if (p.mv || !birdDeploy() || !terrainMesh) return;
+  const r = cvs.getBoundingClientRect(), rc = new THREE.Raycaster();
+  rc.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+  const hit = rc.intersectObject(terrainMesh, false)[0];
+  if (!hit) return;
+  orderHoldAt(hit.point.x, Math.min(hit.point.z, DEP_Z));
+}
+cvs.addEventListener('pointerup', depUp);
+cvs.addEventListener('pointercancel', e => { if (depPtr && e.pointerId === depPtr.id) depPtr = null; });
 cvs.addEventListener('pointercancel', wPtrUp);
 cvs.addEventListener('contextmenu', e => { if (gameState === 'world') e.preventDefault(); });
 document.body.classList.toggle('is-touch', !!isTouch);

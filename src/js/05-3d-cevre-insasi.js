@@ -174,6 +174,12 @@ function updateTerrainGeometry() {
   p.needsUpdate = true; col.needsUpdate = true;
   terrainMesh.geometry.computeVertexNormals();
   grassGroup.visible = !isSiegeMode && (BF.k === 'ova' || BF.k === 'orman');
+  if (grassGroup.visible) for (const m of grassGroup.children) { // 1.56: çimen ve çiçekler yeni arazinin yüzüne oturur
+    if (m.userData.off === undefined) continue;
+    const a = m.instanceMatrix.array;
+    for (let i = 0; i < m.count; i++) a[i * 16 + 13] = H(a[i * 16 + 12], a[i * 16 + 14]) + m.userData.off;
+    m.instanceMatrix.needsUpdate = true;
+  }
   rebuildBfDecor();
 }
 // 1.7: meydanın kendi süsü — dere suyu ve orman ağaçları (savaş başında yeniden dizilir)
@@ -220,7 +226,7 @@ function fadeTrees(cx, cy, cz, tx, ty, tz) {
 }
 function rebuildBfDecor() {
   if (!bfWaterMesh) {
-    const wg = new THREE.PlaneGeometry(116, 9.6, 58, 1); wg.rotateX(-Math.PI / 2);
+    const wg = new THREE.PlaneGeometry(170, 9.6, 85, 1); wg.rotateX(-Math.PI / 2);
     const wp = wg.attributes.position;
     for (let i = 0; i < wp.count; i++) wp.setZ(i, wp.getZ(i) + streamZ(wp.getX(i)));
     bfWaterMesh = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0x4f86a8, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.85 }));
@@ -236,9 +242,10 @@ function rebuildBfDecor() {
   bfTrees = []; bfFaded = new Set();
   if (BF.k === 'orman' && !isSiegeMode) {
     const r = rng(BF.se * 977), o = new THREE.Object3D(), tc = new THREE.Color();
-    for (let gx = -48; gx <= 48; gx += 4.2) for (let gz = -48; gz <= 48; gz += 4.2) {
-      const x = gx + (r() - 0.5) * 3.4, z = gz + (r() - 0.5) * 3.4;
-      if (!bfForest(x, z) || r() < 0.25) continue;
+    for (let gx = -70; gx <= 70; gx += 5.2) for (let gz = -70; gz <= 70; gz += 5.2) {
+      const x = gx + (r() - 0.5) * 4, z = gz + (r() - 0.5) * 4;
+      if (!bfForest(x, z) || r() < 0.5) continue; // 1.56: ağaç sıklığı yarıya indi
+      if (Math.abs(x) < 30 && Math.abs(Math.abs(z) - 45) < 11) continue; // 1.56: iki ordunun diziliş yeri açık kalır
       const isPine = r() < 0.55;
       if (isPine ? ip >= 160 : ir >= 160) continue;
       const y = H(x, z), s = 0.8 + r() * 0.6;
@@ -296,7 +303,7 @@ function buildGrassAndClouds(r) {
     grass.setMatrixAt(n, o.matrix);
     c.setHSL(0.2 + r() * 0.07, 0.45 + r() * 0.15, 0.3 + r() * 0.14); grass.setColorAt(n++, c);
   }
-  grass.count = n; grassGroup.add(grass);
+  grass.count = n; grass.userData.off = -0.05; grassGroup.add(grass);
   const NF = isTouch ? 220 : 420, FC = [0xf7fafc, 0xf6e05e, 0xb794f4, 0xfc8181, 0xfbd38d];
   const flow = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.11, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, flatShading: true }), NF);
   n = 0;
@@ -306,7 +313,7 @@ function buildGrassAndClouds(r) {
     o.position.set(x, H(x, z) + 0.32, z); o.rotation.set(0, 0, 0); o.scale.setScalar(0.8 + r() * 0.7); o.updateMatrix();
     flow.setMatrixAt(n, o.matrix); c.setHex(FC[Math.floor(r() * FC.length)]); flow.setColorAt(n++, c);
   }
-  flow.count = n; grassGroup.add(flow);
+  flow.count = n; flow.userData.off = 0.32; grassGroup.add(flow);
 
   // Bulutlar: yassı, yumuşak topaklar; sis etkilemez
   const cm = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x8a96a8, flatShading: true, fog: false });
@@ -379,7 +386,7 @@ function buildEnvironment() {
   let ip = 0, ir = 0, it = 0, ik = 0;
 
   const farFromSettle = (x, z) => {
-    if (Math.hypot(x, z) < 48) return false;
+    if (Math.hypot(x, z) < 92) return false; // 1.56: meydanın içinde dağınık ağaç yok (görüşü kapatıyordu)
     return Math.abs(z - roadZ(x)) > 4.5;
   };
 
@@ -417,7 +424,7 @@ function buildEnvironment() {
 
   // Meydan Savaşı Sancakları
   for (const team of [0, 1]) {
-    const z = team ? 46 : -46, x = 0, y = H(x, z);
+    const z = team ? 80 : -80, x = 0, y = H(x, z); // 1.56: meydanın dışında (arazi değişse de yere oturur)
     battleDecorGroup.add(mesh(CYL(0.07, 0.09, 6, 6), mat.wood, x, y + 3, z));
     battleDecorGroup.add(mesh(CONE(0.14, 0.3, 6), mat.gold, x, y + 6.15, z));
     const cg = new THREE.PlaneGeometry(2.2, 1.4, 10, 2);
