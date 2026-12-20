@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.58.0 (1.53.0 – 1.58.0 yayında değil; 1.52.0 yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.59.0 (1.53.0 – 1.59.0 yayında değil; 1.52.0 yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -81,6 +81,12 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 - ✅ **Birden çok kayıt yuvası** (zaten 1.33'ten beri var: 1 otomatik + 2 elle kayıt) — *Sonnet.* (Önce şu anki kayıt düzenine bakılacak.)
 
 ---
+
+## ✅ Düzeltmeler ve harita birlikleri — 1.59.0 (yayında değil)
+
+- **Hata:** 1.53.0'da zindan düğmesi eklenirken "içeri gir ve konakla" düğmesi kayboldu; şehir ve kaleye girilemiyor, gezinti açılmıyordu. Düzeltildi (19-yerleske-paneli). Gezinti yalnız şehir ve kalede; köyde gezinti yok.
+- **İşletmeler yalnız şehirde** (`BIZ_TYPES.where`, `bizBuildBlock`, panel). Köy ve kaledeki eski işletmeler ilk ödemede kapanır, kurulum bedeli geri ödenir. Ödeme 21 günde bir (`BIZ_DAYS`).
+- **Haritadaki birlikler:** `makeMapPawn` yeniden yapıldı: gerçek oranlı at (savaştaki atın gövdesi), miğferli, zincir zırhlı, pelerinli süvari, elinde sancak. Gövde malzeme başına tek parça, dört bacak ayrı; `pawnGait` yürürken adım attırır, dururken durdurur. Lord, çete ve kervan muhafızı da aynı modeli kullanır (at donu kişiye göre değişir).
 
 ## ✅ Zaman, ekonomi, yük ve gece-gündüz — 1.58.0 (yayında değil)
 - Gün 6 sn → 15 sn (`DAY_SEC`, 01-ayarlar). Günlük erzak ve maaş aynı kaldı: aynı yolculuk 2,5 kat az gün sürer, o kadar ucuzdur. Pasif gelir günde ×2: şehir 44, kale 24 (`SEAT_INC`), tımar köy 10 / kale 28 / şehir 48, paralı asker ücreti ×2, işletme 30 yerine 15 günde bir öder (`BIZ_DAYS`). Kuşatma aracı yapımı gerçek saniyeyle aynı, gün sayısı DAY_SEC'e göre yazılır. Gün sayısıyla ölçülen süreler (olaylar 30–45 gün, mevsim 21 gün, ateşkes, casus, yasa kilidi) gerçek zamanda 2,5 kat uzadı; bilerek böyle bırakıldı.

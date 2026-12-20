@@ -201,7 +201,7 @@ function updateSettlementPanel(s) {
 
   const enterOk = canEnter(ms, s);
   const tradeOk = s.type === 'city' && enterOk && !s.bs;
-  const bizOk = enterOk && !s.bs && !(s.raid > 0);
+  const bizOk = s.type === 'city' && enterOk && !s.bs && !(s.raid > 0);
   if ((spPage === 'trade' || spPage === 'cv') && !tradeOk) spPage = 'main';
   if (spPage === 'biz' && !bizOk) spPage = 'main';
   panel.classList.toggle('min', spMin);
@@ -265,6 +265,12 @@ function updateSettlementPanel(s) {
   // 1.4: konaklama — içerideysen çık, dışarıdaysan (izin varsa) gir
   const inside = worldState.parties[ms].inS === s.id + 1;
   if (inside) for (const l of lordsIn) addAct(`💬 ${l.n} ile konuş`, 0, false, () => openTalk('L', l.id));
+  else if (canEnter(ms, s)) addAct('🏠 İçeri gir ve konakla', 0, false, () => sendSettleAction(s.id, 'enter'), 'btn primary sm');
+  else { // 1.38.6: kapılar kapalıyken yalnız lord ya da kralla görüşme istenebilir
+    for (const l of lordsIn) addAct(`💬 ${l.n} ile görüşme talep et`, 0, false, () => openTalk('L', l.id));
+    const kg = seat && hostileToPlayer(s.owner, ms) ? kingAt(s) : 0; // savaşta değilse kral düğmesi zaten aşağıda
+    if (kg) addAct(`👑 Kral ile görüşme talep et (${KINGS[kg].n})`, 0, false, () => openTalk('K', kg));
+  }
   // 1.55.0: casusluk
   if (spyTarget(ms, s)) {
     const sp = spyOf(ms, s), dd = worldState.day || 0;
@@ -274,12 +280,6 @@ function updateSettlementPanel(s) {
   }
   // 1.53.0: zindan — burada tuttuğun esir lordlar
   for (const L of prisIn(s.id)) if (L.pr.o === ms) addAct(`⛓️ Zindan: ${L.n} (${prisDays(L)} gündür esir)`, 0, false, () => openTalk('P', L.id));
-  else if (canEnter(ms, s)) addAct('🏠 İçeri gir ve konakla', 0, false, () => sendSettleAction(s.id, 'enter'), 'btn primary sm');
-  else { // 1.38.6: kapılar kapalıyken yalnız lord ya da kralla görüşme istenebilir
-    for (const l of lordsIn) addAct(`💬 ${l.n} ile görüşme talep et`, 0, false, () => openTalk('L', l.id));
-    const kg = seat && hostileToPlayer(s.owner, ms) ? kingAt(s) : 0; // savaşta değilse kral düğmesi zaten aşağıda
-    if (kg) addAct(`👑 Kral ile görüşme talep et (${KINGS[kg].n})`, 0, false, () => openTalk('K', kg));
-  }
   // 0.9: görev — erzak teslimi (yağmalanmış köyde de yapılır)
   const myTask = ps.task && ps.task.ty === 'food' && ps.task.tgt === s.id;
   if (myTask) addAct(`📦 20 erzak teslim et (görev: ${ps.task.gn})`, 0, ps.food < 20 || !enterOk, () => sendSettleAction(s.id, 'deliver'), 'btn primary sm');
@@ -500,10 +500,10 @@ function renderBizPage(s, ms, addAct) {
     const lastStr = (b.last || 0) >= 0 ? `+${b.last || 0}🪙` : `${b.last}🪙`;
     if (b.own === ms) {
       const val = Math.round(bt.cost * 0.5);
-      addAct(`${bt.ic} ${bt.n} — Sat (geçen ay ${lastStr} · ${daysLeft} gün · +${val}🪙)`, 0, false, () => {
+      addAct(`${bt.ic} ${bt.n} — Sat (geçen dönem ${lastStr} · ${daysLeft} gün · +${val}🪙)`, 0, false, () => {
         if (confirm(`${s.name} — ${bt.n} işletmesi ${val}🪙 karşılığında satılacak. Emin misin?`)) sendSettleAction(s.id, 'biz_x_' + b.ty);
       }, 'btn sm', L);
-    } else addAct(`${bt.ic} ${bt.n} (${names[b.own]} · geçen ay ${lastStr})`, 0, true, () => { }, 'btn sm', L);
+    } else addAct(`${bt.ic} ${bt.n} (${names[b.own]} · geçen dönem ${lastStr})`, 0, true, () => { }, 'btn sm', L);
   }
   const own = s.owner === 0 || s.fief === ms + 1;
   tpNote(R, own ? `Kendi yerin: ${BIZ_SITE_MAX} işletme kurabilirsin. Senin burada: ${mine}.`
@@ -514,7 +514,7 @@ function renderBizPage(s, ms, addAct) {
   for (const bt of Object.values(BIZ_TYPES)) {
     if (!bt.where.includes(s.type) || here.some(b => b.ty === bt.k)) continue;
     const est = estimateBizNet(s, bt.k); any = 1;
-    addAct(`${bt.ic} ${bt.n} (${bt.cost}🪙 · tahmini ${(est >= 0 ? '+' : '') + est}🪙/ay)`, bt.cost, false, () => sendSettleAction(s.id, 'biz_b_' + bt.k), 'btn primary sm', R);
+    addAct(`${bt.ic} ${bt.n} (${bt.cost}🪙 · tahmini ${(est >= 0 ? '+' : '') + est}🪙 / ${BIZ_DAYS} gün)`, bt.cost, false, () => sendSettleAction(s.id, 'biz_b_' + bt.k), 'btn primary sm', R);
   }
   if (!any) tpNote(R, 'Buraya uygun bütün işletme türleri zaten kurulu.');
 }

@@ -494,7 +494,7 @@ function stepWorld(dt) {
     if (soloBot) PL(0).gold += income;
     else { PL(0).gold += Math.floor(income / 2); PL(1).gold += Math.ceil(income / 2); }
     fiefTick();
-    if (worldState.day % BIZ_DAYS === 0) bizTick(); // 1.58.0: 15 günde bir (pasif gelir ×2)
+    if (worldState.day % BIZ_DAYS === 0) bizTick(); // 1.59.0: 21 günde bir
     // 1.8: asker maaşı, nüfuz ve ordu birliği
     const seats0 = SETTLEMENTS.filter(x => x.type !== 'village' && x.owner === 0).length;
     for (const p of worldState.parties) {

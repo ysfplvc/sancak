@@ -601,9 +601,9 @@ function renderWorldMap(elapsed) {
     if (p.inS) continue; // 1.4: yerleşkede konaklayan birlik haritada görünmez
     const k = 'wp' + p.slot;
     seen.add(k);
-    const pawn = getView(k, () => makeMapPawn(p.slot === 0 ? mat.team[0] : mat.ally2, flagMat(0)));
+    const pawn = getView(k, () => makeMapPawn(p.slot === 0 ? mat.team[0] : mat.ally2, flagMat(0), p.slot ? 3 : 1));
     const y = HWs(p.x, p.z);
-    pawn.position.set(p.x, y + Math.abs(Math.sin(elapsed * 8 + p.slot)) * 0.12, p.z);
+    pawn.position.set(p.x, y + pawnGait(pawn, p.x, p.z), p.z);
     pawn.rotation.y = p.yaw;
     const total = partyCount(p);
     const pow = calcRosterPower(p.roster, moraleOf(p.slot));
@@ -620,9 +620,9 @@ function renderWorldMap(elapsed) {
     if (L.dead || L.inS || !seesMap(L.x, L.z)) continue;
     const k = 'wl' + L.id;
     seen.add(k);
-    const pawn = getView(k, () => { const g = makeMapPawn(mat.roofK[L.k] || mat.roofRed, flagMat(L.k)); g.scale.setScalar(1.25); return g; });
+    const pawn = getView(k, () => { const g = makeMapPawn(mat.roofK[L.k] || mat.roofRed, flagMat(L.k), L.id); g.scale.setScalar(1.25); return g; });
     const y = HWs(L.x, L.z);
-    pawn.position.set(L.x, y + Math.abs(Math.sin(elapsed * 5 + L.id)) * 0.1, L.z);
+    pawn.position.set(L.x, y + pawnGait(pawn, L.x, L.z), L.z);
     pawn.rotation.y = L.yaw || 0;
     if (!near(L.x, L.z)) continue;
     const hostile = hostileToPlayer(L.k, ms);
@@ -638,9 +638,9 @@ function renderWorldMap(elapsed) {
     if (b.dead || b.hid || !seesMap(b.x, b.z)) continue;
     const k = 'wb' + b.id;
     seen.add(k);
-    const pawn = getView(k, () => makeMapPawn(b.hunt ? mat.hunter : mat.bandit, flagMat(b.hunt ? 'h' : 'b')));
+    const pawn = getView(k, () => makeMapPawn(b.hunt ? mat.hunter : mat.bandit, flagMat(b.hunt ? 'h' : 'b'), b.id + 2));
     const y = HWs(b.x, b.z);
-    pawn.position.set(b.x, y + Math.abs(Math.sin(elapsed * 6 + b.id)) * 0.1, b.z);
+    pawn.position.set(b.x, y + pawnGait(pawn, b.x, b.z), b.z);
     pawn.rotation.y = b.ang || 0;
     if (!near(b.x, b.z)) continue;
     const total = b.count !== undefined ? b.count : partyCount(b);
@@ -662,7 +662,7 @@ function renderWorldMap(elapsed) {
     seen.add(k);
     const pawn = getView(k, () => makeCaravanPawn(cv.k));
     const y = HWs(cv.x, cv.z);
-    pawn.position.set(cv.x, y + Math.abs(Math.sin(elapsed * 4 + cv.id)) * 0.06, cv.z);
+    pawn.position.set(cv.x, y + pawnGait(pawn, cv.x, cv.z) * 0.5, cv.z);
     pawn.rotation.y = cv.yaw || 0;
     if (!near(cv.x, cv.z)) continue;
     const hostile = !isPl && hostileToPlayer(cv.k, ms), dest = SETTLEMENTS.find(s => s.id === cv.toId);

@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.58.0**
+**Version: 1.59.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,11 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.59.0
+- Fixed: the "Enter and stay" button had disappeared from settlement panels since 1.53.0, so you could not enter cities or castles or walk around them. It is back, and so are city and castle walks (villages have no walk)
+- Businesses can only be built in cities now. Old businesses in villages and castles close at the next payout and their building cost is refunded. Businesses pay every 21 days
+- New look for armies on the world map: a properly shaped horse that steps its legs while moving and stands still when stopped, ridden by a helmeted horseman in mail with a cloak, holding the banner
 
 ### 1.58.0
 - Longer days: one campaign day now lasts 15 seconds instead of 6. A trip from Kayıbalık to Yeşilova and back takes about 2½ days instead of 6. Food and wages per day stay the same, so trips and bandit hunts cost much less. Passive income (fiefs, cities, castles, businesses, mercenary pay) is doubled per day

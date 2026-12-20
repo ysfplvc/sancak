@@ -1815,18 +1815,86 @@ function netCh(d) {
   applyDyn();
 }
 
-function makeMapPawn(bannerMat, fMat) {
-  const g = new THREE.Group();
-  const horseBody = mesh(BOX(0.95, 0.9, 1.8), mat.horse[0], 0, 0.9, 0);
-  const horseHead = mesh(BOX(0.48, 0.75, 0.68), mat.horse[0], 0, 1.45, 0.9); horseHead.rotation.x = 0.3;
-  const rider = mesh(CYL(0.38, 0.46, 1.15, 7), bannerMat, 0, 1.85, 0);
-  const helm = mesh(SPH(0.34), mat.gold, 0, 2.6, 0);
-  const pole = mesh(CYL(0.05, 0.05, 3.4, 5), mat.wood, -0.58, 2.3, -0.2);
+// 1.59.0: haritadaki birlik — gerçek oranlı at (gövde, boyun, baş, yele, kuyruk, eyer, örtü) ve üstünde zırhlı süvari
+// (miğfer, pelerin, dizginleri tutan kollar, üzengideki bacaklar), elinde sancak. Gövde malzeme başına tek parça;
+// dört bacak ayrı döner (yürürken adım atar, dururken durur). ci: at donu.
+function makeMapPawn(bannerMat, fMat, ci = 0) {
+  const g = new THREE.Group(), hm = mat.horse[Math.abs(ci | 0) % mat.horse.length];
+  const R = k => k === 'hide' ? hm : k === 'cloth' ? bannerMat : mat[k];
+  const P = partList();
+  // At
+  P.add('hide', CYL(0.38, 0.36, 1.3, 12), 0, 1.4, -0.02, Math.PI / 2, 0, 0, 0.92, 1, 1.05);
+  P.add('hide', SPH(0.4), 0, 1.42, 0.62, 0, 0, 0, 0.9, 1, 0.9);
+  P.add('hide', SPH(0.41), 0, 1.44, -0.66, 0, 0, 0, 0.92, 0.98, 0.9);
+  P.add('hide', CYL(0.17, 0.27, 0.95, 10), 0, 1.92, 0.88, 0.6, 0, 0, 0.85, 1, 1);
+  P.add('hide', BOX(0.26, 0.3, 0.42), 0, 2.28, 1.2, 0.35, 0, 0);
+  P.add('hide', CYL(0.11, 0.14, 0.34, 8), 0, 2.19, 1.47, 1.95, 0, 0, 0.9, 1, 1);
+  P.add('mane', CONE(0.045, 0.15, 4), 0.08, 2.47, 1.08, -0.2); P.add('mane', CONE(0.045, 0.15, 4), -0.08, 2.47, 1.08, -0.2);
+  P.add('mane', BOX(0.07, 0.95, 0.15), 0, 2.03, 0.72, 0.6, 0, 0);
+  P.add('mane', CYL(0.05, 0.12, 0.85, 6), 0, 1.25, -1.08, 0.35, 0, 0);
+  P.add('mane', BOX(0.27, 0.04, 0.04), 0, 2.33, 1.26, 0.35, 0, 0);
+  P.add('leather', BOX(0.06, 0.3, 0.05), 0, 2.2, 1.35, 0.35, 0, 0);
+  P.add('leather', BOX(0.56, 0.1, 0.62), 0, 1.79, -0.08);
+  P.add('leather', BOX(0.4, 0.2, 0.08), 0, 1.89, -0.38);
+  P.add('cloth', BOX(0.84, 0.52, 0.9), 0, 1.47, -0.08);
+  // Süvari
+  for (const sx of [1, -1]) {
+    P.add('cloth', CYL(0.1, 0.085, 0.46, 8), 0.22 * sx, 1.98, 0.1, 1.25, 0, 0);          // uyluk
+    P.add('dark', CYL(0.08, 0.065, 0.5, 8), 0.33 * sx, 1.7, 0.3, 0.12, 0, 0);            // baldır
+    P.add('mane', BOX(0.13, 0.12, 0.24), 0.33 * sx, 1.42, 0.36);                          // çizme
+    P.add('cloth', CYL(0.075, 0.06, 0.42, 8), 0.33 * sx, 2.36, 0.12, 0.55, 0, 0.12 * sx); // kol
+    P.add('skin', SPH(0.065), 0.25 * sx, 2.19, 0.32);                                     // el
+    P.add('metal', SPH(0.11), 0.3 * sx, 2.55, -0.04, 0, 0, 0, 1, 0.7, 1);               // omuzluk
+  }
+  P.add('leather', BOX(0.5, 0.04, 0.04), 0, 2.19, 0.6, 0.25, 0, 0);                     // dizgin
+  P.add('cloth', CYL(0.23, 0.3, 0.64, 10), 0, 2.28, -0.05);                               // gövde (kaftan)
+  P.add('metal', CYL(0.235, 0.26, 0.36, 10), 0, 2.41, -0.05);                             // zincir zırh
+  P.add('leather', CYL(0.31, 0.31, 0.07, 10), 0, 2.06, -0.05);                            // kemer
+  P.add('cloth', BOX(0.52, 0.72, 0.05), 0, 2.22, -0.33, -0.22, 0, 0);                     // pelerin
+  P.add('skin', CYL(0.075, 0.085, 0.14, 8), 0, 2.66, -0.04);                              // boyun
+  P.add('skin', SPH(0.15), 0, 2.82, -0.02, 0, 0, 0, 0.95, 1.05, 1);                      // baş
+  P.add('mane', BOX(0.2, 0.1, 0.06), 0, 2.71, 0.1);                                       // sakal
+  P.add('metal', CONE(0.175, 0.3, 10), 0, 3.03, -0.02);                                   // sivri miğfer
+  P.add('metal', CYL(0.17, 0.17, 0.08, 10), 0, 2.9, -0.02);
+  P.add('metal', BOX(0.03, 0.14, 0.03), 0, 2.82, 0.15);                                   // burunluk
+  // Sancak direği sol elde
+  P.add('wood', CYL(0.04, 0.045, 3.1, 5), -0.3, 2.85, 0.3);
+  P.add('metal', CONE(0.06, 0.2, 5), -0.3, 4.5, 0.3);
+  delete P.add;
+  addParts(g, 'mpawn', P, R);
   let flag;
-  if (fMat) { flag = new THREE.Mesh(geo('pawnFlag', () => new THREE.PlaneGeometry(1.4, 0.9)), fMat); flag.position.set(-0.58, 3.45, -0.9); flag.rotation.y = Math.PI / 2; }
-  else flag = mesh(BOX(0.08, 0.95, 1.2), bannerMat, -0.58, 3.35, -0.8);
-  g.add(horseBody, horseHead, rider, helm, pole, flag);
+  if (fMat) { flag = new THREE.Mesh(geo('pawnFlag', () => new THREE.PlaneGeometry(1.4, 0.9)), fMat); flag.position.set(-0.3, 3.92, -0.42); flag.rotation.y = Math.PI / 2; }
+  else flag = mesh(BOX(0.08, 0.95, 1.2), bannerMat, -0.3, 3.85, -0.42);
+  g.add(flag);
+  const LG = partList();
+  LG.add('hide', CYL(0.11, 0.075, 0.58, 8), 0, -0.29, 0);
+  LG.add('hide', SPH(0.07), 0, -0.56, 0);
+  LG.add('hide', CYL(0.058, 0.062, 0.42, 6), 0, -0.78, 0);
+  LG.add('hide', CYL(0.075, 0.09, 0.11, 8), 0, -1.0, 0.01);
+  delete LG.add;
+  const legs = [];
+  for (const [x, z] of [[0.24, 0.66], [-0.24, 0.66], [0.24, -0.7], [-0.24, -0.7]]) {
+    const l = new THREE.Group(); l.position.set(x, 1.06, z);
+    addParts(l, 'mpleg', LG, R); g.add(l); legs.push(l);
+  }
+  g.userData.legs = legs; g.userData.ph = 0; g.userData.amt = 0;
   return g;
+}
+// Haritadaki birliğin yürüyüşü: konum değiştikçe bacaklar adım atar (dörtnala değil, tırıs), dururken yavaşça durur.
+// Döndürdüğü değer gövdenin hafif inip kalkması (metre).
+function pawnGait(g, x, z) {
+  const u = g.userData.gp ? g.userData.gp.userData : g.userData;
+  if (!u.legs) return 0;
+  const now = performance.now() / 1000, dt = Math.min(0.1, u.t ? now - u.t : 0);
+  const d = u.lx === undefined ? 0 : Math.hypot(x - u.lx, z - u.lz);
+  u.t = now; u.lx = x; u.lz = z;
+  const sp = dt > 0 ? d / dt : 0, mv = sp > 0.6 && sp < 80 ? 1 : 0;
+  u.amt += (mv - u.amt) * Math.min(1, dt * 6);
+  u.ph += dt * (4 + Math.min(sp, 20) * 0.45) * (mv ? 1 : u.amt);
+  const A = 0.55 * u.amt, ph = u.ph;
+  u.legs[0].rotation.x = Math.sin(ph) * A; u.legs[3].rotation.x = Math.sin(ph) * A;
+  u.legs[1].rotation.x = Math.sin(ph + Math.PI) * A; u.legs[2].rotation.x = Math.sin(ph + Math.PI) * A;
+  return Math.abs(Math.sin(ph)) * 0.09 * u.amt;
 }
 
 function animateFlags(t) {

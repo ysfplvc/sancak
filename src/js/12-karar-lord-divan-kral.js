@@ -131,7 +131,7 @@ function mercWin(k, slots) {
 // ---------- 0.9: LORD — yemin, tımar, lord ilişkileri, sefer çağrısı, görevler ----------
 const VASSAL_RENOWN = 40, TASK_TIME = 420, CALL_TIME = 200;
 const FIEF_INC = { village: 10, castle: 28, city: 48 }; // 1.58.0: pasif gelir ×2
-const SEAT_INC = { castle: 24, city: 44 }, BIZ_DAYS = 15, WAGE_GRACE = 3;
+const SEAT_INC = { castle: 24, city: 44 }, BIZ_DAYS = 21, WAGE_GRACE = 3;
 const liegeOf = slot => PL(slot).sworn || 0;
 const lordById = id => worldState.lords.find(l => l.id === id);
 const lrel = (slot, id) => ((PL(slot).lr || {})[id]) || 0;

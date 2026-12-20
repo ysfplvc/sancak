@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.58.0">
-<title>Sancak v1.58.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.59.0">
+<title>Sancak v1.59.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1119,7 +1119,7 @@ body.inn #touch #bSit{bottom:calc(62px + env(safe-area-inset-bottom));min-width:
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.58.0';
+const VERSION = '1.59.0';
 const DAY_SEC = 15; // 1.58.0: bir sefer günü 15 gerçek saniye (eskiden 6)
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
@@ -4571,18 +4571,86 @@ function netCh(d) {
   applyDyn();
 }
 
-function makeMapPawn(bannerMat, fMat) {
-  const g = new THREE.Group();
-  const horseBody = mesh(BOX(0.95, 0.9, 1.8), mat.horse[0], 0, 0.9, 0);
-  const horseHead = mesh(BOX(0.48, 0.75, 0.68), mat.horse[0], 0, 1.45, 0.9); horseHead.rotation.x = 0.3;
-  const rider = mesh(CYL(0.38, 0.46, 1.15, 7), bannerMat, 0, 1.85, 0);
-  const helm = mesh(SPH(0.34), mat.gold, 0, 2.6, 0);
-  const pole = mesh(CYL(0.05, 0.05, 3.4, 5), mat.wood, -0.58, 2.3, -0.2);
+// 1.59.0: haritadaki birlik — gerçek oranlı at (gövde, boyun, baş, yele, kuyruk, eyer, örtü) ve üstünde zırhlı süvari
+// (miğfer, pelerin, dizginleri tutan kollar, üzengideki bacaklar), elinde sancak. Gövde malzeme başına tek parça;
+// dört bacak ayrı döner (yürürken adım atar, dururken durur). ci: at donu.
+function makeMapPawn(bannerMat, fMat, ci = 0) {
+  const g = new THREE.Group(), hm = mat.horse[Math.abs(ci | 0) % mat.horse.length];
+  const R = k => k === 'hide' ? hm : k === 'cloth' ? bannerMat : mat[k];
+  const P = partList();
+  // At
+  P.add('hide', CYL(0.38, 0.36, 1.3, 12), 0, 1.4, -0.02, Math.PI / 2, 0, 0, 0.92, 1, 1.05);
+  P.add('hide', SPH(0.4), 0, 1.42, 0.62, 0, 0, 0, 0.9, 1, 0.9);
+  P.add('hide', SPH(0.41), 0, 1.44, -0.66, 0, 0, 0, 0.92, 0.98, 0.9);
+  P.add('hide', CYL(0.17, 0.27, 0.95, 10), 0, 1.92, 0.88, 0.6, 0, 0, 0.85, 1, 1);
+  P.add('hide', BOX(0.26, 0.3, 0.42), 0, 2.28, 1.2, 0.35, 0, 0);
+  P.add('hide', CYL(0.11, 0.14, 0.34, 8), 0, 2.19, 1.47, 1.95, 0, 0, 0.9, 1, 1);
+  P.add('mane', CONE(0.045, 0.15, 4), 0.08, 2.47, 1.08, -0.2); P.add('mane', CONE(0.045, 0.15, 4), -0.08, 2.47, 1.08, -0.2);
+  P.add('mane', BOX(0.07, 0.95, 0.15), 0, 2.03, 0.72, 0.6, 0, 0);
+  P.add('mane', CYL(0.05, 0.12, 0.85, 6), 0, 1.25, -1.08, 0.35, 0, 0);
+  P.add('mane', BOX(0.27, 0.04, 0.04), 0, 2.33, 1.26, 0.35, 0, 0);
+  P.add('leather', BOX(0.06, 0.3, 0.05), 0, 2.2, 1.35, 0.35, 0, 0);
+  P.add('leather', BOX(0.56, 0.1, 0.62), 0, 1.79, -0.08);
+  P.add('leather', BOX(0.4, 0.2, 0.08), 0, 1.89, -0.38);
+  P.add('cloth', BOX(0.84, 0.52, 0.9), 0, 1.47, -0.08);
+  // Süvari
+  for (const sx of [1, -1]) {
+    P.add('cloth', CYL(0.1, 0.085, 0.46, 8), 0.22 * sx, 1.98, 0.1, 1.25, 0, 0);          // uyluk
+    P.add('dark', CYL(0.08, 0.065, 0.5, 8), 0.33 * sx, 1.7, 0.3, 0.12, 0, 0);            // baldır
+    P.add('mane', BOX(0.13, 0.12, 0.24), 0.33 * sx, 1.42, 0.36);                          // çizme
+    P.add('cloth', CYL(0.075, 0.06, 0.42, 8), 0.33 * sx, 2.36, 0.12, 0.55, 0, 0.12 * sx); // kol
+    P.add('skin', SPH(0.065), 0.25 * sx, 2.19, 0.32);                                     // el
+    P.add('metal', SPH(0.11), 0.3 * sx, 2.55, -0.04, 0, 0, 0, 1, 0.7, 1);               // omuzluk
+  }
+  P.add('leather', BOX(0.5, 0.04, 0.04), 0, 2.19, 0.6, 0.25, 0, 0);                     // dizgin
+  P.add('cloth', CYL(0.23, 0.3, 0.64, 10), 0, 2.28, -0.05);                               // gövde (kaftan)
+  P.add('metal', CYL(0.235, 0.26, 0.36, 10), 0, 2.41, -0.05);                             // zincir zırh
+  P.add('leather', CYL(0.31, 0.31, 0.07, 10), 0, 2.06, -0.05);                            // kemer
+  P.add('cloth', BOX(0.52, 0.72, 0.05), 0, 2.22, -0.33, -0.22, 0, 0);                     // pelerin
+  P.add('skin', CYL(0.075, 0.085, 0.14, 8), 0, 2.66, -0.04);                              // boyun
+  P.add('skin', SPH(0.15), 0, 2.82, -0.02, 0, 0, 0, 0.95, 1.05, 1);                      // baş
+  P.add('mane', BOX(0.2, 0.1, 0.06), 0, 2.71, 0.1);                                       // sakal
+  P.add('metal', CONE(0.175, 0.3, 10), 0, 3.03, -0.02);                                   // sivri miğfer
+  P.add('metal', CYL(0.17, 0.17, 0.08, 10), 0, 2.9, -0.02);
+  P.add('metal', BOX(0.03, 0.14, 0.03), 0, 2.82, 0.15);                                   // burunluk
+  // Sancak direği sol elde
+  P.add('wood', CYL(0.04, 0.045, 3.1, 5), -0.3, 2.85, 0.3);
+  P.add('metal', CONE(0.06, 0.2, 5), -0.3, 4.5, 0.3);
+  delete P.add;
+  addParts(g, 'mpawn', P, R);
   let flag;
-  if (fMat) { flag = new THREE.Mesh(geo('pawnFlag', () => new THREE.PlaneGeometry(1.4, 0.9)), fMat); flag.position.set(-0.58, 3.45, -0.9); flag.rotation.y = Math.PI / 2; }
-  else flag = mesh(BOX(0.08, 0.95, 1.2), bannerMat, -0.58, 3.35, -0.8);
-  g.add(horseBody, horseHead, rider, helm, pole, flag);
+  if (fMat) { flag = new THREE.Mesh(geo('pawnFlag', () => new THREE.PlaneGeometry(1.4, 0.9)), fMat); flag.position.set(-0.3, 3.92, -0.42); flag.rotation.y = Math.PI / 2; }
+  else flag = mesh(BOX(0.08, 0.95, 1.2), bannerMat, -0.3, 3.85, -0.42);
+  g.add(flag);
+  const LG = partList();
+  LG.add('hide', CYL(0.11, 0.075, 0.58, 8), 0, -0.29, 0);
+  LG.add('hide', SPH(0.07), 0, -0.56, 0);
+  LG.add('hide', CYL(0.058, 0.062, 0.42, 6), 0, -0.78, 0);
+  LG.add('hide', CYL(0.075, 0.09, 0.11, 8), 0, -1.0, 0.01);
+  delete LG.add;
+  const legs = [];
+  for (const [x, z] of [[0.24, 0.66], [-0.24, 0.66], [0.24, -0.7], [-0.24, -0.7]]) {
+    const l = new THREE.Group(); l.position.set(x, 1.06, z);
+    addParts(l, 'mpleg', LG, R); g.add(l); legs.push(l);
+  }
+  g.userData.legs = legs; g.userData.ph = 0; g.userData.amt = 0;
   return g;
+}
+// Haritadaki birliğin yürüyüşü: konum değiştikçe bacaklar adım atar (dörtnala değil, tırıs), dururken yavaşça durur.
+// Döndürdüğü değer gövdenin hafif inip kalkması (metre).
+function pawnGait(g, x, z) {
+  const u = g.userData.gp ? g.userData.gp.userData : g.userData;
+  if (!u.legs) return 0;
+  const now = performance.now() / 1000, dt = Math.min(0.1, u.t ? now - u.t : 0);
+  const d = u.lx === undefined ? 0 : Math.hypot(x - u.lx, z - u.lz);
+  u.t = now; u.lx = x; u.lz = z;
+  const sp = dt > 0 ? d / dt : 0, mv = sp > 0.6 && sp < 80 ? 1 : 0;
+  u.amt += (mv - u.amt) * Math.min(1, dt * 6);
+  u.ph += dt * (4 + Math.min(sp, 20) * 0.45) * (mv ? 1 : u.amt);
+  const A = 0.55 * u.amt, ph = u.ph;
+  u.legs[0].rotation.x = Math.sin(ph) * A; u.legs[3].rotation.x = Math.sin(ph) * A;
+  u.legs[1].rotation.x = Math.sin(ph + Math.PI) * A; u.legs[2].rotation.x = Math.sin(ph + Math.PI) * A;
+  return Math.abs(Math.sin(ph)) * 0.09 * u.amt;
 }
 
 function animateFlags(t) {
@@ -5462,10 +5530,10 @@ function tradeGood(slot, s, gk, qty, isBuy, notify) {
 }
 const BIZ_SITE_MAX = 3; // 1.51.0: bir yerleşkede en çok 3 işletme (ilişki +20 / +35 / +50 ile 1 / 2 / 3; kendi yerinde 3)
 const BIZ_TYPES = {
-  mill:  { k: 'mill',  n: 'Değirmen',        ic: '🌾', cost: 500, gk: 'tahil', qty: 12, upkeep: 40, where: ['village', 'city'] },
-  smith: { k: 'smith', n: 'Demirhane',       ic: '⚒️', cost: 900, gk: 'demir', qty: 4,  upkeep: 60, where: ['castle', 'city'] },
-  loom:  { k: 'loom',  n: 'Dokuma atölyesi', ic: '🧵', cost: 900, gk: 'kumas', qty: 2,  upkeep: 70, where: ['village', 'city'] },
-  inn:   { k: 'inn',   n: 'Han',             ic: '🍺', cost: 700, gk: '',      qty: 0,  upkeep: 50, where: ['castle', 'city'] }
+  mill:  { k: 'mill',  n: 'Değirmen',        ic: '🌾', cost: 500, gk: 'tahil', qty: 12, upkeep: 40, where: ['city'] },
+  smith: { k: 'smith', n: 'Demirhane',       ic: '⚒️', cost: 900, gk: 'demir', qty: 4,  upkeep: 60, where: ['city'] },
+  loom:  { k: 'loom',  n: 'Dokuma atölyesi', ic: '🧵', cost: 900, gk: 'kumas', qty: 2,  upkeep: 70, where: ['city'] },
+  inn:   { k: 'inn',   n: 'Han',             ic: '🍺', cost: 700, gk: '',      qty: 0,  upkeep: 50, where: ['city'] } // 1.59.0: işletmeler yalnız şehirlerde
 };
 const bizList = () => (worldState.biz = worldState.biz || []);
 const bizsAt = sid => bizList().filter(b => b.sid === sid);
@@ -5520,6 +5588,7 @@ function bizBuildBlock(slot, s) {
   if (mode === 'solo' && slot === 1) return 'Yapay zekâ müttefik işletme kuramaz';
   if (!canEnter(slot, s) || s.bs) return 'Kapılar kapalı';
   if (s.raid > 0) return 'Yerleşke yağmalanmış';
+  if (s.type !== 'city') return 'İşletme yalnız şehirlerde kurulur';
   const here = bizsAt(s.id);
   if (here.length >= BIZ_SITE_MAX) return `Burada ${BIZ_SITE_MAX} işletme dolu`;
   const al = bizAllow(slot, s), mine = here.filter(b => b.own === slot).length;
@@ -5534,6 +5603,11 @@ function bizTick() {
   for (let i = list.length - 1; i >= 0; i--) {
     const b = list[i], bt = BIZ_TYPES[b.ty], s = SETTLEMENTS.find(x => x.id === b.sid);
     if (!bt || !s) { list.splice(i, 1); continue; }
+    if (s.type !== 'city') { // 1.59.0: köy ve kaledeki eski işletmeler kurulum bedeliyle geri alınır
+      list.splice(i, 1); PL(b.own).gold += bt.cost;
+      if (!(mode === 'solo' && b.own === 1)) wnews(`🏭 ${s.name} — ${bt.n} kapandı (işletmeler artık yalnız şehirlerde); +${bt.cost}🪙 geri ödendi.`, 1);
+      continue;
+    }
     let rev = 0;
     if (!(s.raid > 0)) {
       if (b.ty === 'inn') {
@@ -5562,7 +5636,7 @@ function bizTick() {
       b.loss = (b.loss || 0) + 1;
       if (b.loss >= 3) {
         list.splice(i, 1);
-        wnews(`🏭 ${s.name} — ${bt.n} üst üste 3 ay zarar ettiği için kapandı.`, 1);
+        wnews(`🏭 ${s.name} — ${bt.n} üst üste 3 dönem zarar ettiği için kapandı.`, 1);
       }
     } else {
       b.loss = 0;
@@ -6517,7 +6591,7 @@ function stepWorld(dt) {
     if (soloBot) PL(0).gold += income;
     else { PL(0).gold += Math.floor(income / 2); PL(1).gold += Math.ceil(income / 2); }
     fiefTick();
-    if (worldState.day % BIZ_DAYS === 0) bizTick(); // 1.58.0: 15 günde bir (pasif gelir ×2)
+    if (worldState.day % BIZ_DAYS === 0) bizTick(); // 1.59.0: 21 günde bir
     // 1.8: asker maaşı, nüfuz ve ordu birliği
     const seats0 = SETTLEMENTS.filter(x => x.type !== 'village' && x.owner === 0).length;
     for (const p of worldState.parties) {
@@ -7025,7 +7099,7 @@ function makeCaravanPawn(k) {
     mesh(CYL(0.45, 0.45, 0.14, 10), mat.dark, 0.72, 0.45, -1.0)
   );
   cart.children[2].rotation.z = cart.children[3].rotation.z = Math.PI / 2;
-  g.add(guard, cart);
+  g.add(guard, cart); g.userData.gp = guard; // 1.59.0: muhafızın atı adım atar
   return g;
 }
 // Dünya adımı: true dönerse bir karar penceresi açıldı (dünya o kare durur)
@@ -8909,7 +8983,7 @@ function mercWin(k, slots) {
 // ---------- 0.9: LORD — yemin, tımar, lord ilişkileri, sefer çağrısı, görevler ----------
 const VASSAL_RENOWN = 40, TASK_TIME = 420, CALL_TIME = 200;
 const FIEF_INC = { village: 10, castle: 28, city: 48 }; // 1.58.0: pasif gelir ×2
-const SEAT_INC = { castle: 24, city: 44 }, BIZ_DAYS = 15, WAGE_GRACE = 3;
+const SEAT_INC = { castle: 24, city: 44 }, BIZ_DAYS = 21, WAGE_GRACE = 3;
 const liegeOf = slot => PL(slot).sworn || 0;
 const lordById = id => worldState.lords.find(l => l.id === id);
 const lrel = (slot, id) => ((PL(slot).lr || {})[id]) || 0;
@@ -14076,9 +14150,9 @@ function renderWorldMap(elapsed) {
     if (p.inS) continue; // 1.4: yerleşkede konaklayan birlik haritada görünmez
     const k = 'wp' + p.slot;
     seen.add(k);
-    const pawn = getView(k, () => makeMapPawn(p.slot === 0 ? mat.team[0] : mat.ally2, flagMat(0)));
+    const pawn = getView(k, () => makeMapPawn(p.slot === 0 ? mat.team[0] : mat.ally2, flagMat(0), p.slot ? 3 : 1));
     const y = HWs(p.x, p.z);
-    pawn.position.set(p.x, y + Math.abs(Math.sin(elapsed * 8 + p.slot)) * 0.12, p.z);
+    pawn.position.set(p.x, y + pawnGait(pawn, p.x, p.z), p.z);
     pawn.rotation.y = p.yaw;
     const total = partyCount(p);
     const pow = calcRosterPower(p.roster, moraleOf(p.slot));
@@ -14095,9 +14169,9 @@ function renderWorldMap(elapsed) {
     if (L.dead || L.inS || !seesMap(L.x, L.z)) continue;
     const k = 'wl' + L.id;
     seen.add(k);
-    const pawn = getView(k, () => { const g = makeMapPawn(mat.roofK[L.k] || mat.roofRed, flagMat(L.k)); g.scale.setScalar(1.25); return g; });
+    const pawn = getView(k, () => { const g = makeMapPawn(mat.roofK[L.k] || mat.roofRed, flagMat(L.k), L.id); g.scale.setScalar(1.25); return g; });
     const y = HWs(L.x, L.z);
-    pawn.position.set(L.x, y + Math.abs(Math.sin(elapsed * 5 + L.id)) * 0.1, L.z);
+    pawn.position.set(L.x, y + pawnGait(pawn, L.x, L.z), L.z);
     pawn.rotation.y = L.yaw || 0;
     if (!near(L.x, L.z)) continue;
     const hostile = hostileToPlayer(L.k, ms);
@@ -14113,9 +14187,9 @@ function renderWorldMap(elapsed) {
     if (b.dead || b.hid || !seesMap(b.x, b.z)) continue;
     const k = 'wb' + b.id;
     seen.add(k);
-    const pawn = getView(k, () => makeMapPawn(b.hunt ? mat.hunter : mat.bandit, flagMat(b.hunt ? 'h' : 'b')));
+    const pawn = getView(k, () => makeMapPawn(b.hunt ? mat.hunter : mat.bandit, flagMat(b.hunt ? 'h' : 'b'), b.id + 2));
     const y = HWs(b.x, b.z);
-    pawn.position.set(b.x, y + Math.abs(Math.sin(elapsed * 6 + b.id)) * 0.1, b.z);
+    pawn.position.set(b.x, y + pawnGait(pawn, b.x, b.z), b.z);
     pawn.rotation.y = b.ang || 0;
     if (!near(b.x, b.z)) continue;
     const total = b.count !== undefined ? b.count : partyCount(b);
@@ -14137,7 +14211,7 @@ function renderWorldMap(elapsed) {
     seen.add(k);
     const pawn = getView(k, () => makeCaravanPawn(cv.k));
     const y = HWs(cv.x, cv.z);
-    pawn.position.set(cv.x, y + Math.abs(Math.sin(elapsed * 4 + cv.id)) * 0.06, cv.z);
+    pawn.position.set(cv.x, y + pawnGait(pawn, cv.x, cv.z) * 0.5, cv.z);
     pawn.rotation.y = cv.yaw || 0;
     if (!near(cv.x, cv.z)) continue;
     const hostile = !isPl && hostileToPlayer(cv.k, ms), dest = SETTLEMENTS.find(s => s.id === cv.toId);
@@ -14543,7 +14617,7 @@ function updateSettlementPanel(s) {
 
   const enterOk = canEnter(ms, s);
   const tradeOk = s.type === 'city' && enterOk && !s.bs;
-  const bizOk = enterOk && !s.bs && !(s.raid > 0);
+  const bizOk = s.type === 'city' && enterOk && !s.bs && !(s.raid > 0);
   if ((spPage === 'trade' || spPage === 'cv') && !tradeOk) spPage = 'main';
   if (spPage === 'biz' && !bizOk) spPage = 'main';
   panel.classList.toggle('min', spMin);
@@ -14607,6 +14681,12 @@ function updateSettlementPanel(s) {
   // 1.4: konaklama — içerideysen çık, dışarıdaysan (izin varsa) gir
   const inside = worldState.parties[ms].inS === s.id + 1;
   if (inside) for (const l of lordsIn) addAct(`💬 ${l.n} ile konuş`, 0, false, () => openTalk('L', l.id));
+  else if (canEnter(ms, s)) addAct('🏠 İçeri gir ve konakla', 0, false, () => sendSettleAction(s.id, 'enter'), 'btn primary sm');
+  else { // 1.38.6: kapılar kapalıyken yalnız lord ya da kralla görüşme istenebilir
+    for (const l of lordsIn) addAct(`💬 ${l.n} ile görüşme talep et`, 0, false, () => openTalk('L', l.id));
+    const kg = seat && hostileToPlayer(s.owner, ms) ? kingAt(s) : 0; // savaşta değilse kral düğmesi zaten aşağıda
+    if (kg) addAct(`👑 Kral ile görüşme talep et (${KINGS[kg].n})`, 0, false, () => openTalk('K', kg));
+  }
   // 1.55.0: casusluk
   if (spyTarget(ms, s)) {
     const sp = spyOf(ms, s), dd = worldState.day || 0;
@@ -14616,12 +14696,6 @@ function updateSettlementPanel(s) {
   }
   // 1.53.0: zindan — burada tuttuğun esir lordlar
   for (const L of prisIn(s.id)) if (L.pr.o === ms) addAct(`⛓️ Zindan: ${L.n} (${prisDays(L)} gündür esir)`, 0, false, () => openTalk('P', L.id));
-  else if (canEnter(ms, s)) addAct('🏠 İçeri gir ve konakla', 0, false, () => sendSettleAction(s.id, 'enter'), 'btn primary sm');
-  else { // 1.38.6: kapılar kapalıyken yalnız lord ya da kralla görüşme istenebilir
-    for (const l of lordsIn) addAct(`💬 ${l.n} ile görüşme talep et`, 0, false, () => openTalk('L', l.id));
-    const kg = seat && hostileToPlayer(s.owner, ms) ? kingAt(s) : 0; // savaşta değilse kral düğmesi zaten aşağıda
-    if (kg) addAct(`👑 Kral ile görüşme talep et (${KINGS[kg].n})`, 0, false, () => openTalk('K', kg));
-  }
   // 0.9: görev — erzak teslimi (yağmalanmış köyde de yapılır)
   const myTask = ps.task && ps.task.ty === 'food' && ps.task.tgt === s.id;
   if (myTask) addAct(`📦 20 erzak teslim et (görev: ${ps.task.gn})`, 0, ps.food < 20 || !enterOk, () => sendSettleAction(s.id, 'deliver'), 'btn primary sm');
@@ -14842,10 +14916,10 @@ function renderBizPage(s, ms, addAct) {
     const lastStr = (b.last || 0) >= 0 ? `+${b.last || 0}🪙` : `${b.last}🪙`;
     if (b.own === ms) {
       const val = Math.round(bt.cost * 0.5);
-      addAct(`${bt.ic} ${bt.n} — Sat (geçen ay ${lastStr} · ${daysLeft} gün · +${val}🪙)`, 0, false, () => {
+      addAct(`${bt.ic} ${bt.n} — Sat (geçen dönem ${lastStr} · ${daysLeft} gün · +${val}🪙)`, 0, false, () => {
         if (confirm(`${s.name} — ${bt.n} işletmesi ${val}🪙 karşılığında satılacak. Emin misin?`)) sendSettleAction(s.id, 'biz_x_' + b.ty);
       }, 'btn sm', L);
-    } else addAct(`${bt.ic} ${bt.n} (${names[b.own]} · geçen ay ${lastStr})`, 0, true, () => { }, 'btn sm', L);
+    } else addAct(`${bt.ic} ${bt.n} (${names[b.own]} · geçen dönem ${lastStr})`, 0, true, () => { }, 'btn sm', L);
   }
   const own = s.owner === 0 || s.fief === ms + 1;
   tpNote(R, own ? `Kendi yerin: ${BIZ_SITE_MAX} işletme kurabilirsin. Senin burada: ${mine}.`
@@ -14856,7 +14930,7 @@ function renderBizPage(s, ms, addAct) {
   for (const bt of Object.values(BIZ_TYPES)) {
     if (!bt.where.includes(s.type) || here.some(b => b.ty === bt.k)) continue;
     const est = estimateBizNet(s, bt.k); any = 1;
-    addAct(`${bt.ic} ${bt.n} (${bt.cost}🪙 · tahmini ${(est >= 0 ? '+' : '') + est}🪙/ay)`, bt.cost, false, () => sendSettleAction(s.id, 'biz_b_' + bt.k), 'btn primary sm', R);
+    addAct(`${bt.ic} ${bt.n} (${bt.cost}🪙 · tahmini ${(est >= 0 ? '+' : '') + est}🪙 / ${BIZ_DAYS} gün)`, bt.cost, false, () => sendSettleAction(s.id, 'biz_b_' + bt.k), 'btn primary sm', R);
   }
   if (!any) tpNote(R, 'Buraya uygun bütün işletme türleri zaten kurulu.');
 }

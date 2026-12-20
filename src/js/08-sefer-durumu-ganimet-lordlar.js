@@ -140,10 +140,10 @@ function tradeGood(slot, s, gk, qty, isBuy, notify) {
 }
 const BIZ_SITE_MAX = 3; // 1.51.0: bir yerleşkede en çok 3 işletme (ilişki +20 / +35 / +50 ile 1 / 2 / 3; kendi yerinde 3)
 const BIZ_TYPES = {
-  mill:  { k: 'mill',  n: 'Değirmen',        ic: '🌾', cost: 500, gk: 'tahil', qty: 12, upkeep: 40, where: ['village', 'city'] },
-  smith: { k: 'smith', n: 'Demirhane',       ic: '⚒️', cost: 900, gk: 'demir', qty: 4,  upkeep: 60, where: ['castle', 'city'] },
-  loom:  { k: 'loom',  n: 'Dokuma atölyesi', ic: '🧵', cost: 900, gk: 'kumas', qty: 2,  upkeep: 70, where: ['village', 'city'] },
-  inn:   { k: 'inn',   n: 'Han',             ic: '🍺', cost: 700, gk: '',      qty: 0,  upkeep: 50, where: ['castle', 'city'] }
+  mill:  { k: 'mill',  n: 'Değirmen',        ic: '🌾', cost: 500, gk: 'tahil', qty: 12, upkeep: 40, where: ['city'] },
+  smith: { k: 'smith', n: 'Demirhane',       ic: '⚒️', cost: 900, gk: 'demir', qty: 4,  upkeep: 60, where: ['city'] },
+  loom:  { k: 'loom',  n: 'Dokuma atölyesi', ic: '🧵', cost: 900, gk: 'kumas', qty: 2,  upkeep: 70, where: ['city'] },
+  inn:   { k: 'inn',   n: 'Han',             ic: '🍺', cost: 700, gk: '',      qty: 0,  upkeep: 50, where: ['city'] } // 1.59.0: işletmeler yalnız şehirlerde
 };
 const bizList = () => (worldState.biz = worldState.biz || []);
 const bizsAt = sid => bizList().filter(b => b.sid === sid);
@@ -198,6 +198,7 @@ function bizBuildBlock(slot, s) {
   if (mode === 'solo' && slot === 1) return 'Yapay zekâ müttefik işletme kuramaz';
   if (!canEnter(slot, s) || s.bs) return 'Kapılar kapalı';
   if (s.raid > 0) return 'Yerleşke yağmalanmış';
+  if (s.type !== 'city') return 'İşletme yalnız şehirlerde kurulur';
   const here = bizsAt(s.id);
   if (here.length >= BIZ_SITE_MAX) return `Burada ${BIZ_SITE_MAX} işletme dolu`;
   const al = bizAllow(slot, s), mine = here.filter(b => b.own === slot).length;
@@ -212,6 +213,11 @@ function bizTick() {
   for (let i = list.length - 1; i >= 0; i--) {
     const b = list[i], bt = BIZ_TYPES[b.ty], s = SETTLEMENTS.find(x => x.id === b.sid);
     if (!bt || !s) { list.splice(i, 1); continue; }
+    if (s.type !== 'city') { // 1.59.0: köy ve kaledeki eski işletmeler kurulum bedeliyle geri alınır
+      list.splice(i, 1); PL(b.own).gold += bt.cost;
+      if (!(mode === 'solo' && b.own === 1)) wnews(`🏭 ${s.name} — ${bt.n} kapandı (işletmeler artık yalnız şehirlerde); +${bt.cost}🪙 geri ödendi.`, 1);
+      continue;
+    }
     let rev = 0;
     if (!(s.raid > 0)) {
       if (b.ty === 'inn') {
@@ -240,7 +246,7 @@ function bizTick() {
       b.loss = (b.loss || 0) + 1;
       if (b.loss >= 3) {
         list.splice(i, 1);
-        wnews(`🏭 ${s.name} — ${bt.n} üst üste 3 ay zarar ettiği için kapandı.`, 1);
+        wnews(`🏭 ${s.name} — ${bt.n} üst üste 3 dönem zarar ettiği için kapandı.`, 1);
       }
     } else {
       b.loss = 0;
