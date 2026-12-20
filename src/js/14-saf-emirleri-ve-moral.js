@@ -122,8 +122,7 @@ function flankArrive(u) {
 // Geri çekilme noktası: kendi tarafımızın gerisi
 const retreatPos = u => ({ x: clamp(u.x * 0.7, -40, 40), z: (siegeState.active ? 38 : 72) * (u.team ? 1 : -1) });
 // Diziliş evresi: savaş donuk, "tut" emri verilen gruplar anında yerine geçer
-function stepDeploy(dt) {
-  deployT -= dt;
+function stepDeploy(dt) { // 1.60.0: süre yok; savaş yalnız SALDIR ile başlar (deployT > 0 "dizilişteyiz" demek)
   trackOrders();
   assignGroupSlots();
   for (const u of units) {

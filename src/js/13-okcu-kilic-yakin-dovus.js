@@ -239,7 +239,7 @@ function kill(t, by) {
   if (t.mounted) { const h = hb(t.horse); if (h) { h.rider = 0; h.speed *= 0.5; } t.mounted = 0; t.horse = 0; }
   if (by && by.player >= 0) ev(['k', `⚔ ${names[by.player]} bir düşmanı indirdi`]);
   if (t.player >= 0) ev(['k', `☠ ${names[t.player]} yaralandı`]);
-  if (t.cmp) ev(['k', `🩹 ${cmpTag(t)} yaralanıp düştü (savaştan sonra yine yanında)`]); // 1.57.0
+  if (t.cmp) { ev(['k', `🩹 ${cmpTag(t)} yaralanıp düştü (savaştan sonra yine yanında)`]); (bxp.cf || (bxp.cf = {}))[t.cmp] = 1; } // 1.57.0 · 1.60.0: rapor
   moraleOnDeath(t);
 }
 

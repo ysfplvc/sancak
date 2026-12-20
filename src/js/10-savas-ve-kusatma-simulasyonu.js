@@ -218,7 +218,7 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
   sendStartBattle();
 
   if (!myId) showToast(`👁️ ${names[lead]} savaşıyor (${encName}). Uzakta olduğun için yukarıdan izliyorsun.`);
-  else if (deployT > 0) showToast(`⚑ Diziliş: grubunu seç, haritaya dokunup yerleştir.`);
+  else if (deployT > 0) showToast(`⚑ Savaş planı: grubunu seç, haritaya dokunup yerleştir. Hazır olunca ⚔️ SALDIR.`);
   else if (isSiege) showToast(`🏰 ${encName} Kuşatması Başladı!`);
   else if (allyJoined) showToast(`🤝 ${names[1]} takviye olarak savaşa katıldı!`);
   else showToast(`⚔️ ${encName} ile savaş başladı!`);

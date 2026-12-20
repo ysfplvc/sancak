@@ -1,5 +1,16 @@
 // ---------- 0.8.1: SAVAŞ ÖNCESİ KARAR (Saldır / Vazgeç / Kaç / Geride asker bırak / Askerlerini gönder) ----------
 function encSlots(pd) { return pd.together ? [0, 1] : [pd.dec]; }
+// 1.60.0: KARŞILAŞMA SOHBETİ — çete korkarsa haraç teklif eder, ya da sen çeteye haraç verirsin; düşman lordla müzakere ya da savaşmama bedeli
+const encRatio = pd => (pd.myPow || 1) / Math.max(1, pd.ePow || 1);
+const tribTake = pd => Math.round(20 + (pd.ePow || 0) * 0.25);        // korkan çetenin verdiği haraç
+const tribPay = pd => Math.round(30 + (pd.ePow || 0) * 0.5);          // çeteye ödenen haraç
+const banditScared = pd => pd.kind === 'field' && encRatio(pd) >= 2;
+function lordBribe(pd) { const L = worldState.lords.find(l => l.id === pd.id); return Math.round((60 + (pd.ePow || 0) * 0.6) * (L ? perCostMul(L) : 1)); }
+function negChance(pd) {
+  const L = worldState.lords.find(l => l.id === pd.id); if (!L) return 0;
+  const r = encRatio(pd), p = 0.15 + 0.45 * (r - 0.8) + lrel(pd.dec, L.id) / 100 + 0.04 * PL(pd.dec).tr.tak + (perOf(L) === 'onurlu' ? 0.1 : perOf(L) === 'hirsli' ? -0.1 : 0) + (pd.att ? 0.1 : 0);
+  return Math.round(clamp(p, 0.05, 0.9) * 100);
+}
 function fleeChance(slots, target) {
   let n = 0, cav = 0;
   for (const s of slots) {
@@ -47,7 +58,41 @@ function resolveEncounter(choice) {
   };
   // 1.44: ortak tek başına saldırıya uğradıysa savaşı o yapar (kurucunun cihazında yürür, kurucu izler)
   const lead = slots.includes(0) ? 0 : 1, canBattle = lead === 0 || (mode === 'host' && isCoopConnected());
-  if (choice === 'battle' && canBattle) { beginCombatEncounter(pd.kind, target, pd.together === 1, { lead }); return; }
+  if (choice === 'battle' && canBattle) {
+    const cry = ['"Sancak için! Saldırın!"', '"Kılıçlar çekilsin! Hücuma!"', '"Bugün geri dönmek yok! İleri!"'];
+    ev(['k', `⚔️ ${names[lead]}: ${cry[Math.floor(Math.random() * cry.length)]}`]); // 1.60.0: saldırı narası
+    beginCombatEncounter(pd.kind, target, pd.together === 1, { lead }); return;
+  }
+  // 1.60.0: haraç ve müzakere
+  const goAway = (sec, txt) => { calm(sec); pushAway(); ev(['encres', txt, slots]); };
+  if (choice === 'trib_take' && banditScared(pd)) {
+    const T = tribTake(pd), each = Math.floor(T / slots.length);
+    for (const s of slots) PL(s).gold += each;
+    goAway(30, `🪙 ${pd.name} kesesini bıraktı: "Al, al! Yeter ki canımıza dokunma!"\nHaraç: +${T}🪙. Çete uzaklaştı.`);
+    return;
+  }
+  if (choice === 'trib_pay' && pd.kind === 'field') {
+    const C = tribPay(pd), ps = PL(pd.dec); if (ps.gold < C) return (W.pending = pd);
+    ps.gold -= C; for (const s of slots) PL(s).morale = Math.max(10, PL(s).morale - 3);
+    goAway(30, `💰 Haraç ödendi (−${C}🪙). ${pd.name}: "Akıllı adamsın. Yolun açık olsun… bu seferlik."\nAskerlerin bunu pek sevmedi: moral −3.`);
+    return;
+  }
+  if (choice === 'neg' && pd.kind === 'lord' && !pd.neg) {
+    const L = target;
+    if (Math.random() * 100 < negChance(pd)) {
+      goAway(40, `🤝 ${L.n}: "${perOf(L) === 'onurlu' ? 'Sözüne güveniyorum. Bugün kan dökülmeyecek.' : perOf(L) === 'acgozlu' ? 'Savaş pahalı iş… Peki, yolumuza gidelim.' : 'Bu seferlik. Bir dahaki karşılaşmamızda bu kadar şanslı olmayacaksın.'}"\nMüzakere başarılı, ordular ayrıldı.`);
+      return;
+    }
+    pd.neg = 1; pd.say = `🗣️ ${L.n}: "${perOf(L) === 'hirsli' ? 'Konuşacak bir şey yok! Kılıçlar konuşsun!' : 'Sözlerin boş. Ya savaş ya teslim ol!'}"`;
+    W.pending = pd; return;
+  }
+  if (choice === 'bribe' && pd.kind === 'lord' && !pd.bribe) {
+    const L = target, C = lordBribe(pd), ps = PL(pd.dec); if (ps.gold < C) return (W.pending = pd);
+    if (perOf(L) === 'onurlu') { pd.bribe = 1; pd.say = `🗣️ ${L.n}: "Onurumu altınla mı satın alacaksın? Utan!"`; W.pending = pd; return; }
+    ps.gold -= C;
+    goAway(40, `💰 ${L.n} keseyi tarttı: "${perOf(L) === 'acgozlu' ? 'Hah! İşte anlaştık.' : 'Peki. Bu altın seni bugün kurtardı.'}"\nSavaşmama bedeli: −${C}🪙. Ordular ayrıldı.`);
+    return;
+  }
   if (choice === 'auto' || (choice === 'battle' && !canBattle)) { autoBattle(pd, target, slots); return; }
   const dropAtkCv = () => {
     const cv = (W.caravans || []).find(c => c.owner >= 0 && c.atk && c.atk.kind === pd.kind && c.atk.id === pd.id);
@@ -780,7 +825,8 @@ function finalizeBattleRewards(win, retreat) {
       if (wd) ps.wnd[k] = (ps.wnd[k] || 0) + wd;
       rp.push([k, Math.round((earned[k] || 0) + (win ? b * 4 : 0)), tk[k] || 0, fell - wd, wd, b]);
     }
-    ps.last = { food, foodLost, loot: win && lootSlots.includes(s) ? share : 0, xp: act + res, mor: moralDelta, out, kills: bxp.kills[s], item, sold, rp, ag, co: slots.length > 1 ? 1 : 0 };
+    const cp = Object.keys(bxp.cs || {}).filter(c => bxp.cs[c] === s).map(c => [+c - 1, (bxp.ck && bxp.ck[c]) || 0, bxp.cf && bxp.cf[c] ? 1 : 0]); // 1.60.0: yoldaşlar [npc, indirdi, yaralandı]
+    ps.last = { cp, food, foodLost, loot: win && lootSlots.includes(s) ? share : 0, xp: act + res, mor: moralDelta, out, kills: bxp.kills[s], item, sold, rp, ag, co: slots.length > 1 ? 1 : 0 };
   }
   if (win && enc && enc.kind === 'siege') checkVictory();
 }

@@ -139,9 +139,8 @@ const SETTLEMENTS = (() => {
       const c = CORE_SETTLEMENTS.find(c => c.id === e.id);
       const gar = e.type === 'village' ? undefined : (c && c.type === e.type && c.garrison ? { ...c.garrison } : { ...DEFAULT_GARRISON[e.type] });
       const s = mkS(e.id, e.type, e.name || 'Yerleşke', e.k, e.x / WS, e.z / WS, null, gar);
-      if (e.st) s.style = e.st;
+      if (e.st) s.style = e.st.replace(/_Sloped$/, '_Flat'); // 1.60.0: eğimli (doğal zemin) görünüm kaldırıldı; her yerleşkenin zemini düzlenir
       if (Number.isFinite(e.r)) s.yaw = e.r;
-      if (e.nf) s.nf = 1;
       if (e.type === 'village') s.parentId = e.pid;
       return s;
     });

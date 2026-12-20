@@ -27,7 +27,7 @@ function renderEncounter() {
   const pd = worldState.pending;
   if (!pd || gameState !== 'world') { if (encKey) { encKey = ''; modal.classList.add('hidden'); } return; }
   const ms = mySlot();
-  const key = [pd.kind, pd.id, pd.dec, ms, pd.chance, pd.leave].join('_');
+  const key = [pd.kind, pd.id, pd.dec, ms, pd.chance, pd.leave, pd.neg, pd.bribe, pd.say, PL(ms).gold].join('_');
   if (key === encKey) return;
   encKey = key;
   const slots = encSlots(pd);
@@ -42,6 +42,12 @@ function renderEncounter() {
   }
   let txt = `“${pd.kind === 'lord' ? (pd.att ? 'Pusu mu bu?! Mızrakları kaldırın!' : 'Sonunda yakaladık seni!') : pd.kind === 'caravan' ? 'Muhafızlar, kervanı koruyun!' : pd.att ? 'Kim var orada?!' : L_TAUNT[(pd.id || 0) % L_TAUNT.length]}”\n${pd.eCount} asker · ⚡${pd.ePow}  —  sizin gücünüz ⚡${pd.myPow}\n`
     + (pd.att ? 'Seni henüz fark etmediler ya da kaçıyorlar.' : 'Seni kovalıyorlar ve yetiştiler.');
+  { // 1.60.0: karşılaşma sohbeti
+    const L = pd.kind === 'lord' && worldState.lords.find(l => l.id === pd.id);
+    if (banditScared(pd)) txt += `\n\n💀 Haydut başı ordunu görünce yutkundu: "Dur, dur! Kan dökmeyelim. Al şu keseyi, yolumuza gidelim."`;
+    else if (L) txt += `\n\n🛡️ ${L.n} (${perTag(L)}): "${perOf(L) === 'onurlu' ? 'Sancağını tanıyorum. Konuşacak mıyız, yoksa kılıçlar mı konuşacak?' : perOf(L) === 'acgozlu' ? 'Savaşın bedeli ağırdır. Belki başka bir yolu vardır…' : 'Karşımda durmaya cesaretin var demek.'}"`;
+    if (pd.say) txt += '\n\n' + pd.say;
+  }
   const dcv = (worldState.caravans || []).find(c => c.owner === ms && c.atk && (c.atk === 1 || (c.atk.kind === pd.kind && c.atk.id === pd.id)));
   if (dcv) txt += `\n🐫 ${dcv.name} saldırı altında! Vazgeçer ya da kaçarsan kervan soyulur.`; // 1.41
   const box = $('encBtns'); box.innerHTML = '';
@@ -55,6 +61,15 @@ function renderEncounter() {
     const canBattle = slots.includes(0);
     if (canBattle) add(pd.att ? '⚔️ Saldır' : '⚔️ Savaş', 'battle', 'btn primary');
     add('🎲 Askerlerini gönder (otomatik savaş)', 'auto', canBattle ? 'btn' : 'btn primary');
+    { // 1.60.0: haraç ve müzakere
+      const g = PL(ms).gold;
+      if (banditScared(pd)) add(`🪙 Haracı al (+${tribTake(pd)}🪙), bırak gitsinler`, 'trib_take', 'btn info');
+      else if (pd.kind === 'field') { const C = tribPay(pd); add(`💰 "Al bunu, yolumuzdan çekilin." Haraç öde (${C}🪙)`, 'trib_pay', 'btn', g < C); }
+      if (pd.kind === 'lord') {
+        add(pd.neg ? '🗣️ Müzakere reddedildi' : `🗣️ "Bugün kan dökmek zorunda değiliz." Müzakere et (şans %${negChance(pd)})`, 'neg', 'btn info', !!pd.neg);
+        const C = lordBribe(pd); add(pd.bribe ? '💰 Altın reddedildi' : `💰 Savaşmamak için ${C}🪙 teklif et`, 'bribe', 'btn', !!pd.bribe || g < C);
+      }
+    }
     if (pd.att) add('↩️ Vazgeç', 'retreat');
     else {
       add(`🏃 Kaç (şans %${pd.chance})`, 'flee');
@@ -548,10 +563,13 @@ function frame(now) {
     // 1.9: iki kamera — yakın çekim (omuz üstü) ve biraz uzak çekim (askeri ve çevresini birlikte gösterir)
     if (birdDeploy()) { // 1.56: diziliş kuş bakışı: ordunun arkasından ve yukarıdan meydanı gösterir
       meMounted = false;
-      if (!depOn) { depOn = 1; depCam = { x: 0, z: -33 }; }
-      const by = H(depCam.x, depCam.z), cv = new THREE.Vector3(depCam.x, by + 58, depCam.z - 44);
-      if (camera.position.distanceTo(cv) > 45) camera.position.copy(cv); else camera.position.lerp(cv, Math.min(1, dt * 8));
-      camera.lookAt(camera.position.x, by, camera.position.z + 50);
+      if (!depOn) { depOn = 1; depCam = { x: 0, z: -22, yaw: 0, pit: 0.6, d: 72 }; }
+      // 1.60.0: yatık, dönebilen kamera: tepeler yandan görünür
+      const by = H(depCam.x, depCam.z), cpt = Math.cos(depCam.pit), fx = Math.sin(depCam.yaw), fz = Math.cos(depCam.yaw);
+      const cv = new THREE.Vector3(depCam.x - fx * cpt * depCam.d, by + Math.sin(depCam.pit) * depCam.d, depCam.z - fz * cpt * depCam.d);
+      cv.y = Math.max(cv.y, H(cv.x, cv.z) + 5);
+      if (camera.position.distanceTo(cv) > 60) camera.position.copy(cv); else camera.position.lerp(cv, Math.min(1, dt * 10));
+      camera.lookAt(depCam.x, by, depCam.z);
       if (Math.abs(camera.fov - 60) > 0.05) { camera.fov = 60; camera.updateProjectionMatrix(); }
     } else if (!spec) {
     depOn = 0;
@@ -685,7 +703,6 @@ function frame(now) {
     $('deployBox').classList.toggle('hidden', !dep);
     setBattlePhase(dep ? 'deploy' : 'fight');
     if (dep) {
-      $('deployT').textContent = Math.ceil(deployT);
       $('deployPlan').textContent = PLAN_TXT[ePlan] ? '🔭 Keşif: ' + PLAN_TXT[ePlan] : '';
     }
     renderBattleMap();

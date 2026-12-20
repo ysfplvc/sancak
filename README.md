@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.59.0**
+**Version: 1.60.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,13 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.60.0
+- No more sloped settlement look: every city and castle sits on flattened ground, without the dark base wall around it
+- The battle report now lists your companions: how many enemies each one brought down and whether they were wounded
+- Talk before battle: frightened bandits may offer you tribute, or you can pay bandits to leave you alone. With an enemy lord you can try to negotiate (the chance depends on strength, relations and his personality) or offer gold not to fight (honourable lords refuse). A battle cry when you attack
+- The battle no longer starts by itself: set up your troops, then press ⚔️ ATTACK
+- Battle plan screen: order buttons moved up, smaller mini map, the info box on the left can be folded away. The camera is now tilted and can be turned (two fingers, or right mouse button) and zoomed, so hills are easy to see. Hills are a little higher and slopes are shaded
 
 ### 1.59.0
 - Fixed: the "Enter and stay" button had disappeared from settlement panels since 1.53.0, so you could not enter cities or castles or walk around them. It is back, and so are city and castle walks (villages have no walk)

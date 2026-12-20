@@ -168,6 +168,10 @@ function updateTerrainGeometry() {
       if (BF.k === 'dere') { w = 0.85 * bfBlend(x, z) * (1 - clamp((Math.abs(z - streamZ(x)) - 3) / 4, 0, 1)); tr = 0.55; tg = 0.49; tb = 0.34; }
       else if (BF.k === 'orman') { w = 0.6 * bfBlend(x, z) * clamp((fieldForestN(x, z) - 0.1) / 0.4, 0, 1); tr = 0.2; tg = 0.3; tb = 0.12; }
       if (w > 0) { r += (tr - r) * w; g += (tg - g) * w; b += (tb - b) * w; }
+      // 1.60.0: yamaç gölgesi ve yükseklik tonu: tepeler uzaktan ve yatık kameradan seçilir
+      const e = 1.6, gx = (H(x + e, z) - H(x - e, z)) / (2 * e), gz = (H(x, z + e) - H(x, z - e)) / (2 * e);
+      const sh = clamp(1 + (-gx * 0.6 + gz * 0.45) * 2.2, 0.66, 1.28), ht = clamp(bfRelief(x, z) / 7, -1, 1) * bfBlend(x, z);
+      r *= sh * (1 + 0.1 * ht); g *= sh * (1 + 0.07 * ht); b *= sh * (1 - 0.05 * ht);
     }
     col.setXYZ(i, r, g, b);
   }

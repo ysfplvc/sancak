@@ -535,6 +535,8 @@ function creditHit(by, dmg, killed) {
   } else if (by.troopKey && (by.al || by.gar)) {
     // 1.36.7: müttefik lord ve garnizon askerlerinin öldürdükleri raporda ayrı gösterilir
     if (killed) { const ak = bxp.ak || (bxp.ak = {}), key = by.al ? 'L' + by.al : 'G', g = ak[key] || (ak[key] = {}); g[by.troopKey] = (g[by.troopKey] || 0) + 1; }
+  } else if (by.cmp) { // 1.60.0: yoldaşın indirdikleri raporda
+    if (killed) { const c = bxp.ck || (bxp.ck = {}); c[by.cmp] = (c[by.cmp] || 0) + 1; }
   } else if (by.troopKey && !by.al && !by.cmp) {
     const t = bxp.troop[slot];
     t[by.troopKey] = (t[by.troopKey] || 0) + dmg * 0.08 + (killed ? 3 : 0);

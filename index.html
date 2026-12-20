@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.59.0">
-<title>Sancak v1.59.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.60.0">
+<title>Sancak v1.60.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -429,16 +429,21 @@ body.ph-deploy #touch,body.ph-deploy #me,body.ph-deploy #help,body.ph-deploy #cr
 }
 body.ph-deploy #bmap{ /* 1.56: kuş bakışı dizilişte harita sağ altta; meydanın kendisi görünür */
   top:auto;left:auto;transform:none;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));
-  width:min(180px,40vw,34vh);height:min(180px,40vw,34vh)
+  width:min(130px,30vw,26vh);height:min(130px,30vw,26vh) /* 1.60.0: biraz küçük */
 }
+body.ph-deploy #cmdWrap{top:calc(var(--thh,40px) + 12px + env(safe-area-inset-top))} /* 1.60.0: dizilişte emir düğmeleri biraz yukarıda */
+.dp-head{display:flex;align-items:center;justify-content:center;gap:8px}
+.dp-tog{background:none;border:1px solid var(--line);color:var(--gold);border-radius:6px;width:26px;height:22px;font-size:13px;line-height:1;cursor:pointer;padding:0}
+#deployBox.min .dp-body{display:none}
+#deployBox.min .dp-tog{transform:rotate(180deg)}
 #deployBox{
   position:absolute;left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));transform:none;
-  width:min(360px,calc(100vw - min(180px,40vw,34vh) - 34px));background:var(--panel);border:1px solid var(--gold);border-radius:12px;padding:8px 12px;
+  width:min(360px,calc(100vw - min(130px,30vw,26vh) - 34px));background:var(--panel);border:1px solid var(--gold);border-radius:12px;padding:8px 12px;
   text-align:center;pointer-events:auto;z-index:15;box-shadow:0 8px 24px rgba(0,0,0,.6)
 }
 @media (max-height:520px){
-  body.ph-deploy #bmap{left:auto;right:calc(10px + env(safe-area-inset-right));transform:none;bottom:calc(10px + env(safe-area-inset-bottom));width:min(190px,48vh);height:min(190px,48vh)}
-  #deployBox{width:min(320px,calc(100vw - min(190px,48vh) - 34px));padding:5px 8px}
+  body.ph-deploy #bmap{left:auto;right:calc(10px + env(safe-area-inset-right));transform:none;bottom:calc(10px + env(safe-area-inset-bottom));width:min(140px,36vh);height:min(140px,36vh)}
+  #deployBox{width:min(320px,calc(100vw - min(140px,36vh) - 34px));padding:5px 8px}
 }
 
 #me{
@@ -784,10 +789,10 @@ body.inn #touch #bSit{bottom:calc(62px + env(safe-area-inset-bottom));min-width:
   </div>
   <canvas id="bmap" width="240" height="240"></canvas>
   <div id="deployBox" class="hidden">
-    <div style="font-family:Cinzel,serif;font-weight:800;color:var(--gold);font-size:14px">⚑ DİZİLİŞ · <span id="deployT">10</span> sn</div>
-    <div style="font-size:11px;opacity:.9;margin:3px 0 6px">Ekranı sürükle: meydanı gez. Üstten grup seç, araziye ya da haritaya dokun: grup oraya dizilir (TÜMÜ: piyade önde, okçu arkada, atlı kanatta). Sonra emir seç: HÜCUM, KANAT, DUVAR… Tepeler savaşta avantaj verir.</div>
-    <div id="deployPlan" style="font-size:11px;color:#fbd38d;margin:-2px 0 6px"></div>
-    <button class="btn primary sm" id="btnDeployGo">⚔️ SAVAŞA BAŞLA</button>
+    <div class="dp-head"><span style="font-family:Cinzel,serif;font-weight:800;color:var(--gold);font-size:14px">⚑ SAVAŞ PLANI</span><button class="dp-tog" id="btnDeployTog" title="Bilgiyi aç / kapat">▾</button></div>
+    <div class="dp-body" style="font-size:11px;opacity:.9;margin:3px 0 6px">Ekranı sürükle: meydanı gez. Üstten grup seç, araziye ya da haritaya dokun: grup oraya dizilir (TÜMÜ: piyade önde, okçu arkada, atlı kanatta). Sonra emir seç: HÜCUM, KANAT, DUVAR… Tepeler savaşta avantaj verir. İki parmakla ya da sağ tuşla sürükle: kamerayı döndür. Hazır olunca SALDIR.</div>
+    <div id="deployPlan" class="dp-body" style="font-size:11px;color:#fbd38d;margin:-2px 0 6px"></div>
+    <button class="btn primary sm" id="btnDeployGo">⚔️ SALDIR</button>
   </div>
   <div id="me"><div id="hpbar"><div id="hpfill"></div></div><div id="stabar"><div id="stafill"></div></div><div id="meinfo"></div></div>
   <div id="feed"></div>
@@ -1119,7 +1124,7 @@ body.inn #touch #bSit{bottom:calc(62px + env(safe-area-inset-bottom));min-width:
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.59.0';
+const VERSION = '1.60.0';
 const DAY_SEC = 15; // 1.58.0: bir sefer günü 15 gerçek saniye (eskiden 6)
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
@@ -1241,7 +1246,7 @@ function bfRelief(x, z) {
   if (bfHillK !== k) {
     const r = rng(BF.se * 131 + 7); bfHillK = k; bfHills = [];
     const n = BF.k === 'ova' ? 4 : 3, amp = BF.k === 'dere' ? 0.6 : 1;
-    for (let i = 0; i < n; i++) bfHills.push([(r() - 0.5) * 120, (r() - 0.5) * 100, 15 + r() * 17, (r() < 0.72 ? 1 : -0.55) * (2.4 + r() * 3.6) * amp]);
+    for (let i = 0; i < n; i++) bfHills.push([(r() - 0.5) * 120, (r() - 0.5) * 100, 15 + r() * 17, (r() < 0.72 ? 1 : -0.55) * (3.2 + r() * 4.6) * amp]); // 1.60.0: tepeler belirgin
     bfTilt = [(r() - 0.5) * 0.05 * amp, (r() - 0.5) * 0.05 * amp];
   }
   let h = x * bfTilt[0] + z * bfTilt[1];
@@ -1261,7 +1266,7 @@ function bfShape(x, z, h0) {
   const w = bfBlend(x, z);
   if (!w) return h0;
   // Tepe: bir ordunun tarafında yükselen sırt
-  if (BF.k === 'tepe') return h0 + w * 7.5 * Math.exp(-((x / 40) ** 2) - ((z - 34 * BF.sd) / 20) ** 2);
+  if (BF.k === 'tepe') return h0 + w * 10 * Math.exp(-((x / 40) ** 2) - ((z - 34 * BF.sd) / 20) ** 2);
   // Dere: iki ordunun arasından kıvrılarak akar; iki sığ geçit var
   const d = Math.abs(z - streamZ(x)), band = 1 - clamp((d - 3) / 3.5, 0, 1);
   const t = band * (bfFord(x) ? -1.15 : -2.1) + (1 - band) * Math.max(h0, 0.15);
@@ -1454,7 +1459,7 @@ function worldBiome(x, z) {
 
 // 1.47.1: Nihai (varsayılan) yerleşke düzeni. null = otomatik yerleştirme. 1.47.9: nihai harita buraya işlendi. Düzenleyiciden dışa aktarılan dosyadaki "list" buraya konur.
 // Oyuncunun kendi düzenlemesi (localStorage "sancak_yerlesim") varsa o öncelikli, ♻️ Varsayılan ise bu düzene döner.
-const DEFAULT_SETTLE_LAYOUT = [{"id":0,"type":"city","k":1,"x":780,"z":122,"name":"Kayıbalık","r":2.443460952792062},{"id":31,"type":"city","k":1,"x":1106,"z":-148,"name":"Akşehir"},{"id":32,"type":"city","k":1,"x":852,"z":654,"name":"Tonyuk","st":"City_Kayra_Sloped","r":2.7750735106709836},{"id":3,"type":"castle","k":1,"x":723,"z":-109,"name":"Akhisar"},{"id":18,"type":"castle","k":1,"x":1173,"z":-574,"name":"Kurtkale"},{"id":20,"type":"castle","k":1,"x":1238,"z":615,"name":"Taşlıbel","r":4.555309347705201},{"id":33,"type":"castle","k":1,"x":240,"z":116,"name":"Karataş"},{"id":34,"type":"castle","k":1,"x":966,"z":1189,"name":"Bozhisar","r":4.71238898038469},{"id":1,"type":"city","k":2,"x":-483,"z":630,"name":"Kızılkale"},{"id":35,"type":"city","k":2,"x":151,"z":923,"name":"Akbelde"},{"id":36,"type":"city","k":2,"x":-834,"z":1077,"name":"Kumkent"},{"id":4,"type":"castle","k":2,"x":-268,"z":1139,"name":"Burçkale"},{"id":19,"type":"castle","k":2,"x":-1234,"z":990,"name":"Sancakburç"},{"id":17,"type":"castle","k":2,"x":371,"z":627,"name":"Kumhisar"},{"id":37,"type":"castle","k":2,"x":476,"z":1118,"name":"Kızılburç"},{"id":38,"type":"castle","k":2,"x":-823,"z":726,"name":"Kalavun"},{"id":2,"type":"city","k":3,"x":-738,"z":426,"name":"Arkadya"},{"id":39,"type":"city","k":3,"x":-1204,"z":-257,"name":"Vespera","r":1.675516081914556},{"id":58,"type":"city","k":3,"x":-80,"z":103,"name":"Aetolya"},{"id":5,"type":"castle","k":3,"x":-442,"z":-176,"name":"Kastron","r":2.0071286397934784},{"id":6,"type":"castle","k":3,"x":-145,"z":-316,"name":"Sideron","r":6.038839211900381},{"id":30,"type":"castle","k":3,"x":-1071,"z":527,"name":"Mermerhisar","r":1.7104226669544431},{"id":59,"type":"castle","k":3,"x":-937,"z":157,"name":"Heliopol"},{"id":60,"type":"castle","k":3,"x":-17,"z":495,"name":"Korint"},{"id":40,"type":"city","k":4,"x":532,"z":-1144,"name":"Severgrad","r":5.969026041820607},{"id":41,"type":"city","k":4,"x":1079,"z":-863,"name":"Ladograd"},{"id":42,"type":"city","k":4,"x":205,"z":-427,"name":"Tver","r":4.310963252425994},{"id":44,"type":"castle","k":4,"x":587,"z":-326,"name":"Akorman"},{"id":45,"type":"castle","k":4,"x":1159,"z":-1132,"name":"Ayazkale","r":0},{"id":46,"type":"castle","k":4,"x":326,"z":-892,"name":"Çamhisar"},{"id":47,"type":"castle","k":4,"x":777,"z":-787,"name":"Buzkale"},{"id":48,"type":"castle","k":4,"x":251,"z":-1236,"name":"Kurtburcu","r":0.2792526803190931},{"id":49,"type":"city","k":5,"x":-240,"z":-991,"name":"Valenburg","st":"City_Valen_Sloped","r":5.078908123303499},{"id":50,"type":"city","k":5,"x":-1213,"z":-965,"name":"Eisenstad","r":0.6806784082777888},{"id":51,"type":"city","k":5,"x":-284,"z":-507,"name":"Ostarad","r":0.5585053606381853},{"id":53,"type":"castle","k":5,"x":-785,"z":-751,"name":"Demirhisar","r":5.61996019142174},{"id":54,"type":"castle","k":5,"x":-679,"z":-466,"name":"Aslanburcu","r":2.897246558310588},{"id":55,"type":"castle","k":5,"x":-870,"z":-1180,"name":"Taşköprü"},{"id":56,"type":"castle","k":5,"x":58,"z":-768,"name":"Şahinkaya"},{"id":57,"type":"castle","k":5,"x":-1174,"z":-705,"name":"Kızılsancak","r":2.897246558310588},{"id":7,"type":"village","k":1,"x":564,"z":109,"name":"Yeşilova Köyü","pid":0},{"id":100,"type":"village","k":1,"x":566,"z":-106,"name":"Pınarbaşı Köyü","pid":3},{"id":101,"type":"village","k":1,"x":1224,"z":-286,"name":"Taşlıca Köyü","pid":31},{"id":102,"type":"village","k":1,"x":981,"z":-4,"name":"Gümüşdere Köyü","pid":31},{"id":103,"type":"village","k":1,"x":227,"z":210,"name":"Çamlıbel Köyü","pid":33},{"id":104,"type":"village","k":4,"x":823,"z":-713,"name":"Bozkırköy Köyü","pid":47},{"id":105,"type":"village","k":1,"x":940,"z":171,"name":"Söğütlü Köyü","pid":0},{"id":106,"type":"village","k":1,"x":1252,"z":424,"name":"Kızılpınar Köyü","pid":20},{"id":107,"type":"village","k":1,"x":922,"z":424,"name":"Akçaköy Köyü","r":1.7802358370342155,"pid":32},{"id":108,"type":"village","k":2,"x":609,"z":989,"name":"Nahle Köyü","pid":37},{"id":109,"type":"village","k":2,"x":158,"z":761,"name":"Zeytuniye Köyü","pid":35},{"id":110,"type":"village","k":1,"x":1151,"z":994,"name":"Rabiye Köyü","pid":34},{"id":111,"type":"village","k":2,"x":-1229,"z":1099,"name":"Hurmalık Köyü","pid":19},{"id":112,"type":"village","k":2,"x":-419,"z":452,"name":"Kervanbaşı Köyü","pid":1},{"id":113,"type":"village","k":2,"x":-234,"z":672,"name":"Vahaköy Köyü","pid":1},{"id":114,"type":"village","k":1,"x":596,"z":628,"name":"Tuzluköy Köyü","st":"Village_Kayra","r":0,"pid":32},{"id":115,"type":"village","k":2,"x":93,"z":1121,"name":"Kumluk Köyü","pid":35},{"id":116,"type":"village","k":2,"x":-990,"z":780,"name":"Ilıca Köyü","pid":38},{"id":117,"type":"village","k":3,"x":-896,"z":489,"name":"Elaion Köyü","pid":2},{"id":118,"type":"village","k":3,"x":-733,"z":109,"name":"Petrion Köyü","pid":59},{"id":119,"type":"village","k":3,"x":-338,"z":-45,"name":"Kalavrya Köyü","r":1.1693705988362009,"pid":5},{"id":120,"type":"village","k":3,"x":-276,"z":181,"name":"Zeytinlik Köyü","pid":58},{"id":121,"type":"village","k":3,"x":-44,"z":-443,"name":"Kayaaltı Köyü","pid":6},{"id":122,"type":"village","k":3,"x":72,"z":-25,"name":"Mermerköy Köyü","pid":58},{"id":123,"type":"village","k":2,"x":-1022,"z":1207,"name":"Defneova Köyü","pid":36},{"id":124,"type":"village","k":3,"x":-533,"z":283,"name":"Limanköy Köyü","pid":2},{"id":125,"type":"village","k":2,"x":294,"z":521,"name":"Koruköy Köyü","pid":17},{"id":126,"type":"village","k":5,"x":151,"z":-859,"name":"Kuzeyova Köyü","pid":56},{"id":127,"type":"village","k":4,"x":453,"z":-956,"name":"Kavakdere Köyü","pid":46},{"id":128,"type":"village","k":4,"x":935,"z":-1005,"name":"Karlıbel Köyü","pid":41},{"id":129,"type":"village","k":4,"x":729,"z":-1149,"name":"Gölbaşı Köyü","r":0,"pid":40},{"id":130,"type":"village","k":4,"x":1259,"z":-922,"name":"Ayazköy Köyü","pid":41},{"id":131,"type":"village","k":1,"x":1037,"z":-409,"name":"Buzdere Köyü","pid":18},{"id":132,"type":"village","k":4,"x":941,"z":-1215,"name":"Çamlıköy Köyü","st":"Village_Lumber","r":0,"pid":45},{"id":133,"type":"village","k":4,"x":491,"z":-1233,"name":"Kuzeyburç Köyü","r":5.23598775598299,"pid":40},{"id":134,"type":"village","k":4,"x":162,"z":-1151,"name":"Kışlaköy Köyü","pid":48},{"id":135,"type":"village","k":5,"x":-1064,"z":-1086,"name":"Meşelik Köyü","pid":50},{"id":136,"type":"village","k":5,"x":-512,"z":-1169,"name":"Demirözü Köyü","r":6.265732014659642,"pid":49},{"id":137,"type":"village","k":5,"x":-1252,"z":-822,"name":"Aladağ Köyü","r":2.583087292951607,"pid":57},{"id":138,"type":"village","k":5,"x":-539,"z":-434,"name":"Yeşilvadi Köyü","r":2.8623399732707,"pid":54},{"id":139,"type":"village","k":3,"x":-974,"z":-389,"name":"Taşlıköy Köyü","pid":39},{"id":140,"type":"village","k":5,"x":-739,"z":-1060,"name":"Aslanova Köyü","pid":55},{"id":141,"type":"village","k":5,"x":-1188,"z":-1247,"name":"Kızılkoru Köyü","pid":50},{"id":142,"type":"village","k":5,"x":-495,"z":-619,"name":"Vadibaşı Köyü","pid":51},{"id":143,"type":"village","k":5,"x":-940,"z":-830,"name":"Sancakköy Köyü","pid":53},{"id":200,"type":"village","k":5,"x":-362,"z":-890,"name":"Ovapınar Köyü","st":"Village_Valen","pid":49},{"id":201,"type":"village","k":5,"x":-161,"z":-594,"name":"Nehirova Köyü","st":"Village_Valen","pid":51},{"id":202,"type":"village","k":4,"x":380,"z":-579,"name":"Kayabaşı Köyü","pid":42},{"id":203,"type":"village","k":4,"x":146,"z":-590,"name":"Buzpınar Köyü","pid":42},{"id":204,"type":"village","k":4,"x":400,"z":-232,"name":"Karaorman Köyü","pid":44},{"id":205,"type":"village","k":2,"x":-398,"z":931,"name":"Tepeburç Köyü","pid":4},{"id":206,"type":"village","k":2,"x":-684,"z":933,"name":"Kumluca Köyü","pid":36},{"id":207,"type":"village","k":3,"x":-1163,"z":444,"name":"Taşrak Köyü","st":"Village_Arion","pid":30},{"id":208,"type":"village","k":3,"x":-1208,"z":-50,"name":"Maden Köyü","st":"Village_Mining","r":2.216568150032799,"pid":39},{"id":209,"type":"village","k":3,"x":135,"z":526,"name":"Akorid Köyü","st":"Village_Arion","pid":60}];
+const DEFAULT_SETTLE_LAYOUT = [{"id":0,"type":"city","k":1,"x":780,"z":122,"name":"Kayıbalık","r":2.443460952792062},{"id":31,"type":"city","k":1,"x":1106,"z":-148,"name":"Akşehir"},{"id":32,"type":"city","k":1,"x":852,"z":654,"name":"Tonyuk","st":"City_Kayra_Flat","r":2.7750735106709836},{"id":3,"type":"castle","k":1,"x":723,"z":-109,"name":"Akhisar"},{"id":18,"type":"castle","k":1,"x":1173,"z":-574,"name":"Kurtkale"},{"id":20,"type":"castle","k":1,"x":1238,"z":615,"name":"Taşlıbel","r":4.555309347705201},{"id":33,"type":"castle","k":1,"x":240,"z":116,"name":"Karataş"},{"id":34,"type":"castle","k":1,"x":966,"z":1189,"name":"Bozhisar","r":4.71238898038469},{"id":1,"type":"city","k":2,"x":-483,"z":630,"name":"Kızılkale"},{"id":35,"type":"city","k":2,"x":151,"z":923,"name":"Akbelde"},{"id":36,"type":"city","k":2,"x":-834,"z":1077,"name":"Kumkent"},{"id":4,"type":"castle","k":2,"x":-268,"z":1139,"name":"Burçkale"},{"id":19,"type":"castle","k":2,"x":-1234,"z":990,"name":"Sancakburç"},{"id":17,"type":"castle","k":2,"x":371,"z":627,"name":"Kumhisar"},{"id":37,"type":"castle","k":2,"x":476,"z":1118,"name":"Kızılburç"},{"id":38,"type":"castle","k":2,"x":-823,"z":726,"name":"Kalavun"},{"id":2,"type":"city","k":3,"x":-738,"z":426,"name":"Arkadya"},{"id":39,"type":"city","k":3,"x":-1204,"z":-257,"name":"Vespera","r":1.675516081914556},{"id":58,"type":"city","k":3,"x":-80,"z":103,"name":"Aetolya"},{"id":5,"type":"castle","k":3,"x":-442,"z":-176,"name":"Kastron","r":2.0071286397934784},{"id":6,"type":"castle","k":3,"x":-145,"z":-316,"name":"Sideron","r":6.038839211900381},{"id":30,"type":"castle","k":3,"x":-1071,"z":527,"name":"Mermerhisar","r":1.7104226669544431},{"id":59,"type":"castle","k":3,"x":-937,"z":157,"name":"Heliopol"},{"id":60,"type":"castle","k":3,"x":-17,"z":495,"name":"Korint"},{"id":40,"type":"city","k":4,"x":532,"z":-1144,"name":"Severgrad","r":5.969026041820607},{"id":41,"type":"city","k":4,"x":1079,"z":-863,"name":"Ladograd"},{"id":42,"type":"city","k":4,"x":205,"z":-427,"name":"Tver","r":4.310963252425994},{"id":44,"type":"castle","k":4,"x":587,"z":-326,"name":"Akorman"},{"id":45,"type":"castle","k":4,"x":1159,"z":-1132,"name":"Ayazkale","r":0},{"id":46,"type":"castle","k":4,"x":326,"z":-892,"name":"Çamhisar"},{"id":47,"type":"castle","k":4,"x":777,"z":-787,"name":"Buzkale"},{"id":48,"type":"castle","k":4,"x":251,"z":-1236,"name":"Kurtburcu","r":0.2792526803190931},{"id":49,"type":"city","k":5,"x":-240,"z":-991,"name":"Valenburg","st":"City_Valen_Flat","r":5.078908123303499},{"id":50,"type":"city","k":5,"x":-1213,"z":-965,"name":"Eisenstad","r":0.6806784082777888},{"id":51,"type":"city","k":5,"x":-284,"z":-507,"name":"Ostarad","r":0.5585053606381853},{"id":53,"type":"castle","k":5,"x":-785,"z":-751,"name":"Demirhisar","r":5.61996019142174},{"id":54,"type":"castle","k":5,"x":-679,"z":-466,"name":"Aslanburcu","r":2.897246558310588},{"id":55,"type":"castle","k":5,"x":-870,"z":-1180,"name":"Taşköprü"},{"id":56,"type":"castle","k":5,"x":58,"z":-768,"name":"Şahinkaya"},{"id":57,"type":"castle","k":5,"x":-1174,"z":-705,"name":"Kızılsancak","r":2.897246558310588},{"id":7,"type":"village","k":1,"x":564,"z":109,"name":"Yeşilova Köyü","pid":0},{"id":100,"type":"village","k":1,"x":566,"z":-106,"name":"Pınarbaşı Köyü","pid":3},{"id":101,"type":"village","k":1,"x":1224,"z":-286,"name":"Taşlıca Köyü","pid":31},{"id":102,"type":"village","k":1,"x":981,"z":-4,"name":"Gümüşdere Köyü","pid":31},{"id":103,"type":"village","k":1,"x":227,"z":210,"name":"Çamlıbel Köyü","pid":33},{"id":104,"type":"village","k":4,"x":823,"z":-713,"name":"Bozkırköy Köyü","pid":47},{"id":105,"type":"village","k":1,"x":940,"z":171,"name":"Söğütlü Köyü","pid":0},{"id":106,"type":"village","k":1,"x":1252,"z":424,"name":"Kızılpınar Köyü","pid":20},{"id":107,"type":"village","k":1,"x":922,"z":424,"name":"Akçaköy Köyü","r":1.7802358370342155,"pid":32},{"id":108,"type":"village","k":2,"x":609,"z":989,"name":"Nahle Köyü","pid":37},{"id":109,"type":"village","k":2,"x":158,"z":761,"name":"Zeytuniye Köyü","pid":35},{"id":110,"type":"village","k":1,"x":1151,"z":994,"name":"Rabiye Köyü","pid":34},{"id":111,"type":"village","k":2,"x":-1229,"z":1099,"name":"Hurmalık Köyü","pid":19},{"id":112,"type":"village","k":2,"x":-419,"z":452,"name":"Kervanbaşı Köyü","pid":1},{"id":113,"type":"village","k":2,"x":-234,"z":672,"name":"Vahaköy Köyü","pid":1},{"id":114,"type":"village","k":1,"x":596,"z":628,"name":"Tuzluköy Köyü","st":"Village_Kayra","r":0,"pid":32},{"id":115,"type":"village","k":2,"x":93,"z":1121,"name":"Kumluk Köyü","pid":35},{"id":116,"type":"village","k":2,"x":-990,"z":780,"name":"Ilıca Köyü","pid":38},{"id":117,"type":"village","k":3,"x":-896,"z":489,"name":"Elaion Köyü","pid":2},{"id":118,"type":"village","k":3,"x":-733,"z":109,"name":"Petrion Köyü","pid":59},{"id":119,"type":"village","k":3,"x":-338,"z":-45,"name":"Kalavrya Köyü","r":1.1693705988362009,"pid":5},{"id":120,"type":"village","k":3,"x":-276,"z":181,"name":"Zeytinlik Köyü","pid":58},{"id":121,"type":"village","k":3,"x":-44,"z":-443,"name":"Kayaaltı Köyü","pid":6},{"id":122,"type":"village","k":3,"x":72,"z":-25,"name":"Mermerköy Köyü","pid":58},{"id":123,"type":"village","k":2,"x":-1022,"z":1207,"name":"Defneova Köyü","pid":36},{"id":124,"type":"village","k":3,"x":-533,"z":283,"name":"Limanköy Köyü","pid":2},{"id":125,"type":"village","k":2,"x":294,"z":521,"name":"Koruköy Köyü","pid":17},{"id":126,"type":"village","k":5,"x":151,"z":-859,"name":"Kuzeyova Köyü","pid":56},{"id":127,"type":"village","k":4,"x":453,"z":-956,"name":"Kavakdere Köyü","pid":46},{"id":128,"type":"village","k":4,"x":935,"z":-1005,"name":"Karlıbel Köyü","pid":41},{"id":129,"type":"village","k":4,"x":729,"z":-1149,"name":"Gölbaşı Köyü","r":0,"pid":40},{"id":130,"type":"village","k":4,"x":1259,"z":-922,"name":"Ayazköy Köyü","pid":41},{"id":131,"type":"village","k":1,"x":1037,"z":-409,"name":"Buzdere Köyü","pid":18},{"id":132,"type":"village","k":4,"x":941,"z":-1215,"name":"Çamlıköy Köyü","st":"Village_Lumber","r":0,"pid":45},{"id":133,"type":"village","k":4,"x":491,"z":-1233,"name":"Kuzeyburç Köyü","r":5.23598775598299,"pid":40},{"id":134,"type":"village","k":4,"x":162,"z":-1151,"name":"Kışlaköy Köyü","pid":48},{"id":135,"type":"village","k":5,"x":-1064,"z":-1086,"name":"Meşelik Köyü","pid":50},{"id":136,"type":"village","k":5,"x":-512,"z":-1169,"name":"Demirözü Köyü","r":6.265732014659642,"pid":49},{"id":137,"type":"village","k":5,"x":-1252,"z":-822,"name":"Aladağ Köyü","r":2.583087292951607,"pid":57},{"id":138,"type":"village","k":5,"x":-539,"z":-434,"name":"Yeşilvadi Köyü","r":2.8623399732707,"pid":54},{"id":139,"type":"village","k":3,"x":-974,"z":-389,"name":"Taşlıköy Köyü","pid":39},{"id":140,"type":"village","k":5,"x":-739,"z":-1060,"name":"Aslanova Köyü","pid":55},{"id":141,"type":"village","k":5,"x":-1188,"z":-1247,"name":"Kızılkoru Köyü","pid":50},{"id":142,"type":"village","k":5,"x":-495,"z":-619,"name":"Vadibaşı Köyü","pid":51},{"id":143,"type":"village","k":5,"x":-940,"z":-830,"name":"Sancakköy Köyü","pid":53},{"id":200,"type":"village","k":5,"x":-362,"z":-890,"name":"Ovapınar Köyü","st":"Village_Valen","pid":49},{"id":201,"type":"village","k":5,"x":-161,"z":-594,"name":"Nehirova Köyü","st":"Village_Valen","pid":51},{"id":202,"type":"village","k":4,"x":380,"z":-579,"name":"Kayabaşı Köyü","pid":42},{"id":203,"type":"village","k":4,"x":146,"z":-590,"name":"Buzpınar Köyü","pid":42},{"id":204,"type":"village","k":4,"x":400,"z":-232,"name":"Karaorman Köyü","pid":44},{"id":205,"type":"village","k":2,"x":-398,"z":931,"name":"Tepeburç Köyü","pid":4},{"id":206,"type":"village","k":2,"x":-684,"z":933,"name":"Kumluca Köyü","pid":36},{"id":207,"type":"village","k":3,"x":-1163,"z":444,"name":"Taşrak Köyü","st":"Village_Arion","pid":30},{"id":208,"type":"village","k":3,"x":-1208,"z":-50,"name":"Maden Köyü","st":"Village_Mining","r":2.216568150032799,"pid":39},{"id":209,"type":"village","k":3,"x":135,"z":526,"name":"Akorid Köyü","st":"Village_Arion","pid":60}];
 const DEFAULT_SETTLE_REV = 2; // nihai harita sürümü: kayıtlı düzen bundan eskiyse (rev yok/küçük) yok sayılır, yeni harita gelir
 // ---------- Three.js Renderer ----------
 // 1.45: ısı ve güç ayarları. Kalite (çözünürlük + gölge), kare sınırı ve "yüksek performans" tercihi hatırlanır.
@@ -2192,9 +2197,8 @@ const SETTLEMENTS = (() => {
       const c = CORE_SETTLEMENTS.find(c => c.id === e.id);
       const gar = e.type === 'village' ? undefined : (c && c.type === e.type && c.garrison ? { ...c.garrison } : { ...DEFAULT_GARRISON[e.type] });
       const s = mkS(e.id, e.type, e.name || 'Yerleşke', e.k, e.x / WS, e.z / WS, null, gar);
-      if (e.st) s.style = e.st;
+      if (e.st) s.style = e.st.replace(/_Sloped$/, '_Flat'); // 1.60.0: eğimli (doğal zemin) görünüm kaldırıldı; her yerleşkenin zemini düzlenir
       if (Number.isFinite(e.r)) s.yaw = e.r;
-      if (e.nf) s.nf = 1;
       if (e.type === 'village') s.parentId = e.pid;
       return s;
     });
@@ -2924,6 +2928,10 @@ function updateTerrainGeometry() {
       if (BF.k === 'dere') { w = 0.85 * bfBlend(x, z) * (1 - clamp((Math.abs(z - streamZ(x)) - 3) / 4, 0, 1)); tr = 0.55; tg = 0.49; tb = 0.34; }
       else if (BF.k === 'orman') { w = 0.6 * bfBlend(x, z) * clamp((fieldForestN(x, z) - 0.1) / 0.4, 0, 1); tr = 0.2; tg = 0.3; tb = 0.12; }
       if (w > 0) { r += (tr - r) * w; g += (tg - g) * w; b += (tb - b) * w; }
+      // 1.60.0: yamaç gölgesi ve yükseklik tonu: tepeler uzaktan ve yatık kameradan seçilir
+      const e = 1.6, gx = (H(x + e, z) - H(x - e, z)) / (2 * e), gz = (H(x, z + e) - H(x, z - e)) / (2 * e);
+      const sh = clamp(1 + (-gx * 0.6 + gz * 0.45) * 2.2, 0.66, 1.28), ht = clamp(bfRelief(x, z) / 7, -1, 1) * bfBlend(x, z);
+      r *= sh * (1 + 0.1 * ht); g *= sh * (1 + 0.07 * ht); b *= sh * (1 - 0.05 * ht);
     }
     col.setXYZ(i, r, g, b);
   }
@@ -7657,7 +7665,7 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
   sendStartBattle();
 
   if (!myId) showToast(`👁️ ${names[lead]} savaşıyor (${encName}). Uzakta olduğun için yukarıdan izliyorsun.`);
-  else if (deployT > 0) showToast(`⚑ Diziliş: grubunu seç, haritaya dokunup yerleştir.`);
+  else if (deployT > 0) showToast(`⚑ Savaş planı: grubunu seç, haritaya dokunup yerleştir. Hazır olunca ⚔️ SALDIR.`);
   else if (isSiege) showToast(`🏰 ${encName} Kuşatması Başladı!`);
   else if (allyJoined) showToast(`🤝 ${names[1]} takviye olarak savaşa katıldı!`);
   else showToast(`⚔️ ${encName} ile savaş başladı!`);
@@ -8274,6 +8282,8 @@ function creditHit(by, dmg, killed) {
   } else if (by.troopKey && (by.al || by.gar)) {
     // 1.36.7: müttefik lord ve garnizon askerlerinin öldürdükleri raporda ayrı gösterilir
     if (killed) { const ak = bxp.ak || (bxp.ak = {}), key = by.al ? 'L' + by.al : 'G', g = ak[key] || (ak[key] = {}); g[by.troopKey] = (g[by.troopKey] || 0) + 1; }
+  } else if (by.cmp) { // 1.60.0: yoldaşın indirdikleri raporda
+    if (killed) { const c = bxp.ck || (bxp.ck = {}); c[by.cmp] = (c[by.cmp] || 0) + 1; }
   } else if (by.troopKey && !by.al && !by.cmp) {
     const t = bxp.troop[slot];
     t[by.troopKey] = (t[by.troopKey] || 0) + dmg * 0.08 + (killed ? 3 : 0);
@@ -8402,7 +8412,7 @@ function spawnCompanions(slot) {
     const d = npcDef(c.i); if (!d) return;
     const tk = d.pr === 'asker' && d.g === 'f' ? 'rng2' : CMP_TROOP[d.pr][d.lv - 1], T = TROOP_TYPES[tk];
     const u = newUnit(0, me.x + (k - 1) * 1.7, me.z - 2, { owner: slot, troopKey: tk, hp: Math.round(T.hp * (1.4 + 0.2 * d.lv)), dmg: Math.round(T.dmg * (1.05 + 0.08 * d.lv)), armor: T.armor + d.lv, formIdx: 90 + k });
-    u.cmp = c.i + 1;
+    u.cmp = c.i + 1; (bxp.cs || (bxp.cs = {}))[u.cmp] = slot; // 1.60.0: savaşa katılan yoldaş (rapor)
   });
 }
 const cmpTag = u => { const d = npcDef(u.cmp - 1); return d ? d.P.ic + ' ' + d.n : '🤝 Yoldaş'; };
@@ -8852,6 +8862,17 @@ const innTag = u => {
 };
 // ---------- 0.8.1: SAVAŞ ÖNCESİ KARAR (Saldır / Vazgeç / Kaç / Geride asker bırak / Askerlerini gönder) ----------
 function encSlots(pd) { return pd.together ? [0, 1] : [pd.dec]; }
+// 1.60.0: KARŞILAŞMA SOHBETİ — çete korkarsa haraç teklif eder, ya da sen çeteye haraç verirsin; düşman lordla müzakere ya da savaşmama bedeli
+const encRatio = pd => (pd.myPow || 1) / Math.max(1, pd.ePow || 1);
+const tribTake = pd => Math.round(20 + (pd.ePow || 0) * 0.25);        // korkan çetenin verdiği haraç
+const tribPay = pd => Math.round(30 + (pd.ePow || 0) * 0.5);          // çeteye ödenen haraç
+const banditScared = pd => pd.kind === 'field' && encRatio(pd) >= 2;
+function lordBribe(pd) { const L = worldState.lords.find(l => l.id === pd.id); return Math.round((60 + (pd.ePow || 0) * 0.6) * (L ? perCostMul(L) : 1)); }
+function negChance(pd) {
+  const L = worldState.lords.find(l => l.id === pd.id); if (!L) return 0;
+  const r = encRatio(pd), p = 0.15 + 0.45 * (r - 0.8) + lrel(pd.dec, L.id) / 100 + 0.04 * PL(pd.dec).tr.tak + (perOf(L) === 'onurlu' ? 0.1 : perOf(L) === 'hirsli' ? -0.1 : 0) + (pd.att ? 0.1 : 0);
+  return Math.round(clamp(p, 0.05, 0.9) * 100);
+}
 function fleeChance(slots, target) {
   let n = 0, cav = 0;
   for (const s of slots) {
@@ -8899,7 +8920,41 @@ function resolveEncounter(choice) {
   };
   // 1.44: ortak tek başına saldırıya uğradıysa savaşı o yapar (kurucunun cihazında yürür, kurucu izler)
   const lead = slots.includes(0) ? 0 : 1, canBattle = lead === 0 || (mode === 'host' && isCoopConnected());
-  if (choice === 'battle' && canBattle) { beginCombatEncounter(pd.kind, target, pd.together === 1, { lead }); return; }
+  if (choice === 'battle' && canBattle) {
+    const cry = ['"Sancak için! Saldırın!"', '"Kılıçlar çekilsin! Hücuma!"', '"Bugün geri dönmek yok! İleri!"'];
+    ev(['k', `⚔️ ${names[lead]}: ${cry[Math.floor(Math.random() * cry.length)]}`]); // 1.60.0: saldırı narası
+    beginCombatEncounter(pd.kind, target, pd.together === 1, { lead }); return;
+  }
+  // 1.60.0: haraç ve müzakere
+  const goAway = (sec, txt) => { calm(sec); pushAway(); ev(['encres', txt, slots]); };
+  if (choice === 'trib_take' && banditScared(pd)) {
+    const T = tribTake(pd), each = Math.floor(T / slots.length);
+    for (const s of slots) PL(s).gold += each;
+    goAway(30, `🪙 ${pd.name} kesesini bıraktı: "Al, al! Yeter ki canımıza dokunma!"\nHaraç: +${T}🪙. Çete uzaklaştı.`);
+    return;
+  }
+  if (choice === 'trib_pay' && pd.kind === 'field') {
+    const C = tribPay(pd), ps = PL(pd.dec); if (ps.gold < C) return (W.pending = pd);
+    ps.gold -= C; for (const s of slots) PL(s).morale = Math.max(10, PL(s).morale - 3);
+    goAway(30, `💰 Haraç ödendi (−${C}🪙). ${pd.name}: "Akıllı adamsın. Yolun açık olsun… bu seferlik."\nAskerlerin bunu pek sevmedi: moral −3.`);
+    return;
+  }
+  if (choice === 'neg' && pd.kind === 'lord' && !pd.neg) {
+    const L = target;
+    if (Math.random() * 100 < negChance(pd)) {
+      goAway(40, `🤝 ${L.n}: "${perOf(L) === 'onurlu' ? 'Sözüne güveniyorum. Bugün kan dökülmeyecek.' : perOf(L) === 'acgozlu' ? 'Savaş pahalı iş… Peki, yolumuza gidelim.' : 'Bu seferlik. Bir dahaki karşılaşmamızda bu kadar şanslı olmayacaksın.'}"\nMüzakere başarılı, ordular ayrıldı.`);
+      return;
+    }
+    pd.neg = 1; pd.say = `🗣️ ${L.n}: "${perOf(L) === 'hirsli' ? 'Konuşacak bir şey yok! Kılıçlar konuşsun!' : 'Sözlerin boş. Ya savaş ya teslim ol!'}"`;
+    W.pending = pd; return;
+  }
+  if (choice === 'bribe' && pd.kind === 'lord' && !pd.bribe) {
+    const L = target, C = lordBribe(pd), ps = PL(pd.dec); if (ps.gold < C) return (W.pending = pd);
+    if (perOf(L) === 'onurlu') { pd.bribe = 1; pd.say = `🗣️ ${L.n}: "Onurumu altınla mı satın alacaksın? Utan!"`; W.pending = pd; return; }
+    ps.gold -= C;
+    goAway(40, `💰 ${L.n} keseyi tarttı: "${perOf(L) === 'acgozlu' ? 'Hah! İşte anlaştık.' : 'Peki. Bu altın seni bugün kurtardı.'}"\nSavaşmama bedeli: −${C}🪙. Ordular ayrıldı.`);
+    return;
+  }
   if (choice === 'auto' || (choice === 'battle' && !canBattle)) { autoBattle(pd, target, slots); return; }
   const dropAtkCv = () => {
     const cv = (W.caravans || []).find(c => c.owner >= 0 && c.atk && c.atk.kind === pd.kind && c.atk.id === pd.id);
@@ -9632,7 +9687,8 @@ function finalizeBattleRewards(win, retreat) {
       if (wd) ps.wnd[k] = (ps.wnd[k] || 0) + wd;
       rp.push([k, Math.round((earned[k] || 0) + (win ? b * 4 : 0)), tk[k] || 0, fell - wd, wd, b]);
     }
-    ps.last = { food, foodLost, loot: win && lootSlots.includes(s) ? share : 0, xp: act + res, mor: moralDelta, out, kills: bxp.kills[s], item, sold, rp, ag, co: slots.length > 1 ? 1 : 0 };
+    const cp = Object.keys(bxp.cs || {}).filter(c => bxp.cs[c] === s).map(c => [+c - 1, (bxp.ck && bxp.ck[c]) || 0, bxp.cf && bxp.cf[c] ? 1 : 0]); // 1.60.0: yoldaşlar [npc, indirdi, yaralandı]
+    ps.last = { cp, food, foodLost, loot: win && lootSlots.includes(s) ? share : 0, xp: act + res, mor: moralDelta, out, kills: bxp.kills[s], item, sold, rp, ag, co: slots.length > 1 ? 1 : 0 };
   }
   if (win && enc && enc.kind === 'siege') checkVictory();
 }
@@ -10707,7 +10763,7 @@ function kill(t, by) {
   if (t.mounted) { const h = hb(t.horse); if (h) { h.rider = 0; h.speed *= 0.5; } t.mounted = 0; t.horse = 0; }
   if (by && by.player >= 0) ev(['k', `⚔ ${names[by.player]} bir düşmanı indirdi`]);
   if (t.player >= 0) ev(['k', `☠ ${names[t.player]} yaralandı`]);
-  if (t.cmp) ev(['k', `🩹 ${cmpTag(t)} yaralanıp düştü (savaştan sonra yine yanında)`]); // 1.57.0
+  if (t.cmp) { ev(['k', `🩹 ${cmpTag(t)} yaralanıp düştü (savaştan sonra yine yanında)`]); (bxp.cf || (bxp.cf = {}))[t.cmp] = 1; } // 1.57.0 · 1.60.0: rapor
   moraleOnDeath(t);
 }
 
@@ -11065,8 +11121,7 @@ function flankArrive(u) {
 // Geri çekilme noktası: kendi tarafımızın gerisi
 const retreatPos = u => ({ x: clamp(u.x * 0.7, -40, 40), z: (siegeState.active ? 38 : 72) * (u.team ? 1 : -1) });
 // Diziliş evresi: savaş donuk, "tut" emri verilen gruplar anında yerine geçer
-function stepDeploy(dt) {
-  deployT -= dt;
+function stepDeploy(dt) { // 1.60.0: süre yok; savaş yalnız SALDIR ile başlar (deployT > 0 "dizilişteyiz" demek)
   trackOrders();
   assignGroupSlots();
   for (const u of units) {
@@ -15855,6 +15910,9 @@ $('bmap').addEventListener('pointerdown', e => {
   if (deployT > 0) p.z = Math.min(p.z, DEP_Z);
   orderHoldAt(p.x, p.z);
 });
+// 1.60.0: savaş planı kutusu açılır kapanır (seçim cihazda saklanır)
+$('deployBox').classList.toggle('min', localStorage.getItem('sancak_dpmin') === '1');
+$('btnDeployTog').onclick = () => { const m = $('deployBox').classList.toggle('min'); try { localStorage.setItem('sancak_dpmin', m ? '1' : '0'); } catch (e) { } };
 $('btnDeployGo').onclick = () => {
   if (mode === 'client') send({ t: 'rdy' }); else inputs[0].rdy = true;
   $('btnDeployGo').disabled = true; $('btnDeployGo').textContent = '⏳ Müttefik bekleniyor…';
@@ -16156,9 +16214,10 @@ cvs.addEventListener('pointerdown', e => {
     }
     return;
   }
-  if (birdDeploy()) { // 1.56: kuş bakışı diziliş: sürükle = kaydır, dokun = seçili grubu oraya diz
-    depPtr = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, mv: false };
+  if (birdDeploy()) { // 1.56: kuş bakışı diziliş: sürükle = kaydır, dokun = seçili grubu oraya diz · 1.60.0: iki parmak / sağ tuş döndürür, yatırır, yakınlaştırır
+    dPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, mv: false, btn: e.button });
     try { cvs.setPointerCapture(e.pointerId); } catch (err) { }
+    if (dPtrs.size === 2) { const [a, b] = [...dPtrs.values()]; dPinch = Math.hypot(a.x - b.x, a.y - b.y); dTwist = Math.atan2(b.y - a.y, b.x - a.x); dMidY = (a.y + b.y) / 2; for (const q of dPtrs.values()) q.mv = true; }
     return;
   }
   if (!isTouch && gameState === 'battle' && document.pointerLockElement !== cvs) {
@@ -16198,21 +16257,36 @@ const wPtrUp = e => {
 };
 cvs.addEventListener('pointerup', wPtrUp);
 // 1.56: KUŞ BAKIŞI DİZİLİŞ — kamera ordunun üstünde; ekranı sürükleyerek kaydır, araziye dokunarak grubu yerleştir
-let depCam = { x: 0, z: -33 }, depPtr = null, depOn = 0;
+// 1.60.0: kamera serbest: hedef nokta (x, z) çevresinde döner (yaw), yatar (pit) ve uzaklaşır (d)
+let depCam = { x: 0, z: -22, yaw: 0, pit: 0.6, d: 72 }, depOn = 0;
+const dPtrs = new Map(); let dPinch = 0, dTwist = 0, dMidY = 0;
+const depClamp = () => { depCam.x = clamp(depCam.x, -75, 75); depCam.z = clamp(depCam.z, -75, 75); depCam.d = clamp(depCam.d, 28, 120); depCam.pit = clamp(depCam.pit, 0.3, 1.25); };
 const birdDeploy = () => gameState === 'battle' && deployT > 0 && !siegeState.active && !(typeof innView !== 'undefined' && innView);
 cvs.addEventListener('pointermove', e => {
-  if (!depPtr || e.pointerId !== depPtr.id || !birdDeploy()) return;
-  const dx = e.clientX - depPtr.x, dy = e.clientY - depPtr.y;
-  depPtr.x = e.clientX; depPtr.y = e.clientY;
-  if (Math.hypot(e.clientX - depPtr.sx, e.clientY - depPtr.sy) > 9) depPtr.mv = true;
-  if (!depPtr.mv) return;
-  const k = 110 / Math.max(320, innerHeight);
-  depCam.x = clamp(depCam.x + dx * k, -60, 60); depCam.z = clamp(depCam.z + dy * k, -62, 24);
+  const p = dPtrs.get(e.pointerId);
+  if (!p || !birdDeploy()) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y;
+  p.x = e.clientX; p.y = e.clientY;
+  if (dPtrs.size >= 2) { // iki parmak: kıstır = yakınlaş, çevir = döndür, birlikte yukarı-aşağı = yatır
+    const [a, b] = [...dPtrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (dPinch > 0 && d > 0) depCam.d *= dPinch / d;
+    dPinch = d;
+    const tw = Math.atan2(b.y - a.y, b.x - a.x); let da = tw - dTwist; if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU;
+    depCam.yaw += da; dTwist = tw;
+    const my = (a.y + b.y) / 2; depCam.pit += (my - dMidY) * 0.005; dMidY = my;
+    depClamp(); return;
+  }
+  if (!p.mv && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 9) p.mv = true;
+  if (!p.mv) return;
+  if (p.btn === 2 || p.btn === 1) { depCam.yaw -= dx * 0.008; depCam.pit += dy * 0.004; depClamp(); return; } // fare: sağ / orta tuş döndürür ve yatırır
+  const k = depCam.d * 1.5 / Math.max(320, innerHeight), fx = Math.sin(depCam.yaw), fz = Math.cos(depCam.yaw); // sürükle: meydanı kaydır (kameranın baktığı yöne göre)
+  depCam.x += (dx * fz + dy * fx) * k; depCam.z += (-dx * fx + dy * fz) * k; depClamp();
 });
+cvs.addEventListener('wheel', e => { if (!birdDeploy()) return; depCam.d *= 1 + Math.sign(e.deltaY) * 0.1; depClamp(); }, { passive: true });
 function depUp(e) {
-  if (!depPtr || e.pointerId !== depPtr.id) return;
-  const p = depPtr; depPtr = null;
-  if (p.mv || !birdDeploy() || !terrainMesh) return;
+  const p = dPtrs.get(e.pointerId); if (!p) return;
+  dPtrs.delete(e.pointerId); if (dPtrs.size < 2) dPinch = 0;
+  if (p.mv || p.btn !== 0 || dPtrs.size || !birdDeploy() || !terrainMesh) return;
   const r = cvs.getBoundingClientRect(), rc = new THREE.Raycaster();
   rc.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
   const hit = rc.intersectObject(terrainMesh, false)[0];
@@ -16220,9 +16294,9 @@ function depUp(e) {
   orderHoldAt(hit.point.x, Math.min(hit.point.z, DEP_Z));
 }
 cvs.addEventListener('pointerup', depUp);
-cvs.addEventListener('pointercancel', e => { if (depPtr && e.pointerId === depPtr.id) depPtr = null; });
+cvs.addEventListener('pointercancel', e => { dPtrs.delete(e.pointerId); if (dPtrs.size < 2) dPinch = 0; });
 cvs.addEventListener('pointercancel', wPtrUp);
-cvs.addEventListener('contextmenu', e => { if (gameState === 'world') e.preventDefault(); });
+cvs.addEventListener('contextmenu', e => { if (gameState === 'world' || birdDeploy()) e.preventDefault(); });
 document.body.classList.toggle('is-touch', !!isTouch);
 $('btnCamFocus').onclick = () => { worldYaw = 0; worldTilt = 1.05; worldZoom = 1; camAt = null; }; // 1.8: kamerayı birliğine odakla
 
@@ -16958,7 +17032,7 @@ function enterBattleUI() {
   else $('help').classList.remove('hidden');
   camYaw = 0; camPitch = 0.16; resultShown = false; GSLOT = {}; fxReset();
   resetMyOrders();
-  $('btnDeployGo').disabled = false; $('btnDeployGo').textContent = '⚔️ SAVAŞA BAŞLA';
+  $('btnDeployGo').disabled = false; $('btnDeployGo').textContent = '⚔️ SALDIR';
 }
 
 function startCampaign(save) {
@@ -17268,6 +17342,7 @@ function showResult() {
   // 1.28: birlikteki her asker türü için kazanılan XP, öldürülen, ölen, yaralı ve kalan
   const rp = L.rp || [], tot = [0, 0, 0, 0, 0];
   let rows = `<tr class="me"><td>👤 ${cleanName(names[mySlot()]) || 'Komutan'}</td><td>+${L.xp || 0}</td><td>${L.kills || 0}</td><td>—</td><td>—</td><td>—</td></tr>`;
+  for (const [i, kl, wd] of L.cp || []) { const d = npcDef(i); if (d) rows += `<tr class="me"><td>${d.P.ic} ${d.n}</td><td>—</td><td>${kl}</td><td>—</td><td>${wd ? '<span style="color:#f6e05e">1</span>' : 0}</td><td>1</td></tr>`; } // 1.60.0: yoldaşlar
   for (const [k, xp, kl, dd, wd, lf] of rp) {
     const T = TROOP_TYPES[k]; if (!T) continue;
     tot[0] += xp; tot[1] += kl; tot[2] += dd; tot[3] += wd; tot[4] += lf;
@@ -17440,7 +17515,7 @@ function renderEncounter() {
   const pd = worldState.pending;
   if (!pd || gameState !== 'world') { if (encKey) { encKey = ''; modal.classList.add('hidden'); } return; }
   const ms = mySlot();
-  const key = [pd.kind, pd.id, pd.dec, ms, pd.chance, pd.leave].join('_');
+  const key = [pd.kind, pd.id, pd.dec, ms, pd.chance, pd.leave, pd.neg, pd.bribe, pd.say, PL(ms).gold].join('_');
   if (key === encKey) return;
   encKey = key;
   const slots = encSlots(pd);
@@ -17455,6 +17530,12 @@ function renderEncounter() {
   }
   let txt = `“${pd.kind === 'lord' ? (pd.att ? 'Pusu mu bu?! Mızrakları kaldırın!' : 'Sonunda yakaladık seni!') : pd.kind === 'caravan' ? 'Muhafızlar, kervanı koruyun!' : pd.att ? 'Kim var orada?!' : L_TAUNT[(pd.id || 0) % L_TAUNT.length]}”\n${pd.eCount} asker · ⚡${pd.ePow}  —  sizin gücünüz ⚡${pd.myPow}\n`
     + (pd.att ? 'Seni henüz fark etmediler ya da kaçıyorlar.' : 'Seni kovalıyorlar ve yetiştiler.');
+  { // 1.60.0: karşılaşma sohbeti
+    const L = pd.kind === 'lord' && worldState.lords.find(l => l.id === pd.id);
+    if (banditScared(pd)) txt += `\n\n💀 Haydut başı ordunu görünce yutkundu: "Dur, dur! Kan dökmeyelim. Al şu keseyi, yolumuza gidelim."`;
+    else if (L) txt += `\n\n🛡️ ${L.n} (${perTag(L)}): "${perOf(L) === 'onurlu' ? 'Sancağını tanıyorum. Konuşacak mıyız, yoksa kılıçlar mı konuşacak?' : perOf(L) === 'acgozlu' ? 'Savaşın bedeli ağırdır. Belki başka bir yolu vardır…' : 'Karşımda durmaya cesaretin var demek.'}"`;
+    if (pd.say) txt += '\n\n' + pd.say;
+  }
   const dcv = (worldState.caravans || []).find(c => c.owner === ms && c.atk && (c.atk === 1 || (c.atk.kind === pd.kind && c.atk.id === pd.id)));
   if (dcv) txt += `\n🐫 ${dcv.name} saldırı altında! Vazgeçer ya da kaçarsan kervan soyulur.`; // 1.41
   const box = $('encBtns'); box.innerHTML = '';
@@ -17468,6 +17549,15 @@ function renderEncounter() {
     const canBattle = slots.includes(0);
     if (canBattle) add(pd.att ? '⚔️ Saldır' : '⚔️ Savaş', 'battle', 'btn primary');
     add('🎲 Askerlerini gönder (otomatik savaş)', 'auto', canBattle ? 'btn' : 'btn primary');
+    { // 1.60.0: haraç ve müzakere
+      const g = PL(ms).gold;
+      if (banditScared(pd)) add(`🪙 Haracı al (+${tribTake(pd)}🪙), bırak gitsinler`, 'trib_take', 'btn info');
+      else if (pd.kind === 'field') { const C = tribPay(pd); add(`💰 "Al bunu, yolumuzdan çekilin." Haraç öde (${C}🪙)`, 'trib_pay', 'btn', g < C); }
+      if (pd.kind === 'lord') {
+        add(pd.neg ? '🗣️ Müzakere reddedildi' : `🗣️ "Bugün kan dökmek zorunda değiliz." Müzakere et (şans %${negChance(pd)})`, 'neg', 'btn info', !!pd.neg);
+        const C = lordBribe(pd); add(pd.bribe ? '💰 Altın reddedildi' : `💰 Savaşmamak için ${C}🪙 teklif et`, 'bribe', 'btn', !!pd.bribe || g < C);
+      }
+    }
     if (pd.att) add('↩️ Vazgeç', 'retreat');
     else {
       add(`🏃 Kaç (şans %${pd.chance})`, 'flee');
@@ -17961,10 +18051,13 @@ function frame(now) {
     // 1.9: iki kamera — yakın çekim (omuz üstü) ve biraz uzak çekim (askeri ve çevresini birlikte gösterir)
     if (birdDeploy()) { // 1.56: diziliş kuş bakışı: ordunun arkasından ve yukarıdan meydanı gösterir
       meMounted = false;
-      if (!depOn) { depOn = 1; depCam = { x: 0, z: -33 }; }
-      const by = H(depCam.x, depCam.z), cv = new THREE.Vector3(depCam.x, by + 58, depCam.z - 44);
-      if (camera.position.distanceTo(cv) > 45) camera.position.copy(cv); else camera.position.lerp(cv, Math.min(1, dt * 8));
-      camera.lookAt(camera.position.x, by, camera.position.z + 50);
+      if (!depOn) { depOn = 1; depCam = { x: 0, z: -22, yaw: 0, pit: 0.6, d: 72 }; }
+      // 1.60.0: yatık, dönebilen kamera: tepeler yandan görünür
+      const by = H(depCam.x, depCam.z), cpt = Math.cos(depCam.pit), fx = Math.sin(depCam.yaw), fz = Math.cos(depCam.yaw);
+      const cv = new THREE.Vector3(depCam.x - fx * cpt * depCam.d, by + Math.sin(depCam.pit) * depCam.d, depCam.z - fz * cpt * depCam.d);
+      cv.y = Math.max(cv.y, H(cv.x, cv.z) + 5);
+      if (camera.position.distanceTo(cv) > 60) camera.position.copy(cv); else camera.position.lerp(cv, Math.min(1, dt * 10));
+      camera.lookAt(depCam.x, by, depCam.z);
       if (Math.abs(camera.fov - 60) > 0.05) { camera.fov = 60; camera.updateProjectionMatrix(); }
     } else if (!spec) {
     depOn = 0;
@@ -18098,7 +18191,6 @@ function frame(now) {
     $('deployBox').classList.toggle('hidden', !dep);
     setBattlePhase(dep ? 'deploy' : 'fight');
     if (dep) {
-      $('deployT').textContent = Math.ceil(deployT);
       $('deployPlan').textContent = PLAN_TXT[ePlan] ? '🔭 Keşif: ' + PLAN_TXT[ePlan] : '';
     }
     renderBattleMap();

@@ -162,10 +162,10 @@
   </div>
   <canvas id="bmap" width="240" height="240"></canvas>
   <div id="deployBox" class="hidden">
-    <div style="font-family:Cinzel,serif;font-weight:800;color:var(--gold);font-size:14px">⚑ DİZİLİŞ · <span id="deployT">10</span> sn</div>
-    <div style="font-size:11px;opacity:.9;margin:3px 0 6px">Ekranı sürükle: meydanı gez. Üstten grup seç, araziye ya da haritaya dokun: grup oraya dizilir (TÜMÜ: piyade önde, okçu arkada, atlı kanatta). Sonra emir seç: HÜCUM, KANAT, DUVAR… Tepeler savaşta avantaj verir.</div>
-    <div id="deployPlan" style="font-size:11px;color:#fbd38d;margin:-2px 0 6px"></div>
-    <button class="btn primary sm" id="btnDeployGo">⚔️ SAVAŞA BAŞLA</button>
+    <div class="dp-head"><span style="font-family:Cinzel,serif;font-weight:800;color:var(--gold);font-size:14px">⚑ SAVAŞ PLANI</span><button class="dp-tog" id="btnDeployTog" title="Bilgiyi aç / kapat">▾</button></div>
+    <div class="dp-body" style="font-size:11px;opacity:.9;margin:3px 0 6px">Ekranı sürükle: meydanı gez. Üstten grup seç, araziye ya da haritaya dokun: grup oraya dizilir (TÜMÜ: piyade önde, okçu arkada, atlı kanatta). Sonra emir seç: HÜCUM, KANAT, DUVAR… Tepeler savaşta avantaj verir. İki parmakla ya da sağ tuşla sürükle: kamerayı döndür. Hazır olunca SALDIR.</div>
+    <div id="deployPlan" class="dp-body" style="font-size:11px;color:#fbd38d;margin:-2px 0 6px"></div>
+    <button class="btn primary sm" id="btnDeployGo">⚔️ SALDIR</button>
   </div>
   <div id="me"><div id="hpbar"><div id="hpfill"></div></div><div id="stabar"><div id="stafill"></div></div><div id="meinfo"></div></div>
   <div id="feed"></div>

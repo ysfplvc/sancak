@@ -38,7 +38,7 @@ function spawnCompanions(slot) {
     const d = npcDef(c.i); if (!d) return;
     const tk = d.pr === 'asker' && d.g === 'f' ? 'rng2' : CMP_TROOP[d.pr][d.lv - 1], T = TROOP_TYPES[tk];
     const u = newUnit(0, me.x + (k - 1) * 1.7, me.z - 2, { owner: slot, troopKey: tk, hp: Math.round(T.hp * (1.4 + 0.2 * d.lv)), dmg: Math.round(T.dmg * (1.05 + 0.08 * d.lv)), armor: T.armor + d.lv, formIdx: 90 + k });
-    u.cmp = c.i + 1;
+    u.cmp = c.i + 1; (bxp.cs || (bxp.cs = {}))[u.cmp] = slot; // 1.60.0: savaşa katılan yoldaş (rapor)
   });
 }
 const cmpTag = u => { const d = npcDef(u.cmp - 1); return d ? d.P.ic + ' ' + d.n : '🤝 Yoldaş'; };

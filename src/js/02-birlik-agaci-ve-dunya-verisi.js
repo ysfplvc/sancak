@@ -77,7 +77,7 @@ function bfRelief(x, z) {
   if (bfHillK !== k) {
     const r = rng(BF.se * 131 + 7); bfHillK = k; bfHills = [];
     const n = BF.k === 'ova' ? 4 : 3, amp = BF.k === 'dere' ? 0.6 : 1;
-    for (let i = 0; i < n; i++) bfHills.push([(r() - 0.5) * 120, (r() - 0.5) * 100, 15 + r() * 17, (r() < 0.72 ? 1 : -0.55) * (2.4 + r() * 3.6) * amp]);
+    for (let i = 0; i < n; i++) bfHills.push([(r() - 0.5) * 120, (r() - 0.5) * 100, 15 + r() * 17, (r() < 0.72 ? 1 : -0.55) * (3.2 + r() * 4.6) * amp]); // 1.60.0: tepeler belirgin
     bfTilt = [(r() - 0.5) * 0.05 * amp, (r() - 0.5) * 0.05 * amp];
   }
   let h = x * bfTilt[0] + z * bfTilt[1];
@@ -97,7 +97,7 @@ function bfShape(x, z, h0) {
   const w = bfBlend(x, z);
   if (!w) return h0;
   // Tepe: bir ordunun tarafında yükselen sırt
-  if (BF.k === 'tepe') return h0 + w * 7.5 * Math.exp(-((x / 40) ** 2) - ((z - 34 * BF.sd) / 20) ** 2);
+  if (BF.k === 'tepe') return h0 + w * 10 * Math.exp(-((x / 40) ** 2) - ((z - 34 * BF.sd) / 20) ** 2);
   // Dere: iki ordunun arasından kıvrılarak akar; iki sığ geçit var
   const d = Math.abs(z - streamZ(x)), band = 1 - clamp((d - 3) / 3.5, 0, 1);
   const t = band * (bfFord(x) ? -1.15 : -2.1) + (1 - band) * Math.max(h0, 0.15);

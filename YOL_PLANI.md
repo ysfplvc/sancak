@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.59.0 (yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.60.0 (1.60.0 yayında değil; 1.59.0 yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -81,6 +81,14 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 - ✅ **Birden çok kayıt yuvası** (zaten 1.33'ten beri var: 1 otomatik + 2 elle kayıt) — *Sonnet.* (Önce şu anki kayıt düzenine bakılacak.)
 
 ---
+
+## ✅ Karşılaşma sohbeti ve savaş planı — 1.60.0 (yayında değil)
+
+- **Eğimli yerleşke kalktı:** `_Sloped` görünümleri yüklenirken `_Flat` olur, `nf` (doğal zemin) yok sayılır; Tonyuk ve Valenburg da düz zeminde, taban eteği (koyu duvar) yok (04, 02z).
+- **Savaş raporunda yoldaşlar:** `bxp.cs` (savaşa katılan), `bxp.ck` (indirdiği), `bxp.cf` (yaralandı) → `ps.last.cp` → rapor tablosunda komutanın altında (11, 11a, 12, 13, 22).
+- **Karşılaşma sohbeti (12, 23):** güç oranı ≥ 2 ise çete korkar, haraç teklif eder (+20 + güç×0,25). Çeteye haraç ödenebilir (30 + güç×0,5, moral −3). Düşman lordla müzakere (şans: güç oranı, ilişki, taktik, kişilik; bir kez denenir) ya da savaşmama bedeli (60 + güç×0,6, açgözlüde %25 ucuz; onurlu reddeder). Saldırırken komutan narası.
+- **Savaş kendiliğinden başlamaz:** diziliş süresi kalktı (`stepDeploy` artık `deployT`'yi azaltmaz); ⚔️ SALDIR ile başlar.
+- **Savaş planı ekranı:** emir düğmeleri yukarıda, mini harita küçük (130 px), bilgi kutusu açılır kapanır (cihazda saklanır). Kamera hedef çevresinde döner (iki parmak çevir / sağ tuş), yatar, yakınlaşır (kıstır / tekerlek); varsayılan ~34° yatık. Tepeler yükseldi (3,2–7,8 m; tepelik sırt 10 m), arazide yamaç gölgesi ve yükseklik tonu (05).
 
 ## ✅ Düzeltmeler ve harita birlikleri — 1.59.0 (yayında)
 

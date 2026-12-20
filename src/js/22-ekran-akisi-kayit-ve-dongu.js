@@ -50,7 +50,7 @@ function enterBattleUI() {
   else $('help').classList.remove('hidden');
   camYaw = 0; camPitch = 0.16; resultShown = false; GSLOT = {}; fxReset();
   resetMyOrders();
-  $('btnDeployGo').disabled = false; $('btnDeployGo').textContent = '⚔️ SAVAŞA BAŞLA';
+  $('btnDeployGo').disabled = false; $('btnDeployGo').textContent = '⚔️ SALDIR';
 }
 
 function startCampaign(save) {
@@ -360,6 +360,7 @@ function showResult() {
   // 1.28: birlikteki her asker türü için kazanılan XP, öldürülen, ölen, yaralı ve kalan
   const rp = L.rp || [], tot = [0, 0, 0, 0, 0];
   let rows = `<tr class="me"><td>👤 ${cleanName(names[mySlot()]) || 'Komutan'}</td><td>+${L.xp || 0}</td><td>${L.kills || 0}</td><td>—</td><td>—</td><td>—</td></tr>`;
+  for (const [i, kl, wd] of L.cp || []) { const d = npcDef(i); if (d) rows += `<tr class="me"><td>${d.P.ic} ${d.n}</td><td>—</td><td>${kl}</td><td>—</td><td>${wd ? '<span style="color:#f6e05e">1</span>' : 0}</td><td>1</td></tr>`; } // 1.60.0: yoldaşlar
   for (const [k, xp, kl, dd, wd, lf] of rp) {
     const T = TROOP_TYPES[k]; if (!T) continue;
     tot[0] += xp; tot[1] += kl; tot[2] += dd; tot[3] += wd; tot[4] += lf;
