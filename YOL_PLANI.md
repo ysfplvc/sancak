@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.60.0 (1.60.0 yayında değil; 1.59.0 yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.60.0 (yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -82,7 +82,7 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 
 ---
 
-## ✅ Karşılaşma sohbeti ve savaş planı — 1.60.0 (yayında değil)
+## ✅ Karşılaşma sohbeti ve savaş planı — 1.60.0 (yayında)
 
 - **Eğimli yerleşke kalktı:** `_Sloped` görünümleri yüklenirken `_Flat` olur, `nf` (doğal zemin) yok sayılır; Tonyuk ve Valenburg da düz zeminde, taban eteği (koyu duvar) yok (04, 02z).
 - **Savaş raporunda yoldaşlar:** `bxp.cs` (savaşa katılan), `bxp.ck` (indirdiği), `bxp.cf` (yaralandı) → `ps.last.cp` → rapor tablosunda komutanın altında (11, 11a, 12, 13, 22).
