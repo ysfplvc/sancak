@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.49.0 (yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.50.0 (yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -13,7 +13,7 @@
 
 ---
 
-## 📋 Durum özeti (20 Aralık 2026, 1.49.0)
+## 📋 Durum özeti (20 Aralık 2026, 1.50.0)
 
 ✅ yapıldı · 🟡 bir kısmı yapıldı · ❌ henüz yapılmadı
 
@@ -23,7 +23,7 @@
 - ✅ **Aşama 4 — Ekonomi:** mal ticareti (1.39.0), kendi kervanın (1.41.0), işletmeler (1.42.0).
 - ✅ **Aşama 5 — Yerleşke ilişkisi** (1.38.5).
 - ✅ **Aşama 6 — NPC ve lord havuzu:** 1. bölüm (1.48.0): 15 meslekli NPC hanlarda, açılır pencerede konuşma, en çok 3 yoldaş, meslek etkileri. 2. bölüm (1.49.0): lordları yalnız ya da toprağıyla kendi krallığına çekme, yerine yeni lord, soylu yoldaşı bey atama.
-- 🟡 **Aşama 7 — Yaşayan şehirler:** pazar, han, meşaleler, dolaşan halk, handa NPC sohbeti (açılır pencere, 1.48.0) var. Han içi çizimi (kullanıcı verecek) ve gece ışıklı pencereler yok.
+- 🟡 **Aşama 7 — Yaşayan şehirler:** pazar, han, meşaleler, dolaşan halk, han içi (1.50.0: içeri girme, oturma, hancı, askerler ve NPC'lerle yanlarına giderek konuşma) var. Gece ışıklı pencereler yok.
 - 🟡 **Ses:** müzik yenilendi (1.47.14, üretilen müzik; dinlenip onaylanmadı). Savaş sesleri eski; gerçek ses kayıtlarıyla yapılacak.
 
 ### Blender modelleri (1.46 – 1.48.0)
@@ -35,7 +35,7 @@
 - ✅ Kale mekânları: kale büyütüldü (112 x 58 m avlu), han, demirci, pazar ve arena şehirdekiyle aynı modeller (1.48.0).
 
 ### Bilinen eksikler ve denenmeyenler
-- **1.49.0 yayında** (20 Aralık 2026). Yayın yalnız "Yayınla" denince yapılır.
+- **1.50.0 yayında** (20 Aralık 2026). Han içi bilgisayarda denendi; telefonda ve iki gerçek cihazla co-op denenmedi. Yayın yalnız "Yayınla" denince yapılır.
 - Telefonda ısınma: 1.45'te ısı ayarları eklendi, **gerçek telefonda denenmedi** → [ISI_PLANI.md](ISI_PLANI.md). Modeller açılışa ~5 MB indirme ekledi; telefonda hız ölçülmedi.
 - İki gerçek telefonla co-op denenmedi.
 - Arena altın ödülü kapalı (1.45); maçlar 1.47.13'ten beri yeniden başlıyor, yalnız silah ustalığı veriyor.
@@ -43,7 +43,7 @@
 
 ## 🎯 Sıradaki işler (öncelik sırası)
 1. **Telefonda deneme:** 1.49.0 yayında; telefonda ısınma, hız, açılış süresi, sur üstü parıldama, büyüyen kale ve yeni müzik denensin.
-2. **Han içi:** kullanıcı han içi çizimini verince handaki NPC'ler masalarda oturacak, konuşma onlara yürüyerek açılacak. Ayrıca gece pencere ışıkları.
+2. **Gece pencere ışıkları:** geceleri han ve evlerin pencereleri ışıklı görünsün. (Han içi 1.50.0'da yapıldı: model `blender/han-ici.py`, kod `src/js/11b-han-ici.js`.)
 3. **Arena ödülü:** sınırsız altın kasılmasın diye günlük sınır ya da artan zorlukla geri aç.
 4. **Ses:** gerçek, lisanslı küçük ses dosyaları; önce kısa bir ses deneme sayfası.
 

@@ -2,7 +2,7 @@
 // Diyarda 15 meslekli NPC dolaşır: asker, tüccar, hekim, mühendis, soylu (her meslekten 3 kişi, ustalıkları 1-3).
 // Kiralanmamış NPC'ler şehir ve kale hanlarında oturur; 10 günde bir başka hana geçerler. Yer, günden ve NPC'nin sırasından
 // hesaplanır (ev sahibi ve misafirde aynı sonuç, ağdan ayrıca bir şey gönderilmez). Kiralananlar oyuncunun kaydında durur: PL(slot).cmp
-// Han içi çizimi henüz yok: konuşma açılır pencerede geçer.
+// 1.50.0: NPC'ler han içinde masalarda oturur (11b-han-ici.js); konuşma penceresi yanlarına gidip Eylem'e basınca açılır.
 const CMP_MAX = 3; // bir komutanın yanında en çok 3 yoldaş
 const CMP_PROF = {
   asker: { n: 'Kıdemli Asker', ic: '⚔️', v: [0.2, 0.35, 0.5], d: p => `Askerlerinin savaşta kazandığı deneyim %${p} artar.` },

@@ -556,3 +556,18 @@ body.spec #specBox{display:block;position:absolute;top:44px;left:50%;transform:t
 #arenaBan.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 #arenaBan b { font-size: clamp(28px, 6vw, 52px); letter-spacing: 2px; text-shadow: 0 3px 10px #000; }
 #arenaBan span { font-size: 15px; color: #e8e2d0; }
+/* 1.50.0: hana girerken kararan perde */
+#innFade{position:fixed;inset:0;z-index:44;background:#0b0806;color:#e8d3a6;display:flex;align-items:center;justify-content:center;font-size:17px;opacity:0;pointer-events:none;transition:opacity .25s}
+#innFade.on{opacity:1;pointer-events:auto}
+/* 1.50.0: handa Otur / Kalk düğmesi, Eylem'in hemen yanında ama ayrı (mavi) */
+#bSit{width:auto;min-width:66px;height:46px;padding:0 14px;border-radius:23px;right:calc(208px + env(safe-area-inset-right));bottom:calc(152px + env(safe-area-inset-bottom));font-size:11px;white-space:nowrap;display:none;background:rgba(74,128,176,.8);color:#fff;border-color:#a9d0ee}
+#bSit.show{display:flex}
+body.ph-fight #bSit{right:calc(198px + env(safe-area-inset-right));bottom:calc(234px + env(safe-area-inset-bottom))}
+body.ctl-dual.ph-fight #bSit{top:calc(103px + env(safe-area-inset-top));bottom:auto;right:calc(182px + env(safe-area-inset-right))}
+#sitHint{position:absolute;left:50%;bottom:calc(186px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(30,62,92,.85);border:1px solid #7fb2d8;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;color:#fff;display:none;pointer-events:none}
+#sitHint.show{display:block}
+body.is-touch #sitHint,body.spec #sitHint{display:none!important}
+/* han içinde savaş düğmeleri yok: Eylem ve Otur sağ altta, başparmağın altında ve bildirimden uzakta */
+body.inn #touch #bAct,body.inn #touch #bSit{top:auto;right:calc(22px + env(safe-area-inset-right));height:50px;border-radius:25px;font-size:13px}
+body.inn #touch #bAct{bottom:calc(124px + env(safe-area-inset-bottom))}
+body.inn #touch #bSit{bottom:calc(62px + env(safe-area-inset-bottom));min-width:92px}

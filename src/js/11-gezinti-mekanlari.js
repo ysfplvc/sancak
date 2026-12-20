@@ -208,7 +208,7 @@ const smithPhase = u => (performance.now() * 0.00085 + u.id * 0.37) % 1;
 // --- Eylem ve pencere ---
 function walkVenueAt(u) {
   const S = siegeState;
-  if (!S.active || !S.walk || S.arena || !u || u.dead || u.mounted || u.onWall || (u.yOffset || 0) > 0.5) return null;
+  if (!S.active || !S.walk || S.arena || !u || u.dead || u.mounted || u.onWall || Math.abs(u.yOffset || 0) > 0.5) return null;
   const lz = u.z * S.sw;
   for (const v of walkVenues) if (Math.hypot(u.x - v.ex, lz - v.ez) < 2.4) return v;
   const sm = walkVenues.find(v => v.id === 'smithy'); // demirci ustasının yanına gelince de dükkân açılır
@@ -240,7 +240,7 @@ const ARENA_PRIZE = { solo1: 0, solo3: 0, coopTeam: 0, coopPvp: 0 };
 const prizeTxt = k => ARENA_PRIZE[k] ? `Ödül: ${ARENA_PRIZE[k]}🪙 + ` : "Ödül: ";
 function renderVenue() {
   const m = $('venueModal'); if (!m || !venueOpen) return;
-  const v = walkVenues.find(q => q.id === venueOpen); if (!v) return closeVenue();
+  const v = venueOpen === 'innmerc' ? { id: 'innmerc', ic: '🗡️', n: 'Paralı Askerler' } : walkVenues.find(q => q.id === venueOpen); if (!v) return closeVenue();
   const sl = mySlot(), ps = PL(sl), p = worldState.parties[sl], eq = ps.eq || {}, up = ps.upg || {}, city = SG.CW > 60;
   const row = (title, note, btn) => `<div class="list-row"><div class="rh"><span><b>${title}</b>${note ? `<br><small style="opacity:.85">${note}</small>` : ''}</span>${btn}</div></div>`;
   const bt = (lab, act, arg, cls = 'btn xs primary', off = false) => off ? `<span style="opacity:.55;font-size:11px">${lab}</span>` : `<button class="${cls}" onclick="venueDo('${act}','${arg}')">${lab}</button>`;
@@ -284,6 +284,10 @@ function renderVenue() {
     h += row('🗡️ Kıdemli paralı askerler (2 Kıdemli Piyade)', 'Handa iş bekleyen deneyimli savaşçılar.', bt(`Kirala (${priceOf(sl, 190)}🪙)`, 'merc', 1, 'btn xs'));
     h += cmpTavernHtml(sl, (worldState.activeEncounter || {}).targetId ?? -1); // 1.48.0: handaki NPC'ler ve yoldaşlar
     h += `<div class="list-row"><b>🗣️ Hancıdan söylentiler</b><div style="font-size:11.5px;margin-top:4px;opacity:.9">${wars.length ? 'Diyarda süren savaşlar: ' + wars.join(' · ') : 'Krallıklar arasında şimdilik sessizlik var.'}</div></div>`;
+  } else if (v.id === 'innmerc') { // 1.50.0: han içinde askerin yanına gelince
+    sub += ` · Birlik: ${partyCount(p)}/${partyCap(sl)}`;
+    h += `<div class="list-row" style="font-style:italic">“Kılıcımız keskin, kesemiz boş. Altını göster, sancağının altına girelim komutan.”</div>`;
+    h += row('🗡️ 2 Kıdemli Piyade', 'Deneyimli savaşçılar; hemen birliğine katılır.', bt(`Kirala (${priceOf(sl, 190)}🪙)`, 'merc', 1, 'btn xs primary', partyCount(p) + 2 > partyCap(sl)));
   } else if (v.id === 'guild') {
     sub += ` · Klan kademesi: ${clanTier()} · Ün: ${Math.round(clanRen())}`;
     h += row('📜 Lonca kontratı', ps.task ? 'Elindeki görev: ' + taskText(ps.task) : 'Eşkıya temizliği ya da sefer kontratı üstlen.', ps.task ? bt('Görev var', '', '', '', true) : bt('Kontrat al', 'task', 1));
@@ -308,6 +312,7 @@ function venueDo(act, arg) {
 window.venueDo = venueDo;
 // Ev sahibinde uygulanır (misafirinki 'ven' mesajıyla gelir); para ve kayıt burada güncellenir
 function venueAct(slot, act, arg) {
+  if (act === 'inn') { if (gameState === 'battle' && siegeState.walk) innAct(slot, arg); return; } // 1.50.0: hana gir / çık / otur
   const S = siegeState; if (gameState !== 'battle' || !S.walk || S.arena && act !== 'x') return;
   const ps = PL(slot), p = worldState.parties[slot], enc = worldState.activeEncounter || {}, s = SETTLEMENTS.find(x => x.id === enc.targetId);
   if (!p || !s) return;
@@ -366,7 +371,7 @@ function startArenaMatch(sub, slot) {
   const face = x => x < v.x ? Math.PI / 2 : -Math.PI / 2;
   const put = (u, team, side, off) => {
     const [x, z] = at(side, off);
-    Object.assign(u, { arena: 1, aOut: 0, team, x, z: z * sw, plz: z, yOffset: 0, onWall: 0, wz: 0, roof: 0, stair: 0, istair: 0, vx: 0, vz: 0, atk: 0, block: 0, stagger: 0, kdT: 0, rangedMode: 0, drawing: 0, drw: 0, sta: 100, hp: u.max, tgt: null });
+    Object.assign(u, { arena: 1, aOut: 0, team, x, z: z * sw, plz: z, yOffset: 0, sit: 0, onWall: 0, wz: 0, roof: 0, stair: 0, istair: 0, vx: 0, vz: 0, atk: 0, block: 0, stagger: 0, kdT: 0, rangedMode: 0, drawing: 0, drw: 0, sta: 100, hp: u.max, tgt: null });
     u.yaw = u.aim = face(x);
   };
   const npc = (team, side, off, key, hm = 1) => {
@@ -453,6 +458,7 @@ function endArenaMatch(win) {
 }
 // Nöbetçi davranışı: devriye noktaları arasında yürür ya da yerinde durur
 function walkGuard(u, dt) {
+  if (u.inn) return innNpcStep(u, dt); // 1.50.0: han halkı
   if (u.work) { // 1.36.10: esnaf yerinde çalışır: demirci örse vurur, satıcı ve müşteri konuşurken döner
     u.vx = u.vz = 0; u.tgt = null; u.block = 0;
     if (u.work === 1) { u.atk = 0; u.yaw = u.aim = u.wy; } // demirci: çekiç vuruşu yalnız görüntüde (smithPhase)

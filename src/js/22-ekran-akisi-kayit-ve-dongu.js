@@ -27,6 +27,7 @@ function setCoopHold(h) {
 function enterWorldUI() {
   document.body.classList.remove('spec');
   isSiegeMode = false;
+  innSetView(false); innFade(false); // 1.50.0: gezinti handayken bitebilir
   updateTerrainGeometry();
   clearViews();
   if (document.pointerLockElement) document.exitPointerLock();

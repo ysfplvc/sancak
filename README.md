@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.49.0**
+**Version: 1.50.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,14 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.50.0
+- Tavern interior: walk up to the tavern door in a city or castle and press Action to go inside. The room has a hearth with a cooking pot, a bar, three tables, wall torches and a staircase, and it matches the outside of the building
+- People inside: the innkeeper (feast, rumours), two mercenaries for hire, a cook, a server who walks around, a few guests, and the named NPCs who are in that tavern that day; walk up to someone and press Action to talk
+- You can sit on any free bench or stool (a separate Sit button, F on desktop; press it again or walk to stand up); an NPC you hire leaves the table
+- Leave through the door or with the retreat button; retreat inside the tavern only takes you back to the street
+- Works in co-op (each player can be inside or outside). The model is downloaded only when you come near a tavern, and the city is not drawn while you are inside
+- Long name labels are no longer cut off
 
 ### 1.49.0
 - Win lords over (stage 6, part 2): once you have your own kingdom and a relation of +50 with a lord (+30 if he is unhappy with his king; a noble companion lowers it further), you can ask him to join your kingdom from the lord conversation window

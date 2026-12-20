@@ -165,6 +165,8 @@ function poseSoldier(v, u, dt, yaw) {
   if (u.dead) { poseDeath(v, u, dt); return; }
   if (v.dv !== undefined) { v.dv = undefined; B.rotation.set(0, 0, 0); v.swordGroup.rotation.set(0, 0, 0); }
   if ((u.climb || u.clb || u.tl) && !u.mounted) { climbPose(v, u); return; } // 1.30
+  if (u.sit) { innSitPose(v, u, yaw); return; } // 1.50.0
+  if (v.mug) v.mug.visible = false;
   const mounted = !!u.mounted;
   if (v.wasM && !mounted) v.fallH = 0.97; // 1.13: attan iner ya da at ölünce düşer
   v.wasM = mounted;
@@ -739,6 +741,7 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
     animSiegeRam(dt); animSiegeCat(dt); // 1.36.6
     animSiegeWeapons(dt); // 1.36.9
     syncWalkVenues(dt, ulist); // 1.36.10: gezinti mekânları, meşale, duman
+    innSync(); // 1.50.0: han içi
     if (breachSeg) { breachSeg.visible = !S.brOpen; breachRubble.visible = !!S.brOpen; }
     if (wallSetC) { wallSetC.visible = !S.inner; wallSetT.visible = !!S.inner; if (innerGate) innerGate.visible = !S.igOpen; }
     if (kuleGroup) kuleGroup.visible = !!S.kule;
@@ -811,8 +814,10 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
       const r = makeSoldier(u.team, u.player >= 0, u.owner, u.troopKey, u.id, u.player >= 0 ? (PL(u.player).wsel || 'w1') : '', u.player < 0 && u.team === 0 ? walkKingdom : 0);
       if (u.player >= 0 && u.id !== myId) r.add(nameSprite(names[u.player] || 'Müttefik'));
       else if (u.boss) { r.add(nameSprite('👑 ' + (u.bossName || bossName || 'Komutan'))); r.scale.setScalar(1.08); }
+      const tg = innTag(u); if (tg) { const s = nameSprite(tg); s.position.y = u.sit ? 1.95 : 2.25; s.scale.multiplyScalar(0.75); r.add(s); } // 1.50.0
       return r;
     });
+    if (siegeState.walk) { root.visible = innIn(u) === innView && !(innView && u.id !== myId && Math.hypot(u.x - camera.position.x, u.z - camera.position.z) < 0.8); if (!root.visible) continue; } // 1.50.0: içerisi ve dışarısı birbirini görmez
     const v = root.userData;
     if (u.carry && !v.sack) { v.sack = mesh(SPH(0.3), mat.thatch, 0, 1.52, -0.3); v.sack.scale.set(1.15, 0.8, 1.35); root.add(v.sack); } // 1.36.10: hamalın sırtındaki çuval
     let x = u.x, z = u.z, y = H(x, z) + (u.yOffset || 0), yaw = u.yaw;

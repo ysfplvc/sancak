@@ -538,7 +538,8 @@ function frame(now) {
     const SH = camFar ? 1.25 : 0.95, pvx = tx + Math.cos(camYaw) * SH, pvz = tz - Math.sin(camYaw) * SH, pvy = ty + (camFar ? 0.7 : 0.2);
     const room = siegeState.active && me && !me.mounted && !me.dead ? sgRoomAt(me.x, me.z * siegeState.sw, me.yOffset || 0) : null;
     let cx, cy, cz;
-    if (room) { // 1.36.4: burcun içinde (büyük ya da küçük) kamera yakına gelir, odanın içinde kalır: oyuncu ve merdiven görünür
+    if (innView && me) { [cx, cy, cz] = innCam(me, dirX, dirY, dirZ); dist = camDistS; } // 1.50.0
+    else if (room) { // 1.36.4: burcun içinde (büyük ya da küçük) kamera yakına gelir, odanın içinde kalır: oyuncu ve merdiven görünür
       const fy = H(tx, tz) + SG.WH, T = room.T, sw = siegeState.sw, m = 0.6;
       const pvy2 = (me.yOffset || 0) + H(tx, tz) + 1.45, d0 = camFar ? 2.8 : 2.2;
       let px = tx - dirX * d0, py = pvy2 - dirY * d0, pz = tz - dirZ * d0;
@@ -554,7 +555,7 @@ function frame(now) {
       cx = pvx - dirX * dist; cz = pvz - dirZ * dist;
       cy = Math.max(pvy - dirY * dist, H(cx, cz) + 0.5);
     }
-    camera.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 18));
+    camera.position.lerp(new THREE.Vector3(cx, cy, cz), innSnap ? 1 : Math.min(1, dt * 18)); innSnap = 0;
     camera.lookAt(camera.position.x + dirX * 20, camera.position.y + dirY * 20, camera.position.z + dirZ * 20);
     if (kickY || kickP) { // 1.19
       camera.rotateY(kickY); camera.rotateX(-kickP);
@@ -648,7 +649,10 @@ function frame(now) {
       const ac = mine && !mine.dead && siegeState.active ? siegeActCtx(mine) : null, ba = $('bAct'), ah = $('actHint');
       ba.classList.toggle('show', !!ac); ah.classList.toggle('show', !!ac);
       const lab = ac ? ac.lab : '';
-      if (ba.dataset.l !== lab) { ba.dataset.l = lab; ba.textContent = lab; ah.textContent = lab ? 'C · ' + lab : ''; }
+      if (ba.dataset.l !== lab) { ba.dataset.l = lab; ba.textContent = lab; ah.textContent = lab ? 'E · ' + lab : ''; }
+      const sc = innView && mine ? innSitCtx(mine) : null, sl = sc ? sc.lab : '', bs = $('bSit'), sh = $('sitHint'); // 1.50.0: handa ayrı Otur / Kalk düğmesi
+      bs.classList.toggle('show', !!sc); sh.classList.toggle('show', !!sc);
+      if (bs.dataset.l !== sl) { bs.dataset.l = sl; bs.textContent = sl; sh.textContent = sl ? 'F · ' + sl : ''; }
       document.body.classList.toggle('ontw', !!(mine && !mine.dead && siegeState.active && sgOnTowerTop(mine)));
     }
     hurtT = Math.max(0, hurtT - dt);

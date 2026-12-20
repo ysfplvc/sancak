@@ -29,7 +29,7 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   const civ = !isPlayer && troopKey.startsWith('civ'); // 1.36: vatandaş (silahsız, zırhsız, renkli giysi)
   const hasSh = civ ? false : isPlayer ? wk !== 'w2' && wk !== 'sp' : (branch === 'inf' && !isSpear);
   const two = isPlayer && wk === 'w2';
-  const fem = isPlayer ? plG[ownerSlot] === 'f' : troopKey === 'civf'; // 1.25: kadın komutan: sakal ve bıyık yok, örgülü saç
+  const fem = isPlayer ? plG[ownerSlot] === 'f' : troopKey === 'civf' || (troopKey.startsWith('civn') && npcDef(+troopKey.slice(4))?.g === 'f'); // 1.25: kadın komutan: sakal ve bıyık yok, örgülü saç
   const ap = isPlayer ? plA[ownerSlot] || cleanAp() : null, FC = ap ? FACES[ap.f] : null;
   const fv = seed % 4, beard = fem ? 0 : ap ? (ap.b ? 2 : 0) : Math.floor(seed / 4) % 3, hat = civ && !fem && seed % 3 === 0;
   const VK = isPlayer ? 'P' + (fem ? 'f' : 'm') + ap.f + ap.h + ap.b + (portraitBare ? 'x' : '') : troopKey + '_' + fv + beard + (hat ? 'h' : '');
@@ -75,7 +75,7 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
     if (heavy) P.add('metal', CYL(0.25, 0.3, 0.4, 12), 0, 1.37, 0.012, 0, 0, 0, 1, 1, 0.82);  // göğüs plakası
     B0('leather', CYL(0.302, 0.302, 0.08, 12), 0, 0.98, 0, 0, 0, 0, 1, 1, 0.85);               // kemer
     B0(trim, BOX(0.08, 0.07, 0.03), 0, 0.98, 0.262);                                           // toka
-    if (troopKey === 'civs') { B0('leather', BOX(0.44, 0.55, 0.03), 0, 0.72, 0.305, -0.21, 0, 0); P.add('leather', BOX(0.3, 0.4, 0.03), 0, 1.2, 0.235, -0.07, 0, 0); } // 1.36.10: demirci önlüğü
+    if (troopKey === 'civs' || troopKey === 'civb') { B0('leather', BOX(0.44, 0.55, 0.03), 0, 0.72, 0.305, -0.21, 0, 0); P.add('leather', BOX(0.3, 0.4, 0.03), 0, 1.2, 0.235, -0.07, 0, 0); } // 1.36.10: demirci önlüğü
     // 1.36.8: kemer kesesi, etek ucunda şerit; ağır zırhlıda göğüs plakası sırtı, kalça plakaları ve omuzluk perçinleri
     if (!civ) B0('leather', BOX(0.11, 0.12, 0.07), -0.3, 0.9, 0.1, 0, 0.35, 0);                 // yan kese
     if (tier >= 2 && !civ) B0(trim, CYL(0.394, 0.394, 0.035, 12), 0, 0.555, 0, 0, 0, 0, 1, 1, 0.86); // etek ucu şeridi
@@ -91,7 +91,7 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
       if (tier >= 3) P.add(hm === 'leather' ? 'metal' : hm, SPH(0.14), 0.33 * sx, 1.55, 0, 0, 0, -0.3 * sx, 1.1, 0.75, 1.05); // omuzluk
       else P.add('td', SPH(0.11), 0.3 * sx, 1.53, 0, 0, 0, 0, 1, 0.8, 1);
     }
-    if (tier >= 5 || isPlayer) {
+    if (tier >= 5 || isPlayer || (troopKey.startsWith('civn') && npcDef(+troopKey.slice(4))?.pr === 'soylu')) { // 1.50.0: handaki soylular pelerinli
       P.add('td', BOX(0.54, 1.02, 0.035), 0, 1.07, -0.3, 0.12, 0, 0);                           // pelerin
       P.add('gold', SPH(0.045), 0.18, 1.57, -0.2); P.add('gold', SPH(0.045), -0.18, 1.57, -0.2);
     }
@@ -346,10 +346,12 @@ function makeArrowMesh() {
 
 function nameSprite(text) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64;
-  const g = c.getContext('2d'); g.font = '700 28px Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,.75)'; g.strokeText(text, 128, 32); g.fillStyle = '#f3ead7'; g.fillText(text, 128, 32);
+  const g = c.getContext('2d'), F = '700 28px Inter, sans-serif'; g.font = F;
+  const w = Math.max(256, Math.ceil(g.measureText(text).width) + 20); c.width = w; g.font = F; // 1.50.0: uzun adlar kesilmez
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,.75)'; g.strokeText(text, w / 2, 32); g.fillStyle = '#f3ead7'; g.fillText(text, w / 2, 32);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true }));
-  s.scale.set(1.7, 0.42, 1); s.position.y = 2.65; s.renderOrder = 10; return s;
+  s.scale.set(1.7 * w / 256, 0.42, 1); s.position.y = 2.65; s.renderOrder = 10; return s;
 }
 

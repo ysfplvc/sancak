@@ -392,7 +392,8 @@ function siegeActCtx(u) {
   const S = siegeState, W = SG;
   if (!S.active || !u || u.dead || u.mounted || u.climb || u.clb || u.tl || !W.tt) return null;
   const lz = u.z * S.sw, y = u.yOffset || 0, att = u.team === S.at;
-  const wv = walkVenueAt(u); if (wv) return { k: 'ven', id: wv.id, lab: `${wv.ic} ${wv.n}` }; // 1.36.10: gezinti mekânı
+  if (S.walk && innIn(u)) return innCtx(u); // 1.50.0: han içi
+  const wv = walkVenueAt(u); if (wv) return { k: 'ven', id: wv.id, lab: wv.id === 'tavern' ? `${wv.ic} Hana gir` : `${wv.ic} ${wv.n}` }; // 1.36.10: gezinti mekânı
   // 1.36.9: savunan balistaya geçer / bırakır; kapı üstündeki kazandan yağ döker
   if (u.onBal) return { k: 'bl', lab: 'Balistayı bırak' };
   if (!att && !S.walk) {
@@ -847,6 +848,7 @@ function wallStep(u, g, dt) {
 function enforceSiegeCollision(u, dt = 0.05) {
   const S = siegeState, W = SG;
   if (!S.active || u.climb) return;
+  if (S.walk && innIn(u)) return innCollide(u); // 1.50.0: han içi
   let lz = u.z * S.sw;
   const plz = u.plz ?? lz, set = z => { u.z = z * S.sw; u.plz = z; };
   if (u.brg) { // 1.36.4: kuşatma kulesinin köprü katı ve asma köprü: yürünür; surun yoluna basınca sura geçilir
@@ -1003,6 +1005,7 @@ function stepBattle(dt) {
   stepSiegeRam(dt);
   stepSiegeWeapons(dt); // 1.36.9: balista ve kızgın yağ
   stepArena(dt); // 1.36.10
+  stepInn(dt); // 1.50.0
   stepProjectiles(dt);
 
   for (const u of units) {

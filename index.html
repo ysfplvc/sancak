@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.49.0">
-<title>Sancak v1.49.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.50.0">
+<title>Sancak v1.50.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -573,6 +573,21 @@ body.spec #specBox{display:block;position:absolute;top:44px;left:50%;transform:t
 #arenaBan.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 #arenaBan b { font-size: clamp(28px, 6vw, 52px); letter-spacing: 2px; text-shadow: 0 3px 10px #000; }
 #arenaBan span { font-size: 15px; color: #e8e2d0; }
+/* 1.50.0: hana girerken kararan perde */
+#innFade{position:fixed;inset:0;z-index:44;background:#0b0806;color:#e8d3a6;display:flex;align-items:center;justify-content:center;font-size:17px;opacity:0;pointer-events:none;transition:opacity .25s}
+#innFade.on{opacity:1;pointer-events:auto}
+/* 1.50.0: handa Otur / Kalk düğmesi, Eylem'in hemen yanında ama ayrı (mavi) */
+#bSit{width:auto;min-width:66px;height:46px;padding:0 14px;border-radius:23px;right:calc(208px + env(safe-area-inset-right));bottom:calc(152px + env(safe-area-inset-bottom));font-size:11px;white-space:nowrap;display:none;background:rgba(74,128,176,.8);color:#fff;border-color:#a9d0ee}
+#bSit.show{display:flex}
+body.ph-fight #bSit{right:calc(198px + env(safe-area-inset-right));bottom:calc(234px + env(safe-area-inset-bottom))}
+body.ctl-dual.ph-fight #bSit{top:calc(103px + env(safe-area-inset-top));bottom:auto;right:calc(182px + env(safe-area-inset-right))}
+#sitHint{position:absolute;left:50%;bottom:calc(186px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(30,62,92,.85);border:1px solid #7fb2d8;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;color:#fff;display:none;pointer-events:none}
+#sitHint.show{display:block}
+body.is-touch #sitHint,body.spec #sitHint{display:none!important}
+/* han içinde savaş düğmeleri yok: Eylem ve Otur sağ altta, başparmağın altında ve bildirimden uzakta */
+body.inn #touch #bAct,body.inn #touch #bSit{top:auto;right:calc(22px + env(safe-area-inset-right));height:50px;border-radius:25px;font-size:13px}
+body.inn #touch #bAct{bottom:calc(124px + env(safe-area-inset-bottom))}
+body.inn #touch #bSit{bottom:calc(62px + env(safe-area-inset-bottom));min-width:92px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -704,6 +719,7 @@ body.spec #specBox{display:block;position:absolute;top:44px;left:50%;transform:t
 <!-- SAVAŞ MEYDANI HUD -->
 <div id="hud" class="hidden">
   <div id="actHint"></div>
+  <div id="sitHint"></div>
   <div id="hurt"></div>
   <div id="hitMk"></div><div id="hitNum"></div>
   <div id="topbar"><span class="b" id="cntA">Müttefik 0</span><span class="r" id="cntE">Düşman 0</span></div>
@@ -758,6 +774,7 @@ body.spec #specBox{display:block;position:absolute;top:44px;left:50%;transform:t
   <div class="tbtn" id="bWpn">YAY</div>
   <div class="tbtn" id="bBash">İT</div>
   <div class="tbtn" id="bAct">Eylem</div>
+  <div class="tbtn" id="bSit">Otur</div>
   <div id="lookHint">kaydır:<br>bak</div>
   <div class="tbtn" id="bCam" title="Kamera: yakın / uzak">🎥</div>
   <div class="tbtn" id="bCtl" title="Kontrol şeması">✌️</div>
@@ -1053,7 +1070,7 @@ body.spec #specBox{display:block;position:absolute;top:44px;left:50%;transform:t
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.49.0';
+const VERSION = '1.50.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -4692,7 +4709,7 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   const civ = !isPlayer && troopKey.startsWith('civ'); // 1.36: vatandaş (silahsız, zırhsız, renkli giysi)
   const hasSh = civ ? false : isPlayer ? wk !== 'w2' && wk !== 'sp' : (branch === 'inf' && !isSpear);
   const two = isPlayer && wk === 'w2';
-  const fem = isPlayer ? plG[ownerSlot] === 'f' : troopKey === 'civf'; // 1.25: kadın komutan: sakal ve bıyık yok, örgülü saç
+  const fem = isPlayer ? plG[ownerSlot] === 'f' : troopKey === 'civf' || (troopKey.startsWith('civn') && npcDef(+troopKey.slice(4))?.g === 'f'); // 1.25: kadın komutan: sakal ve bıyık yok, örgülü saç
   const ap = isPlayer ? plA[ownerSlot] || cleanAp() : null, FC = ap ? FACES[ap.f] : null;
   const fv = seed % 4, beard = fem ? 0 : ap ? (ap.b ? 2 : 0) : Math.floor(seed / 4) % 3, hat = civ && !fem && seed % 3 === 0;
   const VK = isPlayer ? 'P' + (fem ? 'f' : 'm') + ap.f + ap.h + ap.b + (portraitBare ? 'x' : '') : troopKey + '_' + fv + beard + (hat ? 'h' : '');
@@ -4738,7 +4755,7 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
     if (heavy) P.add('metal', CYL(0.25, 0.3, 0.4, 12), 0, 1.37, 0.012, 0, 0, 0, 1, 1, 0.82);  // göğüs plakası
     B0('leather', CYL(0.302, 0.302, 0.08, 12), 0, 0.98, 0, 0, 0, 0, 1, 1, 0.85);               // kemer
     B0(trim, BOX(0.08, 0.07, 0.03), 0, 0.98, 0.262);                                           // toka
-    if (troopKey === 'civs') { B0('leather', BOX(0.44, 0.55, 0.03), 0, 0.72, 0.305, -0.21, 0, 0); P.add('leather', BOX(0.3, 0.4, 0.03), 0, 1.2, 0.235, -0.07, 0, 0); } // 1.36.10: demirci önlüğü
+    if (troopKey === 'civs' || troopKey === 'civb') { B0('leather', BOX(0.44, 0.55, 0.03), 0, 0.72, 0.305, -0.21, 0, 0); P.add('leather', BOX(0.3, 0.4, 0.03), 0, 1.2, 0.235, -0.07, 0, 0); } // 1.36.10: demirci önlüğü
     // 1.36.8: kemer kesesi, etek ucunda şerit; ağır zırhlıda göğüs plakası sırtı, kalça plakaları ve omuzluk perçinleri
     if (!civ) B0('leather', BOX(0.11, 0.12, 0.07), -0.3, 0.9, 0.1, 0, 0.35, 0);                 // yan kese
     if (tier >= 2 && !civ) B0(trim, CYL(0.394, 0.394, 0.035, 12), 0, 0.555, 0, 0, 0, 0, 1, 1, 0.86); // etek ucu şeridi
@@ -4754,7 +4771,7 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
       if (tier >= 3) P.add(hm === 'leather' ? 'metal' : hm, SPH(0.14), 0.33 * sx, 1.55, 0, 0, 0, -0.3 * sx, 1.1, 0.75, 1.05); // omuzluk
       else P.add('td', SPH(0.11), 0.3 * sx, 1.53, 0, 0, 0, 0, 1, 0.8, 1);
     }
-    if (tier >= 5 || isPlayer) {
+    if (tier >= 5 || isPlayer || (troopKey.startsWith('civn') && npcDef(+troopKey.slice(4))?.pr === 'soylu')) { // 1.50.0: handaki soylular pelerinli
       P.add('td', BOX(0.54, 1.02, 0.035), 0, 1.07, -0.3, 0.12, 0, 0);                           // pelerin
       P.add('gold', SPH(0.045), 0.18, 1.57, -0.2); P.add('gold', SPH(0.045), -0.18, 1.57, -0.2);
     }
@@ -5009,11 +5026,13 @@ function makeArrowMesh() {
 
 function nameSprite(text) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64;
-  const g = c.getContext('2d'); g.font = '700 28px Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,.75)'; g.strokeText(text, 128, 32); g.fillStyle = '#f3ead7'; g.fillText(text, 128, 32);
+  const g = c.getContext('2d'), F = '700 28px Inter, sans-serif'; g.font = F;
+  const w = Math.max(256, Math.ceil(g.measureText(text).width) + 20); c.width = w; g.font = F; // 1.50.0: uzun adlar kesilmez
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,.75)'; g.strokeText(text, w / 2, 32); g.fillStyle = '#f3ead7'; g.fillText(text, w / 2, 32);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true }));
-  s.scale.set(1.7, 0.42, 1); s.position.y = 2.65; s.renderOrder = 10; return s;
+  s.scale.set(1.7 * w / 256, 0.42, 1); s.position.y = 2.65; s.renderOrder = 10; return s;
 }
 
 // ---------- Parçacıklar & Prosedürel Ses ----------
@@ -7729,7 +7748,7 @@ const smithPhase = u => (performance.now() * 0.00085 + u.id * 0.37) % 1;
 // --- Eylem ve pencere ---
 function walkVenueAt(u) {
   const S = siegeState;
-  if (!S.active || !S.walk || S.arena || !u || u.dead || u.mounted || u.onWall || (u.yOffset || 0) > 0.5) return null;
+  if (!S.active || !S.walk || S.arena || !u || u.dead || u.mounted || u.onWall || Math.abs(u.yOffset || 0) > 0.5) return null;
   const lz = u.z * S.sw;
   for (const v of walkVenues) if (Math.hypot(u.x - v.ex, lz - v.ez) < 2.4) return v;
   const sm = walkVenues.find(v => v.id === 'smithy'); // demirci ustasının yanına gelince de dükkân açılır
@@ -7761,7 +7780,7 @@ const ARENA_PRIZE = { solo1: 0, solo3: 0, coopTeam: 0, coopPvp: 0 };
 const prizeTxt = k => ARENA_PRIZE[k] ? `Ödül: ${ARENA_PRIZE[k]}🪙 + ` : "Ödül: ";
 function renderVenue() {
   const m = $('venueModal'); if (!m || !venueOpen) return;
-  const v = walkVenues.find(q => q.id === venueOpen); if (!v) return closeVenue();
+  const v = venueOpen === 'innmerc' ? { id: 'innmerc', ic: '🗡️', n: 'Paralı Askerler' } : walkVenues.find(q => q.id === venueOpen); if (!v) return closeVenue();
   const sl = mySlot(), ps = PL(sl), p = worldState.parties[sl], eq = ps.eq || {}, up = ps.upg || {}, city = SG.CW > 60;
   const row = (title, note, btn) => `<div class="list-row"><div class="rh"><span><b>${title}</b>${note ? `<br><small style="opacity:.85">${note}</small>` : ''}</span>${btn}</div></div>`;
   const bt = (lab, act, arg, cls = 'btn xs primary', off = false) => off ? `<span style="opacity:.55;font-size:11px">${lab}</span>` : `<button class="${cls}" onclick="venueDo('${act}','${arg}')">${lab}</button>`;
@@ -7805,6 +7824,10 @@ function renderVenue() {
     h += row('🗡️ Kıdemli paralı askerler (2 Kıdemli Piyade)', 'Handa iş bekleyen deneyimli savaşçılar.', bt(`Kirala (${priceOf(sl, 190)}🪙)`, 'merc', 1, 'btn xs'));
     h += cmpTavernHtml(sl, (worldState.activeEncounter || {}).targetId ?? -1); // 1.48.0: handaki NPC'ler ve yoldaşlar
     h += `<div class="list-row"><b>🗣️ Hancıdan söylentiler</b><div style="font-size:11.5px;margin-top:4px;opacity:.9">${wars.length ? 'Diyarda süren savaşlar: ' + wars.join(' · ') : 'Krallıklar arasında şimdilik sessizlik var.'}</div></div>`;
+  } else if (v.id === 'innmerc') { // 1.50.0: han içinde askerin yanına gelince
+    sub += ` · Birlik: ${partyCount(p)}/${partyCap(sl)}`;
+    h += `<div class="list-row" style="font-style:italic">“Kılıcımız keskin, kesemiz boş. Altını göster, sancağının altına girelim komutan.”</div>`;
+    h += row('🗡️ 2 Kıdemli Piyade', 'Deneyimli savaşçılar; hemen birliğine katılır.', bt(`Kirala (${priceOf(sl, 190)}🪙)`, 'merc', 1, 'btn xs primary', partyCount(p) + 2 > partyCap(sl)));
   } else if (v.id === 'guild') {
     sub += ` · Klan kademesi: ${clanTier()} · Ün: ${Math.round(clanRen())}`;
     h += row('📜 Lonca kontratı', ps.task ? 'Elindeki görev: ' + taskText(ps.task) : 'Eşkıya temizliği ya da sefer kontratı üstlen.', ps.task ? bt('Görev var', '', '', '', true) : bt('Kontrat al', 'task', 1));
@@ -7829,6 +7852,7 @@ function venueDo(act, arg) {
 window.venueDo = venueDo;
 // Ev sahibinde uygulanır (misafirinki 'ven' mesajıyla gelir); para ve kayıt burada güncellenir
 function venueAct(slot, act, arg) {
+  if (act === 'inn') { if (gameState === 'battle' && siegeState.walk) innAct(slot, arg); return; } // 1.50.0: hana gir / çık / otur
   const S = siegeState; if (gameState !== 'battle' || !S.walk || S.arena && act !== 'x') return;
   const ps = PL(slot), p = worldState.parties[slot], enc = worldState.activeEncounter || {}, s = SETTLEMENTS.find(x => x.id === enc.targetId);
   if (!p || !s) return;
@@ -7887,7 +7911,7 @@ function startArenaMatch(sub, slot) {
   const face = x => x < v.x ? Math.PI / 2 : -Math.PI / 2;
   const put = (u, team, side, off) => {
     const [x, z] = at(side, off);
-    Object.assign(u, { arena: 1, aOut: 0, team, x, z: z * sw, plz: z, yOffset: 0, onWall: 0, wz: 0, roof: 0, stair: 0, istair: 0, vx: 0, vz: 0, atk: 0, block: 0, stagger: 0, kdT: 0, rangedMode: 0, drawing: 0, drw: 0, sta: 100, hp: u.max, tgt: null });
+    Object.assign(u, { arena: 1, aOut: 0, team, x, z: z * sw, plz: z, yOffset: 0, sit: 0, onWall: 0, wz: 0, roof: 0, stair: 0, istair: 0, vx: 0, vz: 0, atk: 0, block: 0, stagger: 0, kdT: 0, rangedMode: 0, drawing: 0, drw: 0, sta: 100, hp: u.max, tgt: null });
     u.yaw = u.aim = face(x);
   };
   const npc = (team, side, off, key, hm = 1) => {
@@ -7974,6 +7998,7 @@ function endArenaMatch(win) {
 }
 // Nöbetçi davranışı: devriye noktaları arasında yürür ya da yerinde durur
 function walkGuard(u, dt) {
+  if (u.inn) return innNpcStep(u, dt); // 1.50.0: han halkı
   if (u.work) { // 1.36.10: esnaf yerinde çalışır: demirci örse vurur, satıcı ve müşteri konuşurken döner
     u.vx = u.vz = 0; u.tgt = null; u.block = 0;
     if (u.work === 1) { u.atk = 0; u.yaw = u.aim = u.wy; } // demirci: çekiç vuruşu yalnız görüntüde (smithPhase)
@@ -8120,7 +8145,7 @@ const encSurvivors = enc => enc.auto ? enc.autoSurv : enemySurvivors(enc.orig, e
 // Diyarda 15 meslekli NPC dolaşır: asker, tüccar, hekim, mühendis, soylu (her meslekten 3 kişi, ustalıkları 1-3).
 // Kiralanmamış NPC'ler şehir ve kale hanlarında oturur; 10 günde bir başka hana geçerler. Yer, günden ve NPC'nin sırasından
 // hesaplanır (ev sahibi ve misafirde aynı sonuç, ağdan ayrıca bir şey gönderilmez). Kiralananlar oyuncunun kaydında durur: PL(slot).cmp
-// Han içi çizimi henüz yok: konuşma açılır pencerede geçer.
+// 1.50.0: NPC'ler han içinde masalarda oturur (11b-han-ici.js); konuşma penceresi yanlarına gidip Eylem'e basınca açılır.
 const CMP_MAX = 3; // bir komutanın yanında en çok 3 yoldaş
 const CMP_PROF = {
   asker: { n: 'Kıdemli Asker', ic: '⚔️', v: [0.2, 0.35, 0.5], d: p => `Askerlerinin savaşta kazandığı deneyim %${p} artar.` },
@@ -8257,6 +8282,279 @@ function renderNpc() {
   $('npcSay').textContent = '“' + (L[npcPage] || d.hi) + '”';
   $('npcOpts').innerHTML = o;
 }
+// ---------- 1.50.0: HAN İÇİ — kapıdan girilir, içeride yürünür, oturulur, insanlarla yanlarına gidip konuşulur ----------
+// Han içi ayrı bir sahne değil: aynı gezintinin içinde, han binasının tam altında (INN_Y metre aşağıda) durur. Birim içerideyse yOffset'i
+// INN_Y'dir; bu değer zaten ağdan gittiği için misafir de kimin içeride olduğunu bilir. İçeriden dışarısı, dışarıdan içerisi çizilmez.
+// Model (assets/Tavern_Interior.glb, kaynağı blender/han-ici.py) açılışta değil, hana yaklaşınca yüklenir.
+// Ölçüler modelden alındı: orta nokta (0,0), kapı +z duvarında, x ±7.4, z ±5.3.
+const INN_Y = -30;
+const innIn = u => !!u && (u.yOffset || 0) < -10;
+const INN_ROOM = [7.05, 4.95]; // yürünebilen alanın yarı ölçüleri
+// oturulacak yerler: [x, z, yön, masa]
+const INN_SEATS = [
+  [-5.05, 0.35, Math.PI, 1], [-3.85, 0.35, Math.PI, 1], [-5.05, -1.25, 0, 1], [-3.85, -1.25, 0, 1],
+  [4.3, 2.9, Math.PI, 2], [5.5, 2.9, Math.PI, 2], [4.3, 1.3, 0, 2], [5.5, 1.3, 0, 2],
+  [-3.28, 2.59, -0.69, 3], [-4.59, 2.66, 0.79, 3], [-4.66, 3.97, 2.26, 3], [-3.21, 4.04, -2.36, 3],
+  [3.55, -0.52, Math.PI, 4], [4.8, -0.52, Math.PI, 4], [6.05, -0.52, Math.PI, 4]
+];
+const INN_NPC_SEATS = [0, 6, 9, 3, 5, 11, 12]; // meslekli NPC'lerin oturma sırası (masalara dağılır)
+// eşyalar: [x0, x1, z0, z1, kamerayı kesen yükseklik (0 = kesmez)]
+const INN_OBS = [
+  [-5.75, -3.15, -1.45, 0.55, 0], [3.55, 6.25, 1.1, 3.1, 0], [-4.6, -3.2, 2.65, 4.0, 0], // masalar ve sıraları
+  [-4.8, -4.38, 2.45, 2.87, 0], [-3.47, -3.09, 2.41, 2.78, 0], [-4.86, -4.46, 3.77, 4.17, 0], [-3.42, -3.0, 3.83, 4.25, 0], // yuvarlak masanın tabureleri
+  [3.34, 3.76, -0.73, -0.31, 0], [4.6, 5.0, -0.73, -0.31, 0], [5.86, 6.24, -0.73, -0.31, 0], // tezgâh tabureleri
+  [2.15, 7.5, -1.8, -0.95, 1.1], [2.15, 2.85, -3.2, -1.7, 1.1], [3.05, 6.85, -5.3, -4.1, 2.5], // tezgâh ve arkasındaki raf
+  [-6.58, -2.63, -5.3, -3.55, 3.5], [-7.4, -6.44, -5.3, -4.1, 0.8], [-1.6, 0.4, -5.3, -4.55, 2.5], // ocak, odun, et askısı
+  [-2.7, -2.2, 1.75, 2.25, 3.5], [2.2, 2.7, 1.75, 2.25, 3.5], [-2.7, -2.2, -1.65, -1.15, 3.5], [2.2, 2.7, -1.65, -1.15, 3.5], // direkler
+  [-7.4, -6.05, 0.95, 5.3, 3.5], [-5.95, -5.25, 4.5, 5.3, 1], [5.0, 7.4, 4.4, 5.3, 1], [6.45, 7.4, 2.8, 4.4, 1] // merdiven, köşe eşyaları
+];
+const innVenue = () => walkVenues.find(v => v.id === 'tavern');
+const innPos = (x, z) => { const v = innVenue(); return v ? [v.x + x, (v.z + z) * siegeState.sw] : [0, 0]; };
+const innLoc = u => { const v = innVenue(); return v ? [u.x - v.x, u.z * siegeState.sw - v.z] : [0, 0]; };
+
+// --- Ev sahibi: giriş, çıkış, oturma ve han halkı ---
+let innT = 0;
+function innPut(u, x, z, yaw) {
+  const [wx, wz] = innPos(x, z);
+  Object.assign(u, { x: wx, z: wz, plz: wz * siegeState.sw, pgx: wx, yOffset: INN_Y, vx: 0, vz: 0, onWall: 0, stair: 0, istair: 0, atk: 0, block: 0, rangedMode: 0 });
+  u.yaw = u.aim = yaw;
+}
+function innAct(slot, arg) {
+  const S = siegeState, v = innVenue(), u = units.find(q => q.player === slot && !q.dead);
+  if (!v || !u || u.arena) return;
+  if (arg === 'in') {
+    if (innIn(u) || u.mounted || Math.hypot(u.x - v.ex, u.z * S.sw - v.ez) > 4) return;
+    innPut(u, slot ? 0.8 : 0, 2.6, Math.PI); u.sit = 0; innFill(); return;
+  }
+  if (!innIn(u)) return;
+  if (arg === 'out') {
+    const a = Math.atan2(v.ex - v.x, v.ez - v.z), z = v.ez + Math.cos(a) * 1.7; // kapının birkaç adım önü: kamera duvara sıkışmaz
+    u.x = v.ex + Math.sin(a) * 1.7; u.z = z * S.sw; u.plz = z; u.pgx = u.x; u.yOffset = 0; u.sit = 0; u.vx = u.vz = 0;
+    u.yaw = u.aim = Math.atan2(v.ex - v.x, (v.ez - v.z) * S.sw);
+  } else if (arg === 'up') innStand(u);
+  else if (arg.startsWith('sit:')) {
+    const k = +arg.slice(4), s = INN_SEATS[k], [x, z] = innLoc(u);
+    if (!s || u.sit || Math.hypot(x - s[0], z - s[1]) > 2 || innTaken(units, k)) return;
+    innPut(u, s[0], s[1], s[2]); u.sit = k + 1; u.standT = 0;
+  }
+}
+function innStand(u) {
+  const s = INN_SEATS[u.sit - 1]; u.sit = 0; if (!s) return;
+  innPut(u, s[0] - Math.sin(s[2]) * 0.62, s[1] - Math.cos(s[2]) * 0.62, s[2]); // sıranın arkasına kalkar
+}
+// koltukta biri oturuyor mu (misafirde de çalışsın diye konumdan bakılır)
+function innTaken(list, k) {
+  const [x, z] = innPos(INN_SEATS[k][0], INN_SEATS[k][1]);
+  return list.some(u => innIn(u) && u.sit && !u.dead && Math.hypot(u.x - x, u.z - z) < 0.3);
+}
+function innSpawn(key, x, z, yaw, o = {}) {
+  const u = newUnit(0, 0, 0, { owner: 0, troopKey: key, role: 'inf', formIdx: 190 });
+  innPut(u, x, z, yaw); Object.assign(u, { walkG: 1, civ: key.startsWith('civ') ? 1 : 0, shield: 0, inn: 1, wy: yaw }, o);
+  u.px0 = u.x; u.pz0 = u.z; return u;
+}
+function innFill() {
+  if (units.some(u => u.inn)) return;
+  innSpawn('civb', 4.6, -2.55, 0);                         // hancı (önlüklü)
+  innSpawn('civf', -3.7, -3.1, -2.7);                      // ocak başındaki aşçı
+  innSpawn('civ', 1.3, 1.2, 1.28, { iw: 0 });              // masalar arasında gezen garson
+  innSpawn('inf3', -6.6, -0.9, 1.29); innSpawn('inf3', 1.5, -3.1, -0.45); // kiralık askerler
+  innSyncNpcs();
+  // birkaç müşteri; her masada en az bir boş yer kalır
+  const r = rng(((worldState.day || 0) * 31 + ((worldState.activeEncounter || {}).targetId || 0) * 7 + 5) | 0);
+  const left = INN_SEATS.map((_, k) => k).filter(k => !INN_NPC_SEATS.includes(k)), full = [0, 0, 0, 0, 0];
+  for (let n = 0; n < 4 && left.length; n++) {
+    const k = left.splice(Math.floor(r() * left.length), 1)[0], s = INN_SEATS[k];
+    if (full[s[3]]++ || innTaken(units, k)) continue;
+    innSpawn(r() < 0.35 ? 'civf' : 'civ', s[0], s[1], s[2], { sit: k + 1 });
+  }
+}
+function innSyncNpcs() { // handaki NPC listesi değişince (kiralandı, başka hana gitti) masalar güncellenir
+  const here = npcsAt((worldState.activeEncounter || {}).targetId ?? -1).slice(0, INN_NPC_SEATS.length);
+  if (units.some(u => u.npc !== undefined && !here.includes(u.npc))) units = units.filter(u => u.npc === undefined || here.includes(u.npc));
+  for (const i of here) {
+    if (units.some(u => u.npc === i)) continue;
+    const k = INN_NPC_SEATS.find(q => !innTaken(units, q)); if (k === undefined) return;
+    const s = INN_SEATS[k]; innSpawn('civn' + i, s[0], s[1], s[2], { npc: i, sit: k + 1 });
+  }
+}
+function stepInn(dt) {
+  if (!siegeState.walk || (innT -= dt) > 0) return;
+  innT = 1;
+  if (!units.some(u => u.inn)) return;
+  if (units.some(u => u.player >= 0 && innIn(u))) innSyncNpcs();
+  else units = units.filter(u => !u.inn); // içeride oyuncu kalmadı: han halkı hesaplanmaz
+}
+// garsonun ayaküstü dolaştığı noktalar (aralarında engel yok)
+const INN_WALK = [[1.3, 1.2], [0.2, -0.2], [-1.5, -2.6], [0.2, -0.2], [1.2, 3.1], [-1.4, 3.0], [-1.2, 0.6]];
+function innNpcStep(u, dt) {
+  u.tgt = null; u.atk = 0; u.block = 0;
+  if (u.iw === undefined) { u.vx = u.vz = 0; u.yaw = u.aim = u.sit ? u.wy : turnTo(u.yaw, u.wy + Math.sin(performance.now() * 0.0006 + u.id * 1.7) * 0.35, 1.2 * dt); return; }
+  const [x, z] = innLoc(u), g = INN_WALK[u.iw], d = Math.hypot(g[0] - x, g[1] - z);
+  if (d < 0.35 || (u.iwT = (u.iwT || 0) + dt) > 9) { u.vx = u.vz = 0; u.iwP = (u.iwP || 0) + dt; if (u.iwP > 2.5 + u.iw % 3) { u.iwP = 0; u.iwT = 0; u.iw = (u.iw + 1) % INN_WALK.length; } return; }
+  const a = Math.atan2(g[0] - x, (g[1] - z) * siegeState.sw);
+  u.yaw = u.aim = turnTo(u.yaw, a, 5 * dt); u.vx = Math.sin(a) * 1.15; u.vz = Math.cos(a) * 1.15; u.x += u.vx * dt; u.z += u.vz * dt;
+}
+// oturan oyuncu: yürümeye başlayınca kalkar
+function innSitStep(u, inp, dt) {
+  inp.atkReq = 0; inp.mountReq = inp.actReq = inp.wpnReq = false; u.block = 0; u.atk = 0; u.vx = u.vz = 0;
+  u.standT = Math.hypot(inp.mx, inp.mz) > 0.45 ? (u.standT || 0) + dt : 0;
+  if (u.standT > 0.12) innStand(u);
+}
+// içerideki çarpışma: oda duvarları ve eşyalar (kenarından kayar)
+function innCollide(u) {
+  const S = siegeState, R = 0.28; u.yOffset = INN_Y;
+  if (u.sit) { const s = INN_SEATS[u.sit - 1]; if (s) { [u.x, u.z] = innPos(s[0], s[1]); u.yaw = s[2]; } }
+  else if (u.inn && u.iw === undefined) { u.x = u.px0; u.z = u.pz0; } // yerinde duran itilmez
+  else {
+    let [x, z] = innLoc(u);
+    for (const o of INN_OBS) {
+      const cx = (o[0] + o[1]) / 2, cz = (o[2] + o[3]) / 2, hx = (o[1] - o[0]) / 2 + R, hz = (o[3] - o[2]) / 2 + R, dx = x - cx, dz = z - cz;
+      if (Math.abs(dx) >= hx || Math.abs(dz) >= hz) continue;
+      if (hx - Math.abs(dx) < hz - Math.abs(dz)) x = cx + (dx < 0 ? -hx : hx); else z = cz + (dz < 0 ? -hz : hz);
+    }
+    [u.x, u.z] = innPos(clamp(x, -INN_ROOM[0], INN_ROOM[0]), clamp(z, -INN_ROOM[1], INN_ROOM[1]));
+  }
+  u.plz = u.z * S.sw; u.pgx = u.x;
+}
+
+// --- Eylem: en yakındaki kişi, boş yer ya da kapı ---
+function innCtx(u) {
+  if (!innIn(u) || u.dead) return null;
+  const list = myBattleUnits(), [x, z] = innLoc(u); let best = null, bs = 9;
+  // en yakındaki seçilir; arkada kalanlar geri plana düşer (baktığın kişiyle konuşursun)
+  const put = (dx, dz, r, c, pri = 0) => { const d = Math.hypot(dx, dz); if (d >= r) return; const f = d > 0.3 ? (dx * Math.sin(u.yaw) + dz * Math.cos(u.yaw)) / d : 1, q = d / r + (1 - f) * 0.4 - pri; if (q < bs) { bs = q; best = c; } };
+  for (const q of list) {
+    if (q.dead || q.player >= 0 || !innIn(q)) continue;
+    const k = q.troopKey || '', dx = q.x - u.x, dz = q.z - u.z;
+    if (k === 'civb') put(dx, dz, 2.9, { k: 'host', lab: '🍺 Hancı ile konuş' }, 0.2);
+    else if (k === 'inf3') put(dx, dz, 1.9, { k: 'merc', lab: '🗡️ Askerle konuş' }, 0.2);
+    else if (k.startsWith('civn')) { const i = +k.slice(4), n = npcDef(i); if (n) put(dx, dz, u.sit ? 2.6 : 1.9, { k: 'npc', i, lab: `${n.P.ic} ${n.n}` }, 0.2); }
+  }
+  if (u.sit) return best;
+  put(-x, (4.95 - z) * siegeState.sw, 1.35, { k: 'act', a: 'out', lab: '🚪 Dışarı çık' });
+  return best;
+}
+// Otur / Kalk: Eylem'den ayrı düğme (#bSit, bilgisayarda F); böylece masadakiyle konuşmak ve oturmak karışmaz
+function innSitCtx(u) {
+  if (!innIn(u) || u.dead) return null;
+  if (u.sit) return { a: 'up', lab: '🧍 Kalk' };
+  const list = myBattleUnits(), [x, z] = innLoc(u); let best = null, bd = 1.15;
+  INN_SEATS.forEach((s, k) => { const d = Math.hypot(x - s[0], z - s[1]); if (d < bd && !innTaken(list, k)) { bd = d; best = { a: 'sit:' + k, lab: '🪑 Otur' }; } });
+  return best;
+}
+function doSit() { audio(); const c = siegeState.active && siegeState.walk ? innSitCtx(myUnitNow()) : null; if (c) venueDo('inn', c.a); }
+$('bSit').addEventListener('pointerdown', e => { e.stopPropagation(); doSit(); });
+// Eylem düğmesine basılınca: han ile ilgiliyse true döner
+function innDoAct() {
+  const u = myUnitNow(); if (!siegeState.active || !siegeState.walk || !u) return false;
+  if (innIn(u)) {
+    const c = innCtx(u); if (!c) return true;
+    if (c.k === 'host') openVenue('tavern'); else if (c.k === 'merc') openVenue('innmerc'); else if (c.k === 'npc') npcTalk(c.i); else venueDo('inn', c.a);
+    return true;
+  }
+  const v = walkVenueAt(u); if (!v || v.id !== 'tavern') return false;
+  innEnter(); return true;
+}
+let innBusy = 0, innLoading = null;
+function innLoad() {
+  if (MODELS.Tavern_Interior) return Promise.resolve();
+  return innLoading || (innLoading = loadModel('Tavern_Interior', 'assets/Tavern_Interior.glb', 25000).finally(() => { innLoading = null; }));
+}
+function innFade(on, txt = '') {
+  let el = $('innFade');
+  if (!el) { el = document.createElement('div'); el.id = 'innFade'; document.body.appendChild(el); }
+  if (on) el.textContent = txt;
+  el.classList.toggle('on', on);
+}
+async function innEnter() {
+  if (innBusy) return; innBusy = 1;
+  innFade(true, '🍺 Hana giriliyor…');
+  await Promise.all([innLoad(), new Promise(r => setTimeout(r, 260))]);
+  if (!siegeState.walk || gameState !== 'battle') { innFade(false); innBusy = 0; return; }
+  if (!MODELS.Tavern_Interior) { innFade(false); innBusy = 0; showToast('🍺 Han içi yüklenemedi; hancı seni kapıda karşıladı.'); openVenue('tavern'); return; } // çevrim dışı: eski pencere
+  venueDo('inn', 'in');
+  setTimeout(() => { innBusy = 0; innFade(false); }, 4000); // giriş gerçekleşmezse perde yine de açılır (gerçekleşince innSync açar)
+}
+
+// --- Görüntü ---
+let innGroup = null, innView = false, innSnap = 0, innLights = [], innFlames = [];
+function innBuild() {
+  if (innGroup || !MODELS.Tavern_Interior) return;
+  innGroup = worldModelInstance('Tavern_Interior', mat.roofRed);
+  innGroup.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = false; if (/Flame|Ember/.test(o.material.name)) innFlames.push([o.material, o.material.emissiveIntensity]); } });
+  // az sayıda ışık: telefonda her ışık bütün duvarların hesabını ağırlaştırır
+  const low = qual === 'd' || qual === 'o';
+  const L = [[-4.6, 1.0, -3.6, 24, 1, 0xffb070], [0, 2.3, 0.3, 17, 0.3], [5.0, 2.3, -1.9, 10, 0.3]];
+  if (!low) L.push([-6.5, 2.4, -1.5, 6, 1], [6.5, 2.4, 3.0, 8, 1], [0, 2.4, 4.4, 7, 1]);
+  innLights = L.map(([x, y, z, p, f, c = 0xffe3c4]) => { const l = new THREE.PointLight(c, p, 12, 1.7); l.position.set(x, y, z); l.userData = { p, f }; innGroup.add(l); return l; });
+  innGroup.visible = false; scene.add(innGroup);
+}
+function innSetView(on) {
+  if (on === innView) return;
+  innView = on; innSnap = 1; if (venueOpen || npcOpenI >= 0) closeVenue();
+  if (innGroup) innGroup.visible = on;
+  sun.visible = fillL.visible = !on; if (skyDome) skyDome.visible = !on;
+  document.body.classList.toggle('inn', on);
+  if (!on) applyWeatherLook(false);
+}
+// renderBattlefield'den her karede: yerel oyuncu içerideyse dışarıyı gizler, han içini ve ışıklarını gösterir
+function innSync() {
+  const S = siegeState, me = S.active && S.walk ? myUnitNow() : null, v = innVenue();
+  if (me && v && !innView && !MODELS.Tavern_Interior && !innLoading && Math.hypot(me.x - v.ex, me.z * S.sw - v.ez) < 14) innLoad(); // yaklaşınca önden yükle
+  const on = innIn(me) && !!v && !!MODELS.Tavern_Interior;
+  if (innIn(me) && !MODELS.Tavern_Interior && !innLoading) innLoad();
+  if (on) innBuild();
+  if (on !== innView) {
+    innSetView(on);
+    if (on) { camYaw = Math.PI; camPitch = 0.14; innFade(false); innBusy = 0; showToast('🍺 Hancıya, askerlere ya da masadakilere yaklaşıp Eylem\'e bas. Boş yerin yanında Otur düğmesi çıkar. Çıkış: kapı.', 5500); }
+    else if (me && v) camYaw = Math.atan2(v.ex - v.x, (v.ez - v.z) * S.sw);
+  }
+  if (!on) return;
+  siegeDecorGroup.visible = battleEnvGroup.visible = cloudGroup.visible = rainLines.visible = false;
+  innGroup.position.set(v.x, INN_Y, v.z * S.sw);
+  scene.background.setHex(0x0b0806); scene.fog.color.setHex(0x0b0806); scene.fog.near = 60; scene.fog.far = 200;
+  hemi.color.setHex(0xf0ebe2); hemi.groundColor.setHex(0x6e675d); hemi.intensity = 0.95; renderer.toneMappingExposure = 1.12;
+  const t = performance.now() * 0.001;
+  innLights.forEach((l, i) => { l.intensity = l.userData.p * (1 + l.userData.f * (Math.sin(t * 9 + i * 2.1) * 0.07 + Math.sin(t * 21 + i) * 0.04)); });
+  for (const [m, k] of innFlames) m.emissiveIntensity = k * (1 + Math.sin(t * 13) * 0.1 + Math.sin(t * 29) * 0.06);
+}
+// içerideki kamera: omuz arkası; duvara, direğe, tezgâha ve ocağa girmez
+function innCamIn(x, y, z) {
+  if (Math.abs(x) > 7.2 || Math.abs(z) > 5.1 || y < 0.25 || y > 3.0) return true;
+  return INN_OBS.some(o => y < o[4] && x > o[0] - 0.12 && x < o[1] + 0.12 && z > o[2] - 0.12 && z < o[3] + 0.12);
+}
+function innCam(me, dirX, dirY, dirZ) {
+  const v = innVenue(), sw = siegeState.sw, ty = me.sit ? 1.35 : 1.75, SH = 0.45, N = 18;
+  const inside = (x, y, z) => innCamIn(x - v.x, y - INN_Y, z * sw - v.z);
+  let px = me.x + Math.cos(camYaw) * SH, pz = me.z - Math.sin(camYaw) * SH; const py = INN_Y + ty;
+  if (inside(px, py, pz)) { px = me.x; pz = me.z; }
+  const D = camFar ? 3.6 : 2.6; let d = D;
+  for (let i = 1; i <= N; i++) { const q = D * i / N; if (inside(px - dirX * q, py - dirY * q, pz - dirZ * q)) { d = Math.max(0.5, q - D / N - 0.08); break; } }
+  camDistS = innSnap || d < camDistS ? d : Math.min(d, camDistS + 0.06);
+  return [px - dirX * camDistS, py - dirY * camDistS, pz - dirZ * camDistS];
+}
+// oturma duruşu: dizler bükük, kollar masada; arada kupasından içer, yanına gelene başını çevirir
+function innSitPose(v, u, yaw) {
+  const t = v.tm + u.id * 2.3, ph = (t / 9) % 1, dr = ph > 0.72 ? Math.sin((ph - 0.72) / 0.28 * Math.PI) : 0, br = Math.sin(v.tm * 1.9 + u.id) * 0.018;
+  if (!v.mug) { v.mug = mesh(CYL(0.05, 0.045, 0.12, 8), mat.wood, 0, -0.07, 0.07); v.mug.rotation.x = Math.PI / 2; v.wristR.add(v.mug); }
+  v.mug.visible = true; v.sh.visible = v.swordGroup.visible = v.bowGroup.visible = false; // silahlar kenara bırakılır
+  v.body.position.set(0, -0.32, 0); v.body.rotation.set(0, 0, 0);
+  v.legL.rotation.set(-1.48, 0, 0.1); v.legR.rotation.set(-1.48, 0, -0.1); v.shinL.rotation.x = 1.42; v.shinR.rotation.x = 1.5;
+  v.upper.rotation.set(0.1 - 0.1 * dr + br, 0, 0);
+  v.armR.rotation.set(-0.6 - 0.45 * dr, -0.25 * dr, 0); v.foreR.rotation.set(-0.95 - 1.05 * dr, 0, 0); v.wristR.rotation.set(0.1 + 0.2 * dr, 0, 0);
+  v.armL.rotation.set(-0.55, 0.15, 0); v.foreL.rotation.set(-1.0, 0.35, 0); v.wristL.rotation.set(0, 0, 0);
+  const me = myUnitNow(); let look = Math.sin(t * 0.5) * 0.25;
+  if (me && me !== u && innIn(me)) { const dx = me.x - u.x, dz = me.z - u.z; if (dx * dx + dz * dz < 9) look = clamp(angDiff(Math.atan2(dx, dz), yaw), -1.1, 1.1); }
+  v.hLook = (v.hLook || 0) + (look - (v.hLook || 0)) * 0.08;
+  v.head.rotation.set(-0.08 - 0.18 * dr, v.hLook, 0);
+}
+const innTag = u => {
+  if (!innIn(u) || u.player >= 0) return '';
+  const k = u.troopKey || '';
+  if (k === 'civb') return '🍺 Hancı'; if (k === 'inf3') return '🗡️ Paralı asker';
+  if (k.startsWith('civn')) { const d = npcDef(+k.slice(4)); return d ? `${d.P.ic} ${d.n}` : ''; }
+  return '';
+};
 // ---------- 0.8.1: SAVAŞ ÖNCESİ KARAR (Saldır / Vazgeç / Kaç / Geride asker bırak / Askerlerini gönder) ----------
 function encSlots(pd) { return pd.together ? [0, 1] : [pd.dec]; }
 function fleeChance(slots, target) {
@@ -9557,6 +9855,7 @@ function toggleMount(u) {
 
 let bowTipShown = 0;
 function playerUpdate(u, inp, dt) {
+  if (u.sit) return innSitStep(u, inp, dt); // 1.50.0: handa oturuyor
   u.aim = u.rangedMode && inp.ay !== undefined ? inp.ay : inp.aim; u.ap = inp.ap || 0;
   if (u.xbR > 0) u.xbR = Math.max(0, u.xbR - dt); // 1.36.9: ağır arbaletin kurulması
   if (inp.mountReq) { inp.mountReq = false; if (!u.onBal && !u.arena) toggleMount(u); }
@@ -10734,7 +11033,8 @@ function siegeActCtx(u) {
   const S = siegeState, W = SG;
   if (!S.active || !u || u.dead || u.mounted || u.climb || u.clb || u.tl || !W.tt) return null;
   const lz = u.z * S.sw, y = u.yOffset || 0, att = u.team === S.at;
-  const wv = walkVenueAt(u); if (wv) return { k: 'ven', id: wv.id, lab: `${wv.ic} ${wv.n}` }; // 1.36.10: gezinti mekânı
+  if (S.walk && innIn(u)) return innCtx(u); // 1.50.0: han içi
+  const wv = walkVenueAt(u); if (wv) return { k: 'ven', id: wv.id, lab: wv.id === 'tavern' ? `${wv.ic} Hana gir` : `${wv.ic} ${wv.n}` }; // 1.36.10: gezinti mekânı
   // 1.36.9: savunan balistaya geçer / bırakır; kapı üstündeki kazandan yağ döker
   if (u.onBal) return { k: 'bl', lab: 'Balistayı bırak' };
   if (!att && !S.walk) {
@@ -11189,6 +11489,7 @@ function wallStep(u, g, dt) {
 function enforceSiegeCollision(u, dt = 0.05) {
   const S = siegeState, W = SG;
   if (!S.active || u.climb) return;
+  if (S.walk && innIn(u)) return innCollide(u); // 1.50.0: han içi
   let lz = u.z * S.sw;
   const plz = u.plz ?? lz, set = z => { u.z = z * S.sw; u.plz = z; };
   if (u.brg) { // 1.36.4: kuşatma kulesinin köprü katı ve asma köprü: yürünür; surun yoluna basınca sura geçilir
@@ -11345,6 +11646,7 @@ function stepBattle(dt) {
   stepSiegeRam(dt);
   stepSiegeWeapons(dt); // 1.36.9: balista ve kızgın yağ
   stepArena(dt); // 1.36.10
+  stepInn(dt); // 1.50.0
   stepProjectiles(dt);
 
   for (const u of units) {
@@ -11448,7 +11750,7 @@ function snapshot() {
     w: (gameState === 'battle' && (snapCounter++ % 20) !== 0) ? null : worldSnap(),
     u: gameState === 'world' ? [] : units.map(u => [
       u.id, u.team, r2(u.x), r2(u.z), r2(u.yaw), r2(u.aim), Math.round(u.hp), u.max,
-      (u.mounted ? 1 : 0) | (u.dead ? 2 : 0) | (u.block ? 4 : 0) | (u.rangedMode ? 8 : 0) | (u.rout ? 16 : 0) | (u.fled ? 32 : 0) | (u.boss ? 64 : 0) | (u.inWall ? 128 : 0) | (u.kdT > 0 ? 256 : 0) | (u.brace ? 512 : 0) | (u.climb || u.tl ? 1024 : 0) | (u.ramOn ? 2048 : 0) | (u.onBal ? 4096 : 0) | (u.arena ? 8192 : 0) | (u.carry ? 16384 : 0),
+      (u.mounted ? 1 : 0) | (u.dead ? 2 : 0) | (u.block ? 4 : 0) | (u.rangedMode ? 8 : 0) | (u.rout ? 16 : 0) | (u.fled ? 32 : 0) | (u.boss ? 64 : 0) | (u.inWall ? 128 : 0) | (u.kdT > 0 ? 256 : 0) | (u.brace ? 512 : 0) | (u.climb || u.tl ? 1024 : 0) | (u.ramOn ? 2048 : 0) | (u.onBal ? 4096 : 0) | (u.arena ? 8192 : 0) | (u.carry ? 16384 : 0) | (u.sit ? 32768 : 0),
       u.atk, r2(u.atkT), r2(Math.max(0, u.stagger)), u.player, u.horse, u.owner, u.troopKey, r2(u.yOffset || 0),
       u.player >= 0 ? Math.round(u.sta) : 0, u.player >= 0 ? u.ammo : 0, r2(u.ap || 0), r2(u.drw || 0)
     ]),
@@ -11555,7 +11857,7 @@ function applySnapshot(s) {
     Object.assign(u, {
       team: a[1], tx: a[2], tz: a[3], tyaw: a[4], aim: a[5], hp: a[6], max: a[7],
       mounted: a[8] & 1, dead: (a[8] & 2) >> 1, block: (a[8] & 4) >> 2, rangedMode: (a[8] & 8) >> 3,
-      rout: (a[8] & 16) ? 1 : 0, fled: (a[8] & 32) ? 1 : 0, boss: (a[8] & 64) ? 1 : 0, inWall: (a[8] & 128) ? 1 : 0, kd: (a[8] & 256) ? 1 : 0, brace: (a[8] & 512) ? 1 : 0, clb: (a[8] & 1024) ? 1 : 0, ramOn: (a[8] & 2048) ? 1 : 0, onBal: (a[8] & 4096) ? 1 : 0, arena: (a[8] & 8192) ? 1 : 0, carry: (a[8] & 16384) ? 1 : 0,
+      rout: (a[8] & 16) ? 1 : 0, fled: (a[8] & 32) ? 1 : 0, boss: (a[8] & 64) ? 1 : 0, inWall: (a[8] & 128) ? 1 : 0, kd: (a[8] & 256) ? 1 : 0, brace: (a[8] & 512) ? 1 : 0, clb: (a[8] & 1024) ? 1 : 0, ramOn: (a[8] & 2048) ? 1 : 0, onBal: (a[8] & 4096) ? 1 : 0, arena: (a[8] & 8192) ? 1 : 0, carry: (a[8] & 16384) ? 1 : 0, sit: (a[8] & 32768) ? 1 : 0,
       atk: a[9], atkT: a[10], stagger: a[11], player: a[12], horse: a[13], owner: a[14], troopKey: a[15], yOffset: a[16],
       sta: a[17] ?? 100, ammo: a[18] ?? 0, ap: a[19] || 0, drw: a[20] || 0
     });
@@ -12302,6 +12604,8 @@ function poseSoldier(v, u, dt, yaw) {
   if (u.dead) { poseDeath(v, u, dt); return; }
   if (v.dv !== undefined) { v.dv = undefined; B.rotation.set(0, 0, 0); v.swordGroup.rotation.set(0, 0, 0); }
   if ((u.climb || u.clb || u.tl) && !u.mounted) { climbPose(v, u); return; } // 1.30
+  if (u.sit) { innSitPose(v, u, yaw); return; } // 1.50.0
+  if (v.mug) v.mug.visible = false;
   const mounted = !!u.mounted;
   if (v.wasM && !mounted) v.fallH = 0.97; // 1.13: attan iner ya da at ölünce düşer
   v.wasM = mounted;
@@ -12876,6 +13180,7 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
     animSiegeRam(dt); animSiegeCat(dt); // 1.36.6
     animSiegeWeapons(dt); // 1.36.9
     syncWalkVenues(dt, ulist); // 1.36.10: gezinti mekânları, meşale, duman
+    innSync(); // 1.50.0: han içi
     if (breachSeg) { breachSeg.visible = !S.brOpen; breachRubble.visible = !!S.brOpen; }
     if (wallSetC) { wallSetC.visible = !S.inner; wallSetT.visible = !!S.inner; if (innerGate) innerGate.visible = !S.igOpen; }
     if (kuleGroup) kuleGroup.visible = !!S.kule;
@@ -12948,8 +13253,10 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
       const r = makeSoldier(u.team, u.player >= 0, u.owner, u.troopKey, u.id, u.player >= 0 ? (PL(u.player).wsel || 'w1') : '', u.player < 0 && u.team === 0 ? walkKingdom : 0);
       if (u.player >= 0 && u.id !== myId) r.add(nameSprite(names[u.player] || 'Müttefik'));
       else if (u.boss) { r.add(nameSprite('👑 ' + (u.bossName || bossName || 'Komutan'))); r.scale.setScalar(1.08); }
+      const tg = innTag(u); if (tg) { const s = nameSprite(tg); s.position.y = u.sit ? 1.95 : 2.25; s.scale.multiplyScalar(0.75); r.add(s); } // 1.50.0
       return r;
     });
+    if (siegeState.walk) { root.visible = innIn(u) === innView && !(innView && u.id !== myId && Math.hypot(u.x - camera.position.x, u.z - camera.position.z) < 0.8); if (!root.visible) continue; } // 1.50.0: içerisi ve dışarısı birbirini görmez
     const v = root.userData;
     if (u.carry && !v.sack) { v.sack = mesh(SPH(0.3), mat.thatch, 0, 1.52, -0.3); v.sack.scale.set(1.15, 0.8, 1.35); root.add(v.sack); } // 1.36.10: hamalın sırtındaki çuval
     let x = u.x, z = u.z, y = H(x, z) + (u.yOffset || 0), yaw = u.yaw;
@@ -14224,7 +14531,7 @@ function gatherInput() {
 let atkHeld = false; // 1.17: saldırı tuşu basılı mı (kılıç havada bekler, yay gerilir)
 function doAttack(dir) { audio(); if (mode === 'client') send({ t: 'a', d: dir, h: atkHeld ? 1 : 0 }); else { inputs[0].atkReq = dir; inputs[0].hold = atkHeld; } }
 function doMount() { if (mode === 'client') send({ t: 'm' }); else inputs[0].mountReq = true; }
-function doAct() { audio(); const wv = walkVenueAt(myUnitNow()); if (wv) { openVenue(wv.id); return; } if (mode === 'client') send({ t: 'x' }); else inputs[0].actReq = true; } // 1.36.4: Eylem (merdiven, kule, koçbaşı)
+function doAct() { audio(); if (innDoAct()) return; const wv = walkVenueAt(myUnitNow()); if (wv) { openVenue(wv.id); return; } if (mode === 'client') send({ t: 'x' }); else inputs[0].actReq = true; } // 1.36.4: Eylem (merdiven, kule, koçbaşı)
 function doToggleWeapon() { if (mode === 'client') send({ t: 'w' }); else inputs[0].wpnReq = true; }
 
 function syncOrdersToNet() {
@@ -14292,6 +14599,7 @@ function refreshCmdUI() {
 let wdAsk = 0;
 function requestWithdraw() {
   if (deployT > 0 || gameState !== 'battle') return;
+  if (innView) { venueDo('inn', 'out'); return; } // 1.50.0: handayken ÇEKİL yalnız handan çıkarır
   if (siegeState.walk) { if (mode === 'client') send({ t: 'wd' }); else startWithdraw(); return; }
   if (performance.now() - wdAsk > 3000) { wdAsk = performance.now(); showToast('🏃 Savaştan çekilmek için 3 sn içinde tekrar bas. (Moral −5, askerlerin kaçarken vurulabilir)'); return; }
   wdAsk = 0;
@@ -14358,7 +14666,7 @@ function renderBattleMap() {
   const ms = mySlot();
   const COL = { inf: '#63b3ed', rng: '#68d391', cav: '#f6e05e' };
   for (const u of myBattleUnits()) {
-    if (u.dead) continue;
+    if (u.dead || (u.player < 0 && innIn(u) !== innView)) continue;
     const [mx, my] = toM(u.x, u.z);
     if (u.boss) { ctx.fillStyle = '#fc8181'; ctx.strokeStyle = '#f6e05e'; ctx.lineWidth = 2; ctx.fillRect(mx - 4, my - 4, 8, 8); ctx.strokeRect(mx - 4, my - 4, 8, 8); continue; }
     if (u.rout) ctx.fillStyle = 'rgba(203,213,224,.45)'; // 1.3: kaçanlar soluk
@@ -14416,7 +14724,7 @@ addEventListener('keydown', e => {
     if (e.code === 'Escape' && worldState.parties[mySlot()]?.inS) sendSettleAction(worldState.parties[mySlot()].inS - 1, 'exit');
   }
   if (inBattle()) {
-    if (e.code === 'KeyF') doMount();
+    if (e.code === 'KeyF') { if (innView) doSit(); else doMount(); } // 1.50.0: handa F = otur / kalk
     if (e.code === 'KeyE' || e.code === 'KeyC') doAct(); // 1.47.14: Eylem masaüstünde E (C de çalışır)
     if (e.code === 'KeyX') doToggleWeapon(); // 1.47.14: yay / yakın silah X'e geçti
     if (e.code === 'KeyR') doAttack(6);
@@ -15212,7 +15520,7 @@ function predStep(s, f, me) {
 }
 function recordPrediction(dt) {
   const me = cUnits.get(myId);
-  if (!pred.on || !me || me.dead || gameState !== 'battle') return;
+  if (!pred.on || !me || me.dead || me.sit || gameState !== 'battle') return;
   const f = { q: inputSeq + 1, mx: input.mx, mz: input.mz, b: input.block, dt };
   predStep(pred, f, me);
   predHist.push(f);
@@ -15236,7 +15544,7 @@ function reconcilePrediction(ack) {
 }
 function applyPrediction(dt) {
   if (mode !== 'client' || !pred.on) return;
-  const me = cUnits.get(myId); if (!me || me.dead) return;
+  const me = cUnits.get(myId); if (!me || me.dead || me.sit) return;
   const decay = Math.exp(-dt * 8); pred.cx *= decay; pred.cz *= decay;
   const x = pred.x + pred.cx, z = pred.z + pred.cz;
   me.x = x; me.z = z;
@@ -15418,6 +15726,7 @@ function setCoopHold(h) {
 function enterWorldUI() {
   document.body.classList.remove('spec');
   isSiegeMode = false;
+  innSetView(false); innFade(false); // 1.50.0: gezinti handayken bitebilir
   updateTerrainGeometry();
   clearViews();
   if (document.pointerLockElement) document.exitPointerLock();
@@ -16435,7 +16744,8 @@ function frame(now) {
     const SH = camFar ? 1.25 : 0.95, pvx = tx + Math.cos(camYaw) * SH, pvz = tz - Math.sin(camYaw) * SH, pvy = ty + (camFar ? 0.7 : 0.2);
     const room = siegeState.active && me && !me.mounted && !me.dead ? sgRoomAt(me.x, me.z * siegeState.sw, me.yOffset || 0) : null;
     let cx, cy, cz;
-    if (room) { // 1.36.4: burcun içinde (büyük ya da küçük) kamera yakına gelir, odanın içinde kalır: oyuncu ve merdiven görünür
+    if (innView && me) { [cx, cy, cz] = innCam(me, dirX, dirY, dirZ); dist = camDistS; } // 1.50.0
+    else if (room) { // 1.36.4: burcun içinde (büyük ya da küçük) kamera yakına gelir, odanın içinde kalır: oyuncu ve merdiven görünür
       const fy = H(tx, tz) + SG.WH, T = room.T, sw = siegeState.sw, m = 0.6;
       const pvy2 = (me.yOffset || 0) + H(tx, tz) + 1.45, d0 = camFar ? 2.8 : 2.2;
       let px = tx - dirX * d0, py = pvy2 - dirY * d0, pz = tz - dirZ * d0;
@@ -16451,7 +16761,7 @@ function frame(now) {
       cx = pvx - dirX * dist; cz = pvz - dirZ * dist;
       cy = Math.max(pvy - dirY * dist, H(cx, cz) + 0.5);
     }
-    camera.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 18));
+    camera.position.lerp(new THREE.Vector3(cx, cy, cz), innSnap ? 1 : Math.min(1, dt * 18)); innSnap = 0;
     camera.lookAt(camera.position.x + dirX * 20, camera.position.y + dirY * 20, camera.position.z + dirZ * 20);
     if (kickY || kickP) { // 1.19
       camera.rotateY(kickY); camera.rotateX(-kickP);
@@ -16545,7 +16855,10 @@ function frame(now) {
       const ac = mine && !mine.dead && siegeState.active ? siegeActCtx(mine) : null, ba = $('bAct'), ah = $('actHint');
       ba.classList.toggle('show', !!ac); ah.classList.toggle('show', !!ac);
       const lab = ac ? ac.lab : '';
-      if (ba.dataset.l !== lab) { ba.dataset.l = lab; ba.textContent = lab; ah.textContent = lab ? 'C · ' + lab : ''; }
+      if (ba.dataset.l !== lab) { ba.dataset.l = lab; ba.textContent = lab; ah.textContent = lab ? 'E · ' + lab : ''; }
+      const sc = innView && mine ? innSitCtx(mine) : null, sl = sc ? sc.lab : '', bs = $('bSit'), sh = $('sitHint'); // 1.50.0: handa ayrı Otur / Kalk düğmesi
+      bs.classList.toggle('show', !!sc); sh.classList.toggle('show', !!sc);
+      if (bs.dataset.l !== sl) { bs.dataset.l = sl; bs.textContent = sl; sh.textContent = sl ? 'F · ' + sl : ''; }
       document.body.classList.toggle('ontw', !!(mine && !mine.dead && siegeState.active && sgOnTowerTop(mine)));
     }
     hurtT = Math.max(0, hurtT - dt);

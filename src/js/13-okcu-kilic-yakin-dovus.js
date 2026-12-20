@@ -417,6 +417,7 @@ function toggleMount(u) {
 
 let bowTipShown = 0;
 function playerUpdate(u, inp, dt) {
+  if (u.sit) return innSitStep(u, inp, dt); // 1.50.0: handa oturuyor
   u.aim = u.rangedMode && inp.ay !== undefined ? inp.ay : inp.aim; u.ap = inp.ap || 0;
   if (u.xbR > 0) u.xbR = Math.max(0, u.xbR - dt); // 1.36.9: ağır arbaletin kurulması
   if (inp.mountReq) { inp.mountReq = false; if (!u.onBal && !u.arena) toggleMount(u); }

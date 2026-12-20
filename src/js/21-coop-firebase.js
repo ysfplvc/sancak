@@ -360,7 +360,7 @@ function predStep(s, f, me) {
 }
 function recordPrediction(dt) {
   const me = cUnits.get(myId);
-  if (!pred.on || !me || me.dead || gameState !== 'battle') return;
+  if (!pred.on || !me || me.dead || me.sit || gameState !== 'battle') return;
   const f = { q: inputSeq + 1, mx: input.mx, mz: input.mz, b: input.block, dt };
   predStep(pred, f, me);
   predHist.push(f);
@@ -384,7 +384,7 @@ function reconcilePrediction(ack) {
 }
 function applyPrediction(dt) {
   if (mode !== 'client' || !pred.on) return;
-  const me = cUnits.get(myId); if (!me || me.dead) return;
+  const me = cUnits.get(myId); if (!me || me.dead || me.sit) return;
   const decay = Math.exp(-dt * 8); pred.cx *= decay; pred.cz *= decay;
   const x = pred.x + pred.cx, z = pred.z + pred.cz;
   me.x = x; me.z = z;

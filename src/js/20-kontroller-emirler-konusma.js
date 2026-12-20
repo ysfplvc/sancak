@@ -100,7 +100,7 @@ function gatherInput() {
 let atkHeld = false; // 1.17: saldırı tuşu basılı mı (kılıç havada bekler, yay gerilir)
 function doAttack(dir) { audio(); if (mode === 'client') send({ t: 'a', d: dir, h: atkHeld ? 1 : 0 }); else { inputs[0].atkReq = dir; inputs[0].hold = atkHeld; } }
 function doMount() { if (mode === 'client') send({ t: 'm' }); else inputs[0].mountReq = true; }
-function doAct() { audio(); const wv = walkVenueAt(myUnitNow()); if (wv) { openVenue(wv.id); return; } if (mode === 'client') send({ t: 'x' }); else inputs[0].actReq = true; } // 1.36.4: Eylem (merdiven, kule, koçbaşı)
+function doAct() { audio(); if (innDoAct()) return; const wv = walkVenueAt(myUnitNow()); if (wv) { openVenue(wv.id); return; } if (mode === 'client') send({ t: 'x' }); else inputs[0].actReq = true; } // 1.36.4: Eylem (merdiven, kule, koçbaşı)
 function doToggleWeapon() { if (mode === 'client') send({ t: 'w' }); else inputs[0].wpnReq = true; }
 
 function syncOrdersToNet() {
@@ -168,6 +168,7 @@ function refreshCmdUI() {
 let wdAsk = 0;
 function requestWithdraw() {
   if (deployT > 0 || gameState !== 'battle') return;
+  if (innView) { venueDo('inn', 'out'); return; } // 1.50.0: handayken ÇEKİL yalnız handan çıkarır
   if (siegeState.walk) { if (mode === 'client') send({ t: 'wd' }); else startWithdraw(); return; }
   if (performance.now() - wdAsk > 3000) { wdAsk = performance.now(); showToast('🏃 Savaştan çekilmek için 3 sn içinde tekrar bas. (Moral −5, askerlerin kaçarken vurulabilir)'); return; }
   wdAsk = 0;
@@ -234,7 +235,7 @@ function renderBattleMap() {
   const ms = mySlot();
   const COL = { inf: '#63b3ed', rng: '#68d391', cav: '#f6e05e' };
   for (const u of myBattleUnits()) {
-    if (u.dead) continue;
+    if (u.dead || (u.player < 0 && innIn(u) !== innView)) continue;
     const [mx, my] = toM(u.x, u.z);
     if (u.boss) { ctx.fillStyle = '#fc8181'; ctx.strokeStyle = '#f6e05e'; ctx.lineWidth = 2; ctx.fillRect(mx - 4, my - 4, 8, 8); ctx.strokeRect(mx - 4, my - 4, 8, 8); continue; }
     if (u.rout) ctx.fillStyle = 'rgba(203,213,224,.45)'; // 1.3: kaçanlar soluk
@@ -292,7 +293,7 @@ addEventListener('keydown', e => {
     if (e.code === 'Escape' && worldState.parties[mySlot()]?.inS) sendSettleAction(worldState.parties[mySlot()].inS - 1, 'exit');
   }
   if (inBattle()) {
-    if (e.code === 'KeyF') doMount();
+    if (e.code === 'KeyF') { if (innView) doSit(); else doMount(); } // 1.50.0: handa F = otur / kalk
     if (e.code === 'KeyE' || e.code === 'KeyC') doAct(); // 1.47.14: Eylem masaüstünde E (C de çalışır)
     if (e.code === 'KeyX') doToggleWeapon(); // 1.47.14: yay / yakın silah X'e geçti
     if (e.code === 'KeyR') doAttack(6);
