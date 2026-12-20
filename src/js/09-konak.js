@@ -395,7 +395,7 @@ function updateCastleColors() {
 function stepWorld(dt) {
   if (worldState.quest.ask || worldState.quest.hold) return; // 1.26: hikaye penceresi açıkken dünya durur
   // 1.10: test modu — para ve erzak hiç bitmez
-  for (const sl of [0, 1]) { const ps = PL(sl); if (ps.test) { if (ps.gold < 50000) ps.gold = 99999; if (ps.food < 40) ps.food = 99; } }
+  for (const sl of [0, 1]) { const ps = PL(sl); if (ps.test && !DEV) ps.test = 0; /* 1.63.0 */ if (ps.test) { if (ps.gold < 50000) ps.gold = 99999; if (ps.food < 40) ps.food = 99; } }
   // Karar penceresi açıkken dünya durur
   if (worldState.pending) {
     const pd = worldState.pending;

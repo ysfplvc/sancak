@@ -19,6 +19,17 @@ const VENUES = {
     { id: 'arena', n: 'Talim Arenası', ic: '⚔️', x: -38, z: 47, hx: 18.2, hz: 21.9, ex: -17.4, ez: 47, gs: 1, gw: 2.2, mdl: 1 } // 1.62.0: kalede de büyük arena
   ]
 };
+// 1.63.0: avlu düzenleyicisinde taşınan mekânlar (giriş, örs birlikte kayar)
+const VENUES_BASE = JSON.parse(JSON.stringify(VENUES));
+function sgVenuesApply(ck) {
+  const A = AVLU[ck] && AVLU[ck].v;
+  VENUES[ck] = VENUES_BASE[ck].map(b => {
+    const v = JSON.parse(JSON.stringify(b)), p = A && A[b.id]; if (!p) return v;
+    const dx = p[0] - b.x, dz = p[1] - b.z; v.x += dx; v.z += dz; v.ex += dx; v.ez += dz; if (v.an) { v.an[0] += dx; v.an[1] += dz; }
+    return v;
+  });
+}
+sgVenuesApply('t'); sgVenuesApply('c');
 let walkVenueGroup = null, walkVenues = [], walkLife = null, venueOpen = '', venueTimer = 0;
 // gbHouse'un baca yeri (dönüşe göre): dumanın çıktığı nokta
 function gbChimney(x, z, w, d, h, ry, two) {
@@ -491,10 +502,14 @@ function walkGuard(u, dt) {
   if (u.onWall || (!u.wp && !u.gph)) { u.vx *= 0.8; u.vz *= 0.8; return; }
   if (u.gph) { // 1.36.1: açık yollardan oluşan ağda düğümden düğüme yürür (merdivene, eve takılmaz)
     const G = u.gph, gx = G.n[u.gt][0] + (u.gox || 0), gz = G.n[u.gt][1] + (u.goz || 0); // 1.36.2: durakta herkes aynı noktaya yığılmaz
-    if (Math.hypot(gx - u.x, gz - u.z) < 0.9) {
+    const thru = G.auto && u.path && u.path.length; // 1.63.0: kendiliğinden kurulan ağda yol üstündeki ara düğümlerde durulmaz
+    if (Math.hypot(gx - u.x, gz - u.z) < (thru ? 1.6 : 0.9)) {
+      if (thru) { u.gp = u.gt; u.gt = u.path.shift(); u.gox = (Math.random() - 0.5) * 1.2; u.goz = (Math.random() - 0.5) * 1.2; return; }
       u.wait = (u.wait || 0) + dt; u.vx *= 0.7; u.vz *= 0.7;
       if (u.wait > (u.civ ? 1 + (u.id * 7 % 5) : 2 + (u.id % 3))) {
-        u.wait = 0; const nb = G.adj[u.gt], opts = nb.length > 1 ? nb.filter(k => k !== u.gp) : nb;
+        u.wait = 0;
+        if (G.auto) { u.path = sgPath(G, u.gt, Math.floor(Math.random() * G.n.length)); u.gp = u.gt; if (u.path.length) u.gt = u.path.shift(); u.gox = (Math.random() - 0.5) * 1.8; u.goz = (Math.random() - 0.5) * 1.8; return; }
+        const nb = G.adj[u.gt], opts = nb.length > 1 ? nb.filter(k => k !== u.gp) : nb;
         u.gp = u.gt; u.gt = opts[Math.floor(Math.random() * opts.length)]; u.gox = (Math.random() - 0.5) * 1.8; u.goz = (Math.random() - 0.5) * 1.8;
       }
       return;

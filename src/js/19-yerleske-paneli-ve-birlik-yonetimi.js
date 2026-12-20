@@ -828,7 +828,8 @@ function handlePartyManage(slot, act) {
   const ps = PL(slot);
   p.txp = p.txp || {};
   if (act === 'killall') return testKillAll(slot); // test modu: savaşı hızlı geçmek için
-  if (act === 'test') { ps.test = ps.test ? 0 : 1; ev(['k', `🧪 ${names[slot]}: test modu ${ps.test ? 'açık (sınırsız para, ölümsüz komutan)' : 'kapalı'}`]); return; }
+  if (act === 'test') { if (!DEV) return; // 1.63.0: yalnız geliştirici
+ ps.test = ps.test ? 0 : 1; ev(['k', `🧪 ${names[slot]}: test modu ${ps.test ? 'açık (sınırsız para, ölümsüz komutan)' : 'kapalı'}`]); return; }
   if (act.startsWith('law_')) { const [, k, v] = act.split('_'); return setLaw(slot, k, +v); } // 1.55.0
   if (act.startsWith('wsel_')) { const k = act.slice(5); if (WSEL[k]) ps.wsel = k; return; }
   if (act.startsWith('tr_')) {

@@ -75,17 +75,51 @@ function sgPmBox(x, z, ty, ry = 0) {
   const c = Math.cos(ry), s = Math.sin(ry), sw = Math.abs(s) > 0.5;
   return [x + ox * c + oz * s, z - ox * s + oz * c, Math.max(0.25, (sw ? hz : hx) - 0.1), Math.max(0.25, (sw ? hx : hz) - 0.1)];
 }
-function sgPropBoxes(city) {
-  return (SG.propL || SG_PROPS[city ? 't' : 'c']).map(([x, z, ty, ry]) => SG_PM[ty] ? sgPmBox(x, z, ty, ry) : ty === 'b' ? [x, z, 0.95, 0.95] : ty === 'c' ? [x + 0.42, z + 0.1, 0.9, 0.65] : ty === 'h' ? [x + 1.15, z, 1.75, 0.6] : [x, z, 1.25, 1.35]);
+const sgPropBox = (x, z, ty, ry) => SG_PM[ty] ? sgPmBox(x, z, ty, ry) : ty === 'b' ? [x, z, 0.95, 0.95] : ty === 'c' ? [x + 0.42, z + 0.1, 0.9, 0.65] : ty === 'h' ? [x + 1.15, z, 1.75, 0.6] : [x, z, 1.25, 1.35];
+function sgPropBoxes(city) { return (SG.propL || SG_PROPS[city ? 't' : 'c']).map(([x, z, ty, ry]) => sgPropBox(x, z, ty, ry)); }
+// 1.63.0: avlu düzeni (avlu düzenleyicisinden). AVLU.t / AVLU.c: { d: sur ölçüleri, o: yapılar [anahtar, x, z, dönüş], v: mekân yerleri { id: [x, z] }, p: eşyalar }
+// Önce koddaki varsayılan (DEFAULT_AVLU, 02y), üstüne bu bilgisayarda kaydedilen düzen. Düzen yoksa koddaki elle yapılmış yerleşim kullanılır.
+const AVLU_KEY = 'sancak_avlu';
+function avluLoad() {
+  const o = DEFAULT_AVLU ? JSON.parse(JSON.stringify(DEFAULT_AVLU)) : { v: 1 };
+  try { const s = JSON.parse(localStorage.getItem(AVLU_KEY) || 'null'); if (s && s.v === 1) for (const k of ['t', 'c']) if (s[k]) o[k] = s[k]; } catch (e) { }
+  return o;
+}
+let AVLU = avluLoad();
+const SG_DEF_D = { t: { CW: 76, BZ: 106, IZ: 74, st: 58, sl: 8.4, kx: 60 }, c: { CW: 72, BZ: 92, IZ: 0, st: 24.6, sl: 7.4, kx: 52 } };
+const sgD = city => (AVLU[city ? 't' : 'c'] || {}).d || SG_DEF_D[city ? 't' : 'c'];
+function sgObsBuild(list, city) {
+  return list.map(([k, x, z, r]) => {
+    if (k === 'keep') {
+      const o = [x, z, city ? 7 : 6, city ? 4.5 : 4, 'keep'];
+      if (KEEP_MODEL) { const b = modelBox('Castle_Keep'); o[1] -= KEEP_OZ; o[2] = (b.max.x - b.min.x) / 2 - 1.5; o[3] = (b.max.z - b.min.z) / 2 - 1.5; }
+      return o;
+    }
+    if (k === 'well') return [x, z, 1.1, 1.1, 'well'];
+    return SGH(k, x, z, r || 0);
+  });
+}
+// tersi: yerleşim listesinden düzenleyici listesine
+const sgObsList = L => L.map(o => o[4] === 'keep' ? ['keep', o[0], o[1] + KEEP_OZ, 0] : o[4] === 'well' ? ['well', o[0], o[1], 0] : o[6] ? [o[6], o[8], o[9], o[7]] : null).filter(Boolean);
+const SG_OBS_BASE = { t: SG_OBS.t, c: SG_OBS.c }, SG_PROPS_BASE = { t: SG_PROPS.t, c: SG_PROPS.c };
+function sgLayoutApply(ck) { const L = AVLU[ck]; SG_OBS[ck] = L ? sgObsBuild(L.o, ck === 't') : SG_OBS_BASE[ck]; SG_PROPS[ck] = L ? L.p : SG_PROPS_BASE[ck]; }
+sgLayoutApply('t'); sgLayoutApply('c');
+// düzenleyici surları yeniden kurar (yalnız bir tür)
+function sgRebuildWalls(city) {
+  const old = city ? wallSetT : wallSetC; if (old) siegeDecorGroup.remove(old);
+  sgDims(city); const g = buildWallSet(SG.CW, SG.BZ, city);
+  if (city) { wallSetT = g; innerGroup = g; } else wallSetC = g;
+  siegeDecorGroup.add(g); return g;
 }
 function sgDims(city) {
-  SG.city = city; SG.CW = city ? 76 : 72; SG.BZ = city ? 106 : 92; SG.IZ = city ? 74 : 0; // 1.62.0: büyük arena sığsın diye şehir 64 -> 76 / iç sur 66 -> 74, kale 56 -> 72 / 76 -> 92 // 1.47.12: şehir büyüdü (eskiden 44 / 74 / 46); 1.47.14: kale 36 -> 40 (burç ile köşe kulesi ayrık)
+  const D = sgD(city); // 1.63.0: ölçüler düzenden (varsayılan: SG_DEF_D)
+  SG.city = city; SG.CW = D.CW; SG.BZ = D.BZ; SG.IZ = city ? D.IZ : 0; // 1.62.0: büyük arena sığsın diye şehir 64 -> 76 / iç sur 66 -> 74, kale 56 -> 72 / 76 -> 92 // 1.47.12: şehir büyüdü (eskiden 44 / 74 / 46); 1.47.14: kale 36 -> 40 (burç ile köşe kulesi ayrık)
   // 1.36.5: taş merdivenler surun iç yüzüne yaslı (sura paralel). stb: dip x, stx: tepe x (sur yoluna bağlanan uç, yanında sahanlık).
   // Kapı geçidi (|x|<3) ve gedik (x 18..24) arkası boş kalır.
-  SG.stb = city ? [-58, -13.2, 13.2, 58] : [-24.6, -13.2, 13.2, 24.6];
-  SG.stx = city ? [-66.4, -4.8, 4.8, 66.4] : [-32, -4.8, 4.8, 32];
+  SG.stb = [-D.st, -13.2, 13.2, D.st];
+  SG.stx = [-(D.st + D.sl), -4.8, 4.8, D.st + D.sl];
   SG.obs = SG_OBS[city ? 't' : 'c'];
-  SG.kx = city ? 60 : 52; // 1.62.0: 50 / 38'den // 1.47.17: kale büyüdü (CW 40 -> 56, BZ 54 -> 76), burçlar 27 -> 38
+  SG.kx = D.kx; // 1.62.0: 50 / 38'den 60 / 52 // 1.47.17: kale büyüdü (CW 40 -> 56, BZ 54 -> 76), burçlar 27 -> 38
   // 1.47.14: burç ile köşe kulesi arası en az 7,6 m (eskiden kalede 2,6 m: iki kule iç içe görünüyordu)
   SG.istx = city ? [[-16, -10], [16, 10]] : []; SG.IH = 4.4; // 1.36.4: iç sura İÇ avludan çıkan taş merdivenler: surun iç yüzüne yaslı, [dip x, tepe x]; z bandı IZ+1..IZ+3
   SG.wrt = null; // sur yolu yol ağı yeniden kurulur
@@ -144,6 +178,7 @@ function sgRubH(x, lz) {
 const sgSt = i => { const W = SG, xb = W.stb[i], xt = W.stx[i], z0 = W.WZ + W.WT; return { xb, xt, dir: Math.sign(xt - xb), L: Math.abs(xt - xb), z0, z1: z0 + 2.0, zc: z0 + 1.0 }; };
 // 1.36.5: avlu eşyaları duvarlara, burçlara, merdivenlere ve yapılara girmez: çakışan eşya en kısa yönden dışarı itilir (0.6 m pay)
 function sgPropList(city) {
+  if (AVLU[city ? 't' : 'c']) return SG_PROPS[city ? 't' : 'c'].map(([x, z, ty, ry]) => [x, z, ty, ry || 0]); // 1.63.0: düzenlenmiş avluda eşyalar elle konduğu yerde kalır
   const W = SG, C = W.CW, R = [[-C - 2, C + 2, W.WZ - W.WT, W.WZ + W.WT], [-C - W.WT, -C + W.WT, W.WZ, W.BZ], [C - W.WT, C + W.WT, W.WZ, W.BZ], [-C, C, W.BZ - W.WT, W.BZ + W.WT]];
   if (city) R.push([-C, -3, W.IZ - 1, W.IZ + 1], [3, C, W.IZ - 1, W.IZ + 1], [-5.6, 5.6, W.IZ - 1.7, W.IZ + 1.7]);
   // 1.36.6: merdivenin dibinde (çıkış yönünde 4 m) ve önünde (2.2 m) asker geçecek boşluk kalır; gedik yıkıntısının önü de boş

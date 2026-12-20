@@ -93,7 +93,9 @@ $('btnGameMenu').onclick = () => {
 };
 // 1.10: test modu — sınırsız para ve erzak, savaşta ölümsüz komutan (oyuncu başına)
 const testLabel = () => { $('btnTest').textContent = '🧪 Test modu: ' + (PL(mySlot()).test ? 'Açık (∞ para, ölümsüz)' : 'Kapalı'); $('btnTest').classList.toggle('primary', !!PL(mySlot()).test); };
+$('btnTest').classList.toggle('hidden', !DEV); // 1.63.0: test modu yalnız geliştiriciye
 $('btnTest').onclick = () => {
+  if (!DEV) return;
   if (mode === 'client') send({ t: 'partyAct', act: 'test' }); else handlePartyManage(0, 'test');
   if (mode === 'client') setTimeout(testLabel, 400); else testLabel();
 };
@@ -586,6 +588,7 @@ function frame(now) {
       camera.lookAt(tx, ty, tz);
       if (Math.abs(camera.fov - 60) > 0.05) { camera.fov = 60; camera.updateProjectionMatrix(); }
     }
+    if (AED.on) ({ tx, ty, tz } = aedCamera()); // 1.63.0: avlu düzenleyicisinin kamerası
     fadeTrees(camera.position.x, camera.position.y, camera.position.z, tx, ty - 0.6, tz); // 1.11
     if (shakeT > 0) {
       const s = shakeT * 0.35;

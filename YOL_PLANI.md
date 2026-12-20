@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.62.0 (yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.63.0 (yayında değil) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -81,6 +81,13 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 - ✅ **Birden çok kayıt yuvası** (zaten 1.33'ten beri var: 1 otomatik + 2 elle kayıt) — *Sonnet.* (Önce şu anki kayıt düzenine bakılacak.)
 
 ---
+
+## ✅ Avlu düzenleyici ve geliştirici kilidi — 1.63.0 (yayında değil)
+
+- Geliştirici kilidi: `DEV` (01), gizli bağlantı `?gelistirici=...` ile açılır, `?gelistirici=kapat` kapatır (25). Kodda yalnız SHA-256 özeti. Harita düzenleyici, avlu düzenleyici ve test modu yalnız `DEV`; düzenleyiciler ayrıca `DESKTOP`.
+- Avlu düzenleyici (25, F9): yapı/mekân/eşya taşı, döndür, sil, ekle; sur ölçüleri (genişlik, derinlik, iç sur, yan merdiven, ön burç). Kaydet: `sancak_avlu` (localStorage). Dışa aktar: `sancak-avlu.json` → `DEFAULT_AVLU` (02y) herkes için varsayılan.
+- Düzen verisi `AVLU` (05): `sgD`, `sgObsBuild`, `sgLayoutApply`, `sgRebuildWalls`; mekânlar `sgVenuesApply` (11).
+- Düzenlenmiş avluda yol ağı kendiliğinden: `sgAutoGraph` (6 m ızgara), kasabalılar `sgPath` ile uzak noktalara yürür, ara düğümlerde durmaz.
 
 ## ✅ Büyük arena ve yeni yapılar — 1.62.0 (yayında)
 

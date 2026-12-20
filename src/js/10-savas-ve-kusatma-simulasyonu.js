@@ -256,7 +256,8 @@ function beginWalk(s, lead = 0) {
   placeWallArchers(0);
   const city = s.type === 'city';
   // 1.36.1: avlunun açık yolları (düğümler ve aralarındaki engelsiz kenarlar)
-  const GN = city
+  const AUTO = !!AVLU[city ? 't' : 'c']; // 1.63.0: düzenlenmiş avluda yol ağı kendiliğinden kurulur
+  const GN = AUTO ? sgAutoGraph(city) : city
     ? { // 1.47.12: büyütülmüş şehrin sokakları: ana cadde, solda han-demirci-pazar sokakları, sağda arena önü ve mahalle aralığı, iç avluda konak araları
         // 1.62.0: şehir büyüdü: arena önü sokağı, arenanın arkasından ahıra ve sur dibinden kapıya dönen yol
         n: [[0, 23], [0, 34], [0, 50], [0, 64], [0, 77.5], [0, 80.5], [9, 31], [9, 46], [12, 40.5], [36, 40.5], [50, 39], [50.5, 26], [-8, 40], [-8, 56], [-12, 71], [-52, 71],
@@ -281,9 +282,9 @@ function beginWalk(s, lead = 0) {
     u.plz = u.z;
   });
   // 1.36: vatandaşlar — kimi gezer, kimi kapı önünde ya da kuyu başında durup sohbet eder
-  const idle = city ? [[9, 37, 0], [-9, 37, 0], [-4, 48, 1.6], [4, 48, -1.6], [36, 36, 0], [1, 64, -0.3], [-1, 64, 2.8]]
+  const idle = AUTO ? [] : city ? [[9, 37, 0], [-9, 37, 0], [-4, 48, 1.6], [4, 48, -1.6], [36, 36, 0], [1, 64, -0.3], [-1, 64, 2.8]]
     : [[6, 40, 0], [8, 46, 0], [-6, 55, -1.6], [-9, 55, 1.6], [-2, 27, 0.4], [-0.5, 28.2, 3.4]];
-  const nR = city ? 10 : 6, cr = rng(s.id * 31 + 7);
+  const nR = (city ? 10 : 6) + (AUTO ? (city ? 7 : 6) : 0), cr = rng(s.id * 31 + 7);
   for (let i = 0; i < nR + idle.length; i++) {
     const u = newUnit(0, 0, W.WZ + 8, { owner: 0, troopKey: cr() < 0.4 ? 'civf' : 'civ', role: 'inf', formIdx: 100 + i });
     u.walkG = 1; u.civ = 1; u.shield = 0;

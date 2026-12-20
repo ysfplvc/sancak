@@ -205,7 +205,7 @@ async function edLoadSloped() {
   await Promise.all(miss.map(k => loadModel(k, 'assets/' + k + '.glb', 12000)));
 }
 async function edEnter() {
-  if (editMode) return;
+  if (editMode || !DEV || !DESKTOP) return; // 1.63.0: yalnız geliştirici, masaüstü
   if (gameState !== 'world') return showToast('Düzenleme modu yalnız dünya haritasında açılır.');
   if (mode !== 'solo') return showToast('Yerleşim düzenleme yalnız tek kişilik oyunda açılır.');
   if (typeof closeSettle === 'function' && uiSettle) closeSettle();
@@ -235,3 +235,4 @@ function edExit() {
   if (ED.ui) ED.ui.style.display = 'none';
 }
 $('btnHamEdit').onclick = edEnter;
+$('btnHamEdit').classList.toggle('hidden', !(DEV && DESKTOP)); // 1.63.0
