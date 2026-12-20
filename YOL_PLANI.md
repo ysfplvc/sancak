@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.50.0 (yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.51.0 (yayında değil; 1.50.0 yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -13,7 +13,7 @@
 
 ---
 
-## 📋 Durum özeti (20 Aralık 2026, 1.50.0)
+## 📋 Durum özeti (20 Aralık 2026, 1.51.0)
 
 ✅ yapıldı · 🟡 bir kısmı yapıldı · ❌ henüz yapılmadı
 
@@ -35,7 +35,7 @@
 - ✅ Kale mekânları: kale büyütüldü (112 x 58 m avlu), han, demirci, pazar ve arena şehirdekiyle aynı modeller (1.48.0).
 
 ### Bilinen eksikler ve denenmeyenler
-- **1.50.0 yayında** (20 Aralık 2026). Han içi bilgisayarda denendi; telefonda ve iki gerçek cihazla co-op denenmedi. Yayın yalnız "Yayınla" denince yapılır.
+- **1.51.0 yayınlanmadı** (yerleşke paneli, kervanlar, işletmeler, konuşma ekranı); bilgisayarda denendi. **1.50.0 yayında** (20 Aralık 2026). Han içi bilgisayarda denendi; telefonda ve iki gerçek cihazla co-op denenmedi. Yayın yalnız "Yayınla" denince yapılır.
 - Telefonda ısınma: 1.45'te ısı ayarları eklendi, **gerçek telefonda denenmedi** → [ISI_PLANI.md](ISI_PLANI.md). Modeller açılışa ~5 MB indirme ekledi; telefonda hız ölçülmedi.
 - İki gerçek telefonla co-op denenmedi.
 - Arena altın ödülü kapalı (1.45); maçlar 1.47.13'ten beri yeniden başlıyor, yalnız silah ustalığı veriyor.
@@ -81,6 +81,18 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 - **Birden çok kayıt yuvası** — *Sonnet.* (Önce şu anki kayıt düzenine bakılacak.)
 
 ---
+
+## ✅ Yerleşke paneli, kervanlar, işletmeler, konuşma ekranı — 1.51.0 (yayında değil)
+- Yerleşke adının altında oranın lordu yazar (kralın oturduğu yerde kral; lordu olmayan yer "doğrudan krala bağlı"). 40 kale ve şehrin 11'inde lord yaşamıyor.
+- "Lord olmak için…" yerine "… ile görüşme talep et" (lord ya da kral); orada değilse düğme gri.
+- Bağışla ilişki artırma kaldırıldı. Paralı askerlik sol sütunda.
+- Garnizon kartında piyade / okçu / atlı sayısı ve "Detay" listesi. "Birlik alımı" başlığının yerinde gönüllü sayıları.
+- Ticaret, Kervanlar ve İşletmeler ayrı düğme ve ayrı sayfa.
+- Kervan: oyuncu başına en çok 4; kurulduğu şehre en yakın 10 şehir arasında kendi dolaşır, her durakta en kârlıyı seçer; kurulduğu krallığın savaştığı krallığın şehirlerine ve sana düşman şehirlere gitmez. Kod: `src/js/09a-kervan.js`.
+- İşletme: yerleşke başına en çok 3; ilişki +20 / +35 / +50 ile 1 / 2 / 3; kendi yerinde şart yok; her türden bir tane.
+- Kuşatma hazırlığı bitince küçük pencerede de "Hücum et".
+- Handa konuşma: solda konuşulan kişinin 3B modeli, sağda sözü, altta seçenekler.
+- **Denenmedi:** telefon, iki cihazla co-op (garnizon dökümü misafire yalnız yerleşkenin yakınındayken gider).
 
 ## ✅ Şehir gezintisi, sur ve kuşatma modelleri — 1.47.11 – 1.47.16 (yayınlandı)
 

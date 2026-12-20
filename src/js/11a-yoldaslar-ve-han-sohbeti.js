@@ -89,19 +89,59 @@ function cmpTavernHtml(sl, sid) {
 }
 // --- Konuşma penceresi (yalnız bu cihazda; kiralama ev sahibine gider) ---
 let npcOpenI = -1, npcPage = 'hi';
+// 1.51.0: konuşma ekranı — solda karşındakinin 3B modeli (yakın plan, hafifçe kıpırdar), sağda söylediği, altta seçenekler
+let npR = null, npScene = null, npCam = null, npModel = null, npFor = -1, npRaf = 0, npLast = 0;
+function npcPortrait(i) {
+  try {
+    if (!npR) {
+      npR = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      npR.setPixelRatio(Math.min(2, devicePixelRatio || 1)); npR.setSize(240, 300, false); npR.outputColorSpace = THREE.SRGBColorSpace;
+      npR.domElement.className = 'npc-cv';
+      npScene = new THREE.Scene();
+      npScene.add(new THREE.HemisphereLight(0xffe9c8, 0x3a2a1c, 1.5));
+      const key = new THREE.DirectionalLight(0xffc98a, 2.4); key.position.set(1.6, 2.4, 2.2); npScene.add(key); // ocak ışığı
+      const rim = new THREE.DirectionalLight(0x9fb8ff, 0.8); rim.position.set(-2, 2.2, -1.5); npScene.add(rim);
+      const fill = new THREE.DirectionalLight(0xfff0dc, 1.1); fill.position.set(-0.4, 0.8, 3); npScene.add(fill);
+      npCam = new THREE.PerspectiveCamera(26, 240 / 300, 0.1, 20);
+      npCam.position.set(0.4, 1.58, 3.1); npCam.lookAt(0, 1.47, 0);
+    }
+    const box = $('npcPic'); if (box && npR.domElement.parentNode !== box) box.prepend(npR.domElement);
+    if (npFor !== i) {
+      if (npModel) npScene.remove(npModel);
+      npModel = makeSoldier(0, false, 0, 'civn' + i, i * 7 + 3);
+      const v = npModel.userData;
+      for (const g of [v.swordGroup, v.sh, v.bowGroup, v.hammer, v.trainG, v.trainSh]) if (g) g.visible = false;
+      if (v.armR) v.armR.rotation.set(0.1, 0, 0.1); if (v.armL) v.armL.rotation.set(0.1, 0, -0.1);
+      npModel.rotation.y = 0.25; npScene.add(npModel); npFor = i;
+    }
+    cancelAnimationFrame(npRaf);
+    const loop = t => {
+      if (npcOpenI < 0) return;
+      npRaf = requestAnimationFrame(loop);
+      if (t - npLast < 33) return; npLast = t; // ~30 kare yeter
+      const v = npModel.userData, w = t / 1000;
+      if (v.head) v.head.rotation.set(0.03 + Math.sin(w * 0.7) * 0.03, -0.1 + Math.sin(w * 0.45) * 0.12, Math.sin(w * 0.6) * 0.02);
+      if (v.upper) v.upper.rotation.x = Math.sin(w * 1.6) * 0.012; // nefes
+      npModel.updateMatrixWorld(true);
+      npR.render(npScene, npCam);
+    };
+    npRaf = requestAnimationFrame(loop);
+  } catch (e) { const box = $('npcPic'); if (box) box.classList.add('npc-noimg'); }
+}
 function npcTalk(i) {
   let m = $('npcModal');
   if (!m) {
     m = document.createElement('div'); m.id = 'npcModal'; m.className = 'screen hidden'; m.style.zIndex = '48';
-    m.innerHTML = `<div class="card wide" style="text-align:left;max-width:520px"><div style="display:flex;gap:12px;align-items:center"><div id="npcFace" style="font-size:44px;line-height:1"></div><div><h2 id="npcName" style="margin:0"></h2><p class="sub" id="npcRole" style="margin:2px 0 0"></p></div></div>
-      <div id="npcSay" style="margin:12px 0;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.06);font-size:14px;line-height:1.45;font-style:italic"></div>
-      <div id="npcOpts" style="display:flex;flex-direction:column;gap:6px"></div></div>`;
+    m.innerHTML = `<div class="card wide npc-dlg"><div class="npc-top">
+        <div class="npc-pic" id="npcPic"><div id="npcFace" class="npc-face"></div><div class="npc-tag"><b id="npcName"></b><span id="npcRole"></span></div></div>
+        <div class="npc-say"><div class="npc-who" id="npcWho"></div><div id="npcSay"></div></div>
+      </div><div id="npcOpts" class="npc-opts"></div></div>`;
     document.body.appendChild(m);
   }
-  npcOpenI = i; npcPage = cmpList(mySlot()).some(c => c.i === i) ? 'mine' : 'hi'; m.classList.remove('hidden'); renderNpc();
+  npcOpenI = i; npcPage = cmpList(mySlot()).some(c => c.i === i) ? 'mine' : 'hi'; m.classList.remove('hidden'); renderNpc(); npcPortrait(i);
 }
 window.npcTalk = npcTalk;
-function npcClose() { npcOpenI = -1; const m = $('npcModal'); if (m) m.classList.add('hidden'); }
+function npcClose() { npcOpenI = -1; cancelAnimationFrame(npRaf); const m = $('npcModal'); if (m) m.classList.add('hidden'); }
 function npcPick(p) {
   const sl = mySlot();
   if (p === 'bye') return npcClose();
@@ -134,7 +174,7 @@ function renderNpc() {
     else o += btn('Sancağıma katılır mısın?', 'offer', 'btn info');
     o += btn('Hoşça kal', 'bye');
   }
-  $('npcFace').textContent = d.P.ic; $('npcName').textContent = d.n;
+  $('npcFace').textContent = d.P.ic; $('npcName').textContent = d.n; $('npcWho').textContent = d.n + ':';
   $('npcRole').textContent = `${d.P.n} · ${'★'.repeat(d.lv)}${'☆'.repeat(3 - d.lv)}${mine ? ' · yoldaşın' : ''}`;
   $('npcSay').textContent = '“' + (L[npcPage] || d.hi) + '”';
   $('npcOpts').innerHTML = o;

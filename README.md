@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.50.0**
+**Version: 1.51.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,16 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.51.0
+- Settlement panel: the line under the name shows who rules the place (its lord, the king in his seat, or "held directly by the king"); the "become a lord" hint is replaced by "Request a meeting" with the local lord or the king, greyed out while they are away
+- Donations no longer raise settlement relations (the Donate button is gone); the mercenary contract moved to the left column
+- Garrison card shows infantry / archer / cavalry counts and a Details button with the full troop list; the volunteer counts now head the recruit buttons
+- Trade, Caravans and Businesses are separate buttons, each opening only its own page
+- Caravans: up to 4 per player; no destination to pick. Each caravan trades on its own among the 10 cities nearest to where it was founded, picking the most profitable stop each time, and skips cities of kingdoms at war with its home kingdom or hostile to you. Old saves keep their caravan
+- Businesses: up to 3 per settlement, unlocked by relation +20 / +35 / +50 (1 / 2 / 3); no relation needed in your own settlements; one of each type per place
+- Siege: when preparations are done, the minimised settlement panel also shows an Attack button
+- Tavern talk: the conversation window shows the person you talk to as a 3D model on the left, their words on the right and your choices below
 
 ### 1.50.0
 - Tavern interior: walk up to the tavern door in a city or castle and press Action to go inside. The room has a hearth with a cooking pot, a bar, three tables, wall torches and a staircase, and it matches the outside of the building

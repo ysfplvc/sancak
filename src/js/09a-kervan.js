@@ -3,7 +3,35 @@
 // Düşman lordlar ve güçlü çeteler yağmalayabilir; oyuncu dost/tarafsız kervandan erzak alır ya da pusu kurup yağmalar.
 const CARAVAN_N = 10;
 const PCARAVAN_COST = 800, PCARAVAN_CAP = 200, PCARAVAN_REFUND = 300, PCARAVAN_MAX_QTY = 30;
-const playerCaravan = slot => (worldState.caravans || []).find(c => !c.dead && c.owner === slot) || null;
+// 1.51.0: oyuncu başına en çok 4 kervan; her biri kurulduğu şehre en yakın 10 şehir arasında kendi başına ticaret yapar
+const PCARAVAN_MAX = 4, PCARAVAN_RING = 10;
+const playerCaravans = slot => (worldState.caravans || []).filter(c => !c.dead && c.owner === slot);
+const cvRing = home => caravanCities().filter(c => c.id !== home.id).sort((a, b) => Math.hypot(a.x - home.x, a.z - home.z) - Math.hypot(b.x - home.x, b.z - home.z)).slice(0, PCARAVAN_RING);
+// Kervanın gidebileceği şehirler: halkadaki, sahibine düşman olmayan ve kurulduğu şehrin krallığıyla savaşta olmayan şehirler
+function cvAllowed(cv, home) {
+  home = home || SETTLEMENTS.find(s => s.id === cv.home);
+  if (!home) return [];
+  return cvRing(home).concat([home]).filter(c => !hostileToPlayer(c.owner, cv.owner) && !(home.owner !== c.owner && atWar(home.owner, c.owner)));
+}
+// Sıradaki durak: kâr / yol uzunluğu en iyi olan şehir; hiçbirinde kâr yoksa rastgele bir şehre boş gider
+function cvNextDest(cv, cur) {
+  const ok = cvAllowed(cv).filter(c => c.id !== cur.id);
+  if (!ok.length) return null;
+  let best = null, bs = 0;
+  for (const c of ok) {
+    const same = playerCaravans(cv.owner).some(o => o !== cv && o.toId === c.id); // kardeş kervan zaten oraya gidiyorsa daha az çekici
+    const est = estimateCaravanTrade(cur, c, cv.cap || 0), sc = est.profit / (Math.hypot(c.x - cur.x, c.z - cur.z) + 40) * (same ? 0.5 : 1);
+    if (est.profit > 0 && sc > bs) { bs = sc; best = c; }
+  }
+  return best || ok[Math.floor(Math.random() * ok.length)];
+}
+function cvSetOff(cv, cur) {
+  const nxt = cvNextDest(cv, cur);
+  if (!nxt) return false;
+  cv.wait = 0; cv.fromId = cur.id; cv.toId = nxt.id; cv.route = roadRoute(cur.id, nxt.id); cv.ri = 0; cv.nv = null;
+  loadPlayerCaravan(cv, cur, nxt);
+  return true;
+}
 function simGoodPrice(s, gk, shift) {
   const gi = TRADE_GOODS.findIndex(x => x.k === gk);
   if (gi < 0) return 1;
@@ -72,24 +100,31 @@ function sellPlayerCaravan(cv, dest) {
   }
   cv.cargo = { gk: '', qty: 0, cost: 0 };
 }
-function createPlayerCaravan(slot, from, to) {
-  const roster = caravanRoster();
-  const [x, z] = dryPt(from.x + 6, from.z + 6);
-  const cv = {
-    id: 101 + slot, owner: slot, name: `${names[slot]} Kervanı`, k: 0,
-    cityA: from.id, cityB: to.id, fromId: from.id, toId: to.id,
-    route: roadRoute(from.id, to.id), ri: 0, x, z, yaw: 0, nv: null,
+// Oyuncu kervan kimliği: 200 + 10·slot + sıra (NPC kervanları 1–10)
+const cvFreeNo = slot => { for (let n = 0; n < PCARAVAN_MAX; n++) if (!(worldState.caravans || []).some(c => c.id === 200 + slot * 10 + n)) return n; return -1; };
+function makePlayerCaravan(slot, n, home, o = {}) {
+  const roster = o.roster || caravanRoster();
+  const [x, z] = o.x !== undefined ? dryPt(o.x, o.z) : dryPt(home.x + 6, home.z + 6);
+  return {
+    id: 200 + slot * 10 + n, owner: slot, name: `${names[slot]} Kervanı ${n + 1}`, k: 0, home: home.id,
+    fromId: o.fromId ?? home.id, toId: o.toId ?? home.id,
+    route: roadRoute(o.fromId ?? home.id, o.toId ?? home.id), ri: 0, x, z, yaw: 0, nv: null,
     roster, power: calcRosterPower(roster, 75),
-    cap: PCARAVAN_CAP, cargo: { gk: '', qty: 0, cost: 0 },
-    goods: 0, food: 25, dead: 0, respawn: 0, calm: 0, atk: null, wait: 0
+    cap: o.cap ?? PCARAVAN_CAP, cargo: o.cargo || { gk: '', qty: 0, cost: 0 },
+    goods: 0, food: 25, dead: 0, respawn: 0, calm: 0, atk: null, wait: o.wait ? 1 : 0
   };
-  loadPlayerCaravan(cv, from, to);
-  worldState.caravans = (worldState.caravans || []).filter(c => c.owner !== slot);
+}
+function createPlayerCaravan(slot, home) {
+  const n = cvFreeNo(slot);
+  if (n < 0) return null;
+  const cv = makePlayerCaravan(slot, n, home);
+  worldState.caravans = worldState.caravans || [];
   worldState.caravans.push(cv);
+  if (!cvSetOff(cv, home)) cv.wait = 1;
   return cv;
 }
-function disbandPlayerCaravan(slot, reason = '') {
-  const cv = playerCaravan(slot);
+function disbandPlayerCaravan(slot, reason = '', id = 0) {
+  const cv = playerCaravans(slot).find(c => !id || c.id === id);
   if (!cv) return 0;
   const back = PCARAVAN_REFUND + (cv.cap || 0) + (cv.cargo ? cv.cargo.cost || 0 : 0);
   PL(slot).gold += back;
@@ -196,9 +231,6 @@ function stepCaravans(dt) {
     }
     cv.calm = Math.max(0, (cv.calm || 0) - dt);
     if (isPl) {
-      const cA = SETTLEMENTS.find(s => s.id === cv.cityA), cB = SETTLEMENTS.find(s => s.id === cv.cityB);
-      const hA = !cA || hostileToPlayer(cA.owner, cv.owner), hB = !cB || hostileToPlayer(cB.owner, cv.owner);
-      if (hA && hB) { disbandPlayerCaravan(cv.owner, 'iki şehir de düşman'); continue; }
       if (cv.atk) {
         const att = encTarget(cv.atk.kind, cv.atk.id);
         if (!att || att.dead) { cv.atk = null; cv.calm = 12; continue; }
@@ -228,12 +260,13 @@ function stepCaravans(dt) {
         }
         continue;
       }
-      if (cv.wait) {
-        const cur = SETTLEMENTS.find(s => s.id === cv.fromId), nxt = SETTLEMENTS.find(s => s.id === (cv.fromId === cv.cityA ? cv.cityB : cv.cityA));
-        if (cur && nxt && !hostileToPlayer(nxt.owner, cv.owner)) {
-          cv.wait = 0; cv.toId = nxt.id; cv.route = roadRoute(cur.id, nxt.id); cv.ri = 0; cv.nv = null;
-          loadPlayerCaravan(cv, cur, nxt);
-        } else continue;
+      if (cv.wait) { // gidecek şehir yoksa bekler; ara ara yeniden bakar
+        cv.wt = (cv.wt || 0) - dt;
+        if (cv.wt > 0) continue;
+        cv.wt = 6;
+        const cur = SETTLEMENTS.find(s => s.id === cv.fromId);
+        if (!cur || !cvSetOff(cv, cur)) continue;
+        lastRenderedSettleKey = '';
       }
     }
     const dest = SETTLEMENTS.find(s => s.id === cv.toId);
@@ -256,16 +289,11 @@ function stepCaravans(dt) {
       cv.power = calcRosterPower(cv.roster, 75);
       cv.nv = null;
       if (isPl) {
-        sellPlayerCaravan(cv, dest);
+        if (!hostileToPlayer(dest.owner, cv.owner)) sellPlayerCaravan(cv, dest);
         cv.fromId = dest.id;
-        const otherId = dest.id === cv.cityA ? cv.cityB : cv.cityA;
-        const nxt = SETTLEMENTS.find(s => s.id === otherId);
-        if (!nxt || hostileToPlayer(nxt.owner, cv.owner)) {
-          cv.wait = 1;
-          wnews(`⏳ ${cv.name}, ${nxt ? nxt.name : 'varış şehri'} düşman olduğu için ${dest.name} şehrinde bekliyor.`, 1);
-        } else {
-          cv.toId = nxt.id; cv.route = roadRoute(dest.id, nxt.id); cv.ri = 0;
-          loadPlayerCaravan(cv, dest, nxt);
+        if (!cvSetOff(cv, dest)) {
+          cv.wait = 1; cv.wt = 6;
+          wnews(`⏳ ${cv.name}: gidilebilecek şehir kalmadı (savaş ya da düşmanlık), ${dest.name} yakınında bekliyor.`, 1);
         }
         lastRenderedSettleKey = '';
       } else {

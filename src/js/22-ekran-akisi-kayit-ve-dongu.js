@@ -107,7 +107,7 @@ function buildSave() {
       vl: W.lords.filter(l => l.id >= 100).map(l => ({ id: l.id, k: l.k, n: l.n })),
       // 1.37: sığınaklar (yeri, temizlendi mi, kalan çete); NPC kervanları kaydedilmez, oyuncu kervanları kaydedilir
       ho: (W.hideouts || []).map(h => ({ id: h.id, regId: h.regId, x: h.x, z: h.z, disc: h.discovered ? 1 : 0, cleared: h.cleared || 0, respawn: r2(h.respawn || 0), roster: h.roster })),
-      pcv: (W.caravans || []).filter(c => !c.dead && c.owner >= 0).map(c => ({ owner: c.owner, cityA: c.cityA, cityB: c.cityB, fromId: c.fromId, toId: c.toId, x: r2(c.x), z: r2(c.z), cap: c.cap || 0, cargo: c.cargo || { gk: '', qty: 0, cost: 0 }, roster: c.roster, wait: c.wait ? 1 : 0 })),
+      pcv: (W.caravans || []).filter(c => !c.dead && c.owner >= 0).map(c => ({ id: c.id, owner: c.owner, home: c.home, fromId: c.fromId, toId: c.toId, x: r2(c.x), z: r2(c.z), cap: c.cap || 0, cargo: c.cargo || { gk: '', qty: 0, cost: 0 }, roster: c.roster, wait: c.wait ? 1 : 0 })),
       biz: (W.biz || []).map(b => ({ sid: b.sid, ty: b.ty, own: b.own, last: b.last || 0, loss: b.loss || 0 }))
     },
     st: SETTLEMENTS.map(s => [s.id, s.owner, s.stock, Math.ceil(s.regenCd), s.pool, s.gar || {}, Math.ceil(s.raid || 0), s.fief || 0, s.rel || 0, s.bld ? [s.bld.o, s.bld.m, r2(s.bld.t), s.bld.j || []] : 0])
@@ -204,17 +204,13 @@ function applySave(sv) {
   for (const c of W.pcv || []) {
     const owner = swapped ? 1 - c.owner : c.owner;
     const from = SETTLEMENTS.find(s => s.id === c.fromId), to = SETTLEMENTS.find(s => s.id === c.toId);
-    if (!from || !to) continue;
-    const [cx, cz] = relayout ? dryPt(from.x + 6, from.z + 6) : dryPt(c.x, c.z);
+    const home = SETTLEMENTS.find(s => s.id === (c.home ?? c.cityA)); // 1.51.0 öncesi kayıtta kervanın evi A şehridir
+    if (!from || !to || !home) continue;
+    const n = c.id >= 200 ? c.id % 10 : cvFreeNo(owner); // eski kayıtta tek kervan
+    if (n < 0 || n >= PCARAVAN_MAX || worldState.caravans.some(x => x.id === 200 + owner * 10 + n)) continue;
     const roster = c.roster ? { ...createEmptyRoster(), ...c.roster } : caravanRoster();
-    worldState.caravans.push({
-      id: 101 + owner, owner, name: `${names[owner]} Kervanı`, k: 0,
-      cityA: c.cityA, cityB: c.cityB, fromId: c.fromId, toId: c.toId,
-      route: roadRoute(c.fromId, c.toId), ri: 0, x: cx, z: cz, yaw: 0, nv: null,
-      roster, power: calcRosterPower(roster, 75),
-      cap: c.cap || 0, cargo: c.cargo || { gk: '', qty: 0, cost: 0 },
-      goods: 0, food: 25, dead: 0, respawn: 0, calm: 0, atk: null, wait: c.wait ? 1 : 0
-    });
+    const o = relayout ? {} : { x: c.x, z: c.z };
+    worldState.caravans.push(makePlayerCaravan(owner, n, home, { ...o, fromId: c.fromId, toId: c.toId, roster, cap: c.cap || 0, cargo: c.cargo, wait: c.wait }));
   }
 }
 async function saveCampaign() {

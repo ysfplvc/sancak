@@ -246,7 +246,13 @@ body.mm-off #minimap{display:none}
 .settle-right{display:flex;flex-direction:row-reverse;align-items:center;gap:8px;flex:none}
 #settleTimer{border:1px solid var(--line);border-radius:8px;background:rgba(16,14,11,.75);padding:5px 10px}
 .sp-flag{height:18px;margin-left:8px;vertical-align:1px;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
-#settleRecruit::before{content:'BİRLİK ALIMI';grid-column:1/-1;font-size:10.5px;font-weight:800;opacity:.65}
+.sp-rh{grid-column:1/-1;font-size:10.5px;font-weight:800;opacity:.75;text-transform:uppercase}
+.sp-det{margin:0 0 0 auto!important;width:auto!important;padding:2px 9px!important;font-size:11px!important}
+.sp-big:has(.sp-det){display:flex;align-items:center;gap:6px}
+.sp-garl{margin-top:4px;display:flex;flex-direction:column;gap:2px;font-size:11.5px;max-height:150px;overflow:auto}
+.sp-garl>div{display:flex;justify-content:space-between;gap:8px;padding:1px 4px;border-radius:4px;background:rgba(255,255,255,.04)}
+.sp-prow{display:flex;align-items:center;gap:8px}.sp-prow>div{flex:1;min-width:0}.sp-prow .btn{margin:0;width:auto;white-space:nowrap}
+.tp-note{font-size:11.5px;line-height:1.4;opacity:.85}.tp-note s{opacity:.55}
 @media (max-height:600px){body:has(#settlementPanel:not(.hidden)) #perfHud{display:none}}
 .sp-top{display:flex;gap:6px}
 .sp-top .btn{margin:0;padding:5px 11px;font-size:13px;width:auto}
@@ -559,6 +565,22 @@ body.spec #specBox{display:block;position:absolute;top:44px;left:50%;transform:t
 /* 1.50.0: hana girerken kararan perde */
 #innFade{position:fixed;inset:0;z-index:44;background:#0b0806;color:#e8d3a6;display:flex;align-items:center;justify-content:center;font-size:17px;opacity:0;pointer-events:none;transition:opacity .25s}
 #innFade.on{opacity:1;pointer-events:auto}
+/* 1.51.0: handa konuşma ekranı — solda karakter, sağda söz, altta seçenekler */
+.npc-dlg{text-align:left;max-width:640px;width:min(640px,94vw);padding:12px}
+.npc-top{display:flex;gap:12px;align-items:stretch}
+.npc-pic{position:relative;flex:0 0 38%;max-width:220px;aspect-ratio:4/5;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:radial-gradient(ellipse at 60% 30%,#6b4a2a 0%,#3a2716 55%,#1d140c 100%)}
+.npc-cv{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+.npc-face{position:absolute;top:6px;left:8px;font-size:22px;line-height:1;z-index:1;filter:drop-shadow(0 1px 2px #000)}
+.npc-noimg .npc-face{top:28%;left:50%;transform:translateX(-50%);font-size:64px}
+.npc-tag{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:6px 8px;background:linear-gradient(transparent,rgba(0,0,0,.78));display:flex;flex-direction:column}
+.npc-tag b{font-family:Cinzel,serif;color:var(--gold);font-size:14px;line-height:1.15}
+.npc-tag span{font-size:11px;opacity:.85}
+.npc-say{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:rgba(255,255,255,.05);font-size:14.5px;line-height:1.5}
+.npc-who{font-family:Cinzel,serif;color:var(--gold);font-size:13px;margin-bottom:6px}
+#npcSay{font-style:italic}
+.npc-opts{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.npc-opts .btn{margin:0;width:100%}
+@media (max-height:520px){.npc-pic{max-width:150px}.npc-say{font-size:13px}.npc-opts{gap:4px}.npc-opts .btn{padding:6px 10px}}
 /* 1.50.0: handa Otur / Kalk düğmesi, Eylem'in hemen yanında ama ayrı (mavi) */
 #bSit{width:auto;min-width:66px;height:46px;padding:0 14px;border-radius:23px;right:calc(208px + env(safe-area-inset-right));bottom:calc(152px + env(safe-area-inset-bottom));font-size:11px;white-space:nowrap;display:none;background:rgba(74,128,176,.8);color:#fff;border-color:#a9d0ee}
 #bSit.show{display:flex}

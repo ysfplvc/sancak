@@ -154,7 +154,7 @@ function fillBtn(b, label) {
   b.classList.add('sp-btn');
   b.appendChild(mk('sp-ic', m[1])); b.appendChild(tx);
 }
-const colOf = label => /^(💰|📜 Muhtardan|📜 Komutandan|✖️ Görevi|👑|💔|💬|📦|✉️)/.test(label) ? 'spColL'
+const colOf = label => /^(💰|📜|✖️ Görevi|✖️ Sözleşmeyi|👑|💔|💬|📦|✉️)/.test(label) ? 'spColL' // 1.51.0: paralı askerlik de solda
   : /^(🔥|⚔️|🛡️|🏳️|⏳|🔨|✅|🔁|⬆️|🚩)/.test(label) ? 'spColM' : 'settleActions';
 
 // İlişki ve askeri güç kartları
@@ -164,10 +164,20 @@ function settleCards(s, ms) {
   const bar = (p, cls) => `<div class="sp-bar ${cls}"><i style="width:${clamp(p, 2, 100)}%"></i></div>`;
   $('spRel').innerHTML = `<div class="sp-big">🤝 İlişki: ${srel > 0 ? '+' : ''}${srel} <small>(${mood})</small></div>${bar((srel + 100) / 2, 'rel')}`
     + (s.owner !== 0 ? `<div class="sp-row">İtibar: ${kFavor(ms, s.owner)}</div>` : '');
-  const n = k => pool.filter(x => x === k).length;
   const gp = seat ? garPowShown(s) : 0;
-  $('spMil').innerHTML = (seat ? `<div class="sp-big">🏰 Garnizon: ⚡${gp}</div>${bar(gp / 12, 'gar')}` : `<div class="sp-big">🌾 Köy halkı</div>`)
-    + `<div class="sp-row">Gönüllüler: ${n('inf1')} Piyade, ${n('rng1')} Okçu, ${n('cav1')} Atlı</div>`;
+  if (!seat) { $('spMil').innerHTML = `<div class="sp-big">🌾 Köy halkı</div>`; return; }
+  // 1.51.0: garnizonun piyade / okçu / atlı sayısı ve "Detay" ile birlik birlik dökümü (misafirde yalnız yakındaysa bilinir)
+  const gar = mode === 'client' && !(s.garT && performance.now() - s.garT < 6000) ? null : s.gar || {};
+  let h = `<div class="sp-big">🏰 Garnizon: ⚡${gp}${gar ? `<button class="btn xs sp-det" id="spGarDet">${spGarOpen ? 'Gizle' : 'Detay'}</button>` : ''}</div>${bar(gp / 12, 'gar')}`;
+  if (gar) {
+    const br = { inf: 0, rng: 0, cav: 0 }, keys = Object.keys(gar).filter(k => gar[k] > 0 && TROOP_TYPES[k]);
+    for (const k of keys) br[TROOP_TYPES[k].branch] += gar[k];
+    h += `<div class="sp-row">🛡️ ${br.inf} Piyade · 🏹 ${br.rng} Okçu · 🐎 ${br.cav} Atlı</div>`;
+    if (spGarOpen) h += `<div class="sp-garl">${keys.sort((a, b) => TROOP_TYPES[a].branch.localeCompare(TROOP_TYPES[b].branch) || TROOP_TYPES[a].tier - TROOP_TYPES[b].tier)
+      .map(k => `<div><span>${TROOP_TYPES[k].name}</span><b>${gar[k]}</b></div>`).join('') || '<div>Garnizon boş.</div>'}</div>`;
+  } else h += `<div class="sp-row">Birlik dökümü için yaklaş.</div>`;
+  $('spMil').innerHTML = h;
+  if ($('spGarDet')) $('spGarDet').onclick = () => { spGarOpen = !spGarOpen; lastRenderedSettleKey = ''; };
 }
 // Pencere kaydırmasız sığsın: büyük ekranda olduğu gibi, küçükte oranı korunarak küçülür
 function fitPanel() {

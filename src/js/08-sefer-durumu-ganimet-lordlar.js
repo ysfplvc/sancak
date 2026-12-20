@@ -138,7 +138,7 @@ function tradeGood(slot, s, gk, qty, isBuy, notify) {
   }
   lastRenderedSettleKey = '';
 }
-const BIZ_MAX = 4;
+const BIZ_SITE_MAX = 3; // 1.51.0: bir yerleşkede en çok 3 işletme (ilişki +20 / +35 / +50 ile 1 / 2 / 3; kendi yerinde 3)
 const BIZ_TYPES = {
   mill:  { k: 'mill',  n: 'Değirmen',        ic: '🌾', cost: 500, gk: 'tahil', qty: 12, upkeep: 40, where: ['village', 'city'] },
   smith: { k: 'smith', n: 'Demirhane',       ic: '⚒️', cost: 900, gk: 'demir', qty: 4,  upkeep: 60, where: ['castle', 'city'] },
@@ -146,14 +146,19 @@ const BIZ_TYPES = {
   inn:   { k: 'inn',   n: 'Han',             ic: '🍺', cost: 700, gk: '',      qty: 0,  upkeep: 50, where: ['castle', 'city'] }
 };
 const bizList = () => (worldState.biz = worldState.biz || []);
-const bizAt = sid => bizList().find(b => b.sid === sid) || null;
+const bizsAt = sid => bizList().filter(b => b.sid === sid);
 const bizCountOf = slot => bizList().filter(b => b.own === slot).length;
-const bizSnap = sid => { const b = bizAt(sid); return b ? [b.ty, b.own, b.last || 0, b.loss || 0] : 0; };
+const bizSnap = sid => { const a = bizsAt(sid); return a.length ? a.map(b => [b.ty, b.own, b.last || 0, b.loss || 0]) : 0; };
 function syncBizSnap(sid, d) {
-  const list = bizList(), i = list.findIndex(b => b.sid === sid);
-  if (!d) { if (i >= 0) list.splice(i, 1); return; }
-  const rec = { sid, ty: d[0], own: d[1], last: d[2] || 0, loss: d[3] || 0 };
-  if (i >= 0) list[i] = rec; else list.push(rec);
+  worldState.biz = bizList().filter(b => b.sid !== sid);
+  if (!d) return;
+  for (const r of (Array.isArray(d[0]) ? d : [d])) worldState.biz.push({ sid, ty: r[0], own: r[1], last: r[2] || 0, loss: r[3] || 0 });
+}
+// Bu oyuncu bu yerleşkede kaç işletme kurabilir (ilişki basamakları; kendi yerinde ve tımarında basamak yok)
+function bizAllow(slot, s) {
+  if (s.owner === 0 || s.fief === slot + 1) return BIZ_SITE_MAX;
+  const r = s.rel || 0;
+  return r >= 50 ? 3 : r >= 35 ? 2 : r >= 20 ? 1 : 0;
 }
 function nearestCityOf(s) {
   if (!s) return null;
@@ -193,10 +198,11 @@ function bizBuildBlock(slot, s) {
   if (mode === 'solo' && slot === 1) return 'Yapay zekâ müttefik işletme kuramaz';
   if (!canEnter(slot, s) || s.bs) return 'Kapılar kapalı';
   if (s.raid > 0) return 'Yerleşke yağmalanmış';
-  if (bizAt(s.id)) return 'Burada zaten işletme var';
-  if (bizCountOf(slot) >= BIZ_MAX) return `En çok ${BIZ_MAX} işletme kurulabilir`;
-  const own = s.owner === 0 || s.fief === slot + 1;
-  if (!own && (s.rel || 0) < 30) return 'İlişki en az 30 olmalı (veya kendi yerleşken)';
+  const here = bizsAt(s.id);
+  if (here.length >= BIZ_SITE_MAX) return `Burada ${BIZ_SITE_MAX} işletme dolu`;
+  const al = bizAllow(slot, s), mine = here.filter(b => b.own === slot).length;
+  if (!al) return 'İlişki en az +20 olmalı (veya kendi yerleşken)';
+  if (mine >= al) return al < 3 ? `${al} işletme hakkın doldu · ${al === 1 ? '+35' : '+50'} ilişkiyle bir tane daha` : 'İşletme hakkın doldu';
   return '';
 }
 function bizTick() {
@@ -634,8 +640,7 @@ function setOwner(s, owner) {
   s.gar = shrinkRoster({ ...gdefOf(s) }, 0.5);
   s.bs = 0; s.bld = null; // 1.45: el değiştiren yerde kuşatma biter
   if (s.fief) { wnews(`🏚️ ${names[s.fief - 1]}: tımarın ${s.name} düştü!`, 1); s.fief = 0; }
-  const b = bizAt(s.id);
-  if (b && owner > 0 && hostileToPlayer(owner, b.own)) {
+  for (const b of bizsAt(s.id)) if (owner > 0 && hostileToPlayer(owner, b.own)) {
     const bt = BIZ_TYPES[b.ty];
     worldState.biz = bizList().filter(x => x !== b);
     wnews(`🏭 ${s.name} düşman eline geçti: ${names[b.own]} işletmesi (${bt ? bt.n : 'işletme'}) kapandı.`, 1);
