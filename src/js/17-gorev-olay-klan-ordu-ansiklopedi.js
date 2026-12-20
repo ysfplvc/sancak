@@ -289,6 +289,7 @@ function renderClan() {
     const ps = PL(sl), p = worldState.parties[sl];
     h += `<div class="list-row"><div class="rh"><b>${names[sl]}</b><span>Sv${ps.lvl} · ün ${ps.renown} · 🔷${Math.floor(ps.inf || 0)}</span></div><div style="font-size:11.5px;opacity:.85">👥 ${partyCount(p)}/${p.cap || partyCap(sl)} asker · ⚡${calcRosterPower(p.roster, moraleOf(sl))}${ps.sworn ? ' · ' + KINGDOMS[ps.sworn].n + ' vasalı' : ''}${ps.merc ? ' · ' + KINGDOMS[ps.merc].n + ' paralı askeri' : ''}${ps.captive > 0 ? ' · ⛓️ esir' : ''}</div></div>`;
   }
+  { const sp = PL(ms).spouse; if (sp) h += `<div class="list-row"><div class="rh"><b>💍 ${sp.n}</b><span>eşin · ${sp.from} ailesinden</span></div><div style="font-size:11.5px;opacity:.85">Hanene itibar katar: günde +0.2🔷 nüfuz.</div></div>`; } // 1.55.0
   for (const L of realmLords()) h += `<div class="list-row"><div class="rh"><b>🛡️ ${L.n}</b><span>vasal lord · ⚡${L.power}</span></div></div>`;
   // Tımarlar ve yerler
   h += '<div class="sec-h">Tımarlar ve yerler</div>';
@@ -297,7 +298,7 @@ function renderClan() {
   // Gelir-gider (senin birliğin)
   const ps = PL(ms), p = worldState.parties[ms];
   const fiefInc = SETTLEMENTS.filter(x => x.fief === ms + 1 && !(x.type === 'village' && x.raid > 0)).reduce((a, x) => a + FIEF_INC[x.type], 0);
-  const seatInc = SETTLEMENTS.filter(x => x.owner === 0 && x.type === 'city').length * 22 + SETTLEMENTS.filter(x => x.owner === 0 && x.type === 'castle').length * 12;
+  const seatInc = Math.round((SETTLEMENTS.filter(x => x.owner === 0 && x.type === 'city').length * 22 + SETTLEMENTS.filter(x => x.owner === 0 && x.type === 'castle').length * 12) * taxMul());
   const seatShare = mode === 'solo' ? seatInc : Math.floor(seatInc / 2);
   const merc = ps.merc ? mercWage(p) : 0, wage = wageOf(p), cw = cmpWage(ms);
   const fiefs = SETTLEMENTS.filter(x => x.fief === ms + 1).length, seats0 = SETTLEMENTS.filter(x => x.type !== 'village' && x.owner === 0).length;
@@ -312,7 +313,9 @@ function renderClan() {
   h += `<div class="sec-h">🧭 Yoldaşlar (${cmpList(ms).length}/${CMP_MAX})</div>`;
   h += cmpList(ms).length ? cmpList(ms).map(c => { const d = npcDef(c.i); return d ? `<div class="list-row"><b>${d.P.ic} ${d.n}</b> <small>· ${d.P.n} ${'★'.repeat(d.lv)}</small><br><small style="opacity:.85">${cmpEffTxt(d)} Günlük ücret ${CMP_WAGE[d.lv]}🪙.</small></div>` : ''; }).join('')
     : '<div class="list-row"><small style="opacity:.85">Yanında yoldaş yok. Şehir ve kale hanlarında iş arayan askerler, tüccarlar, hekimler, mühendisler ve soylular bulunur.</small></div>';
+  h += lawHtml(ms); // 1.55.0: krallık yasaları
   $('clanBody').innerHTML = h;
+  $('clanBody').querySelectorAll('[data-law]').forEach(b => b.onclick = () => { lawDo(b.dataset.law); setTimeout(renderClan, 300); });
 }
 
 // ---- Ordu ----
@@ -367,7 +370,7 @@ function renderEncy() {
       const where = L.pr ? (prS ? `⛓️ ${prS.name} zindanında esir (${names[L.pr.o]})` : `⛓️ ${names[L.pr.o]} elinde esir`) : L.dead ? 'Yenik düştü, yeni ordu topluyor' : inS ? inS.name + ' içinde' : L.army ? names[L.army - 1] + ' ordusunda' : ({ army: 'Bir orduda', siege: 'Kuşatıyor', raid: 'Yağmalıyor', march: 'Seferde', flee: 'Çekiliyor', home: 'Evine dönüyor', chase: 'Takipte' }[L.st] || 'Haritada');
       const rel = lrel(ms, L.id);
       h += row(`<span style="color:${ownerCol(L.k)}">🛡️ ${L.n}</span>`, `${kin} · ⚡${L.dead ? 0 : L.power}`,
-        `Krallık: ${kin}${L.id >= 100 ? ' (senin vasalın)' : ''}<br>Durum: ${where}<br>Asker: ${L.dead ? 0 : partyCount(L)} · Güç ⚡${L.dead ? 0 : L.power}<br>Yurdu: ${home ? home.name : '—'}<br>Sana bakışı: <b class="${rel < 0 ? 'neg' : 'pos'}">${rel > 0 ? '+' : ''}${rel}</b>${hostileToPlayer(L.k, ms) ? ' · <span class="neg">düşman</span>' : ''}`);
+        `Krallık: ${kin}${L.id >= 100 ? ' (senin vasalın)' : ''}<br>Kişilik: ${perTag(L)} — ${PERS[perOf(L)].d}<br>Durum: ${where}<br>Asker: ${L.dead ? 0 : partyCount(L)} · Güç ⚡${L.dead ? 0 : L.power}<br>Yurdu: ${home ? home.name : '—'}<br>Sana bakışı: <b class="${rel < 0 ? 'neg' : 'pos'}">${rel > 0 ? '+' : ''}${rel}</b>${hostileToPlayer(L.k, ms) ? ' · <span class="neg">düşman</span>' : ''}`);
     }
   } else if (encyTab === 'S') {
     for (const type of ['city', 'castle', 'village']) {

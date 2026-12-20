@@ -262,7 +262,7 @@ function setTalkCd(slot, key, t) { const ps = PL(slot); ps.tc = ps.tc || {}; ps.
 function stepTalkCd(dt) { for (const sl of [0, 1]) { const tc = PL(sl).tc; if (tc) for (const k in tc) { tc[k] -= dt; if (tc[k] <= 0) delete tc[k]; } } }
 // Görevi veren: L = lord, K = kral, v = köy muhtarı, s = kale/şehir komutanı
 function taskRel(slot, t, d) {
-  if (!t.gk || t.gk === 'L') addRel(slot, t.giver, d);
+  if (!t.gk || t.gk === 'L') addRel(slot, t.giver, Math.round(d * perGood(lordById(t.giver)))); // 1.55.0: onurlu lord
   else if (t.gk === 'K') { addRel(slot, KING_ID(t.k), d); addKRel(slot, t.k, Math.round(d / 4)); }
   else if (t.k) addKRel(slot, t.k, Math.round(d / 3));
 }
@@ -308,16 +308,19 @@ function handleTalk(slot, kd, id, a) {
   const ps = PL(slot), p = worldState.parties[slot];
   if (!p || ps.captive > 0 || worldState.pending || gameState !== 'world') return;
   const say = m => talkSay(slot, kd, id, m);
+  if (a === 'marry' && (kd === 'L' || kd === 'K')) return doMarry(slot, kd, id, say); // 1.55.0: evlilik
   if (kd === 'K') return talkKing(slot, id, a, say);
   if (kd === 'C') return talkCaravan(slot, id, a, say); // 1.37: kervanbaşı
   if (kd === 'P') return talkPrisoner(slot, id, a, say); // 1.53.0: esir lord
   if (kd === 'E') return talkEvent(slot, id, a, say); // 1.54.0: olay ulağı
+  if (kd === 'S') return talkSpy(slot, id, a, say); // 1.55.0: casus
   const L = lordById(id);
   if (!L || L.dead) return;
   if (Math.hypot(p.x - L.x, p.z - L.z) > 16) return say(`${L.n} çok uzakta; yanına git.`);
   const hostile = hostileToPlayer(L.k, slot), own = L.k === 0, liege = L.k > 0 && (ps.sworn === L.k || ps.merc === L.k);
   const myPow = calcRosterPower(p.roster, moraleOf(slot));
   if (a === 'win1' || a === 'win2') return lordWin(slot, L, a === 'win2', say); // 1.49.0
+  if (a === 'gift' && !hostile) return giftLord(slot, L, say); // 1.55.0
   if (a === 'chat') {
     if (talkCd(slot, 'L' + L.id) > 0) return say(`${L.n}: "Az önce konuştuk; yolum uzun."`);
     setTalkCd(slot, 'L' + L.id, 120);

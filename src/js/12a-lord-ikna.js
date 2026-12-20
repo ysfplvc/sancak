@@ -17,8 +17,8 @@ function lordLand(L) {
 }
 // lord kralına küs mü: toprağı yok ya da krallığı senin krallığından belirgin zayıf
 const lordSulky = L => !lordLand(L) || kingdomPower(L.k) < realmPower() * 0.8;
-const winNeed = (slot, L) => (lordSulky(L) ? 30 : 50) - Math.round(cmpB(slot, 'soylu') * 50);
-const winCost = (L, land) => { const h = land && lordLand(L); return WIN_COST[!land ? 'solo' : h && h.type === 'city' ? 'city' : 'castle']; };
+const winNeed = (slot, L) => (lordSulky(L) ? 30 : 50) - Math.round(cmpB(slot, 'soylu') * 50) + perNeed(slot, L); // 1.55.0: kişilik
+const winCost = (L, land) => { const h = land && lordLand(L), c = WIN_COST[!land ? 'solo' : h && h.type === 'city' ? 'city' : 'castle']; return [Math.round(c[0] * perCostMul(L) / 10) * 10, c[1]]; };
 function winErr(slot, L, land) {
   const ps = PL(slot);
   if (!worldState.realm) return 'Önce kendi krallığını kurmalısın.';

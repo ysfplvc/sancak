@@ -429,7 +429,7 @@ function openTalk(kd, id) {
   $('talkModal').classList.remove('hidden');
   // 1.52.0: konuşulan kişinin portresi
   const L = (kd === 'L' || kd === 'P') && worldState.lords.find(l => l.id === id), cv = kd === 'C' && (worldState.caravans || []).find(c => c.id === id);
-  talkPortrait('talkPic', kd === 'E' ? { k: 'ulak', t: 'civ', seed: 11 } : L ? lordSpec(L) : cv ? { k: 'cv' + (cv.k || 0), t: 'civ', seed: 7 + (cv.k || 0) * 4 } : kingSpec(id));
+  talkPortrait('talkPic', kd === 'S' ? { k: 'casus', t: 'civ', seed: 23 } : kd === 'E' ? { k: 'ulak', t: 'civ', seed: 11 } : L ? lordSpec(L) : cv ? { k: 'cv' + (cv.k || 0), t: 'civ', seed: 7 + (cv.k || 0) * 4 } : kingSpec(id));
 }
 function closeTalk() { talkUI = null; $('talkModal').classList.add('hidden'); }
 function sendTalk(a) {
@@ -444,7 +444,11 @@ function renderTalk() {
   const tm = ps.tmsg && ps.tmsg.n > talkSeen && ps.tmsg.key === talkUI.kd + talkUI.id ? ps.tmsg.m : '';
   const btn = [];
   let title, text, info = null, role = '', noBye = false;
-  if (talkUI.kd === 'E') { // 1.54.0: olay ulağı
+  if (talkUI.kd === 'S') { // 1.55.0: casus raporu
+    const s = SETTLEMENTS.find(x => x.id === talkUI.id);
+    if (!s || !spyReady(ms, s)) { if (!tm) return closeTalk(); title = '🕵️ Casus'; role = ''; text = ''; }
+    else { const v = spyTalkView(ms, s); ({ title, role, text } = v); btn.push(...v.btn); }
+  } else if (talkUI.kd === 'E') { // 1.54.0: olay ulağı
     const o = (ps.evQ || []).find(x => x.id === talkUI.id);
     if (!o) { if (!tm) return closeTalk(); title = '📜 Ulak'; role = 'Haber'; text = ''; }
     else { const v = evTalkView(ms, o); ({ title, role, text } = v); btn.push(...v.btn); noBye = true; }
@@ -458,12 +462,14 @@ function renderTalk() {
     if (!L || L.dead) return closeTalk();
     const hostile = hostileToPlayer(L.k, ms), own = L.k === 0, liege = L.k > 0 && (ps.sworn === L.k || ps.merc === L.k);
     const r = lrel(ms, L.id), myPow = calcRosterPower(p.roster, moraleOf(ms)), cd = key => talkCd(ms, key) > 0;
-    title = `🛡️ ${L.n}`; role = `Lord · ${KINGDOMS[L.k].n}`;
+    title = `🛡️ ${L.n}`; role = `Lord · ${KINGDOMS[L.k].n} · ${perTag(L)}`;
     info = [['Krallık', `<span style="color:${ownerCol(L.k)}">${KINGDOMS[L.k].n}</span>`], ['Asker', L.count !== undefined ? L.count : partyCount(L)], ['Güç', '⚡' + L.power],
       ['İlişki', `<span style="color:${r < 0 ? '#fc8181' : r > 0 ? '#68d391' : 'inherit'}">${r > 0 ? '+' : ''}${r}</span>`]];
     text = '“' + (hostile ? 'Yolumdan çekil, yoksa kılıçlarımız konuşur!' : r >= 30 ? 'Hoş geldin dostum. Ne var ne yok?' : r < 0 ? 'Seni pek sevmem ama dinliyorum. Söyle.' : 'Selam komutan. Ne istiyorsun?') + '”';
     if (!hostile) {
       btn.push(['💬 Sohbet et', 'chat', cd('L' + L.id)]);
+      btn.push([`🎁 Hediye ver (${GIFT_COST}🪙)`, 'gift', cd('G' + L.id) || ps.gold < GIFT_COST]); // 1.55.0
+      if (!ps.spouse) btn.push(marryLab(ms, 'L', L.id));
       if (!own) btn.push([ps.task ? '📜 Görev iste (elinde görev var)' : '📜 Görev iste', 'task', !!ps.task || r < -20]);
       if (own || liege) btn.push([`🛡️ Asker iste${own ? '' : ' (ilişki 20+, ilişki −8)'}`, 'troops', cd('T' + L.id) || (!own && r < 20)]);
       btn.push([`🐎 Birlikte sefere çık${own || liege ? '' : ' (ilişki 30+)'}`, 'march', !(own || liege || r >= 30)]);
@@ -497,6 +503,7 @@ function renderTalk() {
     title = `👑 ${KINGS[k].n}`; role = `${KINGDOMS[k].n} hükümdarı`;
     text = `“${op >= 20 ? 'Huzuruma hoş geldin. Seni dinliyorum.' : op < 0 ? 'Ne cüretle huzuruma çıkarsın? Çabuk söyle.' : 'Konuş, yabancı. Vaktim kısa.'}”\n${seat.name} sarayı\nKralın sana bakışı ${op > 0 ? '+' : ''}${op} · klan ünü ${clanRen()}`;
     btn.push(['🙇 Saygılarını sun', 'chat', talkCd(ms, 'K' + k) > 0]);
+    if (!ps.spouse) btn.push(marryLab(ms, 'K', k)); // 1.55.0
     if (ps.sworn === k) {
       text += '\n👑 Onun lordusun.';
       const hasSeat = fiefsOf(ms).some(f => f.type !== 'village');
@@ -521,7 +528,7 @@ function renderTalk() {
   $('talkText').textContent = full;
   $('talkInfo').innerHTML = info ? info.map(([a, b]) => `<div class="ti">${a}<b>${b}</b></div>`).join('') : '';
   const box = $('talkBtns'); box.innerHTML = '';
-  const ask = { jail: 'Lordu zindana atarsan kralı ve kendisi sana öfkelenir; fidyesi her gün artar. Emin misin?', attack: 'Saldırmak istediğine emin misin?', swear: 'Yemin edeceksin: paralı askerlik biter, bu krallığın düşmanları senin de düşmanın olur. Emin misin?', renounce: 'Yeminden dönersen bütün tımarların krala döner ve bu krallıkla ilişkin düşer. Emin misin?', ...winAsk };
+  const ask = { marry: 'Evlilik ömürlüktür; bir kez evlenebilirsin. Emin misin?', riot: 'İsyan başarısız olursa casusun yakalanır ve bu krallık sana öfkelenir. Emin misin?', jail: 'Lordu zindana atarsan kralı ve kendisi sana öfkelenir; fidyesi her gün artar. Emin misin?', attack: 'Saldırmak istediğine emin misin?', swear: 'Yemin edeceksin: paralı askerlik biter, bu krallığın düşmanları senin de düşmanın olur. Emin misin?', renounce: 'Yeminden dönersen bütün tımarların krala döner ve bu krallıkla ilişkin düşer. Emin misin?', ...winAsk };
   for (const [l, a, dis, cls] of btn) {
     const b = document.createElement('button'); b.className = cls || 'btn'; b.textContent = l; b.disabled = !!dis;
     b.onclick = () => {

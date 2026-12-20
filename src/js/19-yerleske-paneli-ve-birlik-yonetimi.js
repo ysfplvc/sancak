@@ -216,7 +216,7 @@ function updateSettlementPanel(s) {
   const cvSig = myCvs.map(c => `${c.id}_${c.cap}_${c.toId}_${c.cargo ? c.cargo.qty : 0}_${c.atk ? 1 : 0}_${c.wait ? 1 : 0}`).join('|');
   const bizSig = `${bizsAt(s.id).map(b => `${b.ty}${b.own}_${b.last || 0}`).join(',')}_${bizCountOf(ms)}_${worldState.day || 0}_${spGarOpen}_${Object.entries(s.gar || {}).map(e => e.join('')).join('')}_${lordTag(s)}`;
   const g0 = plGoods(ps), mSig = s.type === 'city' ? TRADE_GOODS.map(t => `${g0[t.k] || 0}:${goodShift(s.id, t.k)}`).join(',') : '';
-  const key = `${evNoteAt(s).join()}_${prisIn(s.id).map(l => l.id + ':' + prisDays(l)).join('.')}_${enterOk}_${srel}_${mSig}_${cvSig}_${bizSig}_${worldState.parties[ms].inS}_${lordsIn.map(l => l.id).join('.')}_${worldState.realm}_${worldState.lords.length}_${s.id}_${s.owner}_${s.stock}_${ps.gold}_${ps.tr.tic}_${poolSig}_${ps.merc}_${Math.ceil((ps.mercT || 0) / 30)}_${(worldState.kw || []).join('')}_${(worldState.war || []).join('')}_${ps.renown}_${s.bs}_${s.raid > 0}_${ps.sworn}_${s.fief}_${ps.task ? ps.task.tgt : 0}_${ps.food >= 20}_${Math.round(garPowShown(s) / 20)}_${partyCount(worldState.parties[ms])}_${(b => b ? b.o + b.m + Math.round(b.t) + (b.j || []).join('') : '')(s.bld)}_${worldState.parties.map(p => p.stv).join('')}_${spPage}_${spMin}`;
+  const key = `${JSON.stringify(spyOf(ms, s))}_${worldState.day}_${evNoteAt(s).join()}_${prisIn(s.id).map(l => l.id + ':' + prisDays(l)).join('.')}_${enterOk}_${srel}_${mSig}_${cvSig}_${bizSig}_${worldState.parties[ms].inS}_${lordsIn.map(l => l.id).join('.')}_${worldState.realm}_${worldState.lords.length}_${s.id}_${s.owner}_${s.stock}_${ps.gold}_${ps.tr.tic}_${poolSig}_${ps.merc}_${Math.ceil((ps.mercT || 0) / 30)}_${(worldState.kw || []).join('')}_${(worldState.war || []).join('')}_${ps.renown}_${s.bs}_${s.raid > 0}_${ps.sworn}_${s.fief}_${ps.task ? ps.task.tgt : 0}_${ps.food >= 20}_${Math.round(garPowShown(s) / 20)}_${partyCount(worldState.parties[ms])}_${(b => b ? b.o + b.m + Math.round(b.t) + (b.j || []).join('') : '')(s.bld)}_${worldState.parties.map(p => p.stv).join('')}_${spPage}_${spMin}`;
   if (key === lastRenderedSettleKey) return;
   lastRenderedSettleKey = key;
   requestAnimationFrame(fitPanel);
@@ -265,6 +265,13 @@ function updateSettlementPanel(s) {
   // 1.4: konaklama — içerideysen çık, dışarıdaysan (izin varsa) gir
   const inside = worldState.parties[ms].inS === s.id + 1;
   if (inside) for (const l of lordsIn) addAct(`💬 ${l.n} ile konuş`, 0, false, () => openTalk('L', l.id));
+  // 1.55.0: casusluk
+  if (spyTarget(ms, s)) {
+    const sp = spyOf(ms, s), dd = worldState.day || 0;
+    if (!sp) addAct(`🕵️ Casus gönder (${SPY_COST}🪙): garnizon, lordlar, seferler; isyan çıkarabilir`, SPY_COST, false, () => sendSettleAction(s.id, 'spy'));
+    else if (sp.a > dd) addAct(`🕵️ Casus yolda (${sp.a - dd} gün sonra rapor)`, 0, true, () => {});
+    else addAct('🕵️ Casusla buluş (rapor)', 0, false, () => openTalk('S', s.id));
+  }
   // 1.53.0: zindan — burada tuttuğun esir lordlar
   for (const L of prisIn(s.id)) if (L.pr.o === ms) addAct(`⛓️ Zindan: ${L.n} (${prisDays(L)} gündür esir)`, 0, false, () => openTalk('P', L.id));
   else if (canEnter(ms, s)) addAct('🏠 İçeri gir ve konakla', 0, false, () => sendSettleAction(s.id, 'enter'), 'btn primary sm');
@@ -531,6 +538,7 @@ function handleSettlementAction(slot, settleId, action) {
   if (action === 'enter') { if (canEnter(slot, s) && nearEntrance(party, s)) { party.inS = s.id + 1; party.fol = null; party.tx = party.x = s.x; party.tz = party.z = s.z; } else notify('🚫 Kapılar sana kapalı.'); lastRenderedSettleKey = ''; return; }
   if (action === 'exit') { exitSettlement(slot); lastRenderedSettleKey = ''; return; }
   if (action === 'defend') { beginDefense(slot, s); return; }
+  if (action === 'spy') return spyAct(slot, s, action, notify); // 1.55.0
   if (action === 'walk') { if (s.type !== 'village' && canEnter(slot, s) && party.inS === s.id + 1) beginWalk(s, slot); return; }
   // 1.45: kuran vazgeçerse kuşatma herkes için kalkar; katılan yalnız kendisi ayrılır
   if (action === 'bld_end') { if (inSiege(slot, s)) leaveSiege(slot, s); lastRenderedSettleKey = ''; return; }
@@ -820,6 +828,7 @@ function handlePartyManage(slot, act) {
   p.txp = p.txp || {};
   if (act === 'killall') return testKillAll(slot); // test modu: savaşı hızlı geçmek için
   if (act === 'test') { ps.test = ps.test ? 0 : 1; ev(['k', `🧪 ${names[slot]}: test modu ${ps.test ? 'açık (sınırsız para, ölümsüz komutan)' : 'kapalı'}`]); return; }
+  if (act.startsWith('law_')) { const [, k, v] = act.split('_'); return setLaw(slot, k, +v); } // 1.55.0
   if (act.startsWith('wsel_')) { const k = act.slice(5); if (WSEL[k]) ps.wsel = k; return; }
   if (act.startsWith('tr_')) {
     const k = act.slice(3);

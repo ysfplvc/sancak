@@ -65,7 +65,7 @@ function stepLords(dt) {
     L.rt -= dt;
     if (L.rt <= 0) {
       const atHome = home && Math.hypot(L.x - home.x, L.z - home.z) < 16;
-      L.rt = atHome ? 5 : 18;
+      L.rt = (atHome ? 5 : 18) * lordRtMul(L); // 1.55.0: feodal hizmet yasası
       if (partyCount(L) < LORD_MAX) L.roster[lordTroop(L.k)]++;
     }
     L.power = calcRosterPower(L.roster, 75);
@@ -337,7 +337,7 @@ function recruitBlock(s) {
 }
 function addSRel(s, d) { if (s) s.rel = clamp((s.rel || 0) + d, -100, 100); }
 function resetWorldCampaign() {
-  Object.assign(worldState, { wev: [], nextEv: undefined, nextTour: undefined, tour: 0, evN: 0 }); // 1.54.0
+  Object.assign(worldState, { wev: [], nextEv: undefined, nextTour: undefined, tour: 0, evN: 0, law: null }); // 1.54.0; 1.55.0: law
   KINGDOMS[0].n = 'Sancak Hanesi';
   for (const s of SETTLEMENTS) {
     s.owner = s.k; s.bld = null; s.stvO = undefined;
@@ -437,7 +437,7 @@ function stepWorld(dt) {
   for (const s of SETTLEMENTS) {
     if (s.raid > 0) {
       s.raid -= dt; s.stock = 0; s.pool = [];
-      if (s.raid <= 0) { s.raid = 0; s.regenCd = s.regenTime; }
+      if (s.raid <= 0) { s.raid = 0; s.regenCd = s.regenTime * regenMul(s); }
       continue;
     }
     if (garTick && s.type !== 'village' && !s.bs) {
@@ -450,7 +450,7 @@ function stepWorld(dt) {
       if (s.regenCd <= 0) {
         s.stock++;
         s.pool.push(rollTier1Unit(s.type));
-        s.regenCd = s.stock < s.maxStock ? s.regenTime : 0;
+        s.regenCd = s.stock < s.maxStock ? s.regenTime * regenMul(s) : 0; // 1.55.0: asker toplama yasası
       }
     }
   }
@@ -463,6 +463,7 @@ function stepWorld(dt) {
     worldState.day = (worldState.day || 0) + 1; // 1.8: takvim
     prisonDay(); // 1.53.0: zindandan kaçış
     worldEventsDay(); // 1.54.0: rastgele olaylar ve turnuva
+    realmDay(); // 1.55.0: yasalar, eş, casuslar
     if (worldState.day % 10 === 0 && worldState.mkt) {
       for (const id in worldState.mkt) {
         const m = worldState.mkt[id];
@@ -488,7 +489,7 @@ function stepWorld(dt) {
     // Yerleşke geliri ortak: iki oyuncuya eşit bölünür (tek kişilik seferde hepsi oyuncuya)
     const ownedCities = SETTLEMENTS.filter(s => s.type === 'city' && s.owner === 0).length;
     const ownedCastles = SETTLEMENTS.filter(s => s.type === 'castle' && s.owner === 0).length;
-    const income = ownedCities * 22 + ownedCastles * 12;
+    const income = Math.round((ownedCities * 22 + ownedCastles * 12) * taxMul()); // 1.55.0: vergi yasası
     if (soloBot) PL(0).gold += income;
     else { PL(0).gold += Math.floor(income / 2); PL(1).gold += Math.ceil(income / 2); }
     fiefTick();

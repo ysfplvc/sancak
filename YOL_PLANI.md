@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.54.0 (1.53.0 ve 1.54.0 yayında değil; 1.52.0 yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.55.0 (1.53.0 – 1.55.0 yayında değil; 1.52.0 yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -59,10 +59,10 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 3. ✅ **Rastgele olaylar** (1.54.0) — *Sonnet.* Kıtlık (erzak pahalanır), salgın (asker kaybı), hasat bayramı (ilişki artar), göçmenler (asker), haydut ayaklanması. Bazıları seçim sorar ("200 altın ver ya da reddet").
 
 ### Krallık ve hanedan
-- **Evlilik** — *Opus.* Lord ya da kral ailesinden biriyle evlilik: ittifak + çeyiz.
-- **Krallık yasaları** — *Sonnet.* Vergi oranı, asker toplama kuralı gibi seçimler; lordlar memnun ya da küs olur.
-- **Casusluk** — *Opus.* Düşman şehrine casus: garnizonu öğren, isyan çıkar.
-- **Lord kişilikleri** — *Sonnet.* Lordlara da kişilik (onurlu, hırslı, açgözlü): açgözlü lord altınla, onurlu lord iyilikle daha kolay ikna olur.
+- ✅ **Evlilik** (1.55.0) — *Opus.* Lord ya da kral ailesinden biriyle evlilik: ittifak + çeyiz.
+- ✅ **Krallık yasaları** (1.55.0) — *Sonnet.* Vergi oranı, asker toplama kuralı gibi seçimler; lordlar memnun ya da küs olur.
+- ✅ **Casusluk** (1.55.0) — *Opus.* Düşman şehrine casus: garnizonu öğren, isyan çıkar.
+- ✅ **Lord kişilikleri** (1.55.0) — *Sonnet.* Lordlara da kişilik (onurlu, hırslı, açgözlü): açgözlü lord altınla, onurlu lord iyilikle daha kolay ikna olur.
 
 ### Savaş
 - **Arazi etkisi** — *Opus.* Tepedeki okçu daha uzağa atar, orman süvariyi yavaşlatır.
@@ -82,8 +82,15 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 
 ---
 
+## ✅ Yeni plan Aşama 3: krallık ve hanedan — 1.55.0 (yayında değil)
+- Lord kişilikleri (kimlikten hesaplanır, 10'ar lord): ⚖️ Onurlu (görev ve serbest bırakma ilişkisi 1.5 kat, hediyeden +2), 🔥 Hırslı (krallığın onunkinden güçlüyse ikna eşiği −10, hediyeden +4), 💰 Açgözlü (hediyeden +9, ikna bedeli %25 ucuz, eşik −5). Lord konuşmasında "🎁 Hediye ver (150🪙)". Konuşma penceresinde ve ansiklopedide yazar.
+- Krallık yasaları (kendi krallığın varken, klan penceresinde): vergi düşük / olağan / ağır (gelir %70 / %100 / %135; 10 günde bir lordlarla +2 / 0 / −2, yerleşkelerle +1 / 0 / −1) ve asker toplama olağan / halk milisi (gönüllüler %40 hızlı, lordlar −1) / feodal hizmet (lordların asker toplaması %40 hızlı, lordlar +1, gönüllüler %30 yavaş). Değiştirmek 25🔷 nüfuz, 20 gün kilit.
+- Evlilik (ün 120+, bir kez): lordun ailesinden (ilişki 40+, çeyiz 300🪙, lord +15, kral +5) ya da kral hanedanından (bakış 30+, çeyiz 600🪙; kendi krallığın varsa 90 gün pakt + ittifak). Eş klan penceresinde; günde +0.2🔷.
+- Casusluk: yabancı kale/şehre casus (150🪙), 2 gün sonra rapor (garnizon dökümü, içerideki lordlar, krallığın seferleri), 30 gün kalır. İsyan (400🪙, şans %15–60 garnizona göre): garnizon %45 erir; yakalanırsa krallıkla −15, kralla −10.
+- Kod: `src/js/12d-krallik-hanedan.js`. Denenmedi: iki cihazla co-op.
+
 ## ✅ Yeni plan Aşama 2: rastgele olaylar ve turnuvalar — 1.54.0 (yayında değil)
-- 12–20 günde bir olay: kıtlık (bir krallıkta erzak 25 gün %60 pahalı, gönüllüler yarıya), salgın (şehrin garnizonu erir, 20 gün yakınında kalan ordu her gün ~%4 asker kaybeder), hasat bayramı (15 gün erzak %30 ucuz, köyler dolu), göçmenler, haydut ayaklanması (çevredeki çeteler 1.6 kat büyür, köy yağmalanır).
+- 30–45 günde bir olay (1.55.0'da 12–20 günden seyreltildi): kıtlık (bir krallıkta erzak 25 gün %60 pahalı, gönüllüler yarıya), salgın (şehrin garnizonu erir, 20 gün yakınında kalan ordu her gün ~%4 asker kaybeder), hasat bayramı (15 gün erzak %30 ucuz, köyler dolu), göçmenler, haydut ayaklanması (çevredeki çeteler 1.6 kat büyür, köy yağmalanır).
 - Seçim soran olaylarda ulak portreli pencereyle gelir: ambarları aç (200🪙, kendi krallığında kıtlık), bayrama bağış (100🪙 → ün +4, lordlarla +3), göçmenleri askere al ya da köyüne yerleştir. Süren olaylar yerleşke adının altında yazar.
 - Turnuva: 30–45 günde bir dost şehirde 15 gün. Şehirde gez → Arena: giriş 60🪙, 3 tur (Kılıç ustası, Yeniçeri şampiyonu, Turnuva şampiyonu). Şampiyon 450🪙 + 10 ün + o krallığın lordlarıyla +5. Yenilen ya da çekilen elenir. Bekleyen "arena ödülü" işi böylece çözüldü (sıradan arena maçları yine yalnız ustalık verir).
 - Esir lordu karşılıksız bırakmak artık lordla +12, kralıyla +2 (zindandan +10 / +2).

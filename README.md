@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.54.0**
+**Version: 1.55.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -56,8 +56,15 @@ These config values aren't secret; the data is protected by the database rules: 
 
 ## Changes
 
+### 1.55.0
+- Lord personalities: every lord is honourable, ambitious or greedy (shown in the talk window and the encyclopedia). Greedy lords love gifts and cost 25% less to win over; ambitious lords join a stronger realm more easily; honourable lords reward tasks and mercy 1.5 times more. New "Give a gift (150 gold)" option when talking to a lord
+- Kingdom laws (once you rule your own kingdom, in the clan window): tax (low / normal / heavy: 70% / 100% / 135% income, lords and towns like or resent it) and recruitment (normal / town militia: faster volunteers / feudal service: lords raise troops faster). Changing a law costs 25 influence and holds for 20 days
+- Marriage: marry into a lord's family (relation 40+, 300 gold dowry) or a royal house (king's opinion 30+, 600 gold dowry; if you rule your own kingdom it also brings a 90-day pact and an alliance). Your spouse adds a little influence each day
+- Espionage: send a spy (150 gold) to a foreign castle or city; after 2 days meet them for a report on the garrison, lords inside and the kingdom's campaigns, and pay 400 gold to stir up a revolt that scatters about half the garrison. A caught spy angers that kingdom
+- Random world events now come every 30–45 days
+
 ### 1.54.0
-- Random world events every 12–20 days: famine (food 60% dearer in one kingdom for 25 days, fewer volunteers), plague (a city's garrison shrinks; armies that stay near it lose men), harvest festival (food cheaper, villages full), refugees (take them as recruits or settle them in your village) and bandit uprisings (nearby gangs grow and a village is raided)
+- Random world events every 30–45 days: famine (food 60% dearer in one kingdom for 25 days, fewer volunteers), plague (a city's garrison shrinks; armies that stay near it lose men), harvest festival (food cheaper, villages full), refugees (take them as recruits or settle them in your village) and bandit uprisings (nearby gangs grow and a village is raided)
 - Some events send a messenger who asks you to choose (open your granaries for 200 gold, donate at the festival, take in the refugees); active events show under the settlement name
 - Tournaments: every 30–45 days a friendly city holds a 15-day tournament. Walk the city and enter its arena: 60 gold entry, three rounds against stronger fighters; the champion wins 450 gold, 10 renown and favour with that kingdom's lords. A defeat knocks you out until the next tournament
 - Freeing a captured lord now gives +12 relation with him and +2 with his king (+10 / +2 from the dungeon)

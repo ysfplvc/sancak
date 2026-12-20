@@ -53,7 +53,7 @@ function talkPrisoner(slot, id, a, say) {
     return say(`${L.n}: "Altınını aldın. Bir dahaki karşılaşmamızda bu kadar şanslı olmayacaksın."\n(+${g}🪙)`);
   }
   if (a === 'free') {
-    addRel(slot, L.id, inDun ? 10 : 12); addRel(slot, KING_ID(k), 2);
+    addRel(slot, L.id, Math.round((inDun ? 10 : 12) * perGood(L))); addRel(slot, KING_ID(k), 2);
     wnews(`🕊️ ${names[slot]}, esir aldığı ${L.n} adlı lordu karşılıksız serbest bıraktı.`, 1);
     freeLord(L, 60);
     return say(`${L.n}: "Bu cömertliği unutmayacağım. Borcumu bir gün öderim."\n(ilişki artar)`);

@@ -1,5 +1,5 @@
 // ---------- 1.54.0: YENİ PLAN AŞAMA 2 — CANLI DÜNYA: RASTGELE OLAYLAR VE TURNUVALAR ----------
-// Olaylar (ev sahibinde, 12–20 günde bir): kıtlık, salgın, hasat bayramı, göçmenler, haydut ayaklanması.
+// Olaylar (ev sahibinde, 30–45 günde bir): kıtlık, salgın, hasat bayramı, göçmenler, haydut ayaklanması.
 // Süren olaylar worldState.wev'de durur ({ id, ty, k | sid, end }); oyuncuya seçim soranlar PL(slot).evQ'ya düşer
 // ve konuşma penceresinde (kd 'E') ulakla açılır. Kayıt ve co-op eşlemesi: wev, nextEv, tour.
 // Turnuva: 30–45 günde bir dost bir şehirde duyurulur, 15 gün sürer. O şehrin arenasında (şehirde gez → Arena) 3 tur:
@@ -49,8 +49,8 @@ function worldEventsDay() {
       ev(['k', `🤒 ${names[sl]}: ${s.name} salgınında ${lose} asker hastalandı ve öldü. Uzaklaş!`]);
     }
   }
-  if (W.nextEv === undefined) W.nextEv = d + 10;
-  if (d >= W.nextEv) { W.nextEv = d + 12 + Math.floor(Math.random() * 9); startWorldEvent(); }
+  if (W.nextEv === undefined) W.nextEv = d + 20;
+  if (d >= W.nextEv) { W.nextEv = d + 30 + Math.floor(Math.random() * 16); startWorldEvent(); }
   if (W.nextTour === undefined) W.nextTour = d + 20;
   if (W.tour && W.tour.end <= d) { const S = SETTLEMENTS.find(x => x.id === W.tour.sid); if (!W.tour.won) wnews(`🏆 ${S ? S.name : ''} turnuvası sona erdi; şampiyonluğu yerel bir şövalye aldı.`); W.tour = 0; }
   if (!W.tour && d >= W.nextTour) startTournament();
