@@ -300,8 +300,8 @@ function tutorialTick() {
 // ---------- MÜZİK ----------
 // 1.61.0: üç gerçek parça sırayla çalar ve başa döner (assets/muzik/). Menüde, haritada, gezintide ve her yerde çalar;
 // savaşta ve kuşatmada susar (yumuşakça söner), dünyaya dönünce kaldığı yerden devam eder.
-const MUS = { on: localStorage.getItem('sancak-music') !== '0', el: null, i: 0, vol: 0, fade: 0 };
-const MUS_LIST = ['assets/muzik/castle-breeze.mp3', 'assets/muzik/medieval-theme.mp3', 'assets/muzik/medieval-echoes.mp3'], MUS_VOL = 0.4;
+const MUS = { on: localStorage.getItem('sancak-music') !== '0', el: null, i: 0, vol: 0, fade: 0, lvl: Math.max(0, Math.min(100, +(localStorage.getItem('sancak-musvol') ?? 40)) || 0) }; // lvl: ayardaki ses % (varsayılan 40)
+const MUS_LIST = ['assets/muzik/castle-breeze.mp3', 'assets/muzik/medieval-theme.mp3', 'assets/muzik/medieval-echoes.mp3'], MUS_VOL = () => MUS.lvl / 100 * 0.5; // %40 → 0,2 (1.61.0'daki 0,4 çok yüksekti); %100 → 0,5
 const musicWanted = () => MUS.on && !(inBattle() && !siegeState.walk); // gezinti (arena dahil) savaş sahnesi değil: müzik sürer
 function musicNext() {
   MUS.i = (MUS.i + 1) % MUS_LIST.length;
@@ -321,8 +321,9 @@ function musicStart() { // ilk dokunuşta (tarayıcı sesi bundan önce açtırm
 function musicTick() {
   const el = MUS.el; if (!el) return;
   const want = musicWanted() && !document.hidden;
-  const target = want ? MUS_VOL : 0, step = 0.025; // ~1,6 sn'de tam ses
+  const target = want ? MUS_VOL() : 0, step = 0.025; // ~1,6 sn'de tam ses
   MUS.vol += Math.max(-step, Math.min(step, target - MUS.vol));
+  if (MUS.vol > target && want) MUS.vol = target; // ses ayarı kısılınca hemen uygulanır
   el.volume = Math.max(0, Math.min(1, MUS.vol));
   if (want && el.paused) el.play().catch(() => { });
   else if (!want && !el.paused && MUS.vol <= 0.001) el.pause();
@@ -338,6 +339,13 @@ function setMusic(on) {
 }
 $('btnMusic').textContent = `🎵 Müzik: ${MUS.on ? 'Açık' : 'Kapalı'}`;
 $('btnMusic').onclick = () => setMusic(!MUS.on);
+// 1.61.1: müzik ses şiddeti ayarı
+$('musVol').value = MUS.lvl; $('musVolVal').textContent = '%' + MUS.lvl;
+$('musVol').oninput = () => {
+  MUS.lvl = +$('musVol').value; $('musVolVal').textContent = '%' + MUS.lvl;
+  try { localStorage.setItem('sancak-musvol', MUS.lvl); } catch (e) { }
+  if (MUS.lvl > 0 && !MUS.on) setMusic(true); else if (MUS.on) { audio(); musicStart(); musicTick(); }
+};
 
 // ---------- 1.0: ANA EKRANA EKLE (PWA) ----------
 let installEvt = null;

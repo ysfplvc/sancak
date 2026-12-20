@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.61.0 (yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.61.1 (yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -81,6 +81,10 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 - ✅ **Birden çok kayıt yuvası** (zaten 1.33'ten beri var: 1 otomatik + 2 elle kayıt) — *Sonnet.* (Önce şu anki kayıt düzenine bakılacak.)
 
 ---
+
+## ✅ Müzik sesi ayarı — 1.61.1 (yayında)
+
+- Ayarlar'a "🔊 Müzik sesi" kaydırıcısı (%0–100, varsayılan %40, cihazda saklanır). Gerçek ses = kaydırıcı × 0,5; varsayılan eskisinin yarısı (`MUS_VOL()`, 23).
 
 ## ✅ Müzik — 1.61.0 (yayında)
 

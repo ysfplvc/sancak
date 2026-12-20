@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.61.0">
-<title>Sancak v1.61.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.61.1">
+<title>Sancak v1.61.1 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -868,6 +868,8 @@ body.inn #touch #bSit{bottom:calc(62px + env(safe-area-inset-bottom));min-width:
     <div class="set-l" id="perfNote" style="font-size:12px;opacity:.75"></div>
     <div class="set-h">🎵 Oyun</div>
     <button class="btn" id="btnMusic">🎵 Müzik: Açık</button>
+    <label class="set-l" for="musVol">🔊 Müzik sesi: <b id="musVolVal">%40</b></label>
+    <input type="range" id="musVol" min="0" max="100" step="5" value="40">
     <button class="btn" id="btnTutToggle">📖 Öğretici: Açık</button>
     <button class="btn" id="btnTipsReset">🎓 İpuçlarını yeniden göster</button>
     <button class="btn primary" id="btnSetClose">Kapat</button>
@@ -1154,7 +1156,7 @@ setTimeout(function () {
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.61.0';
+const VERSION = '1.61.1';
 const DAY_SEC = 15; // 1.58.0: bir sefer günü 15 gerçek saniye (eskiden 6)
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
@@ -17827,8 +17829,8 @@ function tutorialTick() {
 // ---------- MÜZİK ----------
 // 1.61.0: üç gerçek parça sırayla çalar ve başa döner (assets/muzik/). Menüde, haritada, gezintide ve her yerde çalar;
 // savaşta ve kuşatmada susar (yumuşakça söner), dünyaya dönünce kaldığı yerden devam eder.
-const MUS = { on: localStorage.getItem('sancak-music') !== '0', el: null, i: 0, vol: 0, fade: 0 };
-const MUS_LIST = ['assets/muzik/castle-breeze.mp3', 'assets/muzik/medieval-theme.mp3', 'assets/muzik/medieval-echoes.mp3'], MUS_VOL = 0.4;
+const MUS = { on: localStorage.getItem('sancak-music') !== '0', el: null, i: 0, vol: 0, fade: 0, lvl: Math.max(0, Math.min(100, +(localStorage.getItem('sancak-musvol') ?? 40)) || 0) }; // lvl: ayardaki ses % (varsayılan 40)
+const MUS_LIST = ['assets/muzik/castle-breeze.mp3', 'assets/muzik/medieval-theme.mp3', 'assets/muzik/medieval-echoes.mp3'], MUS_VOL = () => MUS.lvl / 100 * 0.5; // %40 → 0,2 (1.61.0'daki 0,4 çok yüksekti); %100 → 0,5
 const musicWanted = () => MUS.on && !(inBattle() && !siegeState.walk); // gezinti (arena dahil) savaş sahnesi değil: müzik sürer
 function musicNext() {
   MUS.i = (MUS.i + 1) % MUS_LIST.length;
@@ -17848,8 +17850,9 @@ function musicStart() { // ilk dokunuşta (tarayıcı sesi bundan önce açtırm
 function musicTick() {
   const el = MUS.el; if (!el) return;
   const want = musicWanted() && !document.hidden;
-  const target = want ? MUS_VOL : 0, step = 0.025; // ~1,6 sn'de tam ses
+  const target = want ? MUS_VOL() : 0, step = 0.025; // ~1,6 sn'de tam ses
   MUS.vol += Math.max(-step, Math.min(step, target - MUS.vol));
+  if (MUS.vol > target && want) MUS.vol = target; // ses ayarı kısılınca hemen uygulanır
   el.volume = Math.max(0, Math.min(1, MUS.vol));
   if (want && el.paused) el.play().catch(() => { });
   else if (!want && !el.paused && MUS.vol <= 0.001) el.pause();
@@ -17865,6 +17868,13 @@ function setMusic(on) {
 }
 $('btnMusic').textContent = `🎵 Müzik: ${MUS.on ? 'Açık' : 'Kapalı'}`;
 $('btnMusic').onclick = () => setMusic(!MUS.on);
+// 1.61.1: müzik ses şiddeti ayarı
+$('musVol').value = MUS.lvl; $('musVolVal').textContent = '%' + MUS.lvl;
+$('musVol').oninput = () => {
+  MUS.lvl = +$('musVol').value; $('musVolVal').textContent = '%' + MUS.lvl;
+  try { localStorage.setItem('sancak-musvol', MUS.lvl); } catch (e) { }
+  if (MUS.lvl > 0 && !MUS.on) setMusic(true); else if (MUS.on) { audio(); musicStart(); musicTick(); }
+};
 
 // ---------- 1.0: ANA EKRANA EKLE (PWA) ----------
 let installEvt = null;
