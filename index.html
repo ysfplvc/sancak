@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.47.15">
-<title>Sancak v1.47.15 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.47.16">
+<title>Sancak v1.47.16 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1053,7 +1053,7 @@ body.spec #specBox{display:block;position:absolute;top:44px;left:50%;transform:t
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.47.15';
+const VERSION = '1.47.16';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -1735,16 +1735,19 @@ function gbTower(B, x, z, w, d, h, roof) {
   if (roof) { const r = CONE(Math.max(w, d) * 0.62, Math.max(w, d) * 0.9, 4); B.add('roof', r, x, h + 1.0 + Math.max(w, d) * 0.45, z, 0, Math.PI / 4, 0); }
 }
 // 1.36.2: içi boş burç — sur yolu hizasında oda (fy), kapılar ('x-','x+','z-','z+'), içte tepeye çıkan tahta merdiven ve tavanda kapak
-function gbHollowTower(B, x, z, w, d, h, fy, doors, lad) {
+// 1.47.16: shell=false: yalnız oda içi (tahta taban, kapaklı tepe, merdiven, korkuluk); dış gövde Blender modelinden gelir
+function gbHollowTower(B, x, z, w, d, h, fy, doors, lad, shell = true) {
   const t = 0.7, iw = w / 2 - t, id = d / 2 - t, wh = h - fy, dw = 1.8, dh = 2.5;
+  if (shell) {
   B.add('stoneTD', SBOX(w + 0.6, 1.2, d + 0.6), x, 0.4, z);
   B.add('stoneT', SBOX(w, fy, d), x, fy / 2, z);
-  for (const s of [-1, 1]) { // yan duvarlar (x yüzleri)
+  }
+  if (shell) for (const s of [-1, 1]) { // yan duvarlar (x yüzleri)
     const fx = x + s * (w / 2 - t / 2);
     if (!doors.includes(s < 0 ? 'x-' : 'x+')) B.add('stoneT', SBOX(t, wh, d), fx, fy + wh / 2, z);
     else { const L = (d - dw) / 2; for (const q of [-1, 1]) B.add('stoneT', SBOX(t, wh, L), fx, fy + wh / 2, z + q * (dw / 2 + L / 2)); B.add('stoneT', SBOX(t, wh - dh, dw), fx, fy + dh + (wh - dh) / 2, z); }
   }
-  for (const s of [-1, 1]) { // ön ve arka duvarlar (z yüzleri)
+  if (shell) for (const s of [-1, 1]) { // ön ve arka duvarlar (z yüzleri)
     const fz = z + s * (d / 2 - t / 2), W2 = w - 2 * t;
     if (!doors.includes(s < 0 ? 'z-' : 'z+')) B.add('stoneT', SBOX(W2, wh, t), x, fy + wh / 2, fz);
     else { const L = (W2 - dw) / 2; for (const q of [-1, 1]) B.add('stoneT', SBOX(L, wh, t), x + q * (dw / 2 + L / 2), fy + wh / 2, fz); B.add('stoneT', SBOX(dw, wh - dh, t), x, fy + dh + (wh - dh) / 2, fz); }
@@ -1763,6 +1766,7 @@ function gbHollowTower(B, x, z, w, d, h, fy, doors, lad) {
   const L = top + 0.95 - fy; // tahta merdiven (ucu boşluktan taşar, tutunulur)
   for (const q of [-0.32, 0.32]) B.add('beam', BOX(0.09, L, 0.09), x + lx + (ax === 'z' ? q : 0), fy + L / 2, z + lz + (ax === 'x' ? q : 0));
   for (let yy = fy + 0.3; yy < top + 0.1; yy += 0.36) B.add('beam', BOX(ax === 'z' ? 0.64 : 0.06, 0.06, ax === 'x' ? 0.64 : 0.06), x + lx, yy, z + lz);
+  if (!shell) return;
   { const ow = w + 0.5, od = d + 0.5, iw2 = w - 2 * t, id2 = d - 2 * t, bz = (od - id2) / 2, bx = (ow - iw2) / 2; // korniş halkası (içi açık)
     for (const q of [-1, 1]) { B.add('stoneTD', SBOX(ow, 0.45, bz), x, h + 0.2, z + q * (id2 / 2 + bz / 2)); B.add('stoneTD', SBOX(bx, 0.45, id2), x + q * (iw2 / 2 + bx / 2), h + 0.2, z); } }
   const hw = (w + 0.5) / 2, hd = (d + 0.5) / 2, mw = Math.min(1.1, w / 4);
@@ -3593,6 +3597,74 @@ function kitWallZ(A, z0, z1, x, out) { // yan sur (x'te), out: dış yüz +x ya 
   const n = Math.max(1, Math.round((z1 - z0) / 14.4)), w = (z1 - z0) / n;
   for (let i = 0; i < n; i++) kitPut(A, 'Castle_Wall_Straight', x, z0 + (i + 0.5) * w, out * Math.PI / 2, w / 8, SG.WT / 1.4, SG.WH / 4, 0.8);
 }
+// 1.47.16: Blender kuleleri. Dış gövde modelden, oda içi (tahta taban, kapaklı tepe, merdiven, korkuluk) gbHollowTower(shell=false) ile.
+// Model her eksende parça parça doğrusal eşlenir: [dış, iç, iç, dış] yüzler oyundaki kuleye oturur, duvar 0,7 m kalır, oda eski ölçüsünde
+// (askerlerin yolu, merdiven ve tepe kapağı değişmez). Modelin tavan döşemesi, ahşap tabanı ve korniş levhası (tepeyi kapatır) alınmaz;
+// korniş yalnız dışa taşan halka olarak kurulur. Modelde fazla kapı varsa (burç tek kapılı) taşla örülür.
+const KIT_TW = {
+  Castle_Tower_Corner: { x: [-2.5, -1.6, 1.8, 2.5], z: [-2.5, -1.8, 1.6, 2.5], top: 7.3, doors: ['x+', 'z-'], dz: [-1.4, 0.6], dt: 6.77 },
+  Castle_Tower_Straight: { x: [-2.4, -1.7, 1.7, 2.4], z: [-1.85, -1.15, 2.05, 2.95], top: 7.1, doors: ['x+', 'x-'], dz: [-0.7, 1.3], dt: 6.72 }
+};
+const KIT_TOWER = !!(MODELS.Castle_Tower_Corner && MODELS.Castle_Tower_Straight);
+function kitAxis(b, W) { // model ekseni -> oyun ekseni (dış yüzün ötesi, korniş ve taban, ölçeklenmez)
+  const h = W / 2, w = [-h, -h + 0.7, h - 0.7, h];
+  return u => { if (u <= b[0]) return w[0] + u - b[0]; if (u >= b[3]) return w[3] + u - b[3]; const k = u < b[1] ? 0 : u < b[2] ? 1 : 2; return w[k] + (u - b[k]) * (w[k + 1] - w[k]) / (b[k + 1] - b[k]); };
+}
+function kitTower(A, T) {
+  const corner = T.doors.length === 2 && T.doors[0][0] !== T.doors[1][0], key = corner ? 'Castle_Tower_Corner' : 'Castle_Tower_Straight', D = KIT_TW[key];
+  const parts = bakeWorldModel(key); if (!parts) return false;
+  const dv = { 'x+': [1, 0], 'x-': [-1, 0], 'z+': [0, 1], 'z-': [0, -1] }, nm = (c, s, [a, b]) => { const X = Math.round(a * c + b * s), Z = Math.round(-a * s + b * c); return X ? (X > 0 ? 'x+' : 'x-') : (Z > 0 ? 'z+' : 'z-'); };
+  let ry = null;
+  for (const r of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { const c = Math.round(Math.cos(r)), s = Math.round(Math.sin(r)); if (T.doors.every(d => D.doors.some(m => nm(c, s, dv[m]) === d))) { ry = r; break; } }
+  if (ry === null) return false;
+  const c = Math.round(Math.cos(ry)), s = Math.round(Math.sin(ry)), odd = s !== 0;
+  const fx = kitAxis(D.x, odd ? T.d : T.w), fz = kitAxis(D.z, odd ? T.w : T.d), fy = SG.WH, yM = (T.ry - fy) / (D.top - 4);
+  const fyy = y => y <= 4 ? y * fy / 4 : y <= D.top ? fy + (y - 4) * yM : T.ry + y - D.top;
+  const der = (f, u) => (f(u + 1e-3) - f(u - 1e-3)) / 2e-3;
+  const put = (m, P, N, U, ix) => {
+    const n = P.length / 3, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const mx = P[i * 3], my = P[i * 3 + 1], mz = P[i * 3 + 2], lx = fx(mx), lz = fz(mz);
+      pos[i * 3] = T.x + lx * c + lz * s; pos[i * 3 + 1] = fyy(my); pos[i * 3 + 2] = T.z - lx * s + lz * c;
+      let nx = N[i * 3] / der(fx, mx), ny = N[i * 3 + 1] / der(fyy, my), nz = N[i * 3 + 2] / der(fz, mz); const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+      nor[i * 3] = nx * c + nz * s; nor[i * 3 + 1] = ny; nor[i * 3 + 2] = -nx * s + nz * c;
+    }
+    const k = m.name || m.uuid; let q = A.get(k); if (!q) A.set(k, q = { mat: m, L: [] });
+    q.L.push([pos, nor, U, ix]);
+  };
+  const box = (m, x0, x1, y0, y1, z0, z1) => { // modelin ekseninde kutu (doku yoğunluğu modelinki gibi, ~0,42/m)
+    const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), u = g.attributes.uv.array.slice(), L = Math.max(x1 - x0, y1 - y0, z1 - z0) * 0.42;
+    for (let i = 0; i < u.length; i++) u[i] *= L;
+    put(m, g.attributes.position.array, g.attributes.normal.array, u, g.index.array); g.dispose();
+  };
+  const [ox0, , , ox1] = D.x, [oz0, , , oz1] = D.z;
+  let trim = null, wall = null, cor = null;
+  for (const p of parts) {
+    const mn = p.mat.name || ''; if (/Floor|Wood/.test(mn)) continue; // tavan döşemesi ve ahşap taban: yerine oda içi kodla kurulur
+    if (/Trim/.test(mn)) trim = p.mat; if (/Stone_Wall/.test(mn)) wall = p.mat;
+    const P = p.geo.attributes.position.array, ix = p.geo.index.array, keep = [];
+    for (let i = 0; i < ix.length; i += 3) {
+      const a = ix[i] * 3, b = ix[i + 1] * 3, e = ix[i + 2] * 3;
+      const flat = Math.abs(P[a + 1] - P[b + 1]) < 1e-3 && Math.abs(P[a + 1] - P[e + 1]) < 1e-3, X0 = Math.min(P[a], P[b], P[e]), X1 = Math.max(P[a], P[b], P[e]), Z0 = Math.min(P[a + 2], P[b + 2], P[e + 2]), Z1 = Math.max(P[a + 2], P[b + 2], P[e + 2]);
+      if (flat && P[a + 1] > 5 && X0 < ox0 && X1 > ox1 && Z0 < oz0 && Z1 > oz1) { // korniş levhasının alt/üst yüzü bütün kuleyi örter: atılır
+        if (!cor) cor = [X0, X1, Z0, Z1, P[a + 1], P[a + 1]]; else { cor[4] = Math.min(cor[4], P[a + 1]); cor[5] = Math.max(cor[5], P[a + 1]); } continue;
+      }
+      keep.push(ix[i], ix[i + 1], ix[i + 2]);
+    }
+    put(p.mat, P, p.geo.attributes.normal.array, p.geo.attributes.uv.array, Uint32Array.from(keep));
+  }
+  if (cor && trim) { // korniş: yalnız duvarların dışına taşan halka (köşeler üst üste binmez)
+    const [X0, X1, Z0, Z1, y0, y1] = cor, e = 0.05;
+    box(trim, X0, ox0 + e, y0, y1, Z0, Z1); box(trim, ox1 - e, X1, y0, y1, Z0, Z1);
+    box(trim, ox0 + e, ox1 - e, y0, y1, Z0, oz0 + e); box(trim, ox0 + e, ox1 - e, y0, y1, oz1 - e, Z1);
+  }
+  if (wall) for (const md of D.doors) if (!T.doors.includes(nm(c, s, dv[md]))) { // fazla kapı taşla örülür (0,1 m içeride, dışta söve kalır)
+    const [a, b] = dv[md], [p0, p1] = D.dz;
+    if (a) { const o = a > 0 ? [D.x[2] - 0.05, D.x[3] - 0.1] : [D.x[0] + 0.1, D.x[1] + 0.05]; box(wall, o[0], o[1], 3.98, D.dt, p0 - 0.05, p1 + 0.05); }
+    else { const o = b > 0 ? [D.z[2] - 0.05, D.z[3] - 0.1] : [D.z[0] + 0.1, D.z[1] + 0.05]; box(wall, p0 - 0.05, p1 + 0.05, 3.98, D.dt, o[0], o[1]); }
+  }
+  return true;
+}
 function buildWallSet(CW, BZ, city) {
   // 1.33: Warband tarzı: yontma taş surlar, mazgallar, kare köşe ve burç kuleleri, kapı kulesi, yüksek donjon, ahşap çatkılı evler
   const W = SG, WH = W.WH, T2 = W.WT * 2, B = GB(), kx = W.kx;
@@ -3619,7 +3691,7 @@ function buildWallSet(CW, BZ, city) {
   // Köşe kuleleri ve burçlar
   for (const sx of [-1, 1]) {
   }
-  for (const T of W.tt) gbHollowTower(B, T.x, T.z, T.w, T.d, T.h, WH, T.doors, T.lad); // 1.36.2: köşe kuleleri ve burçlar içi boş
+  for (const T of W.tt) { const md = KIT_TOWER && kitTower(K, T); gbHollowTower(B, T.x, T.z, T.w, T.d, T.h, WH, T.doors, T.lad, !md); } // 1.36.2: köşe kuleleri ve burçlar içi boş; 1.47.16: dış gövde model
   // Yan ve arka surlar (mazgallı)
   if (KIT_WALL) { for (const sx of [-1, 1]) kitRun(K, B, W.WZ, BZ, sx * CW, 1, sx); kitRun(K, B, -CW, CW, BZ, 0, 1); }
   else {
@@ -10260,7 +10332,20 @@ function animStones(dt) {
   }
   stoneMesh.instanceMatrix.needsUpdate = true;
 }
+// 1.47.16: Blender balistası. Ballista_Yaw sağa sola döner, Ballista_Pitch eğilir, Ballista_Bolt (ok) ayrı. Modelde dolum kolu yok: kodla eklenir.
+function buildBallistaModel() {
+  const src = MODELS.Weapon_Defense_Ballista; if (!src) return null;
+  const g = src.clone(true), yaw = g.getObjectByName('Ballista_Yaw'), pitch = g.getObjectByName('Ballista_Pitch'), bolt = g.getObjectByName('Ballista_Bolt');
+  if (!yaw || !pitch || !bolt) return null;
+  const crank = new THREE.Group(); crank.position.set(0, 0.08, -0.82); // kızağın arka ucunda dolum kolu
+  crank.add(mesh(CYL(0.06, 0.06, 0.7, 6), mat.wood, 0, 0, 0)); crank.children[0].rotation.z = Math.PI / 2;
+  crank.add(mesh(BOX(0.05, 0.34, 0.05), mat.wood, 0.36, 0, 0), mesh(BOX(0.05, 0.34, 0.05), mat.wood, -0.36, 0, 0));
+  pitch.add(crank);
+  g.userData = { yaw, head: pitch, bolt, crank, model: 1 };
+  return g;
+}
 function buildBallistaMesh() {
+  const mg = buildBallistaModel(); if (mg) return mg;
   const g = new THREE.Group(), B = GB();
   B.add('beam', BOX(1.3, 0.16, 1.3), 0, 0.08, 0);                     // ahşap kaide
   B.add('beam', CYL(0.14, 0.2, 1.1, 8), 0, 0.62, 0);                   // dönen direk
@@ -10286,7 +10371,18 @@ function buildBallistaMesh() {
   g.userData = { head, bolt, crank };
   return g;
 }
+// 1.47.16: Blender yağ kazanı. OilCauldron_Pot_Pivot eğilir, OilCauldron_Liquid kızgın yağ. Döküm ağzı modelin +z'sinde: model çevrilir, ağız surun dışına (-z) bakar.
+function buildOilModel() {
+  const src = MODELS.Weapon_Oil_Cauldron; if (!src) return null;
+  const g = new THREE.Group(), m = src.clone(true), pot = m.getObjectByName('OilCauldron_Pot_Pivot'), glow = m.getObjectByName('OilCauldron_Liquid');
+  if (!pot || !glow) return null;
+  m.rotation.y = Math.PI; g.add(m);
+  const fire = new THREE.Mesh(CONE(0.17, 0.34, 6), new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.8 })); fire.position.y = 0.42; g.add(fire);
+  g.userData = { pot, glow, fire, tilt: 1 }; // tilt: modelde eğilme yönü eski çizimin tersi (model çevrik)
+  return g;
+}
 function buildOilMesh() {
+  const mg = buildOilModel(); if (mg) return mg;
   const g = new THREE.Group(), B = GB();
   for (const s of [-1, 1]) B.add('beam', BOX(0.1, 1.25, 0.1), s * 0.55, 0.62, 0);  // askı dikmeleri
   B.add('metal', CYL(0.045, 0.045, 1.25, 6), 0, 1.15, 0, 0, 0, Math.PI / 2);         // mil
@@ -10330,7 +10426,7 @@ function animSiegeWeapons(dt) {
     const P = spots[i], B = S.bal && S.bal[i]; m.visible = !!P; if (!P) return;
     m.position.set(P.x, P.y, P.lz);
     const d = m.userData, yaw = B ? B.yaw : Math.PI, pitch = B ? B.pitch : 0, cd = B ? B.cd : 0;
-    d.head.rotation.y = yaw; d.head.rotation.x = -pitch;
+    if (d.model) { d.yaw.rotation.y = yaw; d.head.rotation.x = -pitch; } else { d.head.rotation.y = yaw; d.head.rotation.x = -pitch; }
     d.bolt.visible = cd < 0.6;
     if (cd > 0.6) d.crank.rotation.x += dt * 5;
   });
@@ -10338,7 +10434,7 @@ function animSiegeWeapons(dt) {
   const O = S.oil || { cd: 0, pour: 0, burn: 0 };
   oilMesh.position.set(OIL.x, SG.WH, OIL.lz());
   const od = oilMesh.userData, k = O.pour > 0 ? Math.sin((1 - O.pour / 1.2) * Math.PI) : 0;
-  od.pot.rotation.x = -1.4 * k; od.glow.visible = O.cd < 1;
+  od.pot.rotation.x = (od.tilt ? 1.4 : -1.4) * k; od.glow.visible = O.cd < 1;
   od.fire.scale.set(1, 0.8 + Math.sin(performance.now() * 0.02) * 0.25, 1);
   const dz = OIL.dz(), gy = 0.05;
   oilFx.g.visible = O.pour > 0 || O.burn > 0;

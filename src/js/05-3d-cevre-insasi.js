@@ -924,6 +924,74 @@ function kitWallZ(A, z0, z1, x, out) { // yan sur (x'te), out: dış yüz +x ya 
   const n = Math.max(1, Math.round((z1 - z0) / 14.4)), w = (z1 - z0) / n;
   for (let i = 0; i < n; i++) kitPut(A, 'Castle_Wall_Straight', x, z0 + (i + 0.5) * w, out * Math.PI / 2, w / 8, SG.WT / 1.4, SG.WH / 4, 0.8);
 }
+// 1.47.16: Blender kuleleri. Dış gövde modelden, oda içi (tahta taban, kapaklı tepe, merdiven, korkuluk) gbHollowTower(shell=false) ile.
+// Model her eksende parça parça doğrusal eşlenir: [dış, iç, iç, dış] yüzler oyundaki kuleye oturur, duvar 0,7 m kalır, oda eski ölçüsünde
+// (askerlerin yolu, merdiven ve tepe kapağı değişmez). Modelin tavan döşemesi, ahşap tabanı ve korniş levhası (tepeyi kapatır) alınmaz;
+// korniş yalnız dışa taşan halka olarak kurulur. Modelde fazla kapı varsa (burç tek kapılı) taşla örülür.
+const KIT_TW = {
+  Castle_Tower_Corner: { x: [-2.5, -1.6, 1.8, 2.5], z: [-2.5, -1.8, 1.6, 2.5], top: 7.3, doors: ['x+', 'z-'], dz: [-1.4, 0.6], dt: 6.77 },
+  Castle_Tower_Straight: { x: [-2.4, -1.7, 1.7, 2.4], z: [-1.85, -1.15, 2.05, 2.95], top: 7.1, doors: ['x+', 'x-'], dz: [-0.7, 1.3], dt: 6.72 }
+};
+const KIT_TOWER = !!(MODELS.Castle_Tower_Corner && MODELS.Castle_Tower_Straight);
+function kitAxis(b, W) { // model ekseni -> oyun ekseni (dış yüzün ötesi, korniş ve taban, ölçeklenmez)
+  const h = W / 2, w = [-h, -h + 0.7, h - 0.7, h];
+  return u => { if (u <= b[0]) return w[0] + u - b[0]; if (u >= b[3]) return w[3] + u - b[3]; const k = u < b[1] ? 0 : u < b[2] ? 1 : 2; return w[k] + (u - b[k]) * (w[k + 1] - w[k]) / (b[k + 1] - b[k]); };
+}
+function kitTower(A, T) {
+  const corner = T.doors.length === 2 && T.doors[0][0] !== T.doors[1][0], key = corner ? 'Castle_Tower_Corner' : 'Castle_Tower_Straight', D = KIT_TW[key];
+  const parts = bakeWorldModel(key); if (!parts) return false;
+  const dv = { 'x+': [1, 0], 'x-': [-1, 0], 'z+': [0, 1], 'z-': [0, -1] }, nm = (c, s, [a, b]) => { const X = Math.round(a * c + b * s), Z = Math.round(-a * s + b * c); return X ? (X > 0 ? 'x+' : 'x-') : (Z > 0 ? 'z+' : 'z-'); };
+  let ry = null;
+  for (const r of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { const c = Math.round(Math.cos(r)), s = Math.round(Math.sin(r)); if (T.doors.every(d => D.doors.some(m => nm(c, s, dv[m]) === d))) { ry = r; break; } }
+  if (ry === null) return false;
+  const c = Math.round(Math.cos(ry)), s = Math.round(Math.sin(ry)), odd = s !== 0;
+  const fx = kitAxis(D.x, odd ? T.d : T.w), fz = kitAxis(D.z, odd ? T.w : T.d), fy = SG.WH, yM = (T.ry - fy) / (D.top - 4);
+  const fyy = y => y <= 4 ? y * fy / 4 : y <= D.top ? fy + (y - 4) * yM : T.ry + y - D.top;
+  const der = (f, u) => (f(u + 1e-3) - f(u - 1e-3)) / 2e-3;
+  const put = (m, P, N, U, ix) => {
+    const n = P.length / 3, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const mx = P[i * 3], my = P[i * 3 + 1], mz = P[i * 3 + 2], lx = fx(mx), lz = fz(mz);
+      pos[i * 3] = T.x + lx * c + lz * s; pos[i * 3 + 1] = fyy(my); pos[i * 3 + 2] = T.z - lx * s + lz * c;
+      let nx = N[i * 3] / der(fx, mx), ny = N[i * 3 + 1] / der(fyy, my), nz = N[i * 3 + 2] / der(fz, mz); const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+      nor[i * 3] = nx * c + nz * s; nor[i * 3 + 1] = ny; nor[i * 3 + 2] = -nx * s + nz * c;
+    }
+    const k = m.name || m.uuid; let q = A.get(k); if (!q) A.set(k, q = { mat: m, L: [] });
+    q.L.push([pos, nor, U, ix]);
+  };
+  const box = (m, x0, x1, y0, y1, z0, z1) => { // modelin ekseninde kutu (doku yoğunluğu modelinki gibi, ~0,42/m)
+    const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), u = g.attributes.uv.array.slice(), L = Math.max(x1 - x0, y1 - y0, z1 - z0) * 0.42;
+    for (let i = 0; i < u.length; i++) u[i] *= L;
+    put(m, g.attributes.position.array, g.attributes.normal.array, u, g.index.array); g.dispose();
+  };
+  const [ox0, , , ox1] = D.x, [oz0, , , oz1] = D.z;
+  let trim = null, wall = null, cor = null;
+  for (const p of parts) {
+    const mn = p.mat.name || ''; if (/Floor|Wood/.test(mn)) continue; // tavan döşemesi ve ahşap taban: yerine oda içi kodla kurulur
+    if (/Trim/.test(mn)) trim = p.mat; if (/Stone_Wall/.test(mn)) wall = p.mat;
+    const P = p.geo.attributes.position.array, ix = p.geo.index.array, keep = [];
+    for (let i = 0; i < ix.length; i += 3) {
+      const a = ix[i] * 3, b = ix[i + 1] * 3, e = ix[i + 2] * 3;
+      const flat = Math.abs(P[a + 1] - P[b + 1]) < 1e-3 && Math.abs(P[a + 1] - P[e + 1]) < 1e-3, X0 = Math.min(P[a], P[b], P[e]), X1 = Math.max(P[a], P[b], P[e]), Z0 = Math.min(P[a + 2], P[b + 2], P[e + 2]), Z1 = Math.max(P[a + 2], P[b + 2], P[e + 2]);
+      if (flat && P[a + 1] > 5 && X0 < ox0 && X1 > ox1 && Z0 < oz0 && Z1 > oz1) { // korniş levhasının alt/üst yüzü bütün kuleyi örter: atılır
+        if (!cor) cor = [X0, X1, Z0, Z1, P[a + 1], P[a + 1]]; else { cor[4] = Math.min(cor[4], P[a + 1]); cor[5] = Math.max(cor[5], P[a + 1]); } continue;
+      }
+      keep.push(ix[i], ix[i + 1], ix[i + 2]);
+    }
+    put(p.mat, P, p.geo.attributes.normal.array, p.geo.attributes.uv.array, Uint32Array.from(keep));
+  }
+  if (cor && trim) { // korniş: yalnız duvarların dışına taşan halka (köşeler üst üste binmez)
+    const [X0, X1, Z0, Z1, y0, y1] = cor, e = 0.05;
+    box(trim, X0, ox0 + e, y0, y1, Z0, Z1); box(trim, ox1 - e, X1, y0, y1, Z0, Z1);
+    box(trim, ox0 + e, ox1 - e, y0, y1, Z0, oz0 + e); box(trim, ox0 + e, ox1 - e, y0, y1, oz1 - e, Z1);
+  }
+  if (wall) for (const md of D.doors) if (!T.doors.includes(nm(c, s, dv[md]))) { // fazla kapı taşla örülür (0,1 m içeride, dışta söve kalır)
+    const [a, b] = dv[md], [p0, p1] = D.dz;
+    if (a) { const o = a > 0 ? [D.x[2] - 0.05, D.x[3] - 0.1] : [D.x[0] + 0.1, D.x[1] + 0.05]; box(wall, o[0], o[1], 3.98, D.dt, p0 - 0.05, p1 + 0.05); }
+    else { const o = b > 0 ? [D.z[2] - 0.05, D.z[3] - 0.1] : [D.z[0] + 0.1, D.z[1] + 0.05]; box(wall, p0 - 0.05, p1 + 0.05, 3.98, D.dt, o[0], o[1]); }
+  }
+  return true;
+}
 function buildWallSet(CW, BZ, city) {
   // 1.33: Warband tarzı: yontma taş surlar, mazgallar, kare köşe ve burç kuleleri, kapı kulesi, yüksek donjon, ahşap çatkılı evler
   const W = SG, WH = W.WH, T2 = W.WT * 2, B = GB(), kx = W.kx;
@@ -950,7 +1018,7 @@ function buildWallSet(CW, BZ, city) {
   // Köşe kuleleri ve burçlar
   for (const sx of [-1, 1]) {
   }
-  for (const T of W.tt) gbHollowTower(B, T.x, T.z, T.w, T.d, T.h, WH, T.doors, T.lad); // 1.36.2: köşe kuleleri ve burçlar içi boş
+  for (const T of W.tt) { const md = KIT_TOWER && kitTower(K, T); gbHollowTower(B, T.x, T.z, T.w, T.d, T.h, WH, T.doors, T.lad, !md); } // 1.36.2: köşe kuleleri ve burçlar içi boş; 1.47.16: dış gövde model
   // Yan ve arka surlar (mazgallı)
   if (KIT_WALL) { for (const sx of [-1, 1]) kitRun(K, B, W.WZ, BZ, sx * CW, 1, sx); kitRun(K, B, -CW, CW, BZ, 0, 1); }
   else {

@@ -236,7 +236,20 @@ function animStones(dt) {
   }
   stoneMesh.instanceMatrix.needsUpdate = true;
 }
+// 1.47.16: Blender balistası. Ballista_Yaw sağa sola döner, Ballista_Pitch eğilir, Ballista_Bolt (ok) ayrı. Modelde dolum kolu yok: kodla eklenir.
+function buildBallistaModel() {
+  const src = MODELS.Weapon_Defense_Ballista; if (!src) return null;
+  const g = src.clone(true), yaw = g.getObjectByName('Ballista_Yaw'), pitch = g.getObjectByName('Ballista_Pitch'), bolt = g.getObjectByName('Ballista_Bolt');
+  if (!yaw || !pitch || !bolt) return null;
+  const crank = new THREE.Group(); crank.position.set(0, 0.08, -0.82); // kızağın arka ucunda dolum kolu
+  crank.add(mesh(CYL(0.06, 0.06, 0.7, 6), mat.wood, 0, 0, 0)); crank.children[0].rotation.z = Math.PI / 2;
+  crank.add(mesh(BOX(0.05, 0.34, 0.05), mat.wood, 0.36, 0, 0), mesh(BOX(0.05, 0.34, 0.05), mat.wood, -0.36, 0, 0));
+  pitch.add(crank);
+  g.userData = { yaw, head: pitch, bolt, crank, model: 1 };
+  return g;
+}
 function buildBallistaMesh() {
+  const mg = buildBallistaModel(); if (mg) return mg;
   const g = new THREE.Group(), B = GB();
   B.add('beam', BOX(1.3, 0.16, 1.3), 0, 0.08, 0);                     // ahşap kaide
   B.add('beam', CYL(0.14, 0.2, 1.1, 8), 0, 0.62, 0);                   // dönen direk
@@ -262,7 +275,18 @@ function buildBallistaMesh() {
   g.userData = { head, bolt, crank };
   return g;
 }
+// 1.47.16: Blender yağ kazanı. OilCauldron_Pot_Pivot eğilir, OilCauldron_Liquid kızgın yağ. Döküm ağzı modelin +z'sinde: model çevrilir, ağız surun dışına (-z) bakar.
+function buildOilModel() {
+  const src = MODELS.Weapon_Oil_Cauldron; if (!src) return null;
+  const g = new THREE.Group(), m = src.clone(true), pot = m.getObjectByName('OilCauldron_Pot_Pivot'), glow = m.getObjectByName('OilCauldron_Liquid');
+  if (!pot || !glow) return null;
+  m.rotation.y = Math.PI; g.add(m);
+  const fire = new THREE.Mesh(CONE(0.17, 0.34, 6), new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.8 })); fire.position.y = 0.42; g.add(fire);
+  g.userData = { pot, glow, fire, tilt: 1 }; // tilt: modelde eğilme yönü eski çizimin tersi (model çevrik)
+  return g;
+}
 function buildOilMesh() {
+  const mg = buildOilModel(); if (mg) return mg;
   const g = new THREE.Group(), B = GB();
   for (const s of [-1, 1]) B.add('beam', BOX(0.1, 1.25, 0.1), s * 0.55, 0.62, 0);  // askı dikmeleri
   B.add('metal', CYL(0.045, 0.045, 1.25, 6), 0, 1.15, 0, 0, 0, Math.PI / 2);         // mil
@@ -306,7 +330,7 @@ function animSiegeWeapons(dt) {
     const P = spots[i], B = S.bal && S.bal[i]; m.visible = !!P; if (!P) return;
     m.position.set(P.x, P.y, P.lz);
     const d = m.userData, yaw = B ? B.yaw : Math.PI, pitch = B ? B.pitch : 0, cd = B ? B.cd : 0;
-    d.head.rotation.y = yaw; d.head.rotation.x = -pitch;
+    if (d.model) { d.yaw.rotation.y = yaw; d.head.rotation.x = -pitch; } else { d.head.rotation.y = yaw; d.head.rotation.x = -pitch; }
     d.bolt.visible = cd < 0.6;
     if (cd > 0.6) d.crank.rotation.x += dt * 5;
   });
@@ -314,7 +338,7 @@ function animSiegeWeapons(dt) {
   const O = S.oil || { cd: 0, pour: 0, burn: 0 };
   oilMesh.position.set(OIL.x, SG.WH, OIL.lz());
   const od = oilMesh.userData, k = O.pour > 0 ? Math.sin((1 - O.pour / 1.2) * Math.PI) : 0;
-  od.pot.rotation.x = -1.4 * k; od.glow.visible = O.cd < 1;
+  od.pot.rotation.x = (od.tilt ? 1.4 : -1.4) * k; od.glow.visible = O.cd < 1;
   od.fire.scale.set(1, 0.8 + Math.sin(performance.now() * 0.02) * 0.25, 1);
   const dz = OIL.dz(), gy = 0.05;
   oilFx.g.visible = O.pour > 0 || O.burn > 0;

@@ -360,16 +360,19 @@ function gbTower(B, x, z, w, d, h, roof) {
   if (roof) { const r = CONE(Math.max(w, d) * 0.62, Math.max(w, d) * 0.9, 4); B.add('roof', r, x, h + 1.0 + Math.max(w, d) * 0.45, z, 0, Math.PI / 4, 0); }
 }
 // 1.36.2: içi boş burç — sur yolu hizasında oda (fy), kapılar ('x-','x+','z-','z+'), içte tepeye çıkan tahta merdiven ve tavanda kapak
-function gbHollowTower(B, x, z, w, d, h, fy, doors, lad) {
+// 1.47.16: shell=false: yalnız oda içi (tahta taban, kapaklı tepe, merdiven, korkuluk); dış gövde Blender modelinden gelir
+function gbHollowTower(B, x, z, w, d, h, fy, doors, lad, shell = true) {
   const t = 0.7, iw = w / 2 - t, id = d / 2 - t, wh = h - fy, dw = 1.8, dh = 2.5;
+  if (shell) {
   B.add('stoneTD', SBOX(w + 0.6, 1.2, d + 0.6), x, 0.4, z);
   B.add('stoneT', SBOX(w, fy, d), x, fy / 2, z);
-  for (const s of [-1, 1]) { // yan duvarlar (x yüzleri)
+  }
+  if (shell) for (const s of [-1, 1]) { // yan duvarlar (x yüzleri)
     const fx = x + s * (w / 2 - t / 2);
     if (!doors.includes(s < 0 ? 'x-' : 'x+')) B.add('stoneT', SBOX(t, wh, d), fx, fy + wh / 2, z);
     else { const L = (d - dw) / 2; for (const q of [-1, 1]) B.add('stoneT', SBOX(t, wh, L), fx, fy + wh / 2, z + q * (dw / 2 + L / 2)); B.add('stoneT', SBOX(t, wh - dh, dw), fx, fy + dh + (wh - dh) / 2, z); }
   }
-  for (const s of [-1, 1]) { // ön ve arka duvarlar (z yüzleri)
+  if (shell) for (const s of [-1, 1]) { // ön ve arka duvarlar (z yüzleri)
     const fz = z + s * (d / 2 - t / 2), W2 = w - 2 * t;
     if (!doors.includes(s < 0 ? 'z-' : 'z+')) B.add('stoneT', SBOX(W2, wh, t), x, fy + wh / 2, fz);
     else { const L = (W2 - dw) / 2; for (const q of [-1, 1]) B.add('stoneT', SBOX(L, wh, t), x + q * (dw / 2 + L / 2), fy + wh / 2, fz); B.add('stoneT', SBOX(dw, wh - dh, t), x, fy + dh + (wh - dh) / 2, fz); }
@@ -388,6 +391,7 @@ function gbHollowTower(B, x, z, w, d, h, fy, doors, lad) {
   const L = top + 0.95 - fy; // tahta merdiven (ucu boşluktan taşar, tutunulur)
   for (const q of [-0.32, 0.32]) B.add('beam', BOX(0.09, L, 0.09), x + lx + (ax === 'z' ? q : 0), fy + L / 2, z + lz + (ax === 'x' ? q : 0));
   for (let yy = fy + 0.3; yy < top + 0.1; yy += 0.36) B.add('beam', BOX(ax === 'z' ? 0.64 : 0.06, 0.06, ax === 'x' ? 0.64 : 0.06), x + lx, yy, z + lz);
+  if (!shell) return;
   { const ow = w + 0.5, od = d + 0.5, iw2 = w - 2 * t, id2 = d - 2 * t, bz = (od - id2) / 2, bx = (ow - iw2) / 2; // korniş halkası (içi açık)
     for (const q of [-1, 1]) { B.add('stoneTD', SBOX(ow, 0.45, bz), x, h + 0.2, z + q * (id2 / 2 + bz / 2)); B.add('stoneTD', SBOX(bx, 0.45, id2), x + q * (iw2 / 2 + bx / 2), h + 0.2, z); } }
   const hw = (w + 0.5) / 2, hd = (d + 0.5) / 2, mw = Math.min(1.1, w / 4);

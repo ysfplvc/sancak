@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.47.15**
+**Version: 1.47.16**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,11 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.47.16
+- Siege ballistas use the new ballista model: the turret turns and the arms tilt as before, the bolt disappears while reloading and the winch handle still spins
+- The boiling oil cauldron uses the new model: the pot tips over the battlements when oil is poured and the oil glows while it is hot
+- Corner towers and side towers use the new tower models outside, while the rooms inside stay as before (plank floor, ladder, roof hatch), so soldiers walk the same paths. The side towers' unused outer doorway is bricked up
 
 ### 1.47.15
 - Wall walk no longer flickers: the walkway paving and trim stones of the wall model sat exactly on the wall body; paving is lifted and trim drawn in front
