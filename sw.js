@@ -5,6 +5,7 @@ self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Prom
 self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
+  if (/\.mp3$/.test(new URL(r.url).pathname)) return; // 1.61.0: müzik tarayıcının kendi önbelleğinden; parça parça (range) istekler önbelleğe yazılmaz
   e.respondWith(fetch(r, { cache: 'no-cache' }).then(res => { const cp = res.clone(); caches.open(C).then(c => c.put(r, cp)); return res; })
     .catch(() => caches.match(r).then(m => m || caches.match('./index.html'))));
 });

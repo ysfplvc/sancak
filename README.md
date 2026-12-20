@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.60.1**
+**Version: 1.61.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,9 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.61.0
+- New music: three real tracks (Castle Breeze, Medieval Theme, Medieval Echoes) play one after another in a loop, on the menu, the world map and in settlement walks. The music fades out during battles and sieges and comes back on the map where it left off. The Music button in the menu still turns it on and off. The old generated music was removed
 
 ### 1.60.1
 - New loading screen: the menu used to show while the game was still loading, with buttons that did nothing. Now a "Loading…" screen with a progress bar covers it, and the menu opens only when everything is ready. If loading takes very long, it suggests refreshing the page

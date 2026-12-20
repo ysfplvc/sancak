@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.60.1 (yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.61.0 (yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -81,6 +81,11 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 - ✅ **Birden çok kayıt yuvası** (zaten 1.33'ten beri var: 1 otomatik + 2 elle kayıt) — *Sonnet.* (Önce şu anki kayıt düzenine bakılacak.)
 
 ---
+
+## ✅ Müzik — 1.61.0 (yayında)
+
+- Üç gerçek parça (`assets/muzik/`: Castle Breeze, Medieval Theme, Medieval Echoes) sırayla çalar, başa döner. Menüde, haritada, gezintide çalar; savaşta ve kuşatmada yumuşakça susar, haritaya dönünce kaldığı yerden sürer (`musicWanted`, 23). Ses ilk dokunuşta başlar (tarayıcı kuralı). Eski sentezle üretilen müzik kaldırıldı; Müzik düğmesi aynen çalışır. `sw.js` mp3'leri önbelleğe yazmaz.
+- Ses ayarı: parça sesi %40 (`MUS_VOL`).
 
 ## ✅ Yükleniyor ekranı — 1.60.1 (yayında)
 
