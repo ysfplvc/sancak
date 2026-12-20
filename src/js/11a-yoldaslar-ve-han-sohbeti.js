@@ -30,6 +30,25 @@ const NPC_DEFS = [
   ['Hanzade Gülbahar', 'soylu', 2, 'f', 'Bir hanımefendi hanlarda ne arar, diye düşünüyorsun. Ben de aynısını düşünüyorum.', 'Severia\'nın bir prensiyle nişanlıydım. Nişan bozuldu, ben de kendi yolumu seçtim.', 'Sarayların kapısında bekletilmezsin artık.'],
   ['Genç Bey Orhan', 'soylu', 1, 'm', 'Babam bana ad bıraktı, para bırakmadı. Ad da bir şeydir, değil mi?', 'Küçük bir beyliğin varisiyim. Topraklarımız komşu lordların eline geçti.', 'Adımı senin zaferlerinle yeniden duyuracağım.']
 ];
+// 1.57.0: YOLDAŞLAR SAVAŞTA — komutanın yanında dövüşürler. Silahları mesleğe ve ustalığa göre; düşen yoldaş ölmez, yaralanır ve savaştan sonra yine yanındadır.
+const CMP_TROOP = { asker: ['inf3', 'inf4', 'inf5'], tuccar: ['inf1', 'inf2', 'inf2'], hekim: ['inf1', 'inf2', 'inf2'], muhendis: ['inf2', 'inf3', 'inf3'], soylu: ['inf2', 'inf3', 'inf4'] };
+function spawnCompanions(slot) {
+  const me = units.find(u => u.player === slot); if (!me) return;
+  cmpList(slot).forEach((c, k) => {
+    const d = npcDef(c.i); if (!d) return;
+    const tk = d.pr === 'asker' && d.g === 'f' ? 'rng2' : CMP_TROOP[d.pr][d.lv - 1], T = TROOP_TYPES[tk];
+    const u = newUnit(0, me.x + (k - 1) * 1.7, me.z - 2, { owner: slot, troopKey: tk, hp: Math.round(T.hp * (1.4 + 0.2 * d.lv)), dmg: Math.round(T.dmg * (1.05 + 0.08 * d.lv)), armor: T.armor + d.lv, formIdx: 90 + k });
+    u.cmp = c.i + 1;
+  });
+}
+const cmpTag = u => { const d = npcDef(u.cmp - 1); return d ? d.P.ic + ' ' + d.n : '🤝 Yoldaş'; };
+// Yoldaşın emri: komutanının 11 m yakınına gelen düşmana dalar, yoksa yanında yürür; komutan düşünce serbestçe dövüşür
+function cmpOrder(u, commander) {
+  if (!commander || commander.dead) return { c: 'charge', s: 1 };
+  const t = u.tgt;
+  if (t && !t.dead && Math.hypot(t.x - commander.x, t.z - commander.z) < 11 && Math.hypot(t.x - u.x, t.z - u.z) < 16) return { c: 'charge', s: 1 };
+  return { c: 'follow', s: 1 };
+}
 const npcDef = i => { const d = NPC_DEFS[i]; return d && { i, n: d[0], pr: d[1], lv: d[2], g: d[3], hi: d[4], bio: d[5], join: d[6], P: CMP_PROF[d[1]] }; };
 const cmpList = slot => { const ps = PL(slot); return (ps && Array.isArray(ps.cmp)) ? ps.cmp : []; };
 const cmpHiredBy = i => [0, 1].find(sl => cmpList(sl).some(c => c.i === i));

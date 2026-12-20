@@ -437,7 +437,7 @@ function stepWorld(dt) {
   for (const s of SETTLEMENTS) {
     if (s.raid > 0) {
       s.raid -= dt; s.stock = 0; s.pool = [];
-      if (s.raid <= 0) { s.raid = 0; s.regenCd = s.regenTime * regenMul(s); }
+      if (s.raid <= 0) { s.raid = 0; s.regenCd = s.regenTime * regenMul(s) * seasonRegenT(); }
       continue;
     }
     if (garTick && s.type !== 'village' && !s.bs) {
@@ -450,7 +450,7 @@ function stepWorld(dt) {
       if (s.regenCd <= 0) {
         s.stock++;
         s.pool.push(rollTier1Unit(s.type));
-        s.regenCd = s.stock < s.maxStock ? s.regenTime * regenMul(s) : 0; // 1.55.0: asker toplama yasası
+        s.regenCd = s.stock < s.maxStock ? s.regenTime * regenMul(s) * seasonRegenT() : 0; // 1.55.0: asker toplama yasası
       }
     }
   }
@@ -464,6 +464,7 @@ function stepWorld(dt) {
     prisonDay(); // 1.53.0: zindandan kaçış
     worldEventsDay(); // 1.54.0: rastgele olaylar ve turnuva
     realmDay(); // 1.55.0: yasalar, eş, casuslar
+    seasonDay(); applySeasonLook(); achCheck(); // 1.57.0: mevsim haberi ve görünümü, başarımlar
     if (worldState.day % 10 === 0 && worldState.mkt) {
       for (const id in worldState.mkt) {
         const m = worldState.mkt[id];

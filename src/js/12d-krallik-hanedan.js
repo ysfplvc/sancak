@@ -135,7 +135,7 @@ function talkSpy(slot, sid, a, say) {
   ps.gold -= RIOT_COST; delete ps.spies[s.id];
   if (Math.random() < riotChance(s)) {
     if (s.gar) for (const k in s.gar) s.gar[k] = Math.floor(s.gar[k] * 0.55);
-    s.stock = 0;
+    s.stock = 0; ps.riotN = (ps.riotN || 0) + 1; // 1.57.0: başarım sayacı
     wnews(`✊ ${s.name} sokaklarında isyan çıktı! Garnizonun neredeyse yarısı dağıldı.`, 1);
     return say(`Casus: "İş tamam. Halk ayaklandı, garnizon dağıldı. Şimdi vurmanın tam zamanı!"`);
   }

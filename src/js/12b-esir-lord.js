@@ -26,7 +26,7 @@ function tryCapture(L, slot, pow) {
   if (!L || L.id === KARA_BEY || L.k === 0 || Math.random() > CAPTURE_CHANCE) return false;
   L.pr = { o: slot, s: -1, d: worldState.day || 0, v: Math.max(150, Math.round((150 + pow * 0.9) / 50) * 50) };
   L.respawn = 999999; // esirken yeni ordu kuramaz
-  const ps = PL(slot); ps.capQ = [...(ps.capQ || []).filter(id => id !== L.id), L.id];
+  const ps = PL(slot); ps.capQ = [...(ps.capQ || []).filter(id => id !== L.id), L.id]; ps.capN = (ps.capN || 0) + 1;
   wnews(`⛓️ ${L.n} (${KINGDOMS[L.k].n}) ${names[slot]} tarafından esir alındı!`, 1);
   return true;
 }

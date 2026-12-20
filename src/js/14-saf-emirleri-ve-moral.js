@@ -13,7 +13,7 @@ function grpOrder(u) {
 }
 function assignGroupSlots() {
   // 1.3: düşman da (plan emirleri için) saf sırası alır; kaçanlar ve komutanlar saf dışı
-  const key = u => u.team + '_' + (u.team === 0 ? cmdSlot(u) : u.owner) + groupOf(u), ok = u => !u.dead && !u.rout && u.player < 0 && !u.boss;
+  const key = u => u.team + '_' + (u.team === 0 ? cmdSlot(u) : u.owner) + groupOf(u), ok = u => !u.dead && !u.rout && u.player < 0 && !u.boss && !u.cmp; // 1.57.0: yoldaş safa girmez
   const mem = {};
   for (const u of units) if (ok(u)) (mem[key(u)] || (mem[key(u)] = [])).push(u);
   for (const k in GSLOT) if (!mem[k]) delete GSLOT[k];
@@ -55,7 +55,7 @@ function calcTeamCenters() {
     u._eng = 0;
     if (u.dead || u.onWall) continue;
     const a = s[u.team]; a[0] += u.x; a[1] += u.z; a[2]++;
-    if (u.player < 0 && !u.rout && !u.boss) { const k = u.team + groupOf(u), q = g[k] || (g[k] = [0, 0, 0]); q[0] += u.x; q[1] += u.z; q[2]++; }
+    if (u.player < 0 && !u.rout && !u.boss && !u.cmp) { const k = u.team + groupOf(u), q = g[k] || (g[k] = [0, 0, 0]); q[0] += u.x; q[1] += u.z; q[2]++; }
   }
   teamCtr = s.map(a => a[2] ? { x: a[0] / a[2], z: a[1] / a[2] } : null);
   grpCtr = {}; for (const k in g) grpCtr[k] = { x: g[k][0] / g[k][2], z: g[k][1] / g[k][2] };
@@ -127,7 +127,7 @@ function stepDeploy(dt) {
   trackOrders();
   assignGroupSlots();
   for (const u of units) {
-    if (u.dead || u.team !== 0 || u.player >= 0) continue;
+    if (u.dead || u.team !== 0 || u.player >= 0 || u.cmp) continue;
     const o = inputs[cmdSlot(u)]?.ord?.[groupOf(u)];
     if (!o || !o.p) continue; // 1.56: yerleştirilen grup, sonra HÜCUM/KANAT seçilse de dizildiği yerden başlar
     const sl = slotPos(u, o);
@@ -213,7 +213,7 @@ function initBattleMorale(kind) {
   const base1 = kind === 'siege' ? 80 : kind === 'lord' ? 68 : 55;
   teamStart = [0, 0];
   for (const u of units) {
-    if (u.player >= 0 || u.boss) continue;
+    if (u.player >= 0 || u.boss || u.cmp) continue; // 1.57.0: yoldaşın morali sarsılmaz
     // Bizimkiler birliğin moraline ve kıdemine, düşman ordunun türüne göre başlar
     u.mor = u.team === 0 ? clamp(40 + PL(u.owner).morale * 0.5 + u.tier * 3, 30, 100) : clamp(base1 + u.tier * 4 + Math.random() * 8, 30, 100);
     u.mor0 = u.mor; u.rout = 0;
@@ -436,6 +436,7 @@ function aiUpdate(u, dt) {
     const ownerInp = inputs[cs];
     if (ownerInp) { holdFire = ownerInp.holdFire; o = ownerInp.ord && ownerInp.ord[groupOf(u)]; }
   } else if (eOrd && !u.boss) o = eOrd[groupOf(u)]; // 1.3: düşman planının emri
+  if (u.cmp) { commander = units.find(c => c.player === u.owner && !c.dead); o = cmpOrder(u, commander); } // 1.57.0: yoldaş kendi komutanının yanında
   const activeCmd = o ? o.c : 'charge';
   if (o && u.ordS !== o.s) { u.ordS = o.s; u.flanked = 0; u.flkStage = 0; }
   u.inWall = 0;

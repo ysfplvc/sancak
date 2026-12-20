@@ -232,6 +232,7 @@
     <div class="set-l" id="perfNote" style="font-size:12px;opacity:.75"></div>
     <div class="set-h">🎵 Oyun</div>
     <button class="btn" id="btnMusic">🎵 Müzik: Açık</button>
+    <button class="btn" id="btnTutToggle">📖 Öğretici: Açık</button>
     <button class="btn" id="btnTipsReset">🎓 İpuçlarını yeniden göster</button>
     <button class="btn primary" id="btnSetClose">Kapat</button>
   </div>
@@ -276,6 +277,18 @@
     <div id="talkBtns" class="npc-opts"></div>
   </div>
 </div>
+
+<!-- 1.57.0: HİKÂYELİ ÖĞRETİCİ -->
+<div class="screen hidden" id="tutModal" style="z-index:43">
+  <div class="card wide npc-dlg">
+    <div class="npc-top">
+      <div class="npc-pic" id="tutPic"><div class="npc-tag"><b>YAŞLI OZAN</b><span>hikâye anlatıcısı</span></div></div>
+      <div class="npc-say"><div class="npc-who" id="tutTitle"></div><div id="tutText" style="white-space:pre-line;line-height:1.5"></div></div>
+    </div>
+    <div id="tutBtns" class="npc-opts"></div>
+  </div>
+</div>
+<div id="tutGoal" class="hidden"></div>
 
 <!-- 0.8.1: KRALLIKLAR EKRANI -->
 <div class="screen hidden" id="dipModal" style="z-index:41">

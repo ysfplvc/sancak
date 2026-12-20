@@ -252,7 +252,7 @@ function distRoad(x, z) {
   return best;
 }
 // 1.41 Adım 4: Sığ geçitte ve ormanlık alanlarda seyahat hızı belirgin düşer
-const terrainSpeed = (x, z, forestMul = 0.65) => atFord(x, z) ? 0.55 : (inForest(x, z) ? Math.min(forestMul, 0.72) : 1);
+const terrainSpeed = (x, z, forestMul = 0.65) => (atFord(x, z) ? 0.55 : (inForest(x, z) ? Math.min(forestMul, 0.72) : 1)) * seasonSpd(); // 1.57.0: kışın kar yavaşlatır
 
 // ---------- 1.21: IRMAKLAR — dağdan doğar, kıvrılarak ovaya iner; yalnız köprüden ve sığ geçitten geçilir ----------
 // Kontrol noktaları kabaca çizilir; arası yumuşak eğriyle doldurulur, üstüne menderes (kıvrım) eklenir.

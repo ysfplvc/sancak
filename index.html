@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.56.0">
-<title>Sancak v1.56.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.57.0">
+<title>Sancak v1.57.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -615,6 +615,11 @@ body.inn #touch #bSit{bottom:calc(62px + env(safe-area-inset-bottom));min-width:
 .npc-say #talkInfo .ti b{font-size:14px}
 .ven-dlg .npc-pic{max-width:170px}
 @media (max-height:520px){.npc-say #talkInfo{grid-template-columns:repeat(4,1fr);gap:4px}.npc-say #talkInfo .ti{padding:3px 2px;font-size:10px}}
+
+/* 1.57.0: hikâyeli öğreticinin hedef şeridi (dünya haritasında, üst çubuğun altında) */
+#tutGoal{position:fixed;top:calc(var(--thh,40px) + 8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:12;
+  background:rgba(22,18,13,.88);border:1px solid var(--gold);color:#fbd38d;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;
+  pointer-events:none;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis;box-shadow:0 3px 10px rgba(0,0,0,.45)}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -849,6 +854,7 @@ body.inn #touch #bSit{bottom:calc(62px + env(safe-area-inset-bottom));min-width:
     <div class="set-l" id="perfNote" style="font-size:12px;opacity:.75"></div>
     <div class="set-h">🎵 Oyun</div>
     <button class="btn" id="btnMusic">🎵 Müzik: Açık</button>
+    <button class="btn" id="btnTutToggle">📖 Öğretici: Açık</button>
     <button class="btn" id="btnTipsReset">🎓 İpuçlarını yeniden göster</button>
     <button class="btn primary" id="btnSetClose">Kapat</button>
   </div>
@@ -893,6 +899,18 @@ body.inn #touch #bSit{bottom:calc(62px + env(safe-area-inset-bottom));min-width:
     <div id="talkBtns" class="npc-opts"></div>
   </div>
 </div>
+
+<!-- 1.57.0: HİKÂYELİ ÖĞRETİCİ -->
+<div class="screen hidden" id="tutModal" style="z-index:43">
+  <div class="card wide npc-dlg">
+    <div class="npc-top">
+      <div class="npc-pic" id="tutPic"><div class="npc-tag"><b>YAŞLI OZAN</b><span>hikâye anlatıcısı</span></div></div>
+      <div class="npc-say"><div class="npc-who" id="tutTitle"></div><div id="tutText" style="white-space:pre-line;line-height:1.5"></div></div>
+    </div>
+    <div id="tutBtns" class="npc-opts"></div>
+  </div>
+</div>
+<div id="tutGoal" class="hidden"></div>
 
 <!-- 0.8.1: KRALLIKLAR EKRANI -->
 <div class="screen hidden" id="dipModal" style="z-index:41">
@@ -1101,7 +1119,7 @@ body.inn #touch #bSit{bottom:calc(62px + env(safe-area-inset-bottom));min-width:
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.56.0';
+const VERSION = '1.57.0';
 for (const el of document.querySelectorAll('.vtext')) el.textContent = 'Sancak v' + VERSION;
 
 const $ = id => document.getElementById(id);
@@ -2286,7 +2304,7 @@ function distRoad(x, z) {
   return best;
 }
 // 1.41 Adım 4: Sığ geçitte ve ormanlık alanlarda seyahat hızı belirgin düşer
-const terrainSpeed = (x, z, forestMul = 0.65) => atFord(x, z) ? 0.55 : (inForest(x, z) ? Math.min(forestMul, 0.72) : 1);
+const terrainSpeed = (x, z, forestMul = 0.65) => (atFord(x, z) ? 0.55 : (inForest(x, z) ? Math.min(forestMul, 0.72) : 1)) * seasonSpd(); // 1.57.0: kışın kar yavaşlatır
 
 // ---------- 1.21: IRMAKLAR — dağdan doğar, kıvrılarak ovaya iner; yalnız köprüden ve sığ geçitten geçilir ----------
 // Kontrol noktaları kabaca çizilir; arası yumuşak eğriyle doldurulur, üstüne menderes (kıvrım) eklenir.
@@ -2910,7 +2928,7 @@ function updateTerrainGeometry() {
   }
   p.needsUpdate = true; col.needsUpdate = true;
   terrainMesh.geometry.computeVertexNormals();
-  grassGroup.visible = !isSiegeMode && (BF.k === 'ova' || BF.k === 'orman');
+  grassGroup.visible = !isSiegeMode && (BF.k === 'ova' || BF.k === 'orman') && SEASON_U.snow.value < 0.5; // 1.57.0: karda çimen yok
   if (grassGroup.visible) for (const m of grassGroup.children) { // 1.56: çimen ve çiçekler yeni arazinin yüzüne oturur
     if (m.userData.off === undefined) continue;
     const a = m.instanceMatrix.array;
@@ -2972,6 +2990,7 @@ function rebuildBfDecor() {
     bfRound = new THREE.InstancedMesh(ROUND_G, M(0x5b8a3c), 160);
     bfTrunk = new THREE.InstancedMesh(CYL(0.17, 0.27, 2.3, 6), mat.wood, 320);
     for (const m of [bfPine, bfRound, bfTrunk]) { m.castShadow = true; m.receiveShadow = true; }
+    seasonMat(bfPine.material, 'p'); seasonMat(bfRound.material, 'r'); // 1.57.0
     battleEnvGroup.add(bfWaterMesh, bfPine, bfRound, bfTrunk);
   }
   bfWaterMesh.visible = BF.k === 'dere' && !isSiegeMode;
@@ -3107,7 +3126,7 @@ function buildEnvironment() {
   tg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
   tg.computeVertexNormals();
   terrainMesh = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 }));
-  terrainMesh.receiveShadow = true;
+  terrainMesh.receiveShadow = true; seasonMat(terrainMesh.material, 'g'); // 1.57.0
   terrainMesh.name = 'TERRAIN';
   battleEnvGroup.add(terrainMesh);
   buildGrassAndClouds(rng(77));
@@ -3118,6 +3137,7 @@ function buildEnvironment() {
   const trunk = new THREE.InstancedMesh(CYL(0.17, 0.27, 2.3, 6), mat.wood, 560);
   const rocks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), M(0x8b877a), 120);
   for (const m of [pine, round, trunk, rocks]) { m.castShadow = true; m.receiveShadow = true; battleEnvGroup.add(m); }
+  seasonMat(pine.material, 'p'); seasonMat(round.material, 'r'); // 1.57.0
   fieldScatter = [pine, round, trunk, rocks]; // 1.36.1: kuşatmada gizlenir (arazi düzleşince havada kalıyordu)
   const o = new THREE.Object3D(); const tc = new THREE.Color();
   let ip = 0, ir = 0, it = 0, ik = 0;
@@ -3233,6 +3253,7 @@ function buildWorldTerrain() {
   // 1.41 Adım 2: Biyoma göre ağaç & kaya malzemeleri ve düşük poligonlu tür geometrileri
   const pineM = M(0xffffff), roundM = M(0xffffff), cypM = M(0xffffff), palmM = M(0xffffff), rockBiomeM = M(0xffffff);
   const snowPineM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true });
+  seasonMat(tMat, 'g'); seasonMat(pineM, 'p'); seasonMat(roundM, 'r'); seasonMat(cypM, 'p'); seasonMat(palmM, 'p'); // 1.57.0: mevsim rengi
   const pineG = PINE_G, roundG = ROUND_G, trunkG = CYL(0.17, 0.27, 2.3, 6), rockG = new THREE.IcosahedronGeometry(1, 0);
   // Karlı çam (alt dallar koyu ladin, üst/uç kısımlar karlı)
   const snowPineG = (() => {
@@ -6434,7 +6455,7 @@ function stepWorld(dt) {
   for (const s of SETTLEMENTS) {
     if (s.raid > 0) {
       s.raid -= dt; s.stock = 0; s.pool = [];
-      if (s.raid <= 0) { s.raid = 0; s.regenCd = s.regenTime * regenMul(s); }
+      if (s.raid <= 0) { s.raid = 0; s.regenCd = s.regenTime * regenMul(s) * seasonRegenT(); }
       continue;
     }
     if (garTick && s.type !== 'village' && !s.bs) {
@@ -6447,7 +6468,7 @@ function stepWorld(dt) {
       if (s.regenCd <= 0) {
         s.stock++;
         s.pool.push(rollTier1Unit(s.type));
-        s.regenCd = s.stock < s.maxStock ? s.regenTime * regenMul(s) : 0; // 1.55.0: asker toplama yasası
+        s.regenCd = s.stock < s.maxStock ? s.regenTime * regenMul(s) * seasonRegenT() : 0; // 1.55.0: asker toplama yasası
       }
     }
   }
@@ -6461,6 +6482,7 @@ function stepWorld(dt) {
     prisonDay(); // 1.53.0: zindandan kaçış
     worldEventsDay(); // 1.54.0: rastgele olaylar ve turnuva
     realmDay(); // 1.55.0: yasalar, eş, casuslar
+    seasonDay(); applySeasonLook(); achCheck(); // 1.57.0: mevsim haberi ve görünümü, başarımlar
     if (worldState.day % 10 === 0 && worldState.mkt) {
       for (const id in worldState.mkt) {
         const m = worldState.mkt[id];
@@ -7503,6 +7525,7 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
 
   addPlayer(lead, isSiege);
   if (allyJoined) addPlayer(other, isSiege);
+  for (const sl of allyJoined ? [0, 1] : [lead]) spawnCompanions(sl); // 1.57.0: yoldaşlar komutanın yanında
 
   const z0 = opt.def ? -30 : (isSiege ? -20 : -45); // 1.56: açık arazide ordular 90 m arayla başlar // savunmada (aynalı) avlunun içi
   // 1.7: her ordudan sahaya en çok 36 asker çıkar; kalanlar yedekte bekler, dalga dalga gelir
@@ -8167,7 +8190,7 @@ function creditHit(by, dmg, killed) {
   } else if (by.troopKey && (by.al || by.gar)) {
     // 1.36.7: müttefik lord ve garnizon askerlerinin öldürdükleri raporda ayrı gösterilir
     if (killed) { const ak = bxp.ak || (bxp.ak = {}), key = by.al ? 'L' + by.al : 'G', g = ak[key] || (ak[key] = {}); g[by.troopKey] = (g[by.troopKey] || 0) + 1; }
-  } else if (by.troopKey && !by.al) {
+  } else if (by.troopKey && !by.al && !by.cmp) {
     const t = bxp.troop[slot];
     t[by.troopKey] = (t[by.troopKey] || 0) + dmg * 0.08 + (killed ? 3 : 0);
     if (killed && bxp.tk) bxp.tk[slot][by.troopKey] = (bxp.tk[slot][by.troopKey] || 0) + 1;
@@ -8177,7 +8200,7 @@ function creditHit(by, dmg, killed) {
 function syncSurvivingRoster(party, ownerSlot) {
   const nextRoster = createEmptyRoster();
   // 1.3: savaş alanından kaçıp kurtulanlar da birliğe döner
-  const mine = units.filter(u => (!u.dead || u.fled) && u.team === 0 && u.player < 0 && u.owner === ownerSlot && !u.gar && !u.al);
+  const mine = units.filter(u => (!u.dead || u.fled) && u.team === 0 && u.player < 0 && u.owner === ownerSlot && !u.gar && !u.al && !u.cmp); // 1.57.0: yoldaş asker sayılmaz
   for (const u of mine) {
     if (nextRoster[u.troopKey] !== undefined) nextRoster[u.troopKey]++;
   }
@@ -8185,7 +8208,7 @@ function syncSurvivingRoster(party, ownerSlot) {
   for (const w of waves) if (w.team === 0 && w.owner === ownerSlot && !w.al) for (const k in w.r) if (nextRoster[k] !== undefined) nextRoster[k] += w.r[k];
   // 1.48.0: hekim yoldaş: düşenlerin bir kısmı yaralı olarak kurtulur
   const hek = cmpB(ownerSlot, 'hekim'); let saved = 0;
-  if (hek > 0) for (const u of units) if (u.dead && !u.fled && u.team === 0 && u.player < 0 && u.owner === ownerSlot && !u.gar && !u.al && !u.civ && nextRoster[u.troopKey] !== undefined && Math.random() < hek) { nextRoster[u.troopKey]++; saved++; }
+  if (hek > 0) for (const u of units) if (u.dead && !u.fled && u.team === 0 && u.player < 0 && u.owner === ownerSlot && !u.gar && !u.al && !u.civ && !u.cmp && nextRoster[u.troopKey] !== undefined && Math.random() < hek) { nextRoster[u.troopKey]++; saved++; }
   if (saved) ev(['k', `⚕️ Hekim ${saved} yaralı askeri kurtardı.`]);
   // Asker türü XP havuzu: sağ kalanlar kendi kazandıklarını korur, tamamen yok olan türün havuzu sıfırlanır
   party.txp = party.txp || {};
@@ -8287,6 +8310,25 @@ const NPC_DEFS = [
   ['Hanzade Gülbahar', 'soylu', 2, 'f', 'Bir hanımefendi hanlarda ne arar, diye düşünüyorsun. Ben de aynısını düşünüyorum.', 'Severia\'nın bir prensiyle nişanlıydım. Nişan bozuldu, ben de kendi yolumu seçtim.', 'Sarayların kapısında bekletilmezsin artık.'],
   ['Genç Bey Orhan', 'soylu', 1, 'm', 'Babam bana ad bıraktı, para bırakmadı. Ad da bir şeydir, değil mi?', 'Küçük bir beyliğin varisiyim. Topraklarımız komşu lordların eline geçti.', 'Adımı senin zaferlerinle yeniden duyuracağım.']
 ];
+// 1.57.0: YOLDAŞLAR SAVAŞTA — komutanın yanında dövüşürler. Silahları mesleğe ve ustalığa göre; düşen yoldaş ölmez, yaralanır ve savaştan sonra yine yanındadır.
+const CMP_TROOP = { asker: ['inf3', 'inf4', 'inf5'], tuccar: ['inf1', 'inf2', 'inf2'], hekim: ['inf1', 'inf2', 'inf2'], muhendis: ['inf2', 'inf3', 'inf3'], soylu: ['inf2', 'inf3', 'inf4'] };
+function spawnCompanions(slot) {
+  const me = units.find(u => u.player === slot); if (!me) return;
+  cmpList(slot).forEach((c, k) => {
+    const d = npcDef(c.i); if (!d) return;
+    const tk = d.pr === 'asker' && d.g === 'f' ? 'rng2' : CMP_TROOP[d.pr][d.lv - 1], T = TROOP_TYPES[tk];
+    const u = newUnit(0, me.x + (k - 1) * 1.7, me.z - 2, { owner: slot, troopKey: tk, hp: Math.round(T.hp * (1.4 + 0.2 * d.lv)), dmg: Math.round(T.dmg * (1.05 + 0.08 * d.lv)), armor: T.armor + d.lv, formIdx: 90 + k });
+    u.cmp = c.i + 1;
+  });
+}
+const cmpTag = u => { const d = npcDef(u.cmp - 1); return d ? d.P.ic + ' ' + d.n : '🤝 Yoldaş'; };
+// Yoldaşın emri: komutanının 11 m yakınına gelen düşmana dalar, yoksa yanında yürür; komutan düşünce serbestçe dövüşür
+function cmpOrder(u, commander) {
+  if (!commander || commander.dead) return { c: 'charge', s: 1 };
+  const t = u.tgt;
+  if (t && !t.dead && Math.hypot(t.x - commander.x, t.z - commander.z) < 11 && Math.hypot(t.x - u.x, t.z - u.z) < 16) return { c: 'charge', s: 1 };
+  return { c: 'follow', s: 1 };
+}
 const npcDef = i => { const d = NPC_DEFS[i]; return d && { i, n: d[0], pr: d[1], lv: d[2], g: d[3], hi: d[4], bio: d[5], join: d[6], P: CMP_PROF[d[1]] }; };
 const cmpList = slot => { const ps = PL(slot); return (ps && Array.isArray(ps.cmp)) ? ps.cmp : []; };
 const cmpHiredBy = i => [0, 1].find(sl => cmpList(sl).some(c => c.i === i));
@@ -9344,6 +9386,7 @@ function finalizeBattleRewards(win, retreat) {
   const enc = worldState.activeEncounter;
   const slots = (enc && enc.slots) || (worldState.allyReinforced ? [0, 1] : [0]);
   const ag = (enc && enc.auto) ? [] : allyReport(enc);
+  if (win && !retreat) for (const s of slots) { const ps = PL(s); ps.bw = (ps.bw || 0) + 1; if (enc && enc.kind === 'siege') ps.sw = (ps.sw || 0) + 1; } // 1.57.0: başarım sayaçları
   if (!win) breakSiegesOf(slots); // 1.45: yenilen ya da çekilen kuşatanın kuşatması dağılır
   if (!(enc && enc.auto)) for (const s of slots) syncSurvivingRoster(worldState.parties[s], s);
   // 1.8: ordudaki lordların sağ kalan askerleri kendi birliklerine döner
@@ -9640,7 +9683,7 @@ function tryCapture(L, slot, pow) {
   if (!L || L.id === KARA_BEY || L.k === 0 || Math.random() > CAPTURE_CHANCE) return false;
   L.pr = { o: slot, s: -1, d: worldState.day || 0, v: Math.max(150, Math.round((150 + pow * 0.9) / 50) * 50) };
   L.respawn = 999999; // esirken yeni ordu kuramaz
-  const ps = PL(slot); ps.capQ = [...(ps.capQ || []).filter(id => id !== L.id), L.id];
+  const ps = PL(slot); ps.capQ = [...(ps.capQ || []).filter(id => id !== L.id), L.id]; ps.capN = (ps.capN || 0) + 1;
   wnews(`⛓️ ${L.n} (${KINGDOMS[L.k].n}) ${names[slot]} tarafından esir alındı!`, 1);
   return true;
 }
@@ -9767,7 +9810,7 @@ const evId = () => (worldState.evN = (worldState.evN || 0) + 1);
 function foodMulAt(s) {
   let m = 1;
   for (const e of wevOn()) if (s && e.k === s.owner) m *= e.ty === 'kit' ? 1.6 : e.ty === 'has' ? 0.7 : 1;
-  return m;
+  return m * seasonFood(); // 1.57.0: kışın pahalı, hasatta ucuz
 }
 const plagueAt = s => !!s && wevOn().some(e => e.ty === 'sal' && e.sid === s.id);
 // yerleşke panelinin başında olay notu
@@ -9943,7 +9986,7 @@ function tourResult(slot, won) {
   if (st.r < TOUR_ROUNDS.length) { ev(['k', `🏆 ${names[slot]} ${st.r}. turu kazandı! Sıradaki: ${TOUR_ROUNDS[st.r][1]}.`]); return; }
   const S = SETTLEMENTS.find(x => x.id === T.sid);
   ps.gold += TOUR_PRIZE; ps.renown += TOUR_REN; if (S && S.owner > 0) addKRel(slot, S.owner, 5);
-  T.won = names[slot];
+  T.won = names[slot]; ps.twN = (ps.twN || 0) + 1; // 1.57.0: başarım sayacı
   wnews(`🏆 ${names[slot]}, ${S ? S.name : ''} turnuvasının şampiyonu oldu! (+${TOUR_PRIZE}🪙, +${TOUR_REN} ün)`, 1);
 }
 // ---------- 1.55.0: YENİ PLAN AŞAMA 3 — KRALLIK VE HANEDAN ----------
@@ -10083,7 +10126,7 @@ function talkSpy(slot, sid, a, say) {
   ps.gold -= RIOT_COST; delete ps.spies[s.id];
   if (Math.random() < riotChance(s)) {
     if (s.gar) for (const k in s.gar) s.gar[k] = Math.floor(s.gar[k] * 0.55);
-    s.stock = 0;
+    s.stock = 0; ps.riotN = (ps.riotN || 0) + 1; // 1.57.0: başarım sayacı
     wnews(`✊ ${s.name} sokaklarında isyan çıktı! Garnizonun neredeyse yarısı dağıldı.`, 1);
     return say(`Casus: "İş tamam. Halk ayaklandı, garnizon dağıldı. Şimdi vurmanın tam zamanı!"`);
   }
@@ -10105,6 +10148,167 @@ function realmDay() {
     for (const sl of activeSlots()) if (!PL(sl).sworn && dl) for (const L of realmLords()) addRel(sl, L.id, dl);
     if (ds) for (const s of SETTLEMENTS) if (s.owner === 0) s.rel = clamp((s.rel || 0) + ds, -100, 100);
   }
+}
+// ---------- 1.57.0: MEVSİMLER, BAŞARIMLAR VE HİKÂYELİ ÖĞRETİCİ ----------
+// MEVSİMLER: takvimden gelir (21 günde bir değişir; ev sahibi ve misafir aynı günü bildiği için ağdan ayrıca bir şey gitmez).
+//  İlkbahar: gönüllüler daha çabuk yazılır. Yaz: kuru yollar, birlikler biraz hızlı.
+//  Sonbahar: hasat, erzak ucuz, yapraklar sararır. Kış: kar, yollar yavaş, erzak pahalı, gönüllü az.
+function seasonIdx(d) { return Math.floor((d ?? (worldState.day || 0)) / SEASON_DAYS) % 4; }
+const SEASON_IC = ['🌸', '☀️', '🍂', '❄️'];
+function seasonSpd() { const s = seasonIdx(); return s === 3 ? 0.8 : s === 1 ? 1.05 : 1; }
+function seasonFood() { const s = seasonIdx(); return s === 3 ? 1.4 : s === 2 ? 0.8 : 1; }
+function seasonRegenT() { const s = seasonIdx(); return s === 0 ? 0.83 : s === 3 ? 1.2 : 1; } // gönüllü yenilenme süresi çarpanı
+const SEASON_NEWS = [
+  '🌸 İlkbahar geldi: karlar eridi, köylüler gönüllü yazılmaya istekli.',
+  '☀️ Yaz geldi: yollar kurudu, birlikler biraz daha hızlı yürüyor.',
+  '🍂 Sonbahar geldi: hasat kaldırıldı, erzak ucuzladı.',
+  '❄️ Kış geldi: yollar karla kaplandı (%20 yavaş), erzak pahalandı, gönüllü azaldı.'
+];
+const SEASON_FX = ['Gönüllüler %20 çabuk gelir', 'Yollar kuru: birlikler %5 hızlı', 'Hasat: erzak %20 ucuz', 'Kar: yollar %20 yavaş, erzak %40 pahalı'];
+// Görünüm: arazi ve ağaç malzemelerine küçük bir renk eki (kar beyazı, güz turuncusu). Değer değişince yeniden derleme gerekmez.
+const SEASON_U = { snow: { value: 0 }, aut: { value: 0 } };
+const SEASON_GLSL = {
+  g: 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.88, 0.94) * (0.62 + 0.9 * dot(diffuseColor.rgb, vec3(0.33))), uSnow * 0.66);\n' +
+     'diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.25, 0.94, 0.58), uAut * 0.6);',
+  p: 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.9, 0.95), uSnow * 0.42);',
+  r: 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.45, 0.4), uSnow * 0.62);\n' +
+     'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.46, 0.12) * (0.7 + diffuseColor.g), uAut * 0.68);'
+};
+function seasonMat(m, kind) {
+  if (!m || !SEASON_GLSL[kind]) return;
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uSnow = SEASON_U.snow; sh.uniforms.uAut = SEASON_U.aut;
+    sh.fragmentShader = 'uniform float uSnow;\nuniform float uAut;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + SEASON_GLSL[kind]);
+  };
+  m.customProgramCacheKey = () => 'season_' + kind;
+  m.needsUpdate = true;
+}
+// Mevsim görünümü mevsimin ilk ve son iki gününde yumuşakça geçer
+function applySeasonLook() {
+  const d = (worldState && worldState.day) || 0, s = seasonIdx(d), f = d % SEASON_DAYS;
+  let snow = s === 3 ? 1 : 0, aut = s === 2 ? 1 : 0;
+  if (s === 3 && f < 2) snow = (f + 1) / 3;
+  if (s === 0 && f < 2 && d >= SEASON_DAYS * 4) snow = 1 - (f + 1) / 3; // ilk baharda erimeyecek kar yok
+  if (s === 2 && f < 2) aut = (f + 1) / 3;
+  if (s === 3 && f < 2) aut = 1 - (f + 1) / 3;
+  SEASON_U.snow.value = snow; SEASON_U.aut.value = aut;
+}
+function seasonDay() {
+  const d = worldState.day || 0;
+  if (d > 0 && d % SEASON_DAYS === 0) wnews(SEASON_NEWS[seasonIdx(d)], 1);
+}
+
+// ---------- BAŞARIMLAR: küçük hedefler, küçük ödüller (oyuncu kaydında: PL(slot).ach = { kimlik: gün }) ----------
+const ownsAny = (slot, ty) => SETTLEMENTS.some(s => s.fief === slot + 1 && (!ty || ty.includes(s.type)));
+const friendLords = slot => { const lr = PL(slot).lr || {}; return Object.values(lr).filter(v => v >= 50).length; };
+const ACHS = [
+  ['ilkkan', '🗡️', 'İlk kan', 'İlk savaşını kazan', (ps) => (ps.bw || 0) >= 1, { g: 50 }],
+  ['bolukbasi', '👥', 'Bölükbaşı', 'Birliğini 30 askere çıkar', (ps, sl) => partyCount(worldState.parties[sl]) >= 30, { r: 5 }],
+  ['yoldas', '🤝', 'Yol arkadaşı', 'Bir yoldaş kirala', (ps, sl) => cmpList(sl).length >= 1, { r: 3 }],
+  ['sampiyon', '🏆', 'Şampiyon', 'Bir turnuva kazan', (ps) => (ps.twN || 0) >= 1, { r: 10 }],
+  ['savasbeyi', '⚔️', 'Savaş beyi', '25 savaş kazan', (ps) => (ps.bw || 0) >= 25, { g: 400, r: 10 }],
+  ['timar', '🏡', 'Tımar sahibi', 'Bir yerleşkenin sahibi ol', (ps, sl) => ownsAny(sl), { r: 10 }],
+  ['fatih', '🏰', 'Fatih', 'Bir kaleyi ya da şehri kuşatarak al', (ps) => (ps.sw || 0) >= 1, { g: 300, r: 15 }],
+  ['esirci', '⛓️', 'Esir avcısı', 'Bir lordu esir al', (ps) => (ps.capN || 0) >= 1, { r: 8 }],
+  ['dostmeclisi', '🫱', 'Dost meclisi', '5 lordla ilişkini +50 yap', (ps, sl) => friendLords(sl) >= 5, { i: 20 }],
+  ['hanedan', '💍', 'Hanedan', 'Evlen', (ps) => !!ps.spouse, { r: 10 }],
+  ['fitne', '🕵️', 'Fitne', 'Bir casusla isyan çıkar', (ps) => (ps.riotN || 0) >= 1, { r: 5 }],
+  ['hazine', '💰', 'Hazine', 'Kesende 5000 altın biriksin', (ps) => ps.gold >= 5000, { r: 10 }],
+  ['unlu', '⭐', 'Dillere destan', 'Ününü 500\'e çıkar', (ps) => (ps.renown || 0) >= 500, { i: 30 }],
+  ['taht', '👑', 'Taht', 'Kendi krallığını kur', () => !!worldState.realm, { r: 25 }]
+];
+const achRewardTxt = w => [w.g ? `+${w.g}🪙` : '', w.r ? `+${w.r} ün` : '', w.i ? `+${w.i}🔷` : ''].filter(Boolean).join(', ');
+function achCheck() {
+  if (mode === 'client' || gameState !== 'world') return;
+  for (const sl of activeSlots()) {
+    const ps = PL(sl); if (!ps) continue;
+    ps.ach = ps.ach || {};
+    for (const [id, ic, n, , ok, w] of ACHS) {
+      if (ps.ach[id] !== undefined) continue;
+      let done = false; try { done = !!ok(ps, sl); } catch (e) { }
+      if (!done) continue;
+      ps.ach[id] = worldState.day || 0;
+      ps.gold += w.g || 0; ps.renown = (ps.renown || 0) + (w.r || 0); ps.inf = (ps.inf || 0) + (w.i || 0);
+      wnews(`🏅 ${names[sl]} başarım kazandı: ${ic} ${n} (${achRewardTxt(w)})`, 1);
+      if (sl === mySlot()) showToast(`🏅 Başarım: ${ic} ${n} · ${achRewardTxt(w)}`);
+    }
+  }
+}
+function achHtml(ms) {
+  const a = PL(ms).ach || {}, got = ACHS.filter(x => a[x[0]] !== undefined).length;
+  let h = `<div class="sec-h">🏅 Başarımlar (${got}/${ACHS.length})</div>`;
+  for (const [id, ic, n, desc, , w] of ACHS) {
+    const on = a[id] !== undefined;
+    h += `<div class="list-row" style="opacity:${on ? 1 : 0.55}"><span>${on ? ic : '🔒'} <b>${n}</b> <small style="opacity:.85">· ${desc}</small></span><small>${on ? '✔ ' + dateText(a[id]) : achRewardTxt(w)}</small></div>`;
+  }
+  return h;
+}
+
+// ---------- HİKÂYELİ ÖĞRETİCİ: yaşlı ozan anlatır, her bölümün küçük bir hedefi var ----------
+// İlk seferde sorulur; kapatılırsa ipuçlarıyla birlikte susar. Menüden yeniden açılabilir. Bölüm oyuncu kaydında: PL(slot).tut
+let tutPref = localStorage.getItem('sancak-tut'); // null: hiç sorulmadı, '1' açık, '0' kapalı
+const tutOn = () => tutPref !== '0';
+const TUT = [
+  { t: 'Kül ve sancak', s: 'Otur da dinle, yiğit. Köyünü yakan haydutların dumanı hâlâ gökte. Elinde babandan kalan sancak, yanında bir avuç cesur adam var. Hikâye burada başlar. Önce yola düş: haritada bir yere dokun, birliğin oraya yürüsün.', g: 'Haritada bir yere yürü', ok: (ps, p) => p && Math.hypot(p.x - (ps.tutX ?? p.x), p.z - (ps.tutZ ?? p.z)) > 25 },
+  { t: 'İlk konak', s: 'Yol yorar, yürek bilenir. En yakın köye, kaleye ya da şehre gir. Orada ekmek var, insan var, umut var.', g: 'Bir yerleşkeye gir', ok: (ps, p) => p && p.inS > 0 },
+  { t: 'Gönüllüler', s: 'Köylüler zayıf görünür ama göğüslerinde kor yanar. Yerleşke panelinden gönüllü topla. On kişi olunca yollar sana daha az korkunç gelir.', g: 'Birliğini 10 askere çıkar', ok: (ps, p) => p && partyCount(p) >= 10 },
+  { t: 'Azık', s: 'Aç asker savaşmaz, kaçar. Pazardan ya da panelden erzak al. Erzak biterse moral erir, askerler dağılır.', g: 'Erzağını 60\'a çıkar', ok: ps => ps.food >= 60 },
+  { t: 'İlk kan', s: 'Yollarda haydutlar dolaşır; ilk sınavın onlar. Bir çeteye yürü ve savaş. Savaştan önce 15 saniye kuş bakışı askerlerini dizebilirsin: grubu seç, araziye dokun, emrini ver. Tepeyi tutan avantajlıdır.', g: 'Bir savaş kazan', ok: ps => (ps.bw || 0) >= 1 },
+  { t: 'Kılıç bilenir', s: 'Sağ kalan asker deneyim kazanır. Komutan & Birlik ekranında askerlerini bir üst basamağa terfi ettir. Usta asker, üç acemiye bedeldir.', g: 'Bir askerini 2. seviyeye çıkar', ok: (ps, p) => p && Object.keys(p.roster || {}).some(k => (p.roster[k] || 0) > 0 && TROOP_TYPES[k] && TROOP_TYPES[k].tier >= 2) },
+  { t: 'Yol arkadaşı', s: 'Tek kanatla kuş uçmaz. Şehir ve kale hanlarında iş arayan ustalar oturur: asker, tüccar, hekim, mühendis, soylu. Birini yanına al. Yoldaşların savaşta da yanında dövüşür.', g: 'Bir yoldaş kirala', ok: (ps, p, sl) => cmpList(sl).length >= 1 },
+  { t: 'Ad kazanmak', s: 'Ün kapıları açar. Zaferler, görevler ve turnuvalarla ününü 50\'ye çıkar; lordlar seni ciddiye almaya başlar.', g: 'Ününü 50\'ye çıkar', ok: ps => (ps.renown || 0) >= 50 }
+];
+const TUT_END = 'Benim anlatacaklarım bu kadar, yiğit. Bundan sonrasını sen yazacaksın: lordlara katıl ya da onlara kafa tut, kale al, krallık kur. Sancağın yere düşmesin.';
+let storyOpen = 0;
+function storyShow(title, text, btns) {
+  let m = $('tutModal');
+  if (!m) return;
+  $('tutTitle').textContent = title; $('tutText').textContent = text;
+  const b = $('tutBtns'); b.innerHTML = '';
+  for (const [lab, fn, cls] of btns) { const x = document.createElement('button'); x.className = 'btn ' + (cls || ''); x.textContent = lab; x.onclick = () => { storyClose(); fn && fn(); }; b.appendChild(x); }
+  m.classList.remove('hidden'); storyOpen = 1;
+  talkPortrait('tutPic', { k: 'ozan', t: 'civ', seed: 77 });
+}
+function storyClose() { const m = $('tutModal'); if (m) m.classList.add('hidden'); storyOpen = 0; }
+function setTutPref(on) {
+  tutPref = on ? '1' : '0'; try { localStorage.setItem('sancak-tut', tutPref); } catch (e) { }
+  const b = $('btnTutToggle'); if (b) b.textContent = '📖 Öğretici: ' + (on ? 'Açık' : 'Kapalı');
+  if (!on) { tipQueue.length = 0; showTip(); }
+  tutGoalUI();
+}
+function tutStart(ps, p) { ps.tutX = p ? p.x : 0; ps.tutZ = p ? p.z : 0; }
+function tutShowChapter(i, first) {
+  const c = TUT[i]; if (!c) return;
+  const head = `📖 Bölüm ${i + 1}/${TUT.length} · ${c.t}`;
+  const txt = c.s + '\n\n🎯 Hedef: ' + c.g;
+  if (first) storyShow(head, txt, [['📖 Hikâyeyle başla', () => setTutPref(true), 'primary'], ['Öğreticiyi kapat', () => setTutPref(false)]]);
+  else storyShow(head, txt, [['Devam', null, 'primary'], ['Öğreticiyi kapat', () => setTutPref(false)]]);
+}
+function tutGoalUI() {
+  const el = $('tutGoal'); if (!el) return;
+  const ps = PL(mySlot()), i = ps && ps.tut;
+  const show = tutOn() && gameState === 'world' && ps && i !== undefined && i < TUT.length && !storyOpen;
+  el.classList.toggle('hidden', !show);
+  if (show) { const t = `📖 ${i + 1}/${TUT.length} · ${TUT[i].g}`; if (el.textContent !== t) el.textContent = t; }
+}
+let tutT = 0;
+function tutTick(dt) {
+  tutT -= dt || 0.1; if (tutT > 0) return; tutT = 0.5;
+  tutGoalUI();
+  if (gameState !== 'world' || !tutOn() || storyOpen || mode === 'client' || !$('storyModal').classList.contains('hidden')) return; // giriş hikâyesi bitince başlar // misafirin kaydı ev sahibinden gelir
+  const sl = mySlot(), ps = PL(sl), p = worldState.parties[sl];
+  if (!ps || !p) return;
+  if (ps.tut === undefined) { // eski kayıtta ya da ilerlemiş seferde öğretici baştan başlamaz
+    ps.tut = (worldState.day || 0) > 2 || (ps.bw || 0) > 0 ? TUT.length : 0;
+    if (ps.tut === 0) { tutStart(ps, p); tutShowChapter(0, tutPref === null); }
+    return;
+  }
+  if (ps.tut >= TUT.length) return;
+  let ok = false; try { ok = TUT[ps.tut].ok(ps, p, sl); } catch (e) { }
+  if (!ok) return;
+  ps.tut++; tutStart(ps, p);
+  if (ps.tut < TUT.length) tutShowChapter(ps.tut);
+  else storyShow('📖 Son söz', TUT_END, [['Yola devam', null, 'primary']]);
 }
 // ---------- OKÇU / ARBALETÇİ FİZİĞİ ----------
 // ---------- 1.1 "KILIÇ": SİLAH SINIFLARI, KALKAN, YAN/ARKA VURUŞ, AT CANI, DAYANIKLILIK ----------
@@ -10347,6 +10551,7 @@ function kill(t, by) {
   if (t.mounted) { const h = hb(t.horse); if (h) { h.rider = 0; h.speed *= 0.5; } t.mounted = 0; t.horse = 0; }
   if (by && by.player >= 0) ev(['k', `⚔ ${names[by.player]} bir düşmanı indirdi`]);
   if (t.player >= 0) ev(['k', `☠ ${names[t.player]} yaralandı`]);
+  if (t.cmp) ev(['k', `🩹 ${cmpTag(t)} yaralanıp düştü (savaştan sonra yine yanında)`]); // 1.57.0
   moraleOnDeath(t);
 }
 
@@ -10595,7 +10800,7 @@ function grpOrder(u) {
 }
 function assignGroupSlots() {
   // 1.3: düşman da (plan emirleri için) saf sırası alır; kaçanlar ve komutanlar saf dışı
-  const key = u => u.team + '_' + (u.team === 0 ? cmdSlot(u) : u.owner) + groupOf(u), ok = u => !u.dead && !u.rout && u.player < 0 && !u.boss;
+  const key = u => u.team + '_' + (u.team === 0 ? cmdSlot(u) : u.owner) + groupOf(u), ok = u => !u.dead && !u.rout && u.player < 0 && !u.boss && !u.cmp; // 1.57.0: yoldaş safa girmez
   const mem = {};
   for (const u of units) if (ok(u)) (mem[key(u)] || (mem[key(u)] = [])).push(u);
   for (const k in GSLOT) if (!mem[k]) delete GSLOT[k];
@@ -10637,7 +10842,7 @@ function calcTeamCenters() {
     u._eng = 0;
     if (u.dead || u.onWall) continue;
     const a = s[u.team]; a[0] += u.x; a[1] += u.z; a[2]++;
-    if (u.player < 0 && !u.rout && !u.boss) { const k = u.team + groupOf(u), q = g[k] || (g[k] = [0, 0, 0]); q[0] += u.x; q[1] += u.z; q[2]++; }
+    if (u.player < 0 && !u.rout && !u.boss && !u.cmp) { const k = u.team + groupOf(u), q = g[k] || (g[k] = [0, 0, 0]); q[0] += u.x; q[1] += u.z; q[2]++; }
   }
   teamCtr = s.map(a => a[2] ? { x: a[0] / a[2], z: a[1] / a[2] } : null);
   grpCtr = {}; for (const k in g) grpCtr[k] = { x: g[k][0] / g[k][2], z: g[k][1] / g[k][2] };
@@ -10709,7 +10914,7 @@ function stepDeploy(dt) {
   trackOrders();
   assignGroupSlots();
   for (const u of units) {
-    if (u.dead || u.team !== 0 || u.player >= 0) continue;
+    if (u.dead || u.team !== 0 || u.player >= 0 || u.cmp) continue;
     const o = inputs[cmdSlot(u)]?.ord?.[groupOf(u)];
     if (!o || !o.p) continue; // 1.56: yerleştirilen grup, sonra HÜCUM/KANAT seçilse de dizildiği yerden başlar
     const sl = slotPos(u, o);
@@ -10795,7 +11000,7 @@ function initBattleMorale(kind) {
   const base1 = kind === 'siege' ? 80 : kind === 'lord' ? 68 : 55;
   teamStart = [0, 0];
   for (const u of units) {
-    if (u.player >= 0 || u.boss) continue;
+    if (u.player >= 0 || u.boss || u.cmp) continue; // 1.57.0: yoldaşın morali sarsılmaz
     // Bizimkiler birliğin moraline ve kıdemine, düşman ordunun türüne göre başlar
     u.mor = u.team === 0 ? clamp(40 + PL(u.owner).morale * 0.5 + u.tier * 3, 30, 100) : clamp(base1 + u.tier * 4 + Math.random() * 8, 30, 100);
     u.mor0 = u.mor; u.rout = 0;
@@ -11018,6 +11223,7 @@ function aiUpdate(u, dt) {
     const ownerInp = inputs[cs];
     if (ownerInp) { holdFire = ownerInp.holdFire; o = ownerInp.ord && ownerInp.ord[groupOf(u)]; }
   } else if (eOrd && !u.boss) o = eOrd[groupOf(u)]; // 1.3: düşman planının emri
+  if (u.cmp) { commander = units.find(c => c.player === u.owner && !c.dead); o = cmpOrder(u, commander); } // 1.57.0: yoldaş kendi komutanının yanında
   const activeCmd = o ? o.c : 'charge';
   if (o && u.ordS !== o.s) { u.ordS = o.s; u.flanked = 0; u.flkStage = 0; }
   u.inWall = 0;
@@ -12478,7 +12684,7 @@ function snapshot() {
       u.id, u.team, r2(u.x), r2(u.z), r2(u.yaw), r2(u.aim), Math.round(u.hp), u.max,
       (u.mounted ? 1 : 0) | (u.dead ? 2 : 0) | (u.block ? 4 : 0) | (u.rangedMode ? 8 : 0) | (u.rout ? 16 : 0) | (u.fled ? 32 : 0) | (u.boss ? 64 : 0) | (u.inWall ? 128 : 0) | (u.kdT > 0 ? 256 : 0) | (u.brace ? 512 : 0) | (u.climb || u.tl ? 1024 : 0) | (u.ramOn ? 2048 : 0) | (u.onBal ? 4096 : 0) | (u.arena ? 8192 : 0) | (u.carry ? 16384 : 0) | (u.sit ? 32768 : 0),
       u.atk, r2(u.atkT), r2(Math.max(0, u.stagger)), u.player, u.horse, u.owner, u.troopKey, r2(u.yOffset || 0),
-      u.player >= 0 ? Math.round(u.sta) : 0, u.player >= 0 ? u.ammo : 0, r2(u.ap || 0), r2(u.drw || 0)
+      u.player >= 0 ? Math.round(u.sta) : 0, u.player >= 0 ? u.ammo : 0, r2(u.ap || 0), r2(u.drw || 0), u.cmp || 0
     ]),
     h: gameState === 'world' ? [] : horses.map(h => [h.id, r2(h.x), r2(h.z), r2(h.yaw), r2(h.speed), h.rider, h.ci, h.team, h.owner, h.tier || 1, h.dead ? 1 : 0]),
     ar: gameState === 'world' ? [] : arrows.map(a => [a.id, r2(a.x), r2(a.y), r2(a.z), r2(a.vx), r2(a.vy), r2(a.vz), a.stuck, a.bolt ? 1 : 0]),
@@ -12588,7 +12794,7 @@ function applySnapshot(s) {
       mounted: a[8] & 1, dead: (a[8] & 2) >> 1, block: (a[8] & 4) >> 2, rangedMode: (a[8] & 8) >> 3,
       rout: (a[8] & 16) ? 1 : 0, fled: (a[8] & 32) ? 1 : 0, boss: (a[8] & 64) ? 1 : 0, inWall: (a[8] & 128) ? 1 : 0, kd: (a[8] & 256) ? 1 : 0, brace: (a[8] & 512) ? 1 : 0, clb: (a[8] & 1024) ? 1 : 0, ramOn: (a[8] & 2048) ? 1 : 0, onBal: (a[8] & 4096) ? 1 : 0, arena: (a[8] & 8192) ? 1 : 0, carry: (a[8] & 16384) ? 1 : 0, sit: (a[8] & 32768) ? 1 : 0,
       atk: a[9], atkT: a[10], stagger: a[11], player: a[12], horse: a[13], owner: a[14], troopKey: a[15], yOffset: a[16],
-      sta: a[17] ?? 100, ammo: a[18] ?? 0, ap: a[19] || 0, drw: a[20] || 0
+      sta: a[17] ?? 100, ammo: a[18] ?? 0, ap: a[19] || 0, drw: a[20] || 0, cmp: a[21] || 0
     });
     if (u.dead && !wasDead) u.deadT = 0;
     if (Math.hypot(u.tx - u.x, u.tz - u.z) > 6) { u.x = u.tx; u.z = u.tz; }
@@ -12913,7 +13119,7 @@ function checkQuest() {
 const setTxt = (id, t) => { const el = $(id); t = String(t); if (el.textContent !== t) el.textContent = t; };
 function updateStatBar(me) {
   const sl = mySlot(), p = worldState.parties[sl];
-  setTxt('dateTxt', dateText(worldState.day));
+  setTxt('dateTxt', SEASON_IC[seasonIdx()] + ' ' + dateText(worldState.day)); applySeasonLook(); // 1.57.0
   setTxt('hudGold', me.test ? '∞' : me.gold);
   const net = me.net || 0, nEl = $('hudNet');
   setTxt('hudNet', (net > 0 ? '+' : '') + net);
@@ -13055,6 +13261,8 @@ function renderClan() {
   h += cmpList(ms).length ? cmpList(ms).map(c => { const d = npcDef(c.i); return d ? `<div class="list-row"><b>${d.P.ic} ${d.n}</b> <small>· ${d.P.n} ${'★'.repeat(d.lv)}</small><br><small style="opacity:.85">${cmpEffTxt(d)} Günlük ücret ${CMP_WAGE[d.lv]}🪙.</small></div>` : ''; }).join('')
     : '<div class="list-row"><small style="opacity:.85">Yanında yoldaş yok. Şehir ve kale hanlarında iş arayan askerler, tüccarlar, hekimler, mühendisler ve soylular bulunur.</small></div>';
   h += lawHtml(ms); // 1.55.0: krallık yasaları
+  h += `<div class="list-row"><span>${SEASON_IC[seasonIdx()]} Mevsim</span><small>${SEASON_FX[seasonIdx()]}</small></div>`; // 1.57.0
+  h += achHtml(ms); // 1.57.0: başarımlar
   $('clanBody').innerHTML = h;
   $('clanBody').querySelectorAll('[data-law]').forEach(b => b.onclick = () => { lawDo(b.dataset.law); setTimeout(renderClan, 300); });
 }
@@ -13998,6 +14206,7 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
       const r = makeSoldier(u.team, u.player >= 0, u.owner, u.troopKey, u.id, u.player >= 0 ? (PL(u.player).wsel || 'w1') : '', u.player < 0 && u.team === 0 ? walkKingdom : 0);
       if (u.player >= 0 && u.id !== myId) r.add(nameSprite(names[u.player] || 'Müttefik'));
       else if (u.boss) { r.add(nameSprite('👑 ' + (u.bossName || bossName || 'Komutan'))); r.scale.setScalar(1.08); }
+      else if (u.cmp) r.add(nameSprite(cmpTag(u))); // 1.57.0: yoldaşın adı başının üstünde
       const tg = innTag(u); if (tg) { const s = nameSprite(tg); s.position.y = u.sit ? 1.95 : 2.25; s.scale.multiplyScalar(0.75); r.add(s); } // 1.50.0
       return r;
     });
@@ -17287,13 +17496,13 @@ const TIPS = {
   w4: '⚔️ Bir orduyla karşılaştın. <b>Saldır / Savaş</b>: savaşa kendin girersin. <b>Askerlerini gönder</b>: savaş kendiliğinden çözülür. <b>Kaç / Vazgeç</b>: savaştan kaçınırsın.',
   w5: '⭐ Seviye atladın! <b>Komutan & Birlik</b> ekranındaki komutan bölümünden puanını dağıt.',
   b1: '🕹️ <b>Savaş!</b> Sol üstteki ✌️/☝️ kontrolü değiştirir. <b>İki parmak:</b> sol çubuk yürütür, ekranın sağını kaydırınca bakarsın; saldırı düğmeleri sağ üstte. <b>Tek parmak:</b> sol çubuk hem yürütür hem döndürür, bakış hep önünde. 🎥 kamerayı yakın/uzak yapar. <b>SALDIR</b>: basılı tut, silah kalkar / yay gerilir; parmağını kaydırarak nişan al, bırakınca vur. İlk kaydırdığın yön vuruş yönünü seçer. Bilgisayarda: WASD, fare, V kamera.',
-  b2: '📣 Savaştan önce 10 saniyelik <b>diziliş</b> var: üstten grup seç (Piyade, Okçu, Atlı), sağ üstteki haritaya dokun, grup oraya dizilir. Savaşta da her grubun kendi emri olur: <b>HÜCUM</b>, <b>TAKİP</b>, <b>TUT</b>, <b>DUVAR</b>, <b>KANAT</b>, <b>GERİ</b>. İlk savaşta HÜCUM yeterli.'
+  b2: '📣 Savaştan önce 15 saniyelik kuş bakışı <b>diziliş</b> var: ekranı sürükleyerek gez, üstten grup seç (Piyade, Okçu, Atlı), araziye ya da haritaya dokun, grup oraya dizilir. Savaşta da her grubun kendi emri olur: <b>HÜCUM</b>, <b>TAKİP</b>, <b>TUT</b>, <b>DUVAR</b>, <b>KANAT</b>, <b>GERİ</b>. İlk savaşta HÜCUM yeterli.'
 };
 let tipsSeen = {};
 try { tipsSeen = JSON.parse(localStorage.getItem('sancak-tips') || '{}'); } catch (e) { }
 const tipQueue = [];
 function tip(id) {
-  if (tipsSeen[id] || tipQueue.includes(id) || !TIPS[id]) return;
+  if (!tutOn() || tipsSeen[id] || tipQueue.includes(id) || !TIPS[id]) return; // 1.57.0: öğretici kapalıysa ipucu da yok
   tipQueue.push(id);
   if (tipQueue.length === 1) showTip();
 }
@@ -17308,6 +17517,8 @@ $('btnTipOk').onclick = () => {
   if (id) { tipsSeen[id] = 1; try { localStorage.setItem('sancak-tips', JSON.stringify(tipsSeen)); } catch (e) { } }
   showTip();
 };
+$('btnTutToggle').textContent = '📖 Öğretici: ' + (tutOn() ? 'Açık' : 'Kapalı');
+$('btnTutToggle').onclick = () => { setTutPref(!tutOn()); showToast(tutOn() ? '📖 Öğretici ve ipuçları açık.' : '📖 Öğretici ve ipuçları kapalı.'); };
 $('btnTipsReset').onclick = () => {
   tipsSeen = {}; try { localStorage.removeItem('sancak-tips'); } catch (e) { }
   showToast('🎓 İpuçları yeniden gösterilecek.');
@@ -17433,7 +17644,7 @@ $('btnCloseKing').onclick = () => $('kingModal').classList.add('hidden');
 
 function updateTopHud() {
   if (gameState === 'menu' || gameState === 'lobby') return;
-  tutorialTick();
+  tutorialTick(); tutTick(0.5);
   storyUI();
   const p0 = worldState.parties[0];
   const p1 = worldState.parties[1];

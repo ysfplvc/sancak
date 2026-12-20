@@ -618,6 +618,7 @@ function finalizeBattleRewards(win, retreat) {
   const enc = worldState.activeEncounter;
   const slots = (enc && enc.slots) || (worldState.allyReinforced ? [0, 1] : [0]);
   const ag = (enc && enc.auto) ? [] : allyReport(enc);
+  if (win && !retreat) for (const s of slots) { const ps = PL(s); ps.bw = (ps.bw || 0) + 1; if (enc && enc.kind === 'siege') ps.sw = (ps.sw || 0) + 1; } // 1.57.0: başarım sayaçları
   if (!win) breakSiegesOf(slots); // 1.45: yenilen ya da çekilen kuşatanın kuşatması dağılır
   if (!(enc && enc.auto)) for (const s of slots) syncSurvivingRoster(worldState.parties[s], s);
   // 1.8: ordudaki lordların sağ kalan askerleri kendi birliklerine döner

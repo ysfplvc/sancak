@@ -173,7 +173,7 @@ function updateTerrainGeometry() {
   }
   p.needsUpdate = true; col.needsUpdate = true;
   terrainMesh.geometry.computeVertexNormals();
-  grassGroup.visible = !isSiegeMode && (BF.k === 'ova' || BF.k === 'orman');
+  grassGroup.visible = !isSiegeMode && (BF.k === 'ova' || BF.k === 'orman') && SEASON_U.snow.value < 0.5; // 1.57.0: karda çimen yok
   if (grassGroup.visible) for (const m of grassGroup.children) { // 1.56: çimen ve çiçekler yeni arazinin yüzüne oturur
     if (m.userData.off === undefined) continue;
     const a = m.instanceMatrix.array;
@@ -235,6 +235,7 @@ function rebuildBfDecor() {
     bfRound = new THREE.InstancedMesh(ROUND_G, M(0x5b8a3c), 160);
     bfTrunk = new THREE.InstancedMesh(CYL(0.17, 0.27, 2.3, 6), mat.wood, 320);
     for (const m of [bfPine, bfRound, bfTrunk]) { m.castShadow = true; m.receiveShadow = true; }
+    seasonMat(bfPine.material, 'p'); seasonMat(bfRound.material, 'r'); // 1.57.0
     battleEnvGroup.add(bfWaterMesh, bfPine, bfRound, bfTrunk);
   }
   bfWaterMesh.visible = BF.k === 'dere' && !isSiegeMode;
@@ -370,7 +371,7 @@ function buildEnvironment() {
   tg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
   tg.computeVertexNormals();
   terrainMesh = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 }));
-  terrainMesh.receiveShadow = true;
+  terrainMesh.receiveShadow = true; seasonMat(terrainMesh.material, 'g'); // 1.57.0
   terrainMesh.name = 'TERRAIN';
   battleEnvGroup.add(terrainMesh);
   buildGrassAndClouds(rng(77));
@@ -381,6 +382,7 @@ function buildEnvironment() {
   const trunk = new THREE.InstancedMesh(CYL(0.17, 0.27, 2.3, 6), mat.wood, 560);
   const rocks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), M(0x8b877a), 120);
   for (const m of [pine, round, trunk, rocks]) { m.castShadow = true; m.receiveShadow = true; battleEnvGroup.add(m); }
+  seasonMat(pine.material, 'p'); seasonMat(round.material, 'r'); // 1.57.0
   fieldScatter = [pine, round, trunk, rocks]; // 1.36.1: kuşatmada gizlenir (arazi düzleşince havada kalıyordu)
   const o = new THREE.Object3D(); const tc = new THREE.Color();
   let ip = 0, ir = 0, it = 0, ik = 0;
@@ -496,6 +498,7 @@ function buildWorldTerrain() {
   // 1.41 Adım 2: Biyoma göre ağaç & kaya malzemeleri ve düşük poligonlu tür geometrileri
   const pineM = M(0xffffff), roundM = M(0xffffff), cypM = M(0xffffff), palmM = M(0xffffff), rockBiomeM = M(0xffffff);
   const snowPineM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true });
+  seasonMat(tMat, 'g'); seasonMat(pineM, 'p'); seasonMat(roundM, 'r'); seasonMat(cypM, 'p'); seasonMat(palmM, 'p'); // 1.57.0: mevsim rengi
   const pineG = PINE_G, roundG = ROUND_G, trunkG = CYL(0.17, 0.27, 2.3, 6), rockG = new THREE.IcosahedronGeometry(1, 0);
   // Karlı çam (alt dallar koyu ladin, üst/uç kısımlar karlı)
   const snowPineG = (() => {

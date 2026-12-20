@@ -535,7 +535,7 @@ function creditHit(by, dmg, killed) {
   } else if (by.troopKey && (by.al || by.gar)) {
     // 1.36.7: müttefik lord ve garnizon askerlerinin öldürdükleri raporda ayrı gösterilir
     if (killed) { const ak = bxp.ak || (bxp.ak = {}), key = by.al ? 'L' + by.al : 'G', g = ak[key] || (ak[key] = {}); g[by.troopKey] = (g[by.troopKey] || 0) + 1; }
-  } else if (by.troopKey && !by.al) {
+  } else if (by.troopKey && !by.al && !by.cmp) {
     const t = bxp.troop[slot];
     t[by.troopKey] = (t[by.troopKey] || 0) + dmg * 0.08 + (killed ? 3 : 0);
     if (killed && bxp.tk) bxp.tk[slot][by.troopKey] = (bxp.tk[slot][by.troopKey] || 0) + 1;
@@ -545,7 +545,7 @@ function creditHit(by, dmg, killed) {
 function syncSurvivingRoster(party, ownerSlot) {
   const nextRoster = createEmptyRoster();
   // 1.3: savaş alanından kaçıp kurtulanlar da birliğe döner
-  const mine = units.filter(u => (!u.dead || u.fled) && u.team === 0 && u.player < 0 && u.owner === ownerSlot && !u.gar && !u.al);
+  const mine = units.filter(u => (!u.dead || u.fled) && u.team === 0 && u.player < 0 && u.owner === ownerSlot && !u.gar && !u.al && !u.cmp); // 1.57.0: yoldaş asker sayılmaz
   for (const u of mine) {
     if (nextRoster[u.troopKey] !== undefined) nextRoster[u.troopKey]++;
   }
@@ -553,7 +553,7 @@ function syncSurvivingRoster(party, ownerSlot) {
   for (const w of waves) if (w.team === 0 && w.owner === ownerSlot && !w.al) for (const k in w.r) if (nextRoster[k] !== undefined) nextRoster[k] += w.r[k];
   // 1.48.0: hekim yoldaş: düşenlerin bir kısmı yaralı olarak kurtulur
   const hek = cmpB(ownerSlot, 'hekim'); let saved = 0;
-  if (hek > 0) for (const u of units) if (u.dead && !u.fled && u.team === 0 && u.player < 0 && u.owner === ownerSlot && !u.gar && !u.al && !u.civ && nextRoster[u.troopKey] !== undefined && Math.random() < hek) { nextRoster[u.troopKey]++; saved++; }
+  if (hek > 0) for (const u of units) if (u.dead && !u.fled && u.team === 0 && u.player < 0 && u.owner === ownerSlot && !u.gar && !u.al && !u.civ && !u.cmp && nextRoster[u.troopKey] !== undefined && Math.random() < hek) { nextRoster[u.troopKey]++; saved++; }
   if (saved) ev(['k', `⚕️ Hekim ${saved} yaralı askeri kurtardı.`]);
   // Asker türü XP havuzu: sağ kalanlar kendi kazandıklarını korur, tamamen yok olan türün havuzu sıfırlanır
   party.txp = party.txp || {};

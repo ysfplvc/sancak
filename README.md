@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.56.0**
+**Version: 1.57.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,12 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.57.0
+- Companions fight beside you: every hired companion now enters battle next to you, with their name above their head. They stay at your side and attack enemies that come near you. Their arms depend on profession and skill (a master veteran fights like a royal guard). A fallen companion is only wounded and is back with you after the battle. Companions do not count as troops
+- Seasons: the calendar's seasons now matter. Spring: volunteers come 20% faster. Summer: dry roads, 5% faster travel. Autumn: harvest, food 20% cheaper, leaves turn orange. Winter: snow covers the map and battlefields, roads are 20% slower, food is 40% dearer, fewer volunteers. The date shows the season's icon; each new season is announced in the news; the clan window shows the current effect
+- Achievements: 14 small goals with small rewards (first victory, 30 troops, a companion, a tournament win, 25 victories, your first fief, taking a castle by siege, capturing a lord, 5 friendly lords, marriage, a revolt, 5000 gold, 500 renown, your own kingdom). They are listed in the clan window
+- Story-style tutorial: in a new campaign an old bard tells your story in 8 short chapters, each with one small goal (walk, enter a settlement, gather 10 men, buy food, win a fight, promote a soldier, hire a companion, reach 50 renown). You can switch it off on the first page or any later page, and turn it back on from the menu ("📖 Tutorial: On/Off"). Turning it off also silences the tips
 
 ### 1.56.0
 - Bigger battlefield: in open-field battles the armies now start about 90 m apart instead of 60 m

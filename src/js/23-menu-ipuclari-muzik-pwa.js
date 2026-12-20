@@ -241,13 +241,13 @@ const TIPS = {
   w4: '⚔️ Bir orduyla karşılaştın. <b>Saldır / Savaş</b>: savaşa kendin girersin. <b>Askerlerini gönder</b>: savaş kendiliğinden çözülür. <b>Kaç / Vazgeç</b>: savaştan kaçınırsın.',
   w5: '⭐ Seviye atladın! <b>Komutan & Birlik</b> ekranındaki komutan bölümünden puanını dağıt.',
   b1: '🕹️ <b>Savaş!</b> Sol üstteki ✌️/☝️ kontrolü değiştirir. <b>İki parmak:</b> sol çubuk yürütür, ekranın sağını kaydırınca bakarsın; saldırı düğmeleri sağ üstte. <b>Tek parmak:</b> sol çubuk hem yürütür hem döndürür, bakış hep önünde. 🎥 kamerayı yakın/uzak yapar. <b>SALDIR</b>: basılı tut, silah kalkar / yay gerilir; parmağını kaydırarak nişan al, bırakınca vur. İlk kaydırdığın yön vuruş yönünü seçer. Bilgisayarda: WASD, fare, V kamera.',
-  b2: '📣 Savaştan önce 10 saniyelik <b>diziliş</b> var: üstten grup seç (Piyade, Okçu, Atlı), sağ üstteki haritaya dokun, grup oraya dizilir. Savaşta da her grubun kendi emri olur: <b>HÜCUM</b>, <b>TAKİP</b>, <b>TUT</b>, <b>DUVAR</b>, <b>KANAT</b>, <b>GERİ</b>. İlk savaşta HÜCUM yeterli.'
+  b2: '📣 Savaştan önce 15 saniyelik kuş bakışı <b>diziliş</b> var: ekranı sürükleyerek gez, üstten grup seç (Piyade, Okçu, Atlı), araziye ya da haritaya dokun, grup oraya dizilir. Savaşta da her grubun kendi emri olur: <b>HÜCUM</b>, <b>TAKİP</b>, <b>TUT</b>, <b>DUVAR</b>, <b>KANAT</b>, <b>GERİ</b>. İlk savaşta HÜCUM yeterli.'
 };
 let tipsSeen = {};
 try { tipsSeen = JSON.parse(localStorage.getItem('sancak-tips') || '{}'); } catch (e) { }
 const tipQueue = [];
 function tip(id) {
-  if (tipsSeen[id] || tipQueue.includes(id) || !TIPS[id]) return;
+  if (!tutOn() || tipsSeen[id] || tipQueue.includes(id) || !TIPS[id]) return; // 1.57.0: öğretici kapalıysa ipucu da yok
   tipQueue.push(id);
   if (tipQueue.length === 1) showTip();
 }
@@ -262,6 +262,8 @@ $('btnTipOk').onclick = () => {
   if (id) { tipsSeen[id] = 1; try { localStorage.setItem('sancak-tips', JSON.stringify(tipsSeen)); } catch (e) { } }
   showTip();
 };
+$('btnTutToggle').textContent = '📖 Öğretici: ' + (tutOn() ? 'Açık' : 'Kapalı');
+$('btnTutToggle').onclick = () => { setTutPref(!tutOn()); showToast(tutOn() ? '📖 Öğretici ve ipuçları açık.' : '📖 Öğretici ve ipuçları kapalı.'); };
 $('btnTipsReset').onclick = () => {
   tipsSeen = {}; try { localStorage.removeItem('sancak-tips'); } catch (e) { }
   showToast('🎓 İpuçları yeniden gösterilecek.');
@@ -387,7 +389,7 @@ $('btnCloseKing').onclick = () => $('kingModal').classList.add('hidden');
 
 function updateTopHud() {
   if (gameState === 'menu' || gameState === 'lobby') return;
-  tutorialTick();
+  tutorialTick(); tutTick(0.5);
   storyUI();
   const p0 = worldState.parties[0];
   const p1 = worldState.parties[1];

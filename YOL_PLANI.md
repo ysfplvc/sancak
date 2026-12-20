@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.56.0 (1.53.0 – 1.56.0 yayında değil; 1.52.0 yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.57.0 (1.53.0 – 1.57.0 yayında değil; 1.52.0 yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -67,20 +67,27 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 ### Savaş
 - ✅ **Arazi etkisi** (1.56.0: eğimli meydan, yüksekten vuruş ve uzun ok menzili) — *Opus.* Tepedeki okçu daha uzağa atar, orman süvariyi yavaşlatır.
 - ✅ **Diziliş** (1.56.0: 15 sn kuş bakışı diziliş; grup seç, yerleştir, taktik ver) — *Opus.* Sıkı saf, kalkan duvarı, kama.
-- **Yoldaş savaşta yanında** — *Opus.* Kıdemli asker yoldaş sahada karakter olarak dövüşür.
+- ✅ **Yoldaş savaşta yanında** (1.57.0) — *Opus.* Kıdemli asker yoldaş sahada karakter olarak dövüşür.
 - ❌ **Kuşatmada lağım kazma** (kullanıcı istemedi, plandan çıkarıldı) — *Opus.* Surun altına tünel kazıp bir bölümünü çökertmek.
 
 ### Dünya
-- **Mevsimler** — *Opus.* Kışın kar, yollar yavaş, erzak pahalı; baharda hasat. Harita görünümü de değişir.
-- **Köylerde gezinti** — *Opus.* Köye girip yürüyebilmek (yeni 3B sahne).
+- ✅ **Mevsimler** (1.57.0) — *Opus.* Kışın kar, yollar yavaş, erzak pahalı; baharda hasat. Harita görünümü de değişir.
+- ⏸️ **Köylerde gezinti** (bekliyor: köy evleri hazır değil) — *Opus.* Köye girip yürüyebilmek (yeni 3B sahne).
 - ✅ **Zindan** (1.53.0) — *Opus.* Esir fikriyle birlikte: kalede esir lordları ziyaret edip konuşmak.
 
 ### Oyuncu deneyimi
-- **Öğretici (tutorial)** — *Sonnet.* İlk 10 dakikada adım adım yol gösteren kısa rehber.
-- **Başarımlar** — *Sonnet.* "İlk kaleni al", "5 lordu kendine çek" gibi küçük ödüller.
-- **Birden çok kayıt yuvası** — *Sonnet.* (Önce şu anki kayıt düzenine bakılacak.)
+- ✅ **Öğretici (tutorial)** (1.57.0: hikâyeli, açılıp kapatılabilir) — *Sonnet.* İlk 10 dakikada adım adım yol gösteren kısa rehber.
+- ✅ **Başarımlar** (1.57.0) — *Sonnet.* "İlk kaleni al", "5 lordu kendine çek" gibi küçük ödüller.
+- ✅ **Birden çok kayıt yuvası** (zaten 1.33'ten beri var: 1 otomatik + 2 elle kayıt) — *Sonnet.* (Önce şu anki kayıt düzenine bakılacak.)
 
 ---
+
+## ✅ Yeni plan Aşama 5–6: yoldaşlar savaşta, mevsimler, başarımlar, hikâyeli öğretici — 1.57.0 (yayında değil)
+- Yoldaşlar savaşta: komutanın yanında doğar, başında adı yazar. Komutanın 11 m yakınına gelen düşmana dalar, yoksa yanında yürür; komutan düşünce serbest dövüşür. Silah mesleğe ve ustalığa göre (asker: 3–5. sv. piyade, kadın asker okçu; diğerleri 1–4. sv.), can 1.6–2 kat. Saf dizilişine, morale, birlik sayısına ve asker XP'sine karışmaz; düşen yoldaş yalnız yaralanır.
+- Mevsimler (takvim 21 günlük mevsim): İlkbahar gönüllü süresi ×0.83; Yaz yol hızı ×1.05; Sonbahar erzak ×0.8; Kış yol hızı ×0.8, erzak ×1.4, gönüllü süresi ×1.2. Hız çarpanı lordları ve herkesi etkiler. Görünüm: dünya ve meydan arazisine, ağaçlara gölgelendirici renk eki (kar, güz turuncusu, kışın çıplak yapraklı ağaç); karda meydan çimeni gizli. Mevsimin ilk iki günü yumuşak geçiş (ilk baharda kar yok). Tarihte mevsim simgesi, mevsim başında haber, klan penceresinde etkisi.
+- Başarımlar: 14 tane (ACHS), günlük denetim, küçük ödül (altın / ün / nüfuz), klan penceresinde liste. Sayaçlar: bw (zafer), sw (kuşatma zaferi), capN (esir), twN (turnuva), riotN (isyan).
+- Hikâyeli öğretici: oyunun giriş hikâyesi kapanınca "Yaşlı Ozan" 8 bölüm anlatır, her bölümün tek hedefi; hedef üstte şerit olarak görünür. İlk sayfada "Hikâyeyle başla / Öğreticiyi kapat"; menüde "📖 Öğretici: Açık/Kapalı" (kapalıysa ipuçları da susar). Eski kayıtta baştan başlamaz. Yalnız tek kişilikte ve ev sahibinde.
+- Kod: `src/js/12e-mevsim-basarim-ogretici.js`. Denenmedi: iki cihazla co-op (misafirde yoldaş adı ve mevsim görünümü), gerçek telefon.
 
 ## ✅ Yeni plan Aşama 4: savaş derinliği — 1.56.0 (yayında değil)
 - Meydan büyüdü: açık arazide ordular ±45'te (90 m arayla) başlar; meydanın şekillendiği alan yarıçapı 50 → 74, savaş haritası yarıçapı 60 → 76.

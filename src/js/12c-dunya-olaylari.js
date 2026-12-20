@@ -13,7 +13,7 @@ const evId = () => (worldState.evN = (worldState.evN || 0) + 1);
 function foodMulAt(s) {
   let m = 1;
   for (const e of wevOn()) if (s && e.k === s.owner) m *= e.ty === 'kit' ? 1.6 : e.ty === 'has' ? 0.7 : 1;
-  return m;
+  return m * seasonFood(); // 1.57.0: kışın pahalı, hasatta ucuz
 }
 const plagueAt = s => !!s && wevOn().some(e => e.ty === 'sal' && e.sid === s.id);
 // yerleşke panelinin başında olay notu
@@ -189,6 +189,6 @@ function tourResult(slot, won) {
   if (st.r < TOUR_ROUNDS.length) { ev(['k', `🏆 ${names[slot]} ${st.r}. turu kazandı! Sıradaki: ${TOUR_ROUNDS[st.r][1]}.`]); return; }
   const S = SETTLEMENTS.find(x => x.id === T.sid);
   ps.gold += TOUR_PRIZE; ps.renown += TOUR_REN; if (S && S.owner > 0) addKRel(slot, S.owner, 5);
-  T.won = names[slot];
+  T.won = names[slot]; ps.twN = (ps.twN || 0) + 1; // 1.57.0: başarım sayacı
   wnews(`🏆 ${names[slot]}, ${S ? S.name : ''} turnuvasının şampiyonu oldu! (+${TOUR_PRIZE}🪙, +${TOUR_REN} ün)`, 1);
 }

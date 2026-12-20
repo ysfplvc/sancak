@@ -172,7 +172,7 @@ function checkQuest() {
 const setTxt = (id, t) => { const el = $(id); t = String(t); if (el.textContent !== t) el.textContent = t; };
 function updateStatBar(me) {
   const sl = mySlot(), p = worldState.parties[sl];
-  setTxt('dateTxt', dateText(worldState.day));
+  setTxt('dateTxt', SEASON_IC[seasonIdx()] + ' ' + dateText(worldState.day)); applySeasonLook(); // 1.57.0
   setTxt('hudGold', me.test ? '∞' : me.gold);
   const net = me.net || 0, nEl = $('hudNet');
   setTxt('hudNet', (net > 0 ? '+' : '') + net);
@@ -314,6 +314,8 @@ function renderClan() {
   h += cmpList(ms).length ? cmpList(ms).map(c => { const d = npcDef(c.i); return d ? `<div class="list-row"><b>${d.P.ic} ${d.n}</b> <small>· ${d.P.n} ${'★'.repeat(d.lv)}</small><br><small style="opacity:.85">${cmpEffTxt(d)} Günlük ücret ${CMP_WAGE[d.lv]}🪙.</small></div>` : ''; }).join('')
     : '<div class="list-row"><small style="opacity:.85">Yanında yoldaş yok. Şehir ve kale hanlarında iş arayan askerler, tüccarlar, hekimler, mühendisler ve soylular bulunur.</small></div>';
   h += lawHtml(ms); // 1.55.0: krallık yasaları
+  h += `<div class="list-row"><span>${SEASON_IC[seasonIdx()]} Mevsim</span><small>${SEASON_FX[seasonIdx()]}</small></div>`; // 1.57.0
+  h += achHtml(ms); // 1.57.0: başarımlar
   $('clanBody').innerHTML = h;
   $('clanBody').querySelectorAll('[data-law]').forEach(b => b.onclick = () => { lawDo(b.dataset.law); setTimeout(renderClan, 300); });
 }
