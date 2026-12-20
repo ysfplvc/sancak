@@ -400,6 +400,27 @@
   <div style="text-align:right;margin-top:8px"><button class="btn xs primary" id="btnTipOk">Anladım</button></div>
 </div>
 
+<!-- 1.60.1: YÜKLENİYOR ekranı. Oyun kodu ve modeller gelene kadar menü görünmez; hazır olunca bu ekran kalkar ve menü açılır. -->
+<div id="loading">
+  <div class="ld-box">
+    <h1>SANCAK</h1>
+    <div class="ld-spin"></div>
+    <div class="ld-txt" id="ldTxt">Yükleniyor…</div>
+    <div class="ld-bar"><i id="ldBar"></i></div>
+    <div class="ld-sub" id="ldSub">İlk açılış biraz sürebilir.</div>
+  </div>
+</div>
+<script>
+// Oyun kodu bir süre sonra hâlâ gelmediyse (ağ yok, bağlantı koptu) kullanıcı donmuş ekrana bakmasın
+setTimeout(function () {
+  var l = document.getElementById('loading');
+  if (l && !l.classList.contains('done')) {
+    document.getElementById('ldTxt').textContent = 'Yükleme uzun sürüyor…';
+    document.getElementById('ldSub').innerHTML = 'İnternet bağlantını kontrol et, sonra <a href="" onclick="location.reload();return false" style="color:#f2c94c">sayfayı yenile</a>.';
+  }
+}, 25000);
+</script>
+
 <!-- ANA MENÜ -->
 <div class="screen" id="menu">
   <div class="card">

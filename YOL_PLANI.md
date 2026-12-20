@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.60.0 (yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.60.1 (1.60.1 yayında değil; 1.60.0 yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -81,6 +81,10 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 - ✅ **Birden çok kayıt yuvası** (zaten 1.33'ten beri var: 1 otomatik + 2 elle kayıt) — *Sonnet.* (Önce şu anki kayıt düzenine bakılacak.)
 
 ---
+
+## ✅ Yükleniyor ekranı — 1.60.1 (yayında değil)
+
+- Açılışta menü, oyun kodu ve modeller gelmeden görünüyor, düğmeler tıklanmıyordu. Artık `#loading` ekranı (ilerleme çubuğu: yüklenen model sayısı) menüyü örter; en son dosya `99-yukleme-bitti.js` her şey hazır olunca kaldırır. 25 sn sonra hâlâ gelmediyse "sayfayı yenile" uyarısı çıkar.
 
 ## ✅ Karşılaşma sohbeti ve savaş planı — 1.60.0 (yayında)
 

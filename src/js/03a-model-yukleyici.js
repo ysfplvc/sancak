@@ -2,12 +2,20 @@
 // Modeller assets/ klasöründen yüklenir. Yüklenemezse (ağ yok, dosya yok) oyun kodla çizilen eski yapılarla çalışmaya devam eder.
 // Üst düzey await: oyun, modeller hazır olunca (en çok 8-12 sn) başlar; sahne kurucular modeli eşzamanlı kullanabilsin diye.
 const MODELS = {};
+// 1.60.1: yükleme ekranındaki ilerleme çubuğu
+let ldN = 0, ldTot = 1;
+function ldStep() {
+  ldN++;
+  const t = document.getElementById('ldTxt'), b = document.getElementById('ldBar');
+  if (t && !document.getElementById('loading').classList.contains('done')) { t.textContent = `Modeller yükleniyor… ${Math.min(ldN, ldTot)} / ${ldTot}`; if (b) b.style.width = Math.min(96, 8 + 88 * ldN / ldTot) + '%'; }
+}
 async function loadModel(key, url, ms = 8000) {
   try {
     const gltf = await Promise.race([new GLTFLoader().loadAsync(url), new Promise((_, no) => setTimeout(() => no(new Error('zaman aşımı')), ms))]);
     gltf.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     MODELS[key] = gltf.scene;
   } catch (e) { console.warn('model yüklenemedi:', key, e); }
+  ldStep();
 }
 // 1.46.1: şehirlerin "_Sloped" (eğimli zemin) modelleri yüklenmez: haritada her yerleşkenin zemini düz. Gerekirse WORLD_MODEL_KEYS'e eklenir.
 // 1.46: dünya haritası yerleşke modelleri (5 krallık stilinde köy, şehir, kale + 5 meslek köyü). Hepsi aynı anda yüklenir.
@@ -33,6 +41,7 @@ const LAYOUT_MODEL_KEYS = (() => {
     return [...new Set(((o && o.list) || []).map(e => e.st).filter(k => typeof k === 'string' && /^(City|Castle|Village)_[A-Za-z_]+$/.test(k) && !WORLD_MODEL_KEYS.includes(k)))];
   } catch (err) { return []; }
 })();
+ldTot = 1 + WORLD_MODEL_KEYS.length + HIDEOUT_MODEL_KEYS.length + WALK_MODEL_KEYS.length + LAYOUT_MODEL_KEYS.length;
 await Promise.all([loadModel('tasev', 'assets/tasev.glb'), ...[...WORLD_MODEL_KEYS, ...HIDEOUT_MODEL_KEYS, ...WALK_MODEL_KEYS, ...LAYOUT_MODEL_KEYS].map(k => loadModel(k, 'assets/' + k + '.glb', 12000))]);
 // modelden kopya: geometri ve malzeme paylaşılır (ek GPU belleği yok)
 function modelClone(key, x, y, z, ry = 0, s = 1) {
