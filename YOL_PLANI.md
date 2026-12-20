@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.59.0 (1.53.0 – 1.59.0 yayında değil; 1.52.0 yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.59.0 (yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -82,13 +82,13 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 
 ---
 
-## ✅ Düzeltmeler ve harita birlikleri — 1.59.0 (yayında değil)
+## ✅ Düzeltmeler ve harita birlikleri — 1.59.0 (yayında)
 
 - **Hata:** 1.53.0'da zindan düğmesi eklenirken "içeri gir ve konakla" düğmesi kayboldu; şehir ve kaleye girilemiyor, gezinti açılmıyordu. Düzeltildi (19-yerleske-paneli). Gezinti yalnız şehir ve kalede; köyde gezinti yok.
 - **İşletmeler yalnız şehirde** (`BIZ_TYPES.where`, `bizBuildBlock`, panel). Köy ve kaledeki eski işletmeler ilk ödemede kapanır, kurulum bedeli geri ödenir. Ödeme 21 günde bir (`BIZ_DAYS`).
 - **Haritadaki birlikler:** `makeMapPawn` yeniden yapıldı: gerçek oranlı at (savaştaki atın gövdesi), miğferli, zincir zırhlı, pelerinli süvari, elinde sancak. Gövde malzeme başına tek parça, dört bacak ayrı; `pawnGait` yürürken adım attırır, dururken durdurur. Lord, çete ve kervan muhafızı da aynı modeli kullanır (at donu kişiye göre değişir).
 
-## ✅ Zaman, ekonomi, yük ve gece-gündüz — 1.58.0 (yayında değil)
+## ✅ Zaman, ekonomi, yük ve gece-gündüz — 1.58.0 (yayında)
 - Gün 6 sn → 15 sn (`DAY_SEC`, 01-ayarlar). Günlük erzak ve maaş aynı kaldı: aynı yolculuk 2,5 kat az gün sürer, o kadar ucuzdur. Pasif gelir günde ×2: şehir 44, kale 24 (`SEAT_INC`), tımar köy 10 / kale 28 / şehir 48, paralı asker ücreti ×2, işletme 30 yerine 15 günde bir öder (`BIZ_DAYS`). Kuşatma aracı yapımı gerçek saniyeyle aynı, gün sayısı DAY_SEC'e göre yazılır. Gün sayısıyla ölçülen süreler (olaylar 30–45 gün, mevsim 21 gün, ateşkes, casus, yasa kilidi) gerçek zamanda 2,5 kat uzadı; bilerek böyle bırakıldı.
 - Kayıbalık – Yeşilova 216 m. 12 m/sn ile tek yön 18 sn: eskiden 3 gün, şimdi 1,2 gün.
 - Harita hızı en yavaş askere göre: yaya 12, ağır zırhlı yaya (zırh 6+) 10,8, atlı 16 m/sn. Lord ve kervan hızları değişmedi.
@@ -99,14 +99,14 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 - Düzeltme: alt bardaki erzak sayısı hiç güncellenmiyordu (hep 45).
 - Kod: `src/js/12f-gun-yuk-hiz.js`. Denenmedi: iki cihazla co-op, telefon, uzun oyunda ekonomi dengesi.
 
-## ✅ Yeni plan Aşama 5–6: yoldaşlar savaşta, mevsimler, başarımlar, hikâyeli öğretici — 1.57.0 (yayında değil)
+## ✅ Yeni plan Aşama 5–6: yoldaşlar savaşta, mevsimler, başarımlar, hikâyeli öğretici — 1.57.0 (yayında)
 - Yoldaşlar savaşta: komutanın yanında doğar, başında adı yazar. Komutanın 11 m yakınına gelen düşmana dalar, yoksa yanında yürür; komutan düşünce serbest dövüşür. Silah mesleğe ve ustalığa göre (asker: 3–5. sv. piyade, kadın asker okçu; diğerleri 1–4. sv.), can 1.6–2 kat. Saf dizilişine, morale, birlik sayısına ve asker XP'sine karışmaz; düşen yoldaş yalnız yaralanır.
 - Mevsimler (takvim 21 günlük mevsim): İlkbahar gönüllü süresi ×0.83; Yaz yol hızı ×1.05; Sonbahar erzak ×0.8; Kış yol hızı ×0.8, erzak ×1.4, gönüllü süresi ×1.2. Hız çarpanı lordları ve herkesi etkiler. Görünüm: dünya ve meydan arazisine, ağaçlara gölgelendirici renk eki (kar, güz turuncusu, kışın çıplak yapraklı ağaç); karda meydan çimeni gizli. Mevsimin ilk iki günü yumuşak geçiş (ilk baharda kar yok). Tarihte mevsim simgesi, mevsim başında haber, klan penceresinde etkisi.
 - Başarımlar: 14 tane (ACHS), günlük denetim, küçük ödül (altın / ün / nüfuz), klan penceresinde liste. Sayaçlar: bw (zafer), sw (kuşatma zaferi), capN (esir), twN (turnuva), riotN (isyan).
 - Hikâyeli öğretici: oyunun giriş hikâyesi kapanınca "Yaşlı Ozan" 8 bölüm anlatır, her bölümün tek hedefi; hedef üstte şerit olarak görünür. İlk sayfada "Hikâyeyle başla / Öğreticiyi kapat"; menüde "📖 Öğretici: Açık/Kapalı" (kapalıysa ipuçları da susar). Eski kayıtta baştan başlamaz. Yalnız tek kişilikte ve ev sahibinde.
 - Kod: `src/js/12e-mevsim-basarim-ogretici.js`. Denenmedi: iki cihazla co-op (misafirde yoldaş adı ve mevsim görünümü), gerçek telefon.
 
-## ✅ Yeni plan Aşama 4: savaş derinliği — 1.56.0 (yayında değil)
+## ✅ Yeni plan Aşama 4: savaş derinliği — 1.56.0 (yayında)
 - Meydan büyüdü: açık arazide ordular ±45'te (90 m arayla) başlar; meydanın şekillendiği alan yarıçapı 50 → 74, savaş haritası yarıçapı 60 → 76.
 - Kuş bakışı diziliş (15 sn): kamera ordunun 58 m üstünde ve 44 m gerisinde. Sürükle = kaydır, dokun = seçili grubu araziye diz (kendi yarımız, z < −14). Yerleştirilen grup sonra HÜCUM/KANAT seçilse de yerinden başlar. Savaş haritasında tepeler açık, çukurlar koyu, su mavi, orman koyu yeşil.
 - Eğimli arazi: her meydanın tohumundan 3–4 yumuşak tepe/çukur ve hafif yatıklık (toplam 6–8 m fark). Çimen ve çiçekler yeni yüzeye oturur. Yüksekteki okçunun menzili yükseklik farkı × 1.3 m (en çok +10) uzar; yakın dövüşte yukarıdan vuruş zaten güçlü. Düşman kendi yarısındaki en yüksek yeri bulur, yükseklik lehineyse orada bekler.
@@ -114,21 +114,21 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 - Asker zekâsı: hedef dağıtımı (2'den çok kişinin sardığı düşman cezalı), atlı mızrakçı duvarından kaçar, okçuya ve kaçana dalar; piyade grubunun önüne fırlamaz; ok yiyen kalkanlı piyade 3 sn kalkan kaldırarak ilerler; okçu dost askerle boğuşan düşmana atmaz, yaklaşan piyadeden en çok 5 sn geri adım atar; yaralı (%35 altı) asker daha sık savunur.
 - Denenmedi: iki cihazla co-op'ta kuş bakışı diziliş, gerçek telefonda performans.
 
-## ✅ Yeni plan Aşama 3: krallık ve hanedan — 1.55.0 (yayında değil)
+## ✅ Yeni plan Aşama 3: krallık ve hanedan — 1.55.0 (yayında)
 - Lord kişilikleri (kimlikten hesaplanır, 10'ar lord): ⚖️ Onurlu (görev ve serbest bırakma ilişkisi 1.5 kat, hediyeden +2), 🔥 Hırslı (krallığın onunkinden güçlüyse ikna eşiği −10, hediyeden +4), 💰 Açgözlü (hediyeden +9, ikna bedeli %25 ucuz, eşik −5). Lord konuşmasında "🎁 Hediye ver (150🪙)". Konuşma penceresinde ve ansiklopedide yazar.
 - Krallık yasaları (kendi krallığın varken, klan penceresinde): vergi düşük / olağan / ağır (gelir %70 / %100 / %135; 10 günde bir lordlarla +2 / 0 / −2, yerleşkelerle +1 / 0 / −1) ve asker toplama olağan / halk milisi (gönüllüler %40 hızlı, lordlar −1) / feodal hizmet (lordların asker toplaması %40 hızlı, lordlar +1, gönüllüler %30 yavaş). Değiştirmek 25🔷 nüfuz, 20 gün kilit.
 - Evlilik (ün 120+, bir kez): lordun ailesinden (ilişki 40+, çeyiz 300🪙, lord +15, kral +5) ya da kral hanedanından (bakış 30+, çeyiz 600🪙; kendi krallığın varsa 90 gün pakt + ittifak). Eş klan penceresinde; günde +0.2🔷.
 - Casusluk: yabancı kale/şehre casus (150🪙), 2 gün sonra rapor (garnizon dökümü, içerideki lordlar, krallığın seferleri), 30 gün kalır. İsyan (400🪙, şans %15–60 garnizona göre): garnizon %45 erir; yakalanırsa krallıkla −15, kralla −10.
 - Kod: `src/js/12d-krallik-hanedan.js`. Denenmedi: iki cihazla co-op.
 
-## ✅ Yeni plan Aşama 2: rastgele olaylar ve turnuvalar — 1.54.0 (yayında değil)
+## ✅ Yeni plan Aşama 2: rastgele olaylar ve turnuvalar — 1.54.0 (yayında)
 - 30–45 günde bir olay (1.55.0'da 12–20 günden seyreltildi): kıtlık (bir krallıkta erzak 25 gün %60 pahalı, gönüllüler yarıya), salgın (şehrin garnizonu erir, 20 gün yakınında kalan ordu her gün ~%4 asker kaybeder), hasat bayramı (15 gün erzak %30 ucuz, köyler dolu), göçmenler, haydut ayaklanması (çevredeki çeteler 1.6 kat büyür, köy yağmalanır).
 - Seçim soran olaylarda ulak portreli pencereyle gelir: ambarları aç (200🪙, kendi krallığında kıtlık), bayrama bağış (100🪙 → ün +4, lordlarla +3), göçmenleri askere al ya da köyüne yerleştir. Süren olaylar yerleşke adının altında yazar.
 - Turnuva: 30–45 günde bir dost şehirde 15 gün. Şehirde gez → Arena: giriş 60🪙, 3 tur (Kılıç ustası, Yeniçeri şampiyonu, Turnuva şampiyonu). Şampiyon 450🪙 + 10 ün + o krallığın lordlarıyla +5. Yenilen ya da çekilen elenir. Bekleyen "arena ödülü" işi böylece çözüldü (sıradan arena maçları yine yalnız ustalık verir).
 - Esir lordu karşılıksız bırakmak artık lordla +12, kralıyla +2 (zindandan +10 / +2).
 - Kod: `src/js/12c-dunya-olaylari.js`. Denenmedi: iki cihazla co-op'ta olay ve turnuva.
 
-## ✅ Yeni plan Aşama 1: esir lord, fidye ve zindan — 1.53.0 (yayında değil)
+## ✅ Yeni plan Aşama 1: esir lord, fidye ve zindan — 1.53.0 (yayında)
 - Sahada ordusu yenilen lord %65 olasılıkla esir düşer (Kara Bey hep kaçar). Karar penceresi savaştan sonra kendiliğinden açılır.
 - Seçenekler: fidye (krallığı hemen öder), karşılıksız serbest bırak (lordla ilişki +12, kralıyla +2), en yakın kale/şehrinin zindanına at (lord −15, kral −10).
 - Zindandaki lord yeni ordu kuramaz; fidyesi günde %2 artar (en çok 1.6 kat). Yerleşke panelinden "⛓️ Zindan" ile ziyaret: konuş, fidyeyle bırak, serbest bırak, krallığına katılmaya ikna et (şans esir gün sayısı ve ilişkiyle artar; katılırsa eski krallığına yeni lord gelir).
