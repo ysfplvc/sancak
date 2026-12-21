@@ -96,7 +96,7 @@ function aedOpen() {
   AED.city = !!SG.city; AED.ck = AED.city ? 't' : 'c';
   AED.sid = worldState.activeEncounter && worldState.activeEncounter.targetId;
   aedFromCurrent();
-  Object.assign(AED, { on: true, sel: null, drag: null, pan: null, rot: null, dirty: false });
+  Object.assign(AED, { on: true, sel: null, drag: null, pan: null, rot: null, dirty: false, hist: [], redo: [], last: null });
   const xs = SG.poly.map(p => p[0]), zs = SG.poly.map(p => p[1]), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...zs) - Math.min(...zs);
   AED.cam = { x: (Math.max(...xs) + Math.min(...xs)) / 2, z: (Math.max(...zs) + Math.min(...zs)) / 2, d: Math.max(w, h * 1.3) * 0.95, yaw: 0, pit: 1.15 };
   aedBuildUI(); aedApply();
@@ -106,6 +106,7 @@ function aedOpen() {
 function aedApply() {
   const ck = AED.ck, city = AED.city;
   AVLU[ck] = { d: AED.d, o: AED.o, v: AED.v, p: AED.p };
+  aedRecord();
   sgLayoutApply(ck); sgVenuesApply(ck);
   sgRebuildWalls(city); buildWalkVenues(city);
   const G = sgAutoGraph(city); G.adj = G.n.map(() => []); for (const [a, b] of G.e) { G.adj[a].push(b); G.adj[b].push(a); }
@@ -117,6 +118,24 @@ function aedApply() {
   AED.conf = aedConflicts();
   aedLines(); aedInfo();
 }
+// 1.66: geri al / yinele. Her değişiklikten önceki düzen bir yığında saklanır (en çok 100 adım)
+const aedSnapState = () => JSON.stringify({ d: AED.d, o: AED.o, v: AED.v, p: AED.p });
+function aedRecord() {
+  const cur = aedSnapState();
+  if (AED.last && cur !== AED.last) { AED.hist.push(AED.last); if (AED.hist.length > 100) AED.hist.shift(); AED.redo = []; }
+  AED.last = cur; aedUndoBtns();
+}
+function aedUndoBtns() { const u = $('aedUndo'), r = $('aedRedo'); if (u) u.disabled = !AED.hist.length; if (r) r.disabled = !AED.redo.length; }
+function aedRestore(from, to, msg) {
+  if (AED.drag) return;
+  if (!from.length) return showToast(msg[1]);
+  to.push(AED.last); const st = JSON.parse(from.pop());
+  Object.assign(AED, { d: st.d, o: st.o, v: st.v, p: st.p, sel: null, dirty: true });
+  AED.last = aedSnapState(); // aedApply yeni adım saymasın
+  aedApply(); aedSyncInputs(); showToast(msg[0]);
+}
+const aedUndo = () => aedRestore(AED.hist, AED.redo, ['↶ Geri alındı.', 'Geri alınacak bir şey yok.']);
+const aedRedo = () => aedRestore(AED.redo, AED.hist, ['↷ Yinelendi.', 'Yinelenecek bir şey yok.']);
 // --- Öğeler: o yapı, v mekân, p eşya, t kule/burç, s ön sur merdiveni, i iç sur merdiveni, w sur köşesi. Kutular [ortaX, ortaZ, yarıX, yarıZ] ---
 const aedTwBox = (x, z, t) => t[4] === 'b' ? [x, SG.WZ - SG.WT - 1.8, t[2] / 2, t[3] / 2] : [x, z, t[2] / 2, t[3] / 2];
 function aedStBox(xb, xt, inner) {
@@ -269,6 +288,7 @@ function aedBuildUI() {
   const d = AED.d, num = (id, lab, v, mn, mx) => `<label>${lab}<input type="number" id="${id}" value="${v}" min="${mn}" max="${mx}" step="1"></label>`;
   ui.innerHTML = `<div class="t">🛠️ Avlu düzenleyici · ${AED.city ? 'Şehir' : 'Kale'}</div>
 <div class="sel" id="aedSel"></div>
+<div class="r"><button class="btn" id="aedUndo">↶ Geri al (Ctrl+Z)</button><button class="btn" id="aedRedo">↷ Yinele (Ctrl+Y)</button></div>
 <div class="r"><button class="btn" id="aedRot">↻ Döndür (R)</button><button class="btn" id="aedDel">🗑️ Sil (Del)</button></div>
 <div id="aedConf" class="cf"></div>
 <div class="h">Ekle</div><select id="aedAdd">${opts}</select><div class="r"><button class="btn" id="aedAddB">➕ Görünen yerin ortasına ekle</button></div>
@@ -280,10 +300,11 @@ ${AED.city ? num('aedI', 'İç sur (kapıdan, m)', Math.round(d.IZ - SG.WZ), 10,
 <div class="h">Düzen</div>
 <div class="r"><button class="btn primary" id="aedSave">💾 Kaydet</button><button class="btn" id="aedExp">📤 Dışa aktar</button></div>
 <div class="r"><button class="btn" id="aedReset">↺ Varsayılana dön</button><button class="btn" id="aedExit">✖ Çık (F9)</button></div>
-<div class="help">Sol tık: seç · sürükle: taşı (0,5 m adım) · boş yerde sürükle: kaydır · sağ tık sürükle: kamerayı döndür / yatır · tekerlek: yakınlaş · WASD / oklar: kaydır · Q / E: döndür · Esc: seçimi bırak.<br>
+<div class="help">Sol tık: seç · sürükle: taşı (0,5 m adım) · boş yerde sürükle: kaydır · sağ tık sürükle: kamerayı döndür / yatır · tekerlek: yakınlaş · WASD / oklar: kaydır · Q / E: döndür · Esc: seçimi bırak · Ctrl+Z: geri al · Ctrl+Y (ya da Ctrl+Shift+Z): yinele.<br>
 Surlar ayrı ayrı duvarlardır. Duvarın ortasından tutup sürükle: bütün duvar kayar. Uçlarındaki pembe kareyi sürükle: duvar uzar, kısalır, yön değiştirir; uç başka bir duvarın ucuna 2 m yaklaşınca yapışır. R duvarı 15° döndürür. "Duvar ekle" yeni duvar koyar, "Duvarı böl" seçili duvarı ortasından ikiye ayırır (köşe yapmak için). Duvar seçiliyken kule eklersen kule duvarın ortasına konur. Ön sur düz kalır, kapısı ortadadır; iki ucundaki kuleler sabittir. Ön burçlar ve ön sur merdivenleri ön sur boyunca kayar.<br>
 Kırmızı çerçeve çakışma demektir (engel değil, uyarı). Kaydet bu bilgisayarda saklar; herkes için varsayılan yapmak için Dışa aktar dosyasını Claude'a gönder.</div>`;
   document.body.appendChild(ui);
+  $('aedUndo').onclick = aedUndo; $('aedRedo').onclick = aedRedo; aedUndoBtns();
   $('aedRot').onclick = aedRotate; $('aedDel').onclick = aedDelete; $('aedAddB').onclick = aedAdd; $('aedWallB').onclick = aedWalls; $('aedVtx').onclick = aedAddVertex; $('aedWallAdd').onclick = () => { $('aedAdd').value = 'w:g'; aedAdd(); };
   $('aedSave').onclick = aedSave; $('aedExp').onclick = aedExport; $('aedReset').onclick = aedReset; $('aedExit').onclick = aedClose;
   ov.addEventListener('contextmenu', e => e.preventDefault());
@@ -436,7 +457,9 @@ addEventListener('keydown', e => {
   if (!AED.on) { if (e.key === 'F9' && DEV && DESKTOP) { e.preventDefault(); aedOpen(); } return; }
   e.stopPropagation();
   if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { if (e.key === 'Enter' && e.target.type === 'number') aedWalls(); return; }
-  const k = e.key.toLowerCase(), c = AED.cam, fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), st = Math.max(2, c.d * 0.04);
+  const k = e.key.toLowerCase(), c = AED.cam;
+  if (e.ctrlKey || e.metaKey) { if (k === 'z' && !e.shiftKey) aedUndo(); else if (k === 'y' || (k === 'z' && e.shiftKey)) aedRedo(); else return; e.preventDefault(); return; }
+  const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), st = Math.max(2, c.d * 0.04);
   if (k === 'r') aedRotate(); else if (k === 'delete' || k === 'backspace') aedDelete();
   else if (k === 'escape') { AED.sel = null; aedLines(); aedInfo(); }
   else if (k === 'q') c.yaw -= 0.15; else if (k === 'e') c.yaw += 0.15; else if (k === 'f9') aedClose();

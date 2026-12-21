@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.65.0 (yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.66.0 (yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -81,6 +81,9 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 - ✅ **Birden çok kayıt yuvası** (zaten 1.33'ten beri var: 1 otomatik + 2 elle kayıt) — *Sonnet.* (Önce şu anki kayıt düzenine bakılacak.)
 
 ---
+
+## ✅ Avlu düzenleyicide geri al — 1.66.0 (yayında)
+- ✅ ↶ Geri al (Ctrl+Z) ve ↷ Yinele (Ctrl+Y ya da Ctrl+Shift+Z) düğmeleri; taşıma, döndürme, ekleme, silme, duvar bölme, sur ölçüleri ve varsayılana dönüş geri alınabilir (en çok 100 adım)
 
 ## ✅ Sur duvarları tek tek — 1.65.0 (yayında)
 
