@@ -87,27 +87,42 @@ function avluLoad() {
 }
 let AVLU = avluLoad();
 const SG_DEF_D = { t: { CW: 76, BZ: 106, IZ: 74, st: 58, sl: 8.4, kx: 60 }, c: { CW: 72, BZ: 92, IZ: 0, st: 24.6, sl: 7.4, kx: 52 } };
-// 1.64.0: sur verisi serbest. d: { CW: ön surun yarı boyu, IZ: iç sur (şehir), pts: ön surun sağ ucundan başlayıp sol ucuna dönen sur köşeleri [[x, z]],
+// 1.65.0: sur verisi tamamen serbest. d: { CW: ön surun yarı boyu, IZ: iç sur (şehir), ws: ayrı ayrı sur duvarları [[x0, z0, x1, z1]] (açık uçlu, istenen yerde),
 // tw: kuleler [x, z, en, boy, tür ('t' kule, 'b' ön burç: surun önünde, yalnız x'i değişir), yükseklik], st: ön sur merdivenleri [[dip x, tepe x]], ist: iç sur merdivenleri }
 // Ön sur (kapısı ortada, düz) ve iki ucundaki köşe kuleleri sabittir: kuşatma onlara göre işler.
 function sgWallD(city) {
   const ck = city ? 't' : 'c', L = AVLU[ck], o = (L && L.d) || SG_DEF_D[ck];
-  if (o.pts) return o;
+  if (o.ws) return o;
+  if (o.pts) { // 1.64.0 biçimi: köşe zinciri -> duvar parçaları
+    const ch = [[o.CW, SG.WZ], ...o.pts, [-o.CW, SG.WZ]], d = { CW: o.CW, IZ: o.IZ || 0, ws: [], tw: o.tw, st: o.st, ist: o.ist || [] };
+    for (let i = 0; i < ch.length - 1; i++) d.ws.push([ch[i][0], ch[i][1], ch[i + 1][0], ch[i + 1][1]]);
+    if (L && L.d) L.d = d;
+    return d;
+  }
   const { CW, BZ, IZ, st, sl, kx } = o, H = SG.WH; // eski biçim (1.63.0) ya da varsayılan ölçüler
   const tw = [[-CW, BZ, 7, 7, 't', H + 3.2], [CW, BZ, 7, 7, 't', H + 3.2], [-kx, 0, 5.8, 3.8, 'b'], [kx, 0, 5.8, 3.8, 'b']];
   if (city) tw.push([0, BZ, 8, 6, 't', H + 3.6]);
-  const d = { CW, IZ: IZ || 0, pts: [[CW, BZ], [-CW, BZ]], tw, st: [[-st, -(st + sl)], [-13.2, -4.8], [13.2, 4.8], [st, st + sl]], ist: city ? [[-16, -10], [16, 10]] : [] };
+  const d = { CW, IZ: IZ || 0, ws: [[CW, SG.WZ, CW, BZ], [CW, BZ, -CW, BZ], [-CW, BZ, -CW, SG.WZ]], tw, st: [[-st, -(st + sl)], [-13.2, -4.8], [13.2, 4.8], [st, st + sl]], ist: city ? [[-16, -10], [16, 10]] : [] };
   if (L && L.d) L.d = d; // kayıtlı eski düzen yeni biçime geçer
   return d;
 }
 const sgD = sgWallD;
-// Sur çokgeni: kenarlar (a: başlangıç, d: yön, L: boy, n: içe bakan dik), içinde mi, bir z'deki genişliği
-function sgPolyBuild() {
-  const W = SG, P = W.poly, n = P.length; let A = 0;
+// 1.65.0: avlu alanı (poly) surların, yapıların ve ön surun dışbükey zarfıdır; sur duvarları (segs) bu alanın içinde serbest durur.
+// segs: 0 ön sur, sonra d.ws sırasıyla (a: başlangıç, d: yön, L: boy, n: avlunun ortasına bakan dik). hsegs: zarfın kenarları (içe bakan dik)
+function sgPolyBuild(D, city) {
+  const W = SG, Z = W.WZ, hp = [[-D.CW, Z], [D.CW, Z], [-D.CW, Z + 24], [D.CW, Z + 24]];
+  for (const q of D.ws) hp.push([q[0], q[1]], [q[2], q[3]]);
+  for (const o of SG_OBS[city ? 't' : 'c'] || []) hp.push([o[0] - o[2], o[1] - o[3]], [o[0] + o[2], o[1] + o[3]], [o[0] - o[2], o[1] + o[3]], [o[0] + o[2], o[1] - o[3]]);
+  const P = W.poly = sgHull(hp), n = P.length; let A = 0;
   for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; A += a[0] * b[1] - b[0] * a[1]; }
   const sg = A >= 0 ? 1 : -1;
-  W.segs = P.map((a, i) => { const b = P[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-6, d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; return { i, a, b, L, d, n: [-d[1] * sg, d[0] * sg] }; });
+  W.hsegs = P.map((a, i) => { const b = P[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-6, d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; return { a, b, L, d, n: [-d[1] * sg, d[0] * sg], f: Math.abs(a[1] - Z) < 0.01 && Math.abs(b[1] - Z) < 0.01 }; });
   W.pc = [P.reduce((s, p) => s + p[0], 0) / n, P.reduce((s, p) => s + p[1], 0) / n];
+  W.segs = [[-D.CW, Z, D.CW, Z], ...D.ws].map((q, i) => {
+    const a = [q[0], q[1]], b = [q[2], q[3]], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-6, d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+    let nn = [-d[1], d[0]]; if (nn[0] * (W.pc[0] - (a[0] + b[0]) / 2) + nn[1] * (W.pc[1] - (a[1] + b[1]) / 2) < 0) nn = [d[1], -d[0]];
+    return { i, a, b, L, d, n: nn };
+  });
 }
 function sgPolyIn(x, z) {
   const P = SG.poly; let c = false;
@@ -120,15 +135,19 @@ function sgInside(x, z, m) {
   for (const s of SG.segs) { const rx = x - s.a[0], rz = z - s.a[1], t = rx * s.d[0] + rz * s.d[1], q = rx * s.n[0] + rz * s.n[1]; if (t > -m && t < s.L + m && q < m && q > -m) return false; }
   return true;
 }
-// yerdeki birimi avlunun içinde tutar (ön sur hariç: onu kapı/gedik kuralı tutar)
+// yerdeki birimi avlu alanında tutar, sur duvarlarının içinden geçirmez (hangi yanındaysa o yana itilir). Ön sur hariç: onu kapı/gedik kuralı tutar
 function sgKeepIn(x, z, m) {
   const W = SG;
-  for (let it = 0; it < 3; it++) {
+  for (let it = 0; it < 4; it++) {
     let mv = false;
     for (const s of W.segs) {
       if (!s.i) continue;
       const rx = x - s.a[0], rz = z - s.a[1], t = rx * s.d[0] + rz * s.d[1]; if (t < -m || t > s.L + m) continue;
-      const q = rx * s.n[0] + rz * s.n[1]; if (q < m && q > -8) { x += s.n[0] * (m - q); z += s.n[1] * (m - q); mv = true; }
+      const q = rx * s.n[0] + rz * s.n[1]; if (Math.abs(q) < m) { const p = (q >= 0 ? m : -m) - q; x += s.n[0] * p; z += s.n[1] * p; mv = true; }
+    }
+    for (const s of W.hsegs) {
+      if (s.f) continue;
+      const q = (x - s.a[0]) * s.n[0] + (z - s.a[1]) * s.n[1], k = 0.6; if (q < k) { x += s.n[0] * (k - q); z += s.n[1] * (k - q); mv = true; }
     }
     if (!mv) break;
   }
@@ -233,7 +252,7 @@ function sgDims(city) {
   const D = sgWallD(city), W = SG; // 1.64.0: sur çokgeni, kuleler ve merdivenler düzenden (varsayılan: SG_DEF_D)
   // 1.62.0: büyük arena sığsın diye şehir 64 -> 76 / iç sur 66 -> 74, kale 56 -> 72 / 76 -> 92 // 1.47.12: şehir büyüdü; 1.47.14: kale 36 -> 40
   W.city = city; W.CW = D.CW; W.IZ = city ? D.IZ : 0; W.wver = (W.wver || 0) + 1;
-  W.poly = [[-D.CW, W.WZ], [D.CW, W.WZ], ...D.pts.map(p => [p[0], p[1]])]; sgPolyBuild();
+  sgPolyBuild(D, city);
   W.BZ = Math.max(...W.poly.map(p => p[1]));
   // 1.36.5: taş merdivenler surun iç yüzüne yaslı (sura paralel). stb: dip x, stx: tepe x (sur yoluna bağlanan uç, yanında sahanlık).
   W.stb = D.st.map(q => q[0]); W.stx = D.st.map(q => q[1]);
@@ -270,13 +289,15 @@ function sgDims(city) {
     if (Math.abs(s.d[0]) < 1e-6 || Math.abs(s.d[1]) < 1e-6) R.push([Math.min(...P.map(p => p[0])), Math.max(...P.map(p => p[0])), Math.min(...P.map(p => p[1])), Math.max(...P.map(p => p[1]))]);
     else R.push({ p: [P[0], P[2], P[3], P[1]] });
   }
-  W.vj = []; // kulesiz köşeler: [x, z, önceki kenar, sonraki kenar]
-  W.poly.forEach((v, k) => {
-    if (k < 2 || tt.some(T => !T.kule && Math.abs(v[0] - T.x) < T.w / 2 && Math.abs(v[1] - T.z) < T.d / 2)) return;
-    const sa = W.segs[(k - 1 + W.poly.length) % W.poly.length], sb = W.segs[k];
+  W.vj = []; // kulesiz birleşme yerleri (iki duvarın ucu üst üste): [x, z, bir kenar, öbür kenar]
+  const E = []; for (const s of W.segs) if (s.i) E.push([s.a, s], [s.b, s]);
+  for (let a = 0; a < E.length; a++) for (let b = a + 1; b < E.length; b++) {
+    const [v, sa] = E[a], [w, sb] = E[b];
+    if (sa === sb || Math.hypot(v[0] - w[0], v[1] - w[1]) > 1.0) continue;
+    if (tt.some(T => !T.kule && Math.abs(v[0] - T.x) < T.w / 2 && Math.abs(v[1] - T.z) < T.d / 2)) continue;
     R.push({ p: sgHull([v, [v[0] - sa.n[0] * O, v[1] - sa.n[1] * O], [v[0] + sa.n[0] * I, v[1] + sa.n[1] * I], [v[0] - sb.n[0] * O, v[1] - sb.n[1] * O], [v[0] + sb.n[0] * I, v[1] + sb.n[1] * I]]) });
     W.vj.push([v[0], v[1], sa.i, sb.i]);
-  });
+  }
   for (const T of tt) {
     R.push([T.x - T.ix, T.x + T.ix, T.z - T.iz, T.z + T.iz]); // burç odası
     for (const d of T.doors) { // kapı aralığı: odadan duvarın dışına
@@ -1237,7 +1258,7 @@ function buildWallSet(CW, BZ, city) {
   for (const T of W.tt) { const md = KIT_TOWER && kitTower(K, T); gbHollowTower(B, T.x, T.z, T.w, T.d, T.h, WH, T.doors, T.lad, !md, T.dof); } // 1.36.2: köşe kuleleri ve burçlar içi boş; 1.47.16: dış gövde model
   // Yan ve arka surlar (mazgallı). 1.64.0: ön surun dışındaki bütün sur kenarları (eğik olabilir), kulesiz köşelerde taş payanda
   for (const s of W.segs) if (s.i) sgWallSeg(K, B, s);
-  W.poly.forEach((v, k) => { if (k >= 2 && W.vj.some(j => j[0] === v[0] && j[1] === v[1])) { B.add('stoneT', SCYL(W.WT + 0.15, WH + 0.5, 12), v[0], (WH + 0.5) / 2, v[1]); B.add('stoneTD', SCYL(W.WT + 0.4, 0.35, 12), v[0], WH + 0.55, v[1]); } });
+  W.vj.forEach((v, k) => { if (!W.vj.slice(0, k).some(j => Math.hypot(j[0] - v[0], j[1] - v[1]) < 1)) { B.add('stoneT', SCYL(W.WT + 0.15, WH + 0.5, 12), v[0], (WH + 0.5) / 2, v[1]); B.add('stoneTD', SCYL(W.WT + 0.4, 0.35, 12), v[0], WH + 0.55, v[1]); } });
   // Sur yolundan avluya inen taş merdivenler
   // 1.36.5: surun iç yüzüne yaslı (sura paralel) taş merdivenler; basamaklar yerden yükselir, tepedeki sahanlık sur yoluyla aynı yükseklikte
   for (let i = 0; i < W.stx.length; i++) {
