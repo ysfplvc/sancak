@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.63.0 (yayında değil) · Sıradaki: telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.63.0 (yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -82,7 +82,7 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 
 ---
 
-## ✅ Avlu düzenleyici ve geliştirici kilidi — 1.63.0 (yayında değil)
+## ✅ Avlu düzenleyici ve geliştirici kilidi — 1.63.0 (yayında)
 
 - Geliştirici kilidi: `DEV` (01), gizli bağlantı `?gelistirici=...` ile açılır, `?gelistirici=kapat` kapatır (25). Kodda yalnız SHA-256 özeti. Harita düzenleyici, avlu düzenleyici ve test modu yalnız `DEV`; düzenleyiciler ayrıca `DESKTOP`.
 - Avlu düzenleyici (25, F9): yapı/mekân/eşya taşı, döndür, sil, ekle; sur ölçüleri (genişlik, derinlik, iç sur, yan merdiven, ön burç). Kaydet: `sancak_avlu` (localStorage). Dışa aktar: `sancak-avlu.json` → `DEFAULT_AVLU` (02y) herkes için varsayılan.
