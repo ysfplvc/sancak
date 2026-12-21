@@ -379,7 +379,7 @@ function talkCaravan(slot, id, a, say) {
   if (a === 'buy') {
     if (hostile) return say('Kervanbaşı: "Düşmana mal satmam!"');
     if (cv.food < 5) return say('Kervanbaşı: "Erzağımız tükendi, bir sonraki şehirde yükleyeceğiz."');
-    const cost = priceOf(slot, 28);
+    const cost = cvFoodP(slot);
     if (ps.gold < cost) return say(`Erzak için ${cost}🪙 gerekir.`);
     const n = Math.min(15, cv.food, foodRoom(slot));
     if (n <= 0) return say('📦 Yükün dolu, erzağa yer yok.');

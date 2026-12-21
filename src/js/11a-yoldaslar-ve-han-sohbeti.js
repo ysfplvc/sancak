@@ -4,6 +4,7 @@
 // hesaplanır (ev sahibi ve misafirde aynı sonuç, ağdan ayrıca bir şey gönderilmez). Kiralananlar oyuncunun kaydında durur: PL(slot).cmp
 // 1.50.0: NPC'ler han içinde masalarda oturur (11b-han-ici.js); konuşma penceresi yanlarına gidip Eylem'e basınca açılır.
 const CMP_MAX = 3; // bir komutanın yanında en çok 3 yoldaş
+const STORY_CMP = 15; // 1.68.0: Kutay, köyden birlikte kaçtığın dost (yalnız tek kişilikte). Ücretsizdir, sınıra girmez, hanlarda görünmez
 const CMP_PROF = {
   asker: { n: 'Kıdemli Asker', ic: '⚔️', v: [0.2, 0.35, 0.5], d: p => `Askerlerinin savaşta kazandığı deneyim %${p} artar.` },
   tuccar: { n: 'Tüccar', ic: '⚖️', v: [0.04, 0.07, 0.1], d: p => `Pazarda, demircide ve handa fiyatlar %${p} ucuzlar; mal satışın %${p} kazançlı olur.` },
@@ -28,7 +29,8 @@ const NPC_DEFS = [
   ['Usta Kerem', 'muhendis', 1, 'm', 'Marangozum ama büyük işler yapmak istiyorum. Mesela bir kuşatma kulesi!', 'Köyde ambar ve değirmen kurdum. Kuşatma aracını henüz yalnız uzaktan gördüm.', 'Çabuk öğrenirim, söz.'],
   ['Bey Atabek', 'soylu', 3, 'm', 'Adımı duymuşsundur. Duymadıysan da yakında duyarsın; yanımda olursan seninkini de duyarlar.', 'Ailem üç kuşak boyunca Kayra divanında oturdu. Bir saray oyununda her şeyimi kaybettim.', 'Lordların dilini bilirim. Kapılar sana benimle daha kolay açılır.'],
   ['Hanzade Gülbahar', 'soylu', 2, 'f', 'Bir hanımefendi hanlarda ne arar, diye düşünüyorsun. Ben de aynısını düşünüyorum.', 'Severia\'nın bir prensiyle nişanlıydım. Nişan bozuldu, ben de kendi yolumu seçtim.', 'Sarayların kapısında bekletilmezsin artık.'],
-  ['Genç Bey Orhan', 'soylu', 1, 'm', 'Babam bana ad bıraktı, para bırakmadı. Ad da bir şeydir, değil mi?', 'Küçük bir beyliğin varisiyim. Topraklarımız komşu lordların eline geçti.', 'Adımı senin zaferlerinle yeniden duyuracağım.']
+  ['Genç Bey Orhan', 'soylu', 1, 'm', 'Babam bana ad bıraktı, para bırakmadı. Ad da bir şeydir, değil mi?', 'Küçük bir beyliğin varisiyim. Topraklarımız komşu lordların eline geçti.', 'Adımı senin zaferlerinle yeniden duyuracağım.'],
+  ['Kutay', 'asker', 1, 'm', 'Buradayım. O geceden beri nereye gidersen oradayım.', 'Yeşilova\'da birlikte büyüdük. O gece köyden yalnız ikimiz çıkabildik.', 'Birlikte başladık, birlikte bitireceğiz.']
 ];
 // 1.57.0: YOLDAŞLAR SAVAŞTA — komutanın yanında dövüşürler. Silahları mesleğe ve ustalığa göre; düşen yoldaş ölmez, yaralanır ve savaştan sonra yine yanındadır.
 const CMP_TROOP = { asker: ['inf3', 'inf4', 'inf5'], tuccar: ['inf1', 'inf2', 'inf2'], hekim: ['inf1', 'inf2', 'inf2'], muhendis: ['inf2', 'inf3', 'inf3'], soylu: ['inf2', 'inf3', 'inf4'] };
@@ -51,6 +53,7 @@ function cmpOrder(u, commander) {
 }
 const npcDef = i => { const d = NPC_DEFS[i]; return d && { i, n: d[0], pr: d[1], lv: d[2], g: d[3], hi: d[4], bio: d[5], join: d[6], P: CMP_PROF[d[1]] }; };
 const cmpList = slot => { const ps = PL(slot); return (ps && Array.isArray(ps.cmp)) ? ps.cmp : []; };
+const cmpCnt = slot => cmpList(slot).filter(c => c.i !== STORY_CMP).length;
 const cmpHiredBy = i => [0, 1].find(sl => cmpList(sl).some(c => c.i === i));
 // meslekteki en usta yoldaşın etkisi (aynı meslekten ikinci yoldaş etkiyi büyütmez)
 function cmpB(slot, pr) {
@@ -58,7 +61,7 @@ function cmpB(slot, pr) {
   let lv = 0; for (const c of cmpList(slot)) { const d = npcDef(c.i); if (d && d.pr === pr) lv = Math.max(lv, d.lv); }
   return lv ? CMP_PROF[pr].v[lv - 1] : 0;
 }
-const cmpWage = slot => cmpList(slot).reduce((a, c) => { const d = npcDef(c.i); return a + (d ? CMP_WAGE[d.lv] : 0); }, 0);
+const cmpWage = slot => cmpList(slot).reduce((a, c) => { const d = npcDef(c.i); return a + (d && c.i !== STORY_CMP ? CMP_WAGE[d.lv] : 0); }, 0);
 const cmpHireCost = (slot, d) => Math.round(CMP_HIRE[d.lv] * (1 - 0.03 * PL(slot).tr.tic));
 const cmpEffTxt = d => d.P.d(Math.round(d.P.v[d.lv - 1] * 100));
 // Han listesi (şehir ve kaleler, sırası sabit) ve NPC'nin şu anki hanı
@@ -69,10 +72,10 @@ function npcTavernOf(i, day = worldState.day || 0) {
   return T[(h >>> 0) % T.length];
 }
 // bu handa oturan (kimsenin yanında olmayan) NPC'ler
-const npcsAt = sid => NPC_DEFS.map((_, i) => i).filter(i => cmpHiredBy(i) === undefined && !cmpIsLord(i) && npcTavernOf(i) === sid);
+const npcsAt = sid => NPC_DEFS.map((_, i) => i).filter(i => i !== STORY_CMP && cmpHiredBy(i) === undefined && !cmpIsLord(i) && npcTavernOf(i) === sid);
 // hancının söylentisi: başka hanlardaki iki NPC
 function npcRumor(sid) {
-  const free = NPC_DEFS.map((_, i) => i).filter(i => cmpHiredBy(i) === undefined && !cmpIsLord(i) && npcTavernOf(i) !== sid);
+  const free = NPC_DEFS.map((_, i) => i).filter(i => i !== STORY_CMP && cmpHiredBy(i) === undefined && !cmpIsLord(i) && npcTavernOf(i) !== sid);
   const r = rng(sid * 131 + Math.floor((worldState.day || 0) / 10)), out = [];
   for (let k = 0; k < 2 && free.length; k++) { const i = free.splice(Math.floor(r() * free.length), 1)[0], d = npcDef(i), s = SETTLEMENTS.find(x => x.id === npcTavernOf(i)); if (s) out.push(`${d.P.ic} ${d.n} (${d.P.n.toLocaleLowerCase('tr-TR')}) ${s.name} hanında görülmüş.`); }
   return out;
@@ -83,12 +86,12 @@ function cmpAct(slot, act, arg, say, pay, s) {
   const ps = PL(slot); if (!Array.isArray(ps.cmp)) ps.cmp = [];
   if (act === 'hire') {
     if (!npcsAt(s.id).includes(i)) return say('🚪 Bu kişi artık handa değil.');
-    if (ps.cmp.length >= CMP_MAX) return say(`👥 Yanında en çok ${CMP_MAX} yoldaş olabilir.`);
+    if (cmpCnt(slot) >= CMP_MAX) return say(`👥 Yanında en çok ${CMP_MAX} yoldaş olabilir.`);
     if (!pay(cmpHireCost(slot, d))) return;
     ps.cmp.push({ i, d: worldState.day || 0 });
     say(`${d.P.ic} ${d.n} sancağına katıldı!`);
     wnews(`${d.P.ic} ${d.n} (${d.P.n}), ${names[slot]} komutanın yanına katıldı.`);
-  } else if (act === 'fire') {
+  } else if (act === 'fire' && i !== STORY_CMP) {
     const k = ps.cmp.findIndex(c => c.i === i); if (k < 0) return;
     ps.cmp.splice(k, 1); say(`👋 ${d.n} yanından ayrıldı.`);
   }
@@ -99,7 +102,7 @@ function cmpTavernHtml(sl, sid) {
   let h = `<div class="sec-h">🗣️ Handakiler</div>`;
   if (!here.length) h += `<div class="list-row"><small style="opacity:.85">Bugün handa iş arayan kimse yok. Başka hanlara uğra ya da birkaç gün sonra yeniden gel.</small></div>`;
   for (const i of here) { const d = npcDef(i); h += row(`${d.P.ic} ${d.n}`, `${d.P.n} · ${'★'.repeat(d.lv)}${'☆'.repeat(3 - d.lv)}`, `<button class="btn xs primary" onclick="npcTalk(${i})">Konuş</button>`); }
-  h += `<div class="sec-h">👥 Yoldaşların (${mine.length}/${CMP_MAX}) · günlük ücret ${cmpWage(sl)}🪙</div>`;
+  h += `<div class="sec-h">👥 Yoldaşların (${cmpCnt(sl)}/${CMP_MAX}) · günlük ücret ${cmpWage(sl)}🪙</div>`;
   if (!mine.length) h += `<div class="list-row"><small style="opacity:.85">Henüz yanında yoldaş yok. Hanlardaki meslek sahiplerini sancağına katabilirsin.</small></div>`;
   for (const c of mine) { const d = npcDef(c.i); if (d) h += row(`${d.P.ic} ${d.n}`, cmpEffTxt(d), `<button class="btn xs" onclick="npcTalk(${c.i})">Konuş</button>`); }
   const ru = npcRumor(sid);
@@ -134,7 +137,7 @@ function talkPortrait(boxId, spec) {
     npBox = box;
     if (npFor !== spec.k) {
       if (npModel) npScene.remove(npModel);
-      npModel = makeSoldier(spec.team || 0, false, 0, spec.t, spec.seed || 0, 'w1', spec.kc || 0);
+      npModel = spec.pl ? makeSoldier(0, true, spec.pl - 1, 'inf5', 0, 'w1', 0) : makeSoldier(spec.team || 0, false, 0, spec.t, spec.seed || 0, 'w1', spec.kc || 0);
       const v = npModel.userData;
       for (const g of [v.swordGroup, v.sh, v.bowGroup, v.hammer, v.trainG, v.trainSh]) if (g) g.visible = false;
       if (v.armR) v.armR.rotation.set(0.1, 0, 0.1); if (v.armL) v.armL.rotation.set(0.1, 0, -0.1);
@@ -188,17 +191,17 @@ window.npcPick = npcPick;
 function renderNpc() {
   const m = $('npcModal'); if (!m || npcOpenI < 0) return;
   const d = npcDef(npcOpenI); if (!d) return npcClose();
-  const sl = mySlot(), ps = PL(sl), mine = cmpList(sl).some(c => c.i === d.i), full = cmpList(sl).length >= CMP_MAX, cost = cmpHireCost(sl, d), wage = CMP_WAGE[d.lv];
+  const sl = mySlot(), ps = PL(sl), mine = cmpList(sl).some(c => c.i === d.i), full = cmpCnt(sl) >= CMP_MAX, cost = cmpHireCost(sl, d), wage = CMP_WAGE[d.lv];
   if (npcPage === 'wait' && mine) npcPage = 'joined';
   const L = {
-    hi: d.hi, bio: d.bio, job: `${cmpEffTxt(d)} Ustalığım: ${'★'.repeat(d.lv)}${'☆'.repeat(3 - d.lv)}.`,
+    hi: d.hi, bio: d.bio, bio2: d.bio + ' ' + d.join, job: `${cmpEffTxt(d)} Ustalığım: ${'★'.repeat(d.lv)}${'☆'.repeat(3 - d.lv)}.`,
     offer: `Sancağına katılırım. Şimdi ${cost}🪙 peşin, sonra her gün ${wage}🪙 ücret. Anlaştık mı?`,
-    wait: 'Peki… (kese uzatılıyor)', joined: d.join, mine: 'Emrindeyim, komutan. Ne buyurursun?',
+    wait: 'Peki… (kese uzatılıyor)', joined: d.join, mine: d.i === STORY_CMP ? d.hi : 'Emrindeyim, komutan. Ne buyurursun?',
     how: `${cmpEffTxt(d)} Yolumuz uzun ama gönlüm rahat.`, fire: 'Yollarımızı ayırmak mı istiyorsun? Emin misin?', gone: 'Hakkını helal et. Beni yine hanlarda bulursun.'
   };
   const btn = (lab, p, cls = 'btn') => `<button class="${cls}" onclick="npcPick('${p}')">${lab}</button>`;
   let o = '';
-  if (npcPage === 'mine' || npcPage === 'how') o = btn('Nasıl gidiyor?', 'how') + btn('Yollarımız ayrılsın', 'fire') + btn('Devam edelim', 'bye', 'btn primary');
+  if (npcPage === 'mine' || npcPage === 'how' || npcPage === 'bio2') o = btn('Nasıl gidiyor?', 'how') + (d.i === STORY_CMP ? btn('O geceyi hatırlıyor musun?', 'bio2') : btn('Yollarımız ayrılsın', 'fire')) + btn('Devam edelim', 'bye', 'btn primary');
   else if (npcPage === 'fire') o = btn('Evet, ayrılalım', 'fire2', 'btn danger') + btn('Hayır, kal', 'mine', 'btn primary');
   else if (npcPage === 'gone' || npcPage === 'joined') o = btn('Kapat', 'bye', 'btn primary');
   else if (npcPage === 'wait') o = btn('Kapat', 'bye');

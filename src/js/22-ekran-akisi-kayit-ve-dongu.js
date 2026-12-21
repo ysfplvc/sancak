@@ -73,10 +73,10 @@ function startCampaign(save) {
     worldState.dyn = { n: pr.dyn || pr.ln || 'Sancak', c: pr.c, p: pr.p };
     campId = newCampId();
     campUids = [fbUser ? fbUser.uid : '', ''];
-    ev(['story', 'intro']);
-    showToast('🗺️ Sefer başladı! Köylerden asker topla, haritada ilerle.');
+    if (mode === 'solo') PL(0).cmp = [{ i: STORY_CMP, d: 0 }]; // 1.68.0: Kutay
   }
   for (const sl of [0, 1]) if (PL(sl).ch.fn) names[sl] = fullName(PL(sl).ch);
+  if (mode === 'solo') names[1] = npcDef(STORY_CMP).n;
   if (!PL(0).ch.ap) PL(0).ch.ap = cleanAp(pr.ap);
   if (mode === 'host' && guestCh && !PL(1).ch.ap) PL(1).ch.ap = cleanAp(guestCh.ap);
   plG = [PL(0).ch.g || 'm', PL(1).ch.g || 'm'];
@@ -97,7 +97,7 @@ function buildSave() {
   const W = worldState;
   if (mode === 'host' && guestUid) campUids[1] = guestUid;
   return JSON.parse(JSON.stringify({
-    v: VERSION, wv: 3, kv: 3, id: campId, title: campTitle(), names: [...names], uids: [...campUids], updated: Date.now(),
+    v: VERSION, wv: 3, kv: 3, hk: 1, id: campId, title: campTitle(), names: [...names], uids: [...campUids], updated: Date.now(),
     w: {
       pl: W.pl, quest: W.quest, won: W.won, lost: W.lost || 0, day: W.day || 0, dyn: W.dyn || { n: 'Sancak', c: 'mavi' },
       parties: W.parties.map(p => ({ slot: p.slot, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), roster: p.roster, txp: p.txp || {} })),
@@ -139,7 +139,7 @@ function applySave(sv) {
   worldState.pl = pl;
   for (const p of pl) p.call = null; // sefer çağrıları kayıtla taşınmaz (lordlar evinde başlar)
   worldState.parties = parties.map((p, i) => { const [x, z] = relayout ? [freshParties[i].x, freshParties[i].z] : dryPt(p.x * sc, p.z * sc); return { ...p, x, z, tx: x, tz: z, cap: 30, txp: p.txp || {} }; });
-  worldState.quest = { step: 0, done: 0, cnt: 0, ...(W.quest || {}), hold: 0 };
+  worldState.quest = { ...newQuest(), ...(W.quest || {}), hold: 0 };
   worldState.won = W.won || 0;
   worldState.lost = W.lost || 0;
   if (!old && !relayout) {
@@ -223,7 +223,7 @@ async function saveCampaign() {
   try {
     const members = {}; for (const u of campUids) if (u) members[u] = true;
     await fb.set('saves/' + campId, { ...sv, members });
-    await fb.set('users/' + fbUser.uid + '/campaigns/' + campId, { title: sv.title, updated: sv.updated });
+    await fb.set('users/' + fbUser.uid + '/campaigns/' + campId, { title: sv.title, updated: sv.updated, hk: 1 });
   } catch (e) { console.warn('kayıt hatası', e); }
 }
 // 1.33: yuvalar — 0 otomatik, 1 ve 2 elle. Tek kişilikte bu cihazda, co-op'ta bulutta (seferin kimliğine bağlı)
@@ -231,6 +231,7 @@ const SLOT_N = ['🔄 Otomatik kayıt', '💾 Kayıt 1', '💾 Kayıt 2'];
 const soloKey = n => n ? 'sancak-save-solo-' + n : 'sancak-save-solo';
 const slotInfo = sv => sv ? `${sv.title || ''} · ${dateText(sv.w && sv.w.day || 0)} · ${new Date(sv.updated || 0).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : 'Boş';
 function soloSlot(n) { try { return JSON.parse(localStorage.getItem(soloKey(n)) || 'null'); } catch (e) { return null; } }
+for (const n of [0, 1, 2]) { const s = soloSlot(n); if (s && !s.hk) localStorage.removeItem(soloKey(n)); } // 1.68.0: yeni hikâyeden önceki kayıtlar silinir (hk: hikâye kaydı)
 async function saveSlot(n) {
   if (mode === 'client') { send({ t: 'msave', n }); showToast('💾 Ev sahibine kaydetmesi iletildi.'); return; }
   if (!campId || (gameState !== 'world' && gameState !== 'end')) { showToast('Savaşın ortasında kaydedilmez.'); return; }
@@ -242,7 +243,7 @@ async function saveSlot(n) {
       const id = campId + '_m' + n, members = {}; for (const u of campUids) if (u) members[u] = true;
       sv.id = id;
       await fb.set('saves/' + id, { ...sv, members });
-      await fb.set('users/' + fbUser.uid + '/campaigns/' + id, { title: sv.title, updated: sv.updated });
+      await fb.set('users/' + fbUser.uid + '/campaigns/' + id, { title: sv.title, updated: sv.updated, hk: 1 });
     } catch (e) { showToast('Kayıt yazılamadı.'); return; }
   }
   showToast(`💾 ${SLOT_N[n]} yuvasına kaydedildi.`);
@@ -280,7 +281,7 @@ async function listCloudCampaigns() {
   if (!fb || !fbUser) return;
   try {
     const idx = (await fb.get('users/' + fbUser.uid + '/campaigns')) || {};
-    const items = Object.entries(idx).sort((a, b) => (b[1].updated || 0) - (a[1].updated || 0)).slice(0, 9);
+    const items = Object.entries(idx).filter(([, c]) => c && c.hk).sort((a, b) => (b[1].updated || 0) - (a[1].updated || 0)).slice(0, 9);
     for (const [id, c] of items) {
       const b = document.createElement('button');
       b.className = 'btn';
@@ -445,8 +446,8 @@ $('btnOpenParty').onclick = () => {
 $('btnCloseParty').onclick = () => $('partyModal').classList.add('hidden');
 $('btnBotMode').onclick = () => {
   botMode = botMode === 'FOLLOW' ? 'PATROL' : 'FOLLOW';
-  $('btnBotMode').textContent = botMode === 'FOLLOW' ? 'Bot: Takip' : 'Bot: Devriye';
-  showToast(botMode === 'FOLLOW' ? '🤝 Ortak bot seni takip ediyor' : '🧭 Ortak bot bölgede devriye geziyor');
+  $('btnBotMode').textContent = botMode === 'FOLLOW' ? 'Yoldaş: Takip' : 'Yoldaş: Devriye';
+  showToast(botMode === 'FOLLOW' ? '🤝 Yoldaşın seni takip ediyor' : '🧭 Yoldaşın bölgede devriye geziyor');
 };
 
 // ---------- ANA OYUN DÖNGÜSÜ ----------

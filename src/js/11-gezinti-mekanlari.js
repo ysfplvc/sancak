@@ -246,7 +246,7 @@ function openVenue(id) {
     document.body.appendChild(m);
     $('btnVenClose').onclick = closeVenue;
   }
-  venueOpen = id; m.classList.remove('hidden'); renderVenue(); venuePortrait();
+  venueOpen = id; m.classList.remove('hidden'); renderVenue(); venuePortrait(); venueDo('story', id);
   clearInterval(venueTimer); venueTimer = setInterval(renderVenue, 600);
 }
 // 1.52.0: her mekânda konuşulan kişi (portre, adı ve ilk sözü)
@@ -264,7 +264,7 @@ function venuePortrait() {
 }
 function closeVenue() { npcClose(); venueOpen = ''; clearInterval(venueTimer); const m = $('venueModal'); if (m) m.classList.add('hidden'); }
 const SMITH_STOCK = { t: ['w2', 'w3', 'a2', 'a3', 'h2', 'b2', 'b4'], c: ['w2', 'a2', 'h1', 'b2'] };
-const upgCost = (sl, lv) => priceOf(sl, 140 + 110 * lv);
+const upgCost = (sl, lv) => Math.round(priceOf(sl, 140 + 110 * lv) * (1 - (PL(sl).smithDisc || 0))); // 1.68.0: demircinin sözü (bir kez)
 const FOOD_PACK = 10, foodBuyP = sl => priceOf(sl, 22), foodSellP = sl => Math.max(8, Math.round(foodBuyP(sl) * 0.55));
 const feastCost = p => Math.max(35, partyCount(p) * 3);
 // 1.45: arena altını şimdilik kapalı (sınırsız tekrarla altın kasılıyordu); arena güncellemesinde yeniden düzenlenecek. Anahtarlar doğrulama için kalır.
@@ -312,6 +312,7 @@ function renderVenue() {
     sub += ` · Moral: %${Math.round(ps.morale)} · Ün: ${Math.round(ps.renown || 0)}`;
     const wars = [];
     for (let a = 1; a < KINGDOMS.length; a++) for (let b = a + 1; b < KINGDOMS.length; b++) if (atWar(a, b)) wars.push(`${KINGDOMS[a].n} ↔ ${KINGDOMS[b].n}`);
+    h += stTavernRow(row, bt);
     h += row('🍗 Askerlere han ziyafeti', 'Birlik morali +15.', bt(`Ziyafet (${feastCost(p)}🪙)`, 'feast', 1, 'btn xs primary', ps.morale >= 100));
     h += row('🗡️ Kıdemli paralı askerler (2 Kıdemli Piyade)', 'Handa iş bekleyen deneyimli savaşçılar.', bt(`Kirala (${priceOf(sl, 190)}🪙)`, 'merc', 1, 'btn xs'));
     h += cmpTavernHtml(sl, (worldState.activeEncounter || {}).targetId ?? -1); // 1.48.0: handaki NPC'ler ve yoldaşlar
@@ -347,6 +348,7 @@ function venueDo(act, arg) {
 window.venueDo = venueDo;
 // Ev sahibinde uygulanır (misafirinki 'ven' mesajıyla gelir); para ve kayıt burada güncellenir
 function venueAct(slot, act, arg) {
+  if (act === 'story') { if (gameState === 'battle' && siegeState.walk) stVenue(slot, String(arg).replace('!', ''), String(arg).endsWith('!')); return; } // 1.68.0
   if (act === 'inn') { if (gameState === 'battle' && siegeState.walk) innAct(slot, arg); return; } // 1.50.0: hana gir / çık / otur
   const S = siegeState; if (gameState !== 'battle' || !S.walk || S.arena && act !== 'x') return;
   const ps = PL(slot), p = worldState.parties[slot], enc = worldState.activeEncounter || {}, s = SETTLEMENTS.find(x => x.id === enc.targetId);
@@ -366,7 +368,7 @@ function venueAct(slot, act, arg) {
     const lv = ps.upg[id] || 0; if (!it || lv >= 3) return;
     const b = [eqv(slot, 'w', 'v'), eqv(slot, 'a', 'ar'), eqv(slot, 'a', 'hp')];
     if (!pay(upgCost(slot, lv))) return;
-    ps.upg[id] = lv + 1;
+    ps.upg[id] = lv + 1; ps.smithDisc = 0;
     if (me) { // kuşanılı silah ve zırhın yeni değeri hemen işlenir
       me.baseDmg = Math.round(me.baseDmg * (1 + eqv(slot, 'w', 'v')) / (1 + b[0]));
       me.armor += eqv(slot, 'a', 'ar') - b[1]; const dh = eqv(slot, 'a', 'hp') - b[2]; me.max += dh; me.hp = Math.min(me.max, me.hp + dh);

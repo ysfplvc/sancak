@@ -65,7 +65,7 @@
       <button class="btn sm" id="btnHamEvents">📰 Olaylar</button>
       <button class="btn sm" id="btnHamSave">💾 Kayıtlar</button>
       <button class="btn sm" id="btnHamEdit">🛠️ Yerleşim düzenle</button>
-      <button class="btn sm" id="btnBotMode">Bot: Takip</button>
+      <button class="btn sm" id="btnBotMode">Yoldaş: Takip</button>
       <button class="btn sm" id="btnGameMenu">🚪 Ayarlar ve çıkış</button>
     </div>
     <canvas id="minimap" width="128" height="128"></canvas>
@@ -234,8 +234,6 @@
     <button class="btn" id="btnMusic">🎵 Müzik: Açık</button>
     <label class="set-l" for="musVol">🔊 Müzik sesi: <b id="musVolVal">%40</b></label>
     <input type="range" id="musVol" min="0" max="100" step="5" value="40">
-    <button class="btn" id="btnTutToggle">📖 Öğretici: Açık</button>
-    <button class="btn" id="btnTipsReset">🎓 İpuçlarını yeniden göster</button>
     <button class="btn primary" id="btnSetClose">Kapat</button>
   </div>
 </div>
@@ -280,17 +278,29 @@
   </div>
 </div>
 
-<!-- 1.57.0: HİKÂYELİ ÖĞRETİCİ -->
+<!-- 1.68.0: OZAN KORKUT'UN BÖLÜMLERİ -->
 <div class="screen hidden" id="tutModal" style="z-index:43">
   <div class="card wide npc-dlg">
     <div class="npc-top">
-      <div class="npc-pic" id="tutPic"><div class="npc-tag"><b>YAŞLI OZAN</b><span>hikâye anlatıcısı</span></div></div>
+      <div class="npc-pic" id="tutPic"><div class="npc-tag"><b>OZAN KORKUT</b><span>gezgin ozan</span></div></div>
       <div class="npc-say"><div class="npc-who" id="tutTitle"></div><div id="tutText" style="white-space:pre-line;line-height:1.5"></div></div>
     </div>
-    <div id="tutBtns" class="npc-opts"></div>
+    <div class="npc-opts"><button class="btn primary" id="btnBardOk">Sağ ol, ozan</button><button class="btn" id="btnBardGuide">📖 Rehberi aç</button></div>
   </div>
 </div>
-<div id="tutGoal" class="hidden"></div>
+<div id="storyGoal" class="hidden"></div>
+
+<!-- 1.68.0: HİKÂYE KONUŞMASI -->
+<div class="screen hidden" id="dlgModal" style="z-index:47">
+  <div class="card wide npc-dlg dlg-card" id="dlgCard">
+    <div class="dlg-title" id="dlgTitle"></div>
+    <div class="npc-top">
+      <div class="npc-pic" id="dlgPic"><div class="npc-tag"><b id="dlgName"></b></div></div>
+      <div class="npc-say"><div class="npc-who" id="dlgWho"></div><div id="dlgText"></div><div id="dlgSub"></div></div>
+    </div>
+    <div id="dlgBtns" class="npc-opts"></div>
+  </div>
+</div>
 
 <!-- 0.8.1: KRALLIKLAR EKRANI -->
 <div class="screen hidden" id="dipModal" style="z-index:41">
@@ -320,7 +330,8 @@
   <div class="card wide" style="text-align:left">
     <h2 style="text-align:center">📖 ANSİKLOPEDİ</h2>
     <div class="tabs scroll">
-      <button class="tab-btn active" data-ency="K">👑 Krallıklar</button>
+      <button class="tab-btn active" data-ency="R">📖 Rehber</button>
+      <button class="tab-btn" data-ency="K">👑 Krallıklar</button>
       <button class="tab-btn" data-ency="L">🛡️ Lordlar</button>
       <button class="tab-btn" data-ency="S">🏘️ Yerleşkeler</button>
       <button class="tab-btn" data-ency="C">🧑 Karakterler</button>
@@ -363,18 +374,6 @@
   </div>
 </div>
 
-<!-- 1.26: İLK GÖREVDEN SONRA: HİKAYE Mİ, SERBEST OYUN MU? -->
-<div class="screen hidden" id="storyAsk" style="z-index:46">
-  <div class="card">
-    <h2 id="saTitle">İLK GÖREV TAMAM</h2>
-    <p class="sub" id="saText" style="white-space:pre-line;line-height:1.5"></p>
-    <div id="saBtns">
-      <button class="btn primary" id="btnStoryGo">📜 Hikayeye devam et</button>
-      <button class="btn" id="btnStoryFree">🗺️ Hikayeyi geç (serbest oyun)</button>
-    </div>
-  </div>
-</div>
-
 <!-- SAVAŞ SONU ÖZETİ -->
 <div id="banner" class="hidden">
   <div class="card">
@@ -394,13 +393,6 @@
 
 <!-- 1.36.7: sol üstte bağlantı (ms) ve kare hızı (FPS) göstergesi -->
 <div id="perfHud" class="hidden"><span id="netPill" class="hidden"></span><span id="fpsTxt">-- FPS</span></div>
-
-<!-- 1.0: İLK OYUN İPUCU KUTUSU -->
-<div id="tipBox" class="hidden" style="position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;max-width:min(440px,92vw);background:rgba(20,17,13,.96);border:1px solid var(--gold);border-radius:12px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.6);font-size:13px;line-height:1.45">
-  <div style="font-family:Cinzel,serif;font-weight:800;color:var(--gold);font-size:12px;margin-bottom:4px">🎓 İPUCU</div>
-  <div id="tipText"></div>
-  <div style="text-align:right;margin-top:8px"><button class="btn xs primary" id="btnTipOk">Anladım</button></div>
-</div>
 
 <!-- 1.60.1: YÜKLENİYOR ekranı. Oyun kodu ve modeller gelene kadar menü görünmez; hazır olunca bu ekran kalkar ve menü açılır. -->
 <div id="loading">

@@ -77,6 +77,6 @@ function spawnRepl(k) {
   if (!L.dead) wnews(`🛡️ ${KINGDOMS[k].n} hükümdarı boşalan yere ${n} adlı yeni bir lord atadı.`);
 }
 // --- soylu yoldaşı bey atama ---
-const nobleCmps = slot => cmpList(slot).filter(c => { const d = npcDef(c.i); return d && d.pr === 'soylu'; });
+const nobleCmps = slot => cmpList(slot).filter(c => { const d = npcDef(c.i); return d && (d.pr === 'soylu' || c.i === STORY_CMP); }); // 1.68.0: Kutay da bey olabilir
 // lord olmuş yoldaşlar bir daha hanlarda görünmez (PL(slot).cmpL; kayıtla ve ağla kendiliğinden taşınır)
 const cmpIsLord = i => [0, 1].some(sl => { const ps = PL(sl); return !!ps && Array.isArray(ps.cmpL) && ps.cmpL.includes(i); });

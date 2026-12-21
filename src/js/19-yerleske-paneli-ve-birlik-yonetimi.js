@@ -116,7 +116,7 @@ function stepStarve(dt) {
 // 0.8.2: kuşatmadaki lord
 const besiegerOf = s => s && s.bs ? worldState.lords.find(l => l.id === s.bs && !l.dead) || null : null;
 // Kuşatan lordla aynı taraftayız: lord bize düşman değil ve kuşatılan yer bize düşman (ya da lordun paralı askeriyiz)
-const sameSideSiege = (slot, s, L) => !!L && s.owner !== 0 && !hostileToPlayer(L.k, slot)
+const sameSideSiege = (slot, s, L) => !!L && !isNemesis(L) && s.owner !== 0 && !hostileToPlayer(L.k, slot)
   && (PL(slot).merc === L.k || hostileToPlayer(s.owner, slot)) && playerCanSiege(slot, s.owner);
 function beginSiege(slot, s, j, meth = '') {
   if (!s || s.type === 'village' || s.owner === 0 || gameState !== 'world' || worldState.pending || !playerCanSiege(slot, s.owner)) return;
@@ -892,6 +892,7 @@ function renderCommander(slot) {
     const v = ps.tr[t.k];
     h += `<div class="troop-row"><div><b>${t.name}</b> <span class="g">${v}/${TRAIT_MAX}</span><div style="opacity:.78;font-size:11px">${t.desc} (puan başına)</div></div><button class="btn xs primary" data-tr="${t.k}" ${ps.pts > 0 && v < TRAIT_MAX ? '' : 'disabled'}>+1</button></div>`;
   }
+  h += stPathHtml(slot); // 1.68.0
   // 1.10: silah yetenekleri ve yakın dövüş silahı seçimi
   const ws = wsOf(slot), sel = WSEL[ps.wsel] ? ps.wsel : 'w1';
   h += `<div class="troop-row" style="display:block"><b>⚔️ Silah yetenekleri</b><div style="font-size:11px;opacity:.78">Kullandıkça artar (en çok 100). Her puan saldırı hızını %0,4 (okçulukta %0,6), hasarı %0,2 artırır. Karşılaştırma: acemi düşman %86, kıdemli %94, muhafız %102.</div>`;

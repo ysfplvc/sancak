@@ -1,173 +1,3 @@
-// ---------- ANA GÖREV ZİNCİRİ (0.7: Köylü — Kül) ----------
-const QUESTS = [
-  { t: 'Gönüllü topla', d: 'Birliğini 10 askere çıkar. Köy ve kalelerden asker al.' },
-  { t: 'İlk kan', d: 'Yolları kesen bir eşkıya çetesini yen.' },
-  { t: 'İntikam', d: 'Köyünü yakan Kara Sancak Kaçakları\'nı bul ve yen. Haritanın kuzeyinde, Kastron ile Sideron kaleleri arasında saklanıyorlar.' },
-  { t: 'Kılıç kirası', d: 'Mektubun mührü Arion Krallığı\'nın dükü Dük Palas\'a ait. Bir krallığın şehir ya da kalesine git ve paralı asker sözleşmesi imzala (10 ün gerekir). Arion\'un düşmanları seni kiralar.' },
-  { t: 'İlk sefer', d: 'Sözleşmeliyken işvereninin düşmanlarına karşı 3 savaş kazan: lord orduları ya da kuşatmalar. ({cnt}/3)' },
-  { t: 'Dük Palas', d: 'Arion Krallığı\'nın dükü Dük Palas\'ın ordusunu sahada yen. Haritada 🛡️ Dük Palas etiketini ara. (Arion sana düşman olmalı.)' },
-  { t: 'Yemin', d: 'Ünün 40 olunca bir krallığın başkentine git, kralın huzuruna çık ve yemin et (kralın sana bakışı eksi olmamalı). Karşılığında bir köy tımarı alırsın. Kralların oturduğu yerler haritada 👑 ile işaretli.' },
-  { t: 'Tımar', d: 'Kendi kaleni kazan: hükümdarının düşmanlarından bir kale ya da şehir kuşat ya da bir lordun kuşatmasına katıl. Alınan yer senin tımarın olur.' },
-  { t: 'Sefer çağrısı', d: 'Hükümdarının lordları bir kuşatmaya başlayınca seni çağırır (📯). Çağrıya uy ve kuşatmaya katıl.' },
-  { t: 'Taç', d: 'Kendi sancağını aç. Bağımsızken bir kalen ya da şehrin varsa orada krallık ilan et (60 ün, 500🪙) ya da tımar kalende hükümdarına isyan et.' },
-  { t: 'Vasallar', d: 'Krallığının bir kale ya da şehrine vasal lord ata (600🪙). Lordların krallığının düşmanlarıyla kendi başına savaşır.' },
-  { t: 'Tek sancak', d: 'Bütün kale ve şehirleri kendi krallığının sancağı altında birleştir ({own}/{tot}). 👑 Krallıklar ekranından savaş ve barış ilan edebilirsin.' },
-  { t: 'Zafer', d: 'Diyar tek sancak altında. Sefer tamamlandı; dilediğin kadar oynamaya devam edebilirsin.' }
-];
-const STORIES = {
-  q1: ['Yola çıkış', 'Etrafında artık bir avuç değil, bir birlik var. Köylüler sana "{ad} {unvan}" demeye başladı bile.\n\nŞimdi yolları kesen çetelerden birini dağıt; adın duyulsun, adamların kan görsün.'],
-  q2: ['İz', 'Yendiğin eşkıyalardan biri konuştu: Kara Sancak Kaçakları kuzeyde, Kastron ile Sideron kaleleri arasında kamp kurmuş.\n\nOnlar seni beklemiyor. Bu sefer kül olan onlar olacak.'],
-  q3: ['Kül soğudu', 'Kara Sancak\'ın çadırları yanıyor. Çete liderinin üstünden bir lordun mühürlü mektubu çıktı: Yeşilova\'yı yaktıran oymuş.\n\nİntikamın ilk yarısı alındı. Bir lorda karşı durmak için ise bir krallığın kılıcı olmak gerekecek.\n\nMühür, Arion Krallığı\'nın dükü Dük Palas\'a ait.\n\n(Ödül: her oyuncuya 150 dinar, 60 XP, 10 ün.)'],
-  q4: ['Kılıç kirası', 'Sözleşme imzalandı. Artık bir krallığın kılıcısın: ücretini al, düşmanlarına sefer aç.\n\nBir paralı askerin adı, savaş meydanında duyulur. İşvereninin düşmanlarına karşı üç zafer kazan.'],
-  q5: ['İz sürmek', 'Esir aldığınız bir subay konuştu: Kara Sancak\'ı besleyen Dük Palas, ordusuyla Arion topraklarında dolaşıyor.\n\nOnu sahada yakalayın. Ordusu güçlü; tek başına değil, hazırlıklı gidin.'],
-  q6: ['Kılıcın sesi', 'Dük Palas\'ın sancağı çamura düştü; kendisi canını zor kurtarıp kaçtı. Adınız artık kralların sofrasında anılıyor.\n\nBir paralı asker için bu kadarı yeter. Ama toprak, unvan ve yemin başka bir hikaye: bir hükümdara diz çök, karşılığında toprak al.\n\n(Ödül: her oyuncuya 200 dinar, 80 XP, 15 ün ve bir Çelik Kılıç.)'],
-  q7: ['Yemin', 'Taht salonunda dizini kırdın, kılıcını hükümdarın ayaklarına koydun. Artık bir vasalsın: hükümdarın düşmanları senin düşmanın, onun savaşları senin derdin.\n\nKarşılığında bir köy verdi; vergisi senin. Ama bir köy, bir lordu lord yapmaz. Kendi kaleni kazan.'],
-  q8: ['Taş duvarlar', 'Surlara artık senin sancağın çekildi. Vergisi senin, garnizonu senin; düşerse utancı da senin.\n\nDüşman lordları bu kaleyi geri almak isteyecek. Garnizonu güçlü tut ve hükümdarın çağırdığında yanında ol.\n\n(Ödül: her oyuncuya 150 dinar, 10 ün.)'],
-  q9: ['Lord', 'Çağrıya uydun; hükümdarının sancağı ile seninki aynı surlara yürüdü. Lordlar artık {hanedan} adını saygıyla anıyor.\n\nBir köylü olarak yola çıktın; bugün adın beylerle birlikte anılıyor. Sırada taç var: ya bir hükümdara isyan et ya da boş toprakta kendi sancağını dik.\n\n(Ödül: her oyuncuya 250 dinar, 100 XP ve bir Savaş Atı.)'],
-  q10: ['Taç', 'Sancağın artık bir krallığın sancağı. Yeşilova\'nın külünden doğan {hanedan} Hanedanı, kralların masasına oturdu.\n\nAma bir kral tek başına her surda duramaz. Kale ve şehirlerine güvendiğin beyler ata; onlar da senin adına savaşsın.'],
-  q11: ['Beyler', 'İlk beyin yemin etti. Artık krallığın senin olmadığın yerde de savaşıyor.\n\nDiyarda başka sancaklar da dalgalanıyor. Savaş ilan et, barış satın al, ama sonunda bütün kale ve şehirler tek sancak altında birleşmeli.\n\n(Ödül: her oyuncuya 300 dinar, 15 ün ve bir Pul Zırh.)'],
-  win: ['Tek sancak', 'Bütün kale ve şehirlerde artık senin sancağın dalgalanıyor. Küllerden doğan {hanedan} Hanedanı bir ülkenin kaderini değiştirdi.\n\nYeşilova\'nın külü soğudu; yerinde bir krallık yükseldi.\n\nSefer zaferle bitti. Dilersen diyarı gezmeye ve savaşmaya devam edebilir, ☰ menüden kaydedip ana menüye dönebilirsin.'],
-  lose: ['Düşen sancak', 'Diyarın bütün kale ve şehirleri artık {krallik} hükmüne girdi. {hanedan} Hanedanı\'nın yükselttiği sancak bu seferde tutunamadı ve ülke tek bir tacın altında toplandı.\n\nBu bir yenilgi, ama hikâyen burada bitmek zorunda değil. Dilersen oynamaya devam edip toprakları geri alabilir ya da ☰ menüden yeni bir sefer başlatabilirsin.']
-};
-// 1.26: dört sayfalık giriş; her sayfanın arkasında oyunun kendi haritası görünür
-const INTRO = [
-  ['Diyar', 'Yıl 1250. Diyar beş sancak arasında bölünmüş: doğuda Kayra Beyliği, güneyde Safarid Sultanlığı, batıda Arion Krallığı, kuzeyde Severia Knezliği ile Valen Krallığı.\n\nHükümdarlar birbirine kılıç çekerken yollar eşkıyaya kaldı. Köylüyü koruyan yok.'],
-  ['Ocak', 'Yeşilova, Kayra toprağında küçük bir köy. {tam}, sen burada büyüdün.\n\nBabandan sana iki şey kaldı: eski bir kılıç ve ocağının adı: {hanedan}.'],
-  ['Kül', 'Bir gece Kara Sancak Kaçakları köyü bastı. Ambarlar yandı, sürüler dağıldı.\n\nSabah olduğunda geride yalnız kül ve birkaç öfkeli genç kalmıştı.'],
-  ['Yemin', 'Küllerin başında ant içtin: bu ocak sönmeyecek. Bir gün {hanedan} adı diyarın dört bir yanında anılacak.\n\nYanında {dost}. Yola koyul, {ad} {unvan}: köylerden gönüllü topla, on kişilik bir birlik kur.']
-];
-let introPage = -1, introFire = null;
-function storyFill(t) {
-  const fn = PL(0).ch.fn || names[0];
-  return t.replace(/\{(ad|tam|unvan|hanedan|dost|krallik)\}/g, (m, k) => k === 'ad' ? fn : k === 'tam' ? names[0] : k === 'unvan' ? plTitle(0)
-    : k === 'hanedan' ? dynName() : k === 'krallik' ? (KINGDOMS[worldState.lost] ? KINGDOMS[worldState.lost].n : '') : mode === 'solo' ? 'can dostun' : `can dostun ${names[1]}`);
-}
-// Sayfa kamerası: [x, z, uzaklık, eğim]
-function introCam() {
-  const v = SETTLEMENTS.find(x => x.id === 7), p = worldState.parties[0];
-  const c = SETTLEMENTS.find(x => x.id === 0);
-  return [[c.x, c.z, 58, 0.75], [v.x, v.z, 24, 0.7], [v.x, v.z, 27, 0.55], [p.x, p.z, 17, 0.5]][introPage];
-}
-function setIntroFire(on) {
-  if (introFire) { worldDecorGroup.remove(introFire); introFire = null; }
-  if (!on) return;
-  const v = SETTLEMENTS.find(x => x.id === 7), g = new THREE.Group();
-  g.position.set(v.x, HW(v.x, v.z), v.z);
-  const fm = new THREE.MeshBasicMaterial({ color: 0xff8a1f }), ym = new THREE.MeshBasicMaterial({ color: 0xffd23a });
-  const sm = new THREE.MeshBasicMaterial({ color: 0x2b2724, transparent: true, opacity: 0.55, depthWrite: false });
-  for (const [x, z] of [[-1.6, -1.0], [1.7, -0.6], [0.1, 1.6]]) {
-    for (let i = 0; i < 3; i++) { const f = mesh(CONE(0.5, 1.5, 6), i ? fm : ym, x + (i - 1) * 0.55, 2.3, z + (i % 2) * 0.4); f.userData.fire = i + x; g.add(f); }
-    for (let i = 0; i < 6; i++) { const k = mesh(SPH(0.6), sm, x, 3, z); k.userData.smoke = i / 6 + x * 0.13; g.add(k); }
-  }
-  worldDecorGroup.add(g); introFire = g;
-}
-function animIntroFire(t) {
-  if (!introFire) return;
-  for (const o of introFire.children) {
-    if (o.userData.smoke !== undefined) {
-      const k = ((t * 0.16 + o.userData.smoke) % 1 + 1) % 1;
-      o.position.y = 2.6 + k * 8; o.scale.setScalar(0.5 + k * 2.2);
-    } else { const f = 0.8 + Math.sin(t * 11 + o.userData.fire * 4) * 0.25; o.scale.set(f, f * 1.2, f); }
-  }
-}
-function introShow(i) {
-  introPage = i;
-  const last = i === INTRO.length - 1;
-  $('storyTitle').textContent = INTRO[i][0];
-  $('storyText').textContent = storyFill(INTRO[i][1]);
-  $('storyDots').textContent = INTRO.map((x, n) => n === i ? '●' : '○').join('');
-  $('storyDots').classList.remove('hidden');
-  $('btnStory').textContent = last ? '⚔️ Sefere başla' : 'Devam';
-  $('btnStorySkip').classList.toggle('hidden', last);
-  $('storyModal').classList.add('intro'); $('storyModal').classList.remove('hidden');
-  document.body.classList.add('intro');
-  setIntroFire(i === 2);
-}
-function closeStory() {
-  introPage = -1; setIntroFire(false);
-  document.body.classList.remove('intro');
-  $('storyModal').classList.add('hidden'); $('storyModal').classList.remove('intro');
-  $('storyDots').classList.add('hidden'); $('btnStorySkip').classList.add('hidden');
-}
-function showStory(id) {
-  if (mode === 'client') return; // 1.26: hikaye yalnız seferi kurana gösterilir
-  if (id === 'intro') { introShow(0); return; }
-  const st = STORIES[id]; if (!st) return;
-  closeStory();
-  $('storyTitle').textContent = st[0];
-  $('storyText').textContent = storyFill(st[1]);
-  $('btnStory').textContent = 'Devam';
-  $('storyModal').classList.remove('hidden');
-}
-$('btnStory').onclick = () => { if (introPage >= 0 && introPage < INTRO.length - 1) introShow(introPage + 1); else closeStory(); };
-$('btnStorySkip').onclick = closeStory;
-// Hikaye okunurken ve seçim beklerken dünya durur; misafir bunu küçük bir bilgi penceresiyle görür
-function storyUI() {
-  const q = worldState.quest, host = mode !== 'client';
-  if (host) q.hold = gameState === 'world' && !$('storyModal').classList.contains('hidden') ? 1 : 0;
-  const show = gameState === 'world' && (host ? !!q.ask : !!(q.ask || q.hold));
-  $('storyAsk').classList.toggle('hidden', !show);
-  if (!show) return;
-  $('saBtns').classList.toggle('hidden', !host);
-  $('saTitle').textContent = host ? 'İLK GÖREV TAMAM' : '📜 HİKAYE';
-  const t = host ? 'Artık bir birliğin var. Bundan sonrası senin kararın.\n\nHikayeyi geçersen ana görevler ve ödülleri kapanır; köy, kale ve lord görevleri sürer. Bu seçim geri alınamaz.'
-    : `${names[0]} hikayede ilerliyor. Birazdan devam edeceksiniz…`;
-  if ($('saText').textContent !== t) $('saText').textContent = t;
-}
-function chooseStory(skip) {
-  const q = worldState.quest;
-  if (mode === 'client' || !q.ask) return;
-  q.ask = 0; q.skip = skip ? 1 : 0;
-  $('storyAsk').classList.add('hidden');
-  if (skip) showToast('🗺️ Serbest oyun: diyar senin.'); else showStory('q' + q.step);
-  saveCampaign();
-}
-$('btnStoryGo').onclick = () => chooseStory(false);
-$('btnStoryFree').onclick = () => chooseStory(true);
-function checkQuest() {
-  const q = worldState.quest;
-  if (q.skip || q.ask) return; // 1.26: serbest oyun ya da seçim bekleniyor
-  // 0.8: paralı asker sözleşmesi imzalanınca "Kılıç kirası" tamamlanır
-  if (q.step === 3 && q.done && (PL(0).merc || (mode !== 'solo' && PL(1).merc))) q.step = 4;
-  if (q.step === 6 && !q.done6) {
-    q.done6 = 1;
-    for (const s of [0, 1]) { PL(s).gold += 200; gainCmdXp(s, 80); PL(s).renown += 15; giveItem(s, 'w2'); }
-  }
-  // 0.9: Lord zinciri
-  const coopQ = mode !== 'solo';
-  // Adımlar arasında en az 8 sn: her adımın hikayesi ayrı görünsün
-  if ((worldState.qcd || 0) <= 0) {
-    const st0 = q.step;
-    if (q.step === 6 && (PL(0).sworn || (coopQ && PL(1).sworn))) q.step = 7;
-    else if (q.step === 7 && SETTLEMENTS.some(s => s.fief && s.type !== 'village')) q.step = 8;
-    else if (q.step === 8 && q.called) q.step = 9;
-    if (q.step !== st0) worldState.qcd = 8;
-  }
-  if (q.step >= 8 && !q.done8) { q.done8 = 1; for (const s of [0, 1]) { PL(s).gold += 150; PL(s).renown += 10; } }
-  if (q.step >= 9 && !q.done9) { q.done9 = 1; for (const s of [0, 1]) { PL(s).gold += 250; gainCmdXp(s, 100); giveItem(s, 'h2'); } }
-  // 1.0: Kral zinciri
-  if ((worldState.qcd || 0) <= 0) {
-    const st1 = q.step;
-    if (q.step === 9 && worldState.realm) q.step = 10;
-    else if (q.step === 10 && realmLords().length) q.step = 11;
-    else if (q.step === 11 && worldState.won) q.step = 12;
-    if (q.step !== st1) worldState.qcd = 8;
-  }
-  if (q.step >= 11 && !q.done11) { q.done11 = 1; for (const s of [0, 1]) { PL(s).gold += 300; PL(s).renown += 15; giveItem(s, 'a3'); } }
-  if (q.step === 0) {
-    const coop = mode !== 'solo';
-    if (partyCount(worldState.parties[0]) >= 10 || (coop && partyCount(worldState.parties[1]) >= 10)) q.step = 1;
-  }
-  q.shown = q.shown || 0;
-  if (q.step > q.shown) {
-    q.shown = q.step;
-    if (q.step === 1) q.ask = 1; else ev(['story', 'q' + q.step]); // 1.26: ilk görevden sonra oyuncu seçer
-    if (q.step === 3 && !q.done) {
-      q.done = 1;
-      for (const s of [0, 1]) { PL(s).gold += 150; gainCmdXp(s, 60); PL(s).renown += 10; }
-    }
-  }
-}
 // 1.8: alt bar (Bannerlord düzeni)
 const setTxt = (id, t) => { const el = $(id); t = String(t); if (el.textContent !== t) el.textContent = t; };
 function updateStatBar(me) {
@@ -213,11 +43,10 @@ let modalT = 0;
 let questSeenKey = '', questKey = '';
 function questItems() {
   const q = worldState.quest || { step: 0 };
-  const Q = QUESTS[Math.min(q.step, QUESTS.length - 1)];
   const ps = PL(mySlot());
   const items = [];
-  const seats = SETTLEMENTS.filter(s => s.type !== 'village');
-  if (!worldState.won && !q.skip) items.push(['m' + q.step, `📜 Ana görev: ${Q.t}`, Q.d.replace('{cnt}', q.cnt || 0).replace('{own}', seats.filter(s => s.owner === 0).length).replace('{tot}', seats.length)]);
+  const ob = stObjective();
+  if (ob) items.push(['m' + q.step, `📜 Hikâye: ${storyFill(stepOf(q.step).title)}`, storyFill(ob) + (q.hint ? `<br>💡 ${q.hint}` : '') + (stTarget() ? '<br><button class="btn xs primary" style="margin-top:6px" data-stmap>🗺️ Haritada göster</button>' : '')]);
   if (ps.call) {
     const L = lordById(ps.call.lid), s = SETTLEMENTS.find(x => x.id === ps.call.sid);
     items.push(['c' + ps.call.lid + '.' + ps.call.sid, '📯 Çağrı', `${L ? L.n : ''} seni ${s ? s.name : ''} kuşatmasına çağırıyor. Kalan: ${Math.ceil(ps.call.t)} sn`]);
@@ -240,12 +69,14 @@ function renderQuests() {
   const items = questItems();
   let h = '<div class="sec-h">Etkin görevler</div>';
   h += items.length ? items.map(i => `<div class="list-row"><b class="g">${i[1]}</b><div style="margin-top:3px;opacity:.9">${i[2]}</div></div>`).join('') : '<div class="list-row" style="opacity:.7">Etkin görev yok.</div>';
-  const done = QUESTS.slice(0, Math.min(q.step, QUESTS.length)).map(Q => '✅ Ana görev: ' + Q.t);
-  if (worldState.won && q.step >= QUESTS.length - 1) done.push('✅ Ana görev: ' + QUESTS[QUESTS.length - 1].t);
+  const done = STORY_STEPS.slice(0, Math.max(0, worldState.won ? q.step : q.step - 1)).map(S => '✅ Hikâye: ' + storyFill(S.title));
   const log = (ps.ql || []).slice().reverse().map(t => '✅ ' + t);
   h += '<div class="sec-h">Tamamlananlar</div>';
   h += (log.length || done.length) ? log.concat(done.reverse()).map(t => `<div class="list-row" style="opacity:.85">${t}</div>`).join('') : '<div class="list-row" style="opacity:.7">Henüz tamamlanan görev yok.</div>';
+  if (mode !== 'client' && !q.skip && q.step > 0 && !worldState.won) h += '<button class="btn xs" style="margin-top:10px" id="btnStQuit">🗺️ Hikâyeyi bırak (serbest oyun)</button>';
   $('questBody').innerHTML = h;
+  if ($('btnStQuit')) $('btnStQuit').onclick = stQuit;
+  const mb = $('questBody').querySelector('[data-stmap]'); if (mb) mb.onclick = () => { const t = stTarget(); if (t) { lookAtMap(t.x, t.z); $('questModal').classList.add('hidden'); } };
 }
 const openModal = id => { $(id).classList.remove('hidden'); };
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).classList.add('hidden'));
@@ -304,14 +135,14 @@ function renderClan() {
   const fiefs = SETTLEMENTS.filter(x => x.fief === ms + 1).length, seats0 = SETTLEMENTS.filter(x => x.type !== 'village' && x.owner === 0).length;
   const infDay = (ps.sworn ? 0.3 + 0.4 * fiefs : 0) + (worldState.realm ? 0.3 + 0.3 * seats0 : 0);
   h += '<div class="sec-h">Günlük gelir-gider (senin birliğin)</div><div class="list-row"><div class="kv">';
-  h += `<span>🏘️ Tımar geliri</span><b class="pos">+${fiefInc}</b><span>🏰 Krallık yerlerinden pay</span><b class="pos">+${seatShare}</b><span>🗡️ Paralı asker ücreti</span><b class="pos">+${merc}</b><span>👥 Asker maaşı (${partyCount(p)} asker)</span><b class="neg">-${wage.toFixed(1)}</b><span>🧭 Yoldaş ücreti (${cmpList(ms).length} kişi)</span><b class="neg">-${cw}</b><span>🍖 Erzak tüketimi</span><b>${foodNeed(p)} erzak</b>` + (ps.debt ? `<span>💸 Maaş borcu (${ps.owe} gün)</span><b class="neg">-${ps.debt}</b>` : '');
+  h += `<span>🏘️ Tımar geliri</span><b class="pos">+${fiefInc}</b><span>🏰 Krallık yerlerinden pay</span><b class="pos">+${seatShare}</b><span>🗡️ Paralı asker ücreti</span><b class="pos">+${merc}</b><span>👥 Asker maaşı (${partyCount(p)} asker)</span><b class="neg">-${wage.toFixed(1)}</b><span>🧭 Yoldaş ücreti (${cmpCnt(ms)} kişi)</span><b class="neg">-${cw}</b><span>🍖 Erzak tüketimi</span><b>${foodNeed(p)} erzak</b>` + (ps.debt ? `<span>💸 Maaş borcu (${ps.owe} gün)</span><b class="neg">-${ps.debt}</b>` : '');
   const est = fiefInc + seatShare + merc - wage - cw;
   h += `<span><b>Tahmini net</b></span><b class="${est < 0 ? 'neg' : 'pos'}">${est >= 0 ? '+' : ''}${est.toFixed(1)}</b><span>Son gün gerçekleşen</span><b>${(ps.net || 0) >= 0 ? '+' : ''}${ps.net || 0}</b>`;
   h += `<span>🔷 Nüfuz</span><b>${(ps.inf || 0).toFixed(1)} (+${infDay.toFixed(1)}/gün)</b></div>
     <div style="font-size:11px;opacity:.7;margin-top:6px">Bir sefer günü 15 saniyedir. Altın yetmezse maaş borcu birikir; 3 gün içinde ödenmezse moral düşer ve askerler birlikten ayrılır. Nüfuz yemin etmişken ya da krallık kurmuşken zaferlerden ve tımarlardan gelir.</div></div>`;
   // 1.48.0: yoldaşlar
-  h += `<div class="sec-h">🧭 Yoldaşlar (${cmpList(ms).length}/${CMP_MAX})</div>`;
-  h += cmpList(ms).length ? cmpList(ms).map(c => { const d = npcDef(c.i); return d ? `<div class="list-row"><b>${d.P.ic} ${d.n}</b> <small>· ${d.P.n} ${'★'.repeat(d.lv)}</small><br><small style="opacity:.85">${cmpEffTxt(d)} Günlük ücret ${CMP_WAGE[d.lv]}🪙.</small></div>` : ''; }).join('')
+  h += `<div class="sec-h">🧭 Yoldaşlar (${cmpCnt(ms)}/${CMP_MAX})</div>`;
+  h += cmpList(ms).length ? cmpList(ms).map(c => { const d = npcDef(c.i); return d ? `<div class="list-row"><b>${d.P.ic} ${d.n}</b> <small>· ${d.P.n} ${'★'.repeat(d.lv)}</small><br><small style="opacity:.85">${cmpEffTxt(d)} ${c.i === STORY_CMP ? 'Çocukluk arkadaşın: ücret istemez, yoldaş sınırına girmez.' : `Günlük ücret ${CMP_WAGE[d.lv]}🪙.`}</small></div>` : ''; }).join('')
     : '<div class="list-row"><small style="opacity:.85">Yanında yoldaş yok. Şehir ve kale hanlarında iş arayan askerler, tüccarlar, hekimler, mühendisler ve soylular bulunur.</small></div>';
   h += lawHtml(ms); // 1.55.0: krallık yasaları
   h += `<div class="list-row"><span>${SEASON_IC[seasonIdx()]} Mevsim</span><small>${SEASON_FX[seasonIdx()]}</small></div>`; // 1.57.0
@@ -352,7 +183,7 @@ function renderArmy() {
 }
 
 // ---- Ansiklopedi ----
-let encyTab = 'K'; // 1.52.0: sıra Krallıklar, Lordlar, Yerleşkeler, Karakterler, Birlikler
+let encyTab = 'R'; // 1.52.0: sıra Krallıklar, Lordlar, Yerleşkeler, Karakterler, Birlikler
 document.querySelectorAll('[data-ency]').forEach(b => b.onclick = () => {
   encyTab = b.dataset.ency;
   document.querySelectorAll('[data-ency]').forEach(x => x.classList.toggle('active', x === b));
@@ -363,7 +194,8 @@ function renderEncy() {
   const ms = mySlot(), W = worldState;
   const row = (head, right, det) => `<div class="list-row click"><div class="rh"><b>${head}</b><span style="font-size:11.5px">${right}</span></div><div class="det">${det}</div></div>`;
   let h = '';
-  if (encyTab === 'L') {
+  if (encyTab === 'R') h = guideHtml(row); // 1.68.0: rehber
+  else if (encyTab === 'L') {
     const ls = W.lords.slice().sort((a, b) => a.k - b.k || a.n.localeCompare(b.n, 'tr'));
     for (const L of ls) {
       const kin = KINGDOMS[L.k] ? KINGDOMS[L.k].n : '';
@@ -389,11 +221,11 @@ function renderEncy() {
       const P = CMP_PROF[pr];
       h += `<div class="sec-h">${P.ic} ${P.n}</div>`;
       NPC_DEFS.forEach((_, i) => {
-        const d = npcDef(i); if (!d || d.pr !== pr) return;
+        const d = npcDef(i); if (!d || d.pr !== pr || (i === STORY_CMP && mode !== 'solo')) return;
         const by = cmpHiredBy(i), lord = cmpIsLord(i), inn = SETTLEMENTS.find(x => x.id === npcTavernOf(i));
         const where = lord ? 'Lord oldu (Sancak beyi)' : by !== undefined ? `${names[by]} yoldaşı` : inn ? `${inn.name} hanında` : 'Yolda';
         h += row(`${P.ic} ${d.n}`, `${'★'.repeat(d.lv)}${'☆'.repeat(3 - d.lv)} · ${where}`,
-          `Meslek: ${P.n} · ustalık ${d.lv}/3<br>${cmpEffTxt(d)}<br>Nerede: ${where}${by === undefined && !lord ? ' (10 günde bir başka hana geçer)' : ''}<br>Ücret: ${CMP_WAGE[d.lv]}🪙/gün<br><i>“${d.bio}”</i>`);
+          `Meslek: ${P.n} · ustalık ${d.lv}/3<br>${cmpEffTxt(d)}<br>Nerede: ${where}${by === undefined && !lord ? ' (10 günde bir başka hana geçer)' : ''}<br>Ücret: ${i === STORY_CMP ? 'istemez' : CMP_WAGE[d.lv] + '🪙/gün'}<br><i>“${d.bio}”</i>`);
       });
     }
   } else if (encyTab === 'T') {

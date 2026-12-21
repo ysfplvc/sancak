@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.67.0**
+**Version: 1.68.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,16 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.68.0
+- **New story:** a 4-page intro and 19 main steps with full dialogues, from the burning of Yeşilova to uniting the realm. Conversations open in one window: the other person on the left, you on the right
+- **Choices:** in 7 steps you answer in an Honourable, Harsh or Cunning way. Fear makes bandits pay tribute more easily, caravan friendship makes caravan food cheaper, hunter friendship brings nearby bounty hunters to your bandit fights. The Commander page shows your path
+- **Kutay:** in single player your childhood friend walks with you and fights beside you. He is free, does not count toward the 3-companion limit, and can become a lord. In co-op the guest plays this role and advances those lines
+- The old tutorial and tip boxes are gone. Ozan Korkut tells 8 short chapters when you first reach each topic; the Encyclopedia has a new **Guide** tab with these and 14 how-to topics
+- You can talk to bounty hunters on the map
+- **Duke Palas** becomes a personal enemy after step 12; fighting him never starts a war with Arion
+- You start with no soldiers; bandits leave you alone until your band is ready. The main quest can be dropped from the Quests screen (free play)
+- Saves from older versions are removed; every campaign starts from the beginning
 
 ### 1.67.0
 - Courtyard editor: the arrow keys move the selected piece (0.5 m, 5 m with Shift, following the camera view); WASD still pans. The selected piece shows x / z (and direction) boxes: type a number and press Enter or "Move to position" to place it exactly; a wall shows the coordinates of both ends

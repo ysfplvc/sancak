@@ -31,7 +31,7 @@ function setFollow(slot, k, id) {
 // Kuşatılan yerden garnizonla birlikte kapı önünde savunma savaşı
 function beginDefense(slot, s) {
   const L = besiegerOf(s), p = worldState.parties[slot];
-  if (!L || p.inS !== s.id + 1 || gameState !== 'world' || worldState.pending || !hostileToPlayer(L.k, slot)) return;
+  if (!L || p.inS !== s.id + 1 || gameState !== 'world' || worldState.pending || !hostileLord(L, slot)) return;
   const P = worldState.parties, allyJoined = P[1 - slot].inS === s.id + 1 || coDist() <= CO_NEAR;
   // 1.6: surlarda savunma — sahne aynalanır, okçuların burçlarda, lord seçtiği yöntemle saldırır
   const allyLords = callAllyLords(s.x, s.z, slot, L.k);
@@ -53,8 +53,9 @@ function stepLords(dt) {
       if (L.pr) continue; // 1.53.0: esir lord yeni ordu kuramaz
       L.respawn -= dt;
       if (L.respawn <= 0) {
-        if (!kingdomSeats(L.k).length) { L.respawn = 60; continue; } // krallığın kalesi kalmadı
+        if (!kingdomSeats(L.k).length && !(L.id === KARA_BEY && worldState.quest.step === 12)) { L.respawn = 60; continue; } // krallığın kalesi kalmadı
         Object.assign(L, spawnLord(lordDef(L), 10));
+        if (L.dead) { const s = SETTLEMENTS.find(x => x.id === 5); Object.assign(L, { dead: 0, respawn: 0, home: s.id, x: s.x + 8, z: s.z + 8 }); } // 1.68.0: Arion yıkılsa da Palas hikâyede sahaya çıkar
         if (L.id === KARA_BEY) wnews(`🛡️ ${L.n} (${KINGDOMS[L.k].n}) yeni bir orduyla sahaya döndü.`);
       }
       continue;
@@ -152,7 +153,7 @@ const playerBesieging = s => !!s.bld || worldState.parties.some(p => p.stv === s
 function lordDecide(L, home) {
   const W = worldState, P = W.parties;
   // 1) Yakındaki düşman oyuncu birlikleri: güçlüyse kovala, zayıfsa çekil
-  const near = L.calm > 0 ? [] : [0, 1].filter(sl => PL(sl).captive <= 0 && !P[sl].inS && hostileToPlayer(L.k, sl) && lrel(sl, L.id) < 30 && Math.hypot(P[sl].x - L.x, P[sl].z - L.z) < 38);
+  const near = L.calm > 0 ? [] : [0, 1].filter(sl => PL(sl).captive <= 0 && !P[sl].inS && hostileLord(L, sl) && (isNemesis(L) || lrel(sl, L.id) < 30) && Math.hypot(P[sl].x - L.x, P[sl].z - L.z) < 38);
   if (near.length) {
     near.sort((a, b) => Math.hypot(P[a].x - L.x, P[a].z - L.z) - Math.hypot(P[b].x - L.x, P[b].z - L.z));
     const sl = near[0];
@@ -321,8 +322,8 @@ function stepDiplomacy(dt) {
 const BANDIT_LAYOUT = [
   [1, 700, 160, 0], [2, 880, -60, 0], [10, 980, 220, 0], [20, 640, -20, 0],
   [3, 480, 60, 1], [8, 1150, 350, 1], [9, 560, 520, 1], [21, 1020, -160, 1], [22, 420, 300, 1], [32, 860, 720, 1], [34, 300, 1250, 1],
-  [5, 380, -120, 3], // Kara Sancak Kaçakları (ana görev): Kayra'nın batı ucunda
-  [4, 300, -300, 2], [7, -300, -200, 2], [11, -200, 600, 2], [14, 700, 1100, 2], [23, 100, 200, 2], [24, -700, 0, 2], [26, 1200, 700, 2], [29, 1200, -600, 2], [30, -900, 800, 2], [35, -100, -700, 2],
+  [5, -293, -240, 3], // Kara Sancak Kaçakları (ana görev): Arion'da, Kastron ile Sideron arasında (1.68.0)
+  [4, 300, -300, 2], [7, 380, -120, 2], [11, -200, 600, 2], [14, 700, 1100, 2], [23, 100, 200, 2], [24, -700, 0, 2], [26, 1200, 700, 2], [29, 1200, -600, 2], [30, -900, 800, 2], [35, -100, -700, 2],
   [12, 900, -1000, 3], [13, -1000, -300, 3], [28, 600, -650, 3], [31, -500, 1150, 3],
   [6, 200, -900, 4], [15, -1100, 200, 4], [16, 0, -1150, 4], [25, -300, -1000, 4], [27, -1150, -1100, 4], [33, -700, -750, 4],
   [17, 200, 400, 5], [18, -200, -400, 6], [19, -500, 600, 7]
@@ -351,8 +352,9 @@ function resetWorldCampaign() {
   linkVillages();
   updateCastleColors();
 
-  const r0 = createEmptyRoster(); r0.inf1 = 4; r0.rng1 = 2; r0.cav1 = 1;
-  const r1 = createEmptyRoster(); r1.inf1 = 3; r1.rng1 = 2; r1.cav1 = 1;
+  // 1.68.0: hikâye iki gençle başlar; ilk askerler handaki yaralılar ve köylerdeki gönüllülerdir
+  const r0 = createEmptyRoster();
+  const r1 = createEmptyRoster();
   // 1.38: başlangıç Yeşilova Köyü'nün (Kayra, doğu) hemen yanında
   const home = SETTLEMENTS.find(x => x.id === 7), [sx0, sz0] = dryPt(home.x + 22, home.z + 14), [sx1, sz1] = dryPt(home.x + 34, home.z + 20);
 
@@ -367,7 +369,7 @@ function resetWorldCampaign() {
     bandits: BANDIT_LAYOUT.map(([id, x, z, t]) => spawnBanditGroup(id, x, z, t)),
     activeEncounter: null,
     allyReinforced: false,
-    quest: { step: 0, done: 0, cnt: 0 },
+    quest: newQuest(),
     won: 0,
     lost: 0,
     lords: LORD_DEFS.map(d => spawnLord(d, 14 + Math.floor(Math.random() * 5))),
@@ -393,7 +395,7 @@ function updateCastleColors() {
 }
 
 function stepWorld(dt) {
-  if (worldState.quest.ask || worldState.quest.hold) return; // 1.26: hikaye penceresi açıkken dünya durur
+  if (worldState.quest.dl || worldState.quest.hold) return; // 1.26: hikaye penceresi açıkken dünya durur
   // 1.10: test modu — para ve erzak hiç bitmez
   for (const sl of [0, 1]) { const ps = PL(sl); if (ps.test && !DEV) ps.test = 0; /* 1.63.0 */ if (ps.test) { if (ps.gold < 50000) ps.gold = 99999; if (ps.food < 40) ps.food = 99; } }
   // Karar penceresi açıkken dünya durur
@@ -550,7 +552,6 @@ function stepWorld(dt) {
     }
   }
   stepVassal(dt);
-  checkQuest();
 
   // Solo modda 2. Müttefik Birliği yapay zekâ hareketi
   if (mode === 'solo' || !isCoopConnected()) {
@@ -596,8 +597,8 @@ function stepWorld(dt) {
   if (stepCaravans(dt) || stepHideouts(dt)) return;
   for (const L of worldState.lords) {
     if (L.dead || L.calm > 0 || L.inS) continue;
-    const d0 = (!cap0 && hostileToPlayer(L.k, 0)) ? Math.hypot(p0.x - L.x, p0.z - L.z) : 1e9;
-    const d1 = (mode !== 'solo' && !cap1 && hostileToPlayer(L.k, 1)) ? Math.hypot(p1.x - L.x, p1.z - L.z) : 1e9;
+    const d0 = (!cap0 && hostileLord(L, 0)) ? Math.hypot(p0.x - L.x, p0.z - L.z) : 1e9;
+    const d1 = (mode !== 'solo' && !cap1 && hostileLord(L, 1)) ? Math.hypot(p1.x - L.x, p1.z - L.z) : 1e9;
     if (d0 < 3.6 || d1 < 3.6) {
       offerEncounter('lord', L, playersTogether, d0, d1);
       return;
@@ -627,8 +628,9 @@ function stepWorld(dt) {
       if (b.aiState !== 'CHASE') for (const [k, v] of Object.entries(tpl.roster)) if ((b.roster[k] || 0) < v) { b.roster[k]++; break; }
     }
     b.power = calcRosterPower(b.roster, 70);
-    const d0 = cap0 ? 1e9 : Math.hypot(p0.x - b.x, p0.z - b.z);
-    const d1 = cap1 ? 1e9 : Math.hypot(p1.x - b.x, p1.z - b.z);
+    const calm0 = stCalm() && !tpl.hunt, tgt = p => p.fol && p.fol.k === 'b' && p.fol.id === b.id; // 1.68.0: birlik kurulana dek çete ancak üstüne gidilirse savaşır
+    const d0 = cap0 || (calm0 && !tgt(p0)) ? 1e9 : Math.hypot(p0.x - b.x, p0.z - b.z);
+    const d1 = cap1 || (calm0 && !tgt(p1)) ? 1e9 : Math.hypot(p1.x - b.x, p1.z - b.z);
     if (tpl.hunt) {
       stepHunter(b, dt);
       // Oyuncuya ancak oyuncu üstüne giderse (kilitlenirse) çatışma açılır

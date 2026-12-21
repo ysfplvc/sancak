@@ -9,7 +9,7 @@ const PERS = {
   acgozlu: { ic: '💰', n: 'Açgözlü', d: 'Altını sever: hediye ilişkiyi çok artırır, ikna bedeli %25 ucuz, eşiği 5 düşük.' }
 };
 const PER_KEYS = ['onurlu', 'hirsli', 'acgozlu'];
-const perOf = L => L ? PER_KEYS[(L.id * 7 + 3) % 3] : '';
+const perOf = L => L && L.id === KARA_BEY ? 'hirsli' : L ? PER_KEYS[(L.id * 7 + 3) % 3] : '';
 const perTag = L => { const P = PERS[perOf(L)]; return P ? `${P.ic} ${P.n}` : ''; };
 const perNeed = (slot, L) => perOf(L) === 'acgozlu' ? -5 : perOf(L) === 'hirsli' && worldState.realm && realmPower() > kingdomPower(L.k) ? -10 : 0;
 const perCostMul = L => perOf(L) === 'acgozlu' ? 0.75 : 1;
@@ -69,7 +69,7 @@ function marryErr(slot, kd, id) {
   const ps = PL(slot);
   if (ps.spouse) return 'Zaten evlisin';
   if (clanRen() < MARRY_REN) return `ünün en az ${MARRY_REN} olmalı`;
-  if (kd === 'L') { const L = lordById(id); if (!L || L.dead || hostileToPlayer(L.k, slot)) return 'şu an olmaz'; if (lrel(slot, L.id) < 40) return 'ilişki en az +40 olmalı'; }
+  if (kd === 'L') { const L = lordById(id); if (!L || L.dead || hostileLord(L, slot)) return 'şu an olmaz'; if (lrel(slot, L.id) < 40) return 'ilişki en az +40 olmalı'; }
   else if (kd === 'K') { if (hostileToPlayer(id, slot)) return 'savaştasınız'; if (kingOpinion(slot, id) < 30) return 'kralın bakışı en az +30 olmalı'; }
   return '';
 }

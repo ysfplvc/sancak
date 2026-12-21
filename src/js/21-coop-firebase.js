@@ -140,6 +140,8 @@ function handleIncomingNetMessage(d) {
       if (P1.inS) exitSettlement(1);
       P1.fol = null; worldState.wait = 0;
       [P1.tx, P1.tz] = dryPt(clamp(d.x, -WORLD_HALF, WORLD_HALF), clamp(d.z, -WORLD_HALF, WORLD_HALF));
+    } else if (d.t === 'sdl') {
+      stGuest(d.k); // 1.68.0: misafir Yoldaş'ın satırını ilerletir
     } else if (d.t === 'wait') {
       setWait(1, !worldState.wait);
     } else if (d.t === 'fol') {

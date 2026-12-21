@@ -570,6 +570,12 @@ function renderWorldMap(elapsed) {
     if (!cv || cv.dead) talkWantC = 0;
     else if (Math.hypot(cv.x - myParty.x, cv.z - myParty.z) < 9 && !worldState.pending) { talkWantC = 0; walkTo(myParty.x, myParty.z); openTalk('C', cv.id); }
   }
+  // 1.68.0: ödül avcısına varınca konuşma açılır
+  if (talkWantH && myParty) {
+    const b = worldState.bandits.find(x => x.id === talkWantH);
+    if (!b || b.dead) talkWantH = 0;
+    else if (Math.hypot(b.x - myParty.x, b.z - myParty.z) < 9 && !worldState.pending) { talkWantH = 0; walkTo(myParty.x, myParty.z); openTalk('H', b.id); }
+  }
   const near = (x, z) => Math.hypot(x - cx, z - cz) < LR;
 
   if (editMode) edLabels(seen); // 1.47: düzenleme modunda etiketleri düzenleyici çizer
@@ -598,6 +604,7 @@ function renderWorldMap(elapsed) {
   }
 
   for (const p of worldState.parties) {
+    if (p.slot === 1 && mode === 'solo' && !cmpList(0).some(c => c.i === STORY_CMP)) continue; // 1.68.0: Kutay bey olunca yanında gezmez
     if (p.inS) continue; // 1.4: yerleşkede konaklayan birlik haritada görünmez
     const k = 'wp' + p.slot;
     seen.add(k);
@@ -625,7 +632,7 @@ function renderWorldMap(elapsed) {
     pawn.position.set(L.x, y + pawnGait(pawn, L.x, L.z), L.z);
     pawn.rotation.y = L.yaw || 0;
     if (!near(L.x, L.z)) continue;
-    const hostile = hostileToPlayer(L.k, ms);
+    const hostile = hostileLord(L, ms);
     const st = L.st === 'chase' ? (hostile ? '<span style="color:#fc8181">⚔️ Kovalıyor</span>' : '⚔️ Takipte') : (LST[L.st] || '');
     const cnt = L.count !== undefined ? L.count : partyCount(L);
     seen.add(k + 'L');

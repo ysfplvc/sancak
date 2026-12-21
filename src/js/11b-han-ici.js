@@ -188,7 +188,7 @@ async function innEnter() {
   await Promise.all([innLoad(), new Promise(r => setTimeout(r, 260))]);
   if (!siegeState.walk || gameState !== 'battle') { innFade(false); innBusy = 0; return; }
   if (!MODELS.Tavern_Interior) { innFade(false); innBusy = 0; showToast('🍺 Han içi yüklenemedi; hancı seni kapıda karşıladı.'); openVenue('tavern'); return; } // çevrim dışı: eski pencere
-  venueDo('inn', 'in');
+  venueDo('inn', 'in'); setTimeout(() => { if (siegeState.walk && gameState === 'battle') venueDo('story', 'tavern'); }, 1300); // 1.68.0: handaki hikâye konuşması
   setTimeout(() => { innBusy = 0; innFade(false); }, 4000); // giriş gerçekleşmezse perde yine de açılır (gerçekleşince innSync açar)
 }
 

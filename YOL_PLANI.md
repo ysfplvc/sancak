@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.67.0 (yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 22 Aralık 2026 · Şu anki sürüm: 1.68.0 (yayında değil) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -81,6 +81,15 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 - ✅ **Birden çok kayıt yuvası** (zaten 1.33'ten beri var: 1 otomatik + 2 elle kayıt) — *Sonnet.* (Önce şu anki kayıt düzenine bakılacak.)
 
 ---
+
+## ✅ Yeni hikâye, Kutay ve Rehber — 1.68.0 (yayında değil)
+- ✅ 4 sayfalık giriş, 19 adımlık ana hikâye, konuşma penceresi ve iki son.
+- ✅ 7 adımda Onurlu / Sert / Kurnaz seçimi. Etkileri: korku (haraç), kervan dostluğu (ucuz erzak), avcı dostluğu (savaşta yardım). Komutan sayfasında görünür.
+- ✅ Kutay: tek kişilikte ücretsiz, sınıra girmeyen, yanında savaşan yoldaş. İki kişilikte onun rolünü misafir oynar.
+- ✅ Eski öğretici ve ipuçları kaldırıldı. Ozan Korkut'un 8 bölümü ve ansiklopedide Rehber sekmesi geldi.
+- ✅ Dük Palas'la kişisel husumet (Arion'la savaş açmaz). Ödül avcılarıyla konuşma.
+- ✅ Eski kayıtlar silinir, oyun sıfırdan başlar.
+- ❌ İki gerçek telefonla iki kişilik deneme yapılmadı (misafir ekranı yalnız benzetimle denendi).
 
 ## ✅ Avlu düzenleyicide ok tuşları ve koordinat — 1.67.0 (yayında)
 - ✅ Seçili parça ok tuşlarıyla 0,5 m (Shift ile 5 m) kayar; x / z / yön kutularına sayı yazıp tam konuma yerleştirilir; duvarda iki ucun koordinatları yazılır

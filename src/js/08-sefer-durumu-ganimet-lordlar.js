@@ -289,7 +289,7 @@ function callCost(slot, L) { const p = worldState.parties[slot]; return Math.rou
 function callableLords(slot) {
   const k = armyK(slot), p = worldState.parties[slot];
   if (k < 0) return [];
-  return worldState.lords.filter(L => !L.dead && L.k === k && !inAnyArmy(L.id) && L.st !== 'siege' && L.st !== 'raid' && Math.hypot(L.x - p.x, L.z - p.z) < 630)
+  return worldState.lords.filter(L => !L.dead && L.k === k && !isNemesis(L) && !inAnyArmy(L.id) && L.st !== 'siege' && L.st !== 'raid' && Math.hypot(L.x - p.x, L.z - p.z) < 630)
     .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
 }
 const COH_COST = 10, COH_GAIN = 25;
@@ -401,7 +401,7 @@ let worldState = {
   bandits: [],
   activeEncounter: null,
   allyReinforced: false,
-  quest: { step: 0, done: 0, cnt: 0 },
+  quest: { step: 0, cnt: 0, tones: {}, bard: {}, dl: null },
   won: 0,
   lost: 0,
   lords: [], war: initWarMatrix(), kw: kArr(), warT: 0, garT: 0, caravans: [], hideouts: []

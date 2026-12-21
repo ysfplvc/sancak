@@ -4,7 +4,7 @@ function encSlots(pd) { return pd.together ? [0, 1] : [pd.dec]; }
 const encRatio = pd => (pd.myPow || 1) / Math.max(1, pd.ePow || 1);
 const tribTake = pd => Math.round(20 + (pd.ePow || 0) * 0.25);        // korkan çetenin verdiği haraç
 const tribPay = pd => Math.round(30 + (pd.ePow || 0) * 0.5);          // çeteye ödenen haraç
-const banditScared = pd => pd.kind === 'field' && encRatio(pd) >= 2;
+const banditScared = pd => pd.kind === 'field' && encRatio(pd) >= scareAt(pd.dec || 0); // 1.68.0: korkulan komutana daha kolay haraç verirler
 function lordBribe(pd) { const L = worldState.lords.find(l => l.id === pd.id); return Math.round((60 + (pd.ePow || 0) * 0.6) * (L ? perCostMul(L) : 1)); }
 function negChance(pd) {
   const L = worldState.lords.find(l => l.id === pd.id); if (!L) return 0;
@@ -61,7 +61,9 @@ function resolveEncounter(choice) {
   if (choice === 'battle' && canBattle) {
     const cry = ['"Sancak için! Saldırın!"', '"Kılıçlar çekilsin! Hücuma!"', '"Bugün geri dönmek yok! İleri!"'];
     ev(['k', `⚔️ ${names[lead]}: ${cry[Math.floor(Math.random() * cry.length)]}`]); // 1.60.0: saldırı narası
-    beginCombatEncounter(pd.kind, target, pd.together === 1, { lead }); return;
+    const aid = hunterAid(pd.kind, target, lead); // 1.68.0: dost ödül avcıları
+    if (aid) ev(['k', `🎯 ${aid.name} yardıma geldi!`]);
+    beginCombatEncounter(pd.kind, target, pd.together === 1, { lead, allyLords: aid ? [{ id: 900 + aid.id, n: aid.name, roster: { ...aid.roster } }] : undefined }); return;
   }
   // 1.60.0: haraç ve müzakere
   const goAway = (sec, txt) => { calm(sec); pushAway(); ev(['encres', txt, slots]); };
@@ -137,7 +139,8 @@ function autoBattle(pd, target, slots) {
   // 1.1: otomatik savaşta da birlik üstünlükleri sayılır (mızrak > atlı > okçu)
   const myR = createEmptyRoster();
   for (const s of slots) for (const k of ALL_TROOP_KEYS) myR[k] += W.parties[s].roster[k] || 0;
-  const myPow = slots.reduce((a, s) => a + calcRosterPower(W.parties[s].roster, moraleOf(s)), 0) * 0.9 * counterMul(myR, eR);
+  const aid = hunterAid(pd.kind, target, slots[0]); // 1.68.0: dost avcılar otomatik savaşta güçlerinin yarısıyla katılır
+  const myPow = slots.reduce((a, s) => a + calcRosterPower(W.parties[s].roster, moraleOf(s)), 0) * 0.9 * counterMul(myR, eR) + (aid ? aid.power * 0.5 : 0);
   const res = autoResolve(myPow, (target.power || calcRosterPower(eR, 70)) * counterMul(eR, myR));
   const win = res.aWins;
   const before = {};
@@ -169,8 +172,6 @@ function mercWin(k, slots) {
     const m = PL(s).merc;
     if (!m || !atWar(m, k)) continue;
     PL(s).renown += 2;
-    const q = worldState.quest;
-    if (q.step === 4) { q.cnt = (q.cnt || 0) + 1; if (q.cnt >= 3) q.step = 5; }
   }
 }
 // ---------- 0.9: LORD — yemin, tımar, lord ilişkileri, sefer çağrısı, görevler ----------
@@ -218,7 +219,7 @@ function fiefTick() {
 function summonVassals(L, s) {
   for (const sl of [0, 1]) {
     const ps = PL(sl);
-    if (ps.sworn !== L.k || ps.captive > 0 || ps.call || (mode === 'solo' && sl === 1)) continue;
+    if (ps.sworn !== L.k || isNemesis(L) || ps.captive > 0 || ps.call || (mode === 'solo' && sl === 1)) continue;
     const p = worldState.parties[sl];
     if (Math.hypot(p.x - s.x, p.z - s.z) > 570) continue;
     ps.call = { lid: L.id, sid: s.id, t: CALL_TIME };
@@ -355,6 +356,8 @@ function handleTalk(slot, kd, id, a) {
   if (!p || ps.captive > 0 || worldState.pending || gameState !== 'world') return;
   const say = m => talkSay(slot, kd, id, m);
   if (a === 'marry' && (kd === 'L' || kd === 'K')) return doMarry(slot, kd, id, say); // 1.55.0: evlilik
+  if (a === 'story') return stTalk(slot, kd, id, say); // 1.68.0: hikâye konuşması
+  if (kd === 'H') return talkHunter(slot, id, a, say);
   if (kd === 'K') return talkKing(slot, id, a, say);
   if (kd === 'C') return talkCaravan(slot, id, a, say); // 1.37: kervanbaşı
   if (kd === 'P') return talkPrisoner(slot, id, a, say); // 1.53.0: esir lord
@@ -363,14 +366,14 @@ function handleTalk(slot, kd, id, a) {
   const L = lordById(id);
   if (!L || L.dead) return;
   if (Math.hypot(p.x - L.x, p.z - L.z) > 16) return say(`${L.n} çok uzakta; yanına git.`);
-  const hostile = hostileToPlayer(L.k, slot), own = L.k === 0, liege = L.k > 0 && (ps.sworn === L.k || ps.merc === L.k);
+  const hostile = hostileLord(L, slot), own = L.k === 0, liege = !isNemesis(L) && L.k > 0 && (ps.sworn === L.k || ps.merc === L.k);
   const myPow = calcRosterPower(p.roster, moraleOf(slot));
   if (a === 'win1' || a === 'win2') return lordWin(slot, L, a === 'win2', say); // 1.49.0
   if (a === 'gift' && !hostile) return giftLord(slot, L, say); // 1.55.0
   if (a === 'chat') {
     if (talkCd(slot, 'L' + L.id) > 0) return say(`${L.n}: "Az önce konuştuk; yolum uzun."`);
     setTalkCd(slot, 'L' + L.id, 120);
-    if (hostile) return say(`${L.n}: "Düşmanla laf mı olur?"`);
+    if (hostile) return say(isNemesis(L) ? `${L.n}: "Yeşilova'nın külünden çıkan fare! O gece seni de bitirmeliydim."` : `${L.n}: "Düşmanla laf mı olur?"`);
     const d = own || liege ? 4 : 3;
     addRel(slot, L.id, d);
     const t = SETTLEMENTS.find(s => s.id === L.tgt);
@@ -453,6 +456,17 @@ function handleTalk(slot, kd, id, a) {
     say(`${L.n}: "Tehditlerin beni korkutmaz!"`);
     return startLordFight(slot, L);
   }
+}
+// 1.68.0: ödül avcılarıyla konuşma
+function talkHunter(slot, id, a, say) {
+  const b = worldState.bandits.find(x => x.id === id && x.hunt), p = worldState.parties[slot]; if (!b || b.dead) return;
+  if (Math.hypot(p.x - b.x, p.z - b.z) > 18) return say(`${b.name} uzaklaştı; yanlarına git.`);
+  if (a === 'chat') {
+    const T = worldState.bandits.filter(o => !o.dead && !o.hunt && !o.hid).sort((x, y) => Math.hypot(x.x - p.x, x.z - p.z) - Math.hypot(y.x - p.x, y.z - p.z))[0];
+    const s = T && SETTLEMENTS.slice().sort((x, y) => Math.hypot(x.x - T.x, x.z - T.z) - Math.hypot(y.x - T.x, y.z - T.z))[0];
+    return say(`Avcı Başı: "${T ? `En yakın iz ${T.name}: ${s.name} yakınında, güçleri ${T.power}.` : 'Bugünlerde yollar sakin.'}${PL(slot).relHunters > 0 ? ' Yakınımızda bir çeteye dalarsan kılıcımız senindir.' : ''}"`);
+  }
+  if (a === 'attack') { b.calm = 0; setFollow(slot, 'b', id); }
 }
 function talkKing(slot, k, a, say) {
   const ps = PL(slot), p = worldState.parties[slot], seat = kingSeat(k), K = KINGS[k];
@@ -656,7 +670,7 @@ function allyReport(enc) {
     const rows = Object.keys(tot).map(k => [k, (ak[key] || {})[k] || 0, tot[k] - (left[k] || 0), left[k] || 0]);
     if (rows.length) out.push({ n, rows });
   };
-  if (enc && enc.al) for (const id of enc.al) { const L = lordById(id); grp('🛡️ ' + (L ? L.n : 'Müttefik lord'), 'L' + id, u => u.al === id, w => w.team === 0 && w.al === id); }
+  if (enc && enc.al) for (const id of enc.al) { const L = lordById(id); grp('🛡️ ' + (L ? L.n : id >= 900 ? 'Ödül avcıları' : 'Müttefik lord'), 'L' + id, u => u.al === id, w => w.team === 0 && w.al === id); }
   if (units.some(u => u.gar && u.team === 0 && !u.walkG)) { const S = enc && enc.defend ? SETTLEMENTS.find(x => x.id === enc.defend - 1) : null; grp('🏰 ' + (S ? S.name + ' garnizonu' : 'Garnizon'), 'G', u => u.gar && !u.walkG, () => false); }
   return out;
 }
@@ -689,6 +703,7 @@ function finalizeBattleRewards(win, retreat) {
     }
   }
 
+  stBattle(win && !retreat, enc, slots); // 1.68.0: hikâye
   let loot = 0, xpGain = 0, moralDelta = 0, renown = 3, lootFood = 0;
   if (enc && enc.kind === 'siege') {
     const settle = SETTLEMENTS.find(s => s.id === enc.targetId);
@@ -708,7 +723,7 @@ function finalizeBattleRewards(win, retreat) {
         loot = 120 + Math.round(L.power * 0.4);
         xpGain = 60 + Math.round(L.power * 0.3);
         wnews(`⚔️ ${L.n} (${KINGDOMS[L.k].n}) ordusu Sancak'a yenildi!`, 1);
-        warNote(L.k, 'won', 2);
+        if (hostileToPlayer(L.k, slots[0])) warNote(L.k, 'won', 2);
         const pow0 = L.power;
         killLord(L);
         tryCapture(L, slots[0], pow0); // 1.53.0: yenilen lord esir düşebilir
@@ -718,11 +733,10 @@ function finalizeBattleRewards(win, retreat) {
           for (const o of worldState.lords) if (atWar(o.k, L.k) && !hostileToPlayer(o.k, s)) addRel(s, o.id, 3);
           if (PL(s).task && PL(s).task.ty === 'lord' && PL(s).task.tgt === L.id) completeTask(s);
         }
-        if (worldState.quest.step === 5 && L.id === KARA_BEY) worldState.quest.step = 6;
       }
       moralDelta = 12; renown = 6;
     } else if (L) {
-      warNote(L.k, 'lost', 2);
+      if (hostileToPlayer(L.k, slots[0])) warNote(L.k, 'lost', 2);
       L.roster = encSurvivors(enc); L.st = 'idle'; L.think = 8;
       if (enc.defend) { L.st = 'siege'; L.tgt = enc.defend - 1; L.t = 4; } // savunma kırıldı: kuşatma sürer
     }
@@ -758,8 +772,6 @@ function finalizeBattleRewards(win, retreat) {
         b.respawn = b.hunt ? 180 : 22;
         for (const s of slots) if (PL(s).task && PL(s).task.ty === 'bandit' && PL(s).task.tgt === b.id) completeTask(s);
         srelAround(slots, 150, 8);
-        if (worldState.quest.step === 1 && !b.hunt) worldState.quest.step = 2;
-        if (worldState.quest.step === 2 && b.tplIdx === 3) worldState.quest.step = 3;
       }
       moralDelta = 8;
     } else if (b) { b.roster = encSurvivors(enc); b.aiState = 'HOME'; }

@@ -58,7 +58,7 @@ button{font:inherit;cursor:pointer}
 #storyModal.intro{align-items:flex-end;background:linear-gradient(rgba(8,6,4,0) 40%,rgba(8,6,4,.88));padding-bottom:calc(14px + env(safe-area-inset-bottom))}
 #storyModal.intro .card{width:min(620px,100%);max-height:62vh}
 @media (max-height:500px){#storyModal.intro{padding:6px}#storyModal.intro .card{max-height:74vh;padding:8px 12px}#storyModal.intro h2{font-size:15px;margin:0}#storyModal.intro .sub{font-size:11.5px;line-height:1.35!important;margin:3px 0 5px}#storyModal.intro .btn{padding:6px;margin-bottom:0;font-size:12.5px}#storyModal.intro #storyDots{margin-bottom:3px}#btnStorySkip:not(.hidden){margin-top:5px}}
-body.intro #worldUI,body.intro #statBar,body.intro #worldLabels,body.intro #tipBox,body.intro #perfHud{display:none!important}
+body.intro #worldUI,body.intro #statBar,body.intro #worldLabels,body.intro #perfHud{display:none!important}
 #perfHud{position:fixed;left:calc(8px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));z-index:40;pointer-events:none;display:flex;align-items:center;gap:6px;
   font:600 11px Inter,system-ui,sans-serif;color:#f3ead7;background:rgba(24,20,16,.82);border:1px solid rgba(216,178,90,.45);border-radius:999px;padding:3px 10px;white-space:nowrap;line-height:16px}
 #perfHud.hidden{display:none}
@@ -613,7 +613,25 @@ body.inn #touch #bSit{bottom:calc(62px + env(safe-area-inset-bottom));min-width:
 .ven-dlg .npc-pic{max-width:170px}
 @media (max-height:520px){.npc-say #talkInfo{grid-template-columns:repeat(4,1fr);gap:4px}.npc-say #talkInfo .ti{padding:3px 2px;font-size:10px}}
 
-/* 1.57.0: hikâyeli öğreticinin hedef şeridi (dünya haritasında, üst çubuğun altında) */
-#tutGoal{position:fixed;top:calc(var(--thh,40px) + 8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:12;
+/* 1.68.0: hikâyenin hedef şeridi (dünya haritasında, üst çubuğun altında) */
+#storyGoal{position:fixed;top:calc(var(--thh,40px) + 8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:12;
   background:rgba(22,18,13,.88);border:1px solid var(--gold);color:#fbd38d;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;
-  pointer-events:none;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis;box-shadow:0 3px 10px rgba(0,0,0,.45)}
+  pointer-events:none;text-align:center;line-height:1.3;width:max-content;max-width:min(520px,calc(100vw - 24px));display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;box-shadow:0 3px 10px rgba(0,0,0,.45)}
+#storyGoal.hidden{display:none}
+/* 1.68.0: hikâye konuşması: karşıdaki solda ve altın, oyuncu sağda ve mavi */
+.dlg-title{text-align:center;font-family:Cinzel,serif;color:var(--gold);font-weight:800;font-size:15px;margin-bottom:8px}
+.dlg-card .npc-say{border-left:3px solid var(--gold);min-height:120px}
+.dlg-card #dlgText{white-space:pre-line}
+#dlgSub{white-space:pre-line;font-size:12px;opacity:.8;margin-top:8px}
+#dlgSub:empty{display:none}
+.dlg-me .npc-top{flex-direction:row-reverse}
+.dlg-me .npc-say{border-left:1px solid var(--line);border-right:3px solid #63b3ed;background:rgba(99,179,237,.09)}
+.dlg-me .npc-who,.dlg-me .npc-tag b{color:#90cdf4}
+.dlg-win .npc-pic,.dlg-win .npc-who{display:none}
+.dlg-win .npc-say{border-left:1px solid var(--line);font-size:15px}
+.dlg-wait{text-align:center;font-size:12.5px;opacity:.75;padding:6px}
+.npc-opts .btn[class*="tone-"]{text-align:left;font-weight:600;line-height:1.35;white-space:normal;color:#fff8e7}
+.npc-opts .tone-onurlu{background:linear-gradient(90deg,#1d5c3f,#2f6b46);border-color:#d8b25a}
+.npc-opts .tone-sert{background:linear-gradient(90deg,#7a1f1f,#8f3318);border-color:#e08a3c}
+.npc-opts .tone-kurnaz{background:linear-gradient(90deg,#2b3a4a,#1f5a61);border-color:#5fb8c0}
+@media (max-height:520px){.dlg-card{padding:8px}.dlg-title{font-size:13px;margin-bottom:4px}.dlg-card .npc-say{min-height:0;padding:7px 10px}.dlg-card .npc-pic{max-width:110px}.npc-opts .btn[class*="tone-"]{font-size:12px}}

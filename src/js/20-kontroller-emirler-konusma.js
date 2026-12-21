@@ -379,7 +379,7 @@ function worldTap(cx, cy) {
   raycaster.setFromCamera(ptrVec, camera);
   const pk = pickWorldParty(cx, cy);
   // 1.5: lorda dokununca yakınsa konuşma açılır, uzaksa birliğin yanına gider ve varınca açılır
-  talkWant = 0; talkWantC = 0;
+  talkWant = 0; talkWantC = 0; talkWantH = 0;
   if (pk && pk.k === 'L') {
     const L = worldState.lords.find(l => l.id === pk.id), me = worldState.parties[mySlot()];
     if (L && me && Math.hypot(L.x - me.x, L.z - me.z) < 14) return openTalk('L', L.id);
@@ -396,6 +396,10 @@ function worldTap(cx, cy) {
     }
     if (cv && me && Math.hypot(cv.x - me.x, cv.z - me.z) < 14) return openTalk('C', cv.id);
     talkWantC = pk.id;
+  }
+  if (pk && pk.k === 'b') { // 1.68.0: ödül avcılarıyla konuşulur
+    const b = worldState.bandits.find(x => x.id === pk.id), me = worldState.parties[mySlot()];
+    if (b && b.hunt) { if (me && Math.hypot(b.x - me.x, b.z - me.z) < 14) return openTalk('H', b.id); talkWantH = b.id; }
   }
   if (pk) return requestFollow(pk.k, pk.id, pk.name);
   const hits = raycaster.intersectObjects(worldChunks.filter(c => c.g.visible).map(c => c.t), false);
@@ -441,10 +445,10 @@ function requestFollow(k, id, name) {
   settleGo = null; if (uiSettle) closeSettle();
   if (mode === 'client') send({ t: 'fol', k, id }); else setFollow(0, k, id);
   showToast(k === 'ho' ? `🔥 ${name}: sığınağa gidiyorsun. Varınca baskın kararı açılır.`
-    : `🎯 ${name} hedeflendi: peşinden gidiyorsun.${k === 'L' ? ' Yanına varınca konuşursun.' : k === 'cv' ? ' Yanına varınca kervanbaşıyla konuşursun.' : ''}`);
+    : `🎯 ${name} hedeflendi: peşinden gidiyorsun.${k === 'L' ? ' Yanına varınca konuşursun.' : k === 'cv' ? ' Yanına varınca kervanbaşıyla konuşursun.' : talkWantH && k === 'b' ? ' Yanlarına varınca konuşursun.' : ''}`);
 }
 // ---------- 1.5: KONUŞMA PENCERESİ (lord / kral) ----------
-let talkUI = null, talkWant = 0, talkWantC = 0, talkSeen = 0, talkT = 0, talkSig = '';
+let talkUI = null, talkWant = 0, talkWantC = 0, talkWantH = 0, talkSeen = 0, talkT = 0, talkSig = '';
 function openTalk(kd, id) {
   talkUI = { kd, id }; talkSig = '';
   const tm = PL(mySlot()).tmsg; talkSeen = tm ? tm.n : 0;
@@ -453,7 +457,7 @@ function openTalk(kd, id) {
   $('talkModal').classList.remove('hidden');
   // 1.52.0: konuşulan kişinin portresi
   const L = (kd === 'L' || kd === 'P') && worldState.lords.find(l => l.id === id), cv = kd === 'C' && (worldState.caravans || []).find(c => c.id === id);
-  talkPortrait('talkPic', kd === 'S' ? { k: 'casus', t: 'civ', seed: 23 } : kd === 'E' ? { k: 'ulak', t: 'civ', seed: 11 } : L ? lordSpec(L) : cv ? { k: 'cv' + (cv.k || 0), t: 'civ', seed: 7 + (cv.k || 0) * 4 } : kingSpec(id));
+  talkPortrait('talkPic', kd === 'H' ? { k: 'st9', t: 'inf4', team: 1, seed: 5 } : kd === 'S' ? { k: 'casus', t: 'civ', seed: 23 } : kd === 'E' ? { k: 'ulak', t: 'civ', seed: 11 } : L ? lordSpec(L) : cv ? { k: 'cv' + (cv.k || 0), t: 'civ', seed: 7 + (cv.k || 0) * 4 } : kingSpec(id));
 }
 function closeTalk() { talkUI = null; $('talkModal').classList.add('hidden'); }
 function sendTalk(a) {
@@ -481,15 +485,22 @@ function renderTalk() {
     if (!L) return closeTalk();
     if (!L.pr || L.pr.o !== ms) { if (!tm) return closeTalk(); title = `⛓️ ${L.n}`; role = 'Eski esir'; text = ''; }
     else { const v = prisTalkView(ms, L); ({ title, role, text, info } = v); btn.push(...v.btn); noBye = L.pr.s < 0; }
+  } else if (talkUI.kd === 'H') { // 1.68.0: ödül avcıları
+    const b = worldState.bandits.find(x => x.id === talkUI.id);
+    if (!b || b.dead) return closeTalk();
+    title = `🎯 ${b.name}`; role = 'Ödül avcıları · tarafsız';
+    info = [['Asker', b.count !== undefined ? b.count : partyCount(b)], ['Güç', '⚡' + b.power], ['Dostluk', ps.relHunters || 0]];
+    text = `“${ps.relHunters > 0 ? 'Yeşilovalı dostumuz! Yolun açık olsun.' : 'Biz haydut avlarız, seninle işimiz yok. Ne istiyorsun?'}”`;
+    btn.push(['💬 Yakında çete var mı?', 'chat', false], ['⚔️ Saldır', 'attack', false, 'btn danger']);
   } else if (talkUI.kd === 'L') {
     const L = worldState.lords.find(l => l.id === talkUI.id);
     if (!L || L.dead) return closeTalk();
-    const hostile = hostileToPlayer(L.k, ms), own = L.k === 0, liege = L.k > 0 && (ps.sworn === L.k || ps.merc === L.k);
+    const hostile = hostileLord(L, ms), own = L.k === 0, liege = !isNemesis(L) && L.k > 0 && (ps.sworn === L.k || ps.merc === L.k);
     const r = lrel(ms, L.id), myPow = calcRosterPower(p.roster, moraleOf(ms)), cd = key => talkCd(ms, key) > 0;
     title = `🛡️ ${L.n}`; role = `Lord · ${KINGDOMS[L.k].n} · ${perTag(L)}`;
     info = [['Krallık', `<span style="color:${ownerCol(L.k)}">${KINGDOMS[L.k].n}</span>`], ['Asker', L.count !== undefined ? L.count : partyCount(L)], ['Güç', '⚡' + L.power],
       ['İlişki', `<span style="color:${r < 0 ? '#fc8181' : r > 0 ? '#68d391' : 'inherit'}">${r > 0 ? '+' : ''}${r}</span>`]];
-    text = '“' + (hostile ? 'Yolumdan çekil, yoksa kılıçlarımız konuşur!' : r >= 30 ? 'Hoş geldin dostum. Ne var ne yok?' : r < 0 ? 'Seni pek sevmem ama dinliyorum. Söyle.' : 'Selam komutan. Ne istiyorsun?') + '”';
+    text = '“' + (isNemesis(L) ? 'Demek Yeşilova\'dan bir kişi sağ çıkmış. Bu hatayı bugün düzeltirim!' : hostile ? 'Yolumdan çekil, yoksa kılıçlarımız konuşur!' : r >= 30 ? 'Hoş geldin dostum. Ne var ne yok?' : r < 0 ? 'Seni pek sevmem ama dinliyorum. Söyle.' : 'Selam komutan. Ne istiyorsun?') + '”';
     if (!hostile) {
       btn.push(['💬 Sohbet et', 'chat', cd('L' + L.id)]);
       btn.push([`🎁 Hediye ver (${GIFT_COST}🪙)`, 'gift', cd('G' + L.id) || ps.gold < GIFT_COST]); // 1.55.0
@@ -517,7 +528,7 @@ function renderTalk() {
     info = [['Krallık', `<span style="color:${ownerCol(cv.k)}">${KINGDOMS[cv.k].n}</span>`], ['Muhafız', cv.count !== undefined ? cv.count : partyCount(cv)], ['Güç', '⚡' + cv.power], ['Mal', '💰' + (cv.goods || 0)]];
     text = `“${dest ? dest.name + ' yolundayız.' : 'Yoldayız.'} ${hostile ? 'Senin gibilerle alışverişimiz yok!' : 'Erzak satarız; yolumuzu kesme.'}”\nKervandaki erzak: ${cv.food || 0}`;
     if (!hostile) {
-      btn.push([`🍖 Erzak al (+${Math.min(15, cv.food || 0)} erzak / ${priceOf(ms, 28)}🪙)`, 'buy', (cv.food || 0) < 5 || ps.gold < priceOf(ms, 28)]);
+      btn.push([`🍖 Erzak al (+${Math.min(15, cv.food || 0)} erzak / ${cvFoodP(ms)}🪙)`, 'buy', (cv.food || 0) < 5 || ps.gold < cvFoodP(ms)]);
       if (!own && !liege) btn.push(['⚔️ Kervana pusu kur ve yağmala (ilişki −20, krallığına savaş açar!)', 'attack', false, 'btn danger']);
     } else btn.push(['⚔️ Kervana saldır ve yağmala', 'attack', false, 'btn danger']);
   } else {
@@ -538,11 +549,12 @@ function renderTalk() {
       text += `\nSen ${KINGDOMS[ps.sworn].n} lordusun; burada yalnızca misafirsin.`;
     } else {
       const ok = clanRen() >= VASSAL_RENOWN && op >= 0;
-      btn.push([ok ? '👑 Diz çök ve yemin et (lord ol, köy tımarı al)' : `👑 Lord olmak için ${VASSAL_RENOWN} ün ve eksi olmayan bakış gerekir`, 'swear', !ok, 'btn primary']);
+      if (!stTalkLab('K', k, ms)) btn.push([ok ? '👑 Diz çök ve yemin et (lord ol, köy tımarı al)' : `👑 Lord olmak için ${VASSAL_RENOWN} ün ve eksi olmayan bakış gerekir`, 'swear', !ok, 'btn primary']);
       btn.push([ps.task ? '📜 Görev iste (elinde görev var)' : '📜 Kraldan görev iste', 'task', !!ps.task || op < -20]);
     }
   }
   if (talkUI.kd === 'L') { const L = worldState.lords.find(l => l.id === talkUI.id); if (L && L.inS && p.inS !== L.inS) for (let i = btn.length - 1; i >= 0; i--) if (btn[i][1] === 'attack') btn.splice(i, 1); }
+  { const sl = stTalkLab(talkUI.kd, talkUI.id, ms); if (sl) btn.unshift([sl, 'story', false, 'btn primary']); } // 1.68.0: hikâye
   const full = text + (tm ? (text ? '\n\n' : '') + tm : '');
   const sig = title + full + JSON.stringify(btn) + JSON.stringify(info);
   if (sig === talkSig) return;
@@ -556,7 +568,7 @@ function renderTalk() {
   for (const [l, a, dis, cls] of btn) {
     const b = document.createElement('button'); b.className = cls || 'btn'; b.textContent = l; b.disabled = !!dis;
     b.onclick = () => {
-      const tk = a !== 'attack' ? 0 : talkUI.kd === 'L' ? (worldState.lords.find(l => l.id === talkUI.id) || {}).k : talkUI.kd === 'C' ? ((worldState.caravans || []).find(c => c.id === talkUI.id) || {}).k : 0;
+      const tk = a !== 'attack' || isNemesis(lordById(talkUI.kd === 'L' ? talkUI.id : -1)) ? 0 : talkUI.kd === 'L' ? (worldState.lords.find(l => l.id === talkUI.id) || {}).k : talkUI.kd === 'C' ? ((worldState.caravans || []).find(c => c.id === talkUI.id) || {}).k : 0;
       const q = tk > 0 && (hasAlly(tk) || hasPact(tk)) ? pactWarn(tk) : ask[a];
       if (q && !confirm(q)) return; sendTalk(a); if (a === 'attack' || a === 'march') closeTalk(); };
     box.appendChild(b);
