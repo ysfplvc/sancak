@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.65.0 (yayında değil) · Sıradaki: telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.65.0 (yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -82,7 +82,7 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 
 ---
 
-## ✅ Sur duvarları tek tek — 1.65.0 (yayında değil)
+## ✅ Sur duvarları tek tek — 1.65.0 (yayında)
 
 - Sur verisi `ws: [[x0, z0, x1, z1]]` (05 `sgWallD`; 1.64.0 `pts` ve eski biçim kendiliğinden çevrilir). Duvarlar açık uçlu, istenen yerde.
 - `sgPolyBuild`: avlu alanı `poly` = ön sur + duvar uçları + yapıların dışbükey zarfı (en az 24 m derin); `hsegs` zarf kenarları. `segs` duvarlar, içe dik avlu ortasına bakar.
