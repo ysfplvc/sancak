@@ -28,14 +28,14 @@ function sgAutoGraph(city) {
   for (const [xb, xt] of W.istx) B.push([Math.min(xb, xt) - 0.5, Math.max(xb, xt) + 1.4, W.IZ + 1, W.IZ + 3]);
   for (const T of W.tt || []) B.push([T.x - T.w / 2, T.x + T.w / 2, T.z - T.d / 2, T.z + T.d / 2]);
   const free = (x, z, c) => {
-    if (Math.abs(x) > W.CW - W.WT - c || z < W.WZ + W.WT + c || z > W.BZ - W.WT - c) return false;
+    if (z < W.WZ + W.WT + c || !sgInside(x, z, W.WT + c)) return false; // 1.64.0: sur çokgeninin içinde
     if (city && Math.abs(z - W.IZ) < 1.7 + c && Math.abs(x) > 2.7 - c) return false; // iç sur (kapı aralığı açık)
     for (const b of B) if (x > b[0] - c && x < b[1] + c && z > b[2] - c && z < b[3] + c) return false;
     return true;
   };
   const segFree = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / 0.5)); for (let i = 1; i < n; i++) { const t = i / n; if (!free(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 0.6)) return false; } return true; };
-  const S = 6, nx = Math.floor((W.CW - 2) / S), z0 = W.WZ + W.WT + 3, n = [];
-  for (let i = -nx; i <= nx; i++) for (let z = z0; z < W.BZ - 2; z += S) if (free(i * S, z, 1.0)) n.push([i * S, z]);
+  const S = 6, xs = W.poly.map(p => p[0]), z0 = W.WZ + W.WT + 3, n = [];
+  for (let x = Math.ceil(Math.min(...xs) / S) * S; x <= Math.max(...xs); x += S) for (let z = z0; z < W.BZ - 2; z += S) if (free(x, z, 1.0)) n.push([x, z]);
   const extra = [[0, z0]]; if (city) extra.push([0, W.IZ - 3.4], [0, W.IZ + 3.4]);
   for (const v of VENUES[ck]) extra.push([v.ex, v.ez]);
   for (const p of extra) if (free(p[0], p[1], 0.6) && !n.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1.5)) n.push(p);
@@ -63,7 +63,7 @@ function sgPath(G, a, b) {
 var AED = { on: false };
 const AED_OBS_TR = { House_Single: '🏠 Ev', House_L_2Story: '🏘️ Konak (L)', House_Row_3x: '🏘️ Sıra ev', City_Barracks: '🛡️ Kışla', City_Stable: '🐎 Ahır', City_Training_Yard: '🎯 Talim alanı', keep: '🏯 Donjon', well: '🪣 Kuyu' };
 const AED_PROP_TR = { b: '🛢️ Fıçılar', c: '📦 Sandıklar', cart: '🛒 Araba', h: '🌾 Saman (eski)', F: '⛲ Çeşme', L: '🏮 Fener direği', ban: '🚩 Sancak', bra: '🔥 Mangal', hay: '🌾 Saman balyası', wag: '🚚 İkmal arabası', arm: '⚔️ Silah sergisi', grd: '🚧 Barikat' };
-const AED_ROT = { F: 1, L: 1, ban: 1, bra: 1, hay: 1, wag: 1, arm: 1, grd: 1 }; // dönebilen eşyalar
+const AED_WALL_TR = { t: '🏰 Kule', ts: '🏰 Küçük kule', b: '🗼 Ön burç', s: '🪜 Ön sur merdiveni', i: '🪜 İç sur merdiveni', w: '📍 Sur köşesi' };
 const aedRC = new THREE.Raycaster(), aedNdc = new THREE.Vector2(), aedPl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), aedHit = new THREE.Vector3();
 const aedSnap = v => Math.round(v * 2) / 2;
 function aedGround(cx, cy) {
@@ -82,9 +82,10 @@ function aedCamera() {
 function aedFromCurrent() {
   const ck = AED.ck, city = AED.city;
   sgDims(city);
-  AED.d = { ...sgD(city) };
+  AED.d = JSON.parse(JSON.stringify(sgWallD(city)));
   AED.o = sgObsList(SG_OBS[ck]).map(a => a.slice());
-  AED.v = {}; for (const v of VENUES[ck]) AED.v[v.id] = [v.x, v.z];
+  const V = AVLU[ck] && AVLU[ck].v; AED.v = {};
+  for (const v of VENUES[ck]) AED.v[v.id] = [v.x, v.z, (V && V[v.id] && V[v.id][2]) || 0];
   AED.p = (SG.propL || SG_PROPS[ck]).map(([x, z, ty, ry]) => [x, z, ty, ry || 0]);
 }
 function aedOpen() {
@@ -96,11 +97,12 @@ function aedOpen() {
   AED.sid = worldState.activeEncounter && worldState.activeEncounter.targetId;
   aedFromCurrent();
   Object.assign(AED, { on: true, sel: null, drag: null, pan: null, rot: null, dirty: false });
-  AED.cam = { x: 0, z: (SG.WZ + SG.BZ) / 2, d: Math.max(SG.CW * 2, SG.BZ) * 0.95, yaw: 0, pit: 1.15 };
+  const xs = SG.poly.map(p => p[0]), zs = SG.poly.map(p => p[1]), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...zs) - Math.min(...zs);
+  AED.cam = { x: (Math.max(...xs) + Math.min(...xs)) / 2, z: (Math.max(...zs) + Math.min(...zs)) / 2, d: Math.max(w, h * 1.3) * 0.95, yaw: 0, pit: 1.15 };
   aedBuildUI(); aedApply();
   showToast('🛠️ Avlu düzenleyici: sol tık seç ve sürükle · R döndür · Del sil · sağ tık sürükle kamerayı döndürür', 5000);
 }
-// düzenleyicideki listeyi sahneye uygular: yerleşim, surlar, mekânlar, yürüyüş ağı
+// düzenleyicideki listeyi sahneye uygular: yerleşim, surlar, mekânlar, yürüyüş ağı; çakışmalar hesaplanır
 function aedApply() {
   const ck = AED.ck, city = AED.city;
   AVLU[ck] = { d: AED.d, o: AED.o, v: AED.v, p: AED.p };
@@ -112,75 +114,119 @@ function aedApply() {
     let bi = 0, bd = 1e9; G.n.forEach(([x, z], i) => { const d = Math.hypot(x - u.x, z - u.z); if (d < bd) { bd = d; bi = i; } });
     Object.assign(u, { gph: G, gt: bi, gp: -1, path: null });
   }
+  AED.conf = aedConflicts();
   aedLines(); aedInfo();
 }
-// seçilebilen öğeler ve kutuları [ortaX, ortaZ, yarıX, yarıZ]
+// --- Öğeler: o yapı, v mekân, p eşya, t kule/burç, s ön sur merdiveni, i iç sur merdiveni, w sur köşesi. Kutular [ortaX, ortaZ, yarıX, yarıZ] ---
+const aedTwBox = (x, z, t) => t[4] === 'b' ? [x, SG.WZ - SG.WT - 1.8, t[2] / 2, t[3] / 2] : [x, z, t[2] / 2, t[3] / 2];
+function aedStBox(xb, xt, inner) {
+  const dir = Math.sign(xt - xb) || 1, e = xt + dir * 0.9, x0 = Math.min(xb, e), x1 = Math.max(xb, e), z0 = inner ? SG.IZ + 1 : SG.WZ + SG.WT;
+  return [(x0 + x1) / 2, z0 + 1, (x1 - x0) / 2, 1];
+}
 function aedItems() {
-  const out = [];
+  const out = [], d = AED.d;
   SG.obs.forEach((o, i) => out.push({ k: 'o', i, b: [o[0], o[1], o[2], o[3]] }));
   VENUES[AED.ck].forEach(v => out.push({ k: 'v', id: v.id, b: [v.x, v.z, v.hx, v.hz] }));
   SG.props.forEach((b, i) => out.push({ k: 'p', i, b: b.slice(0, 4) }));
+  d.tw.forEach((t, i) => out.push({ k: 't', i, b: aedTwBox(t[0], t[1], t) }));
+  d.st.forEach((q, i) => out.push({ k: 's', i, b: aedStBox(q[0], q[1]) }));
+  if (AED.city) d.ist.forEach((q, i) => out.push({ k: 'i', i, b: aedStBox(q[0], q[1], 1) }));
+  d.pts.forEach((p, i) => out.push({ k: 'w', i, b: [p[0], p[1], 1.3, 1.3] }));
   return out;
 }
 const aedSame = (a, b) => a && b && a.k === b.k && (a.k === 'v' ? a.id === b.id : a.i === b.i);
 function aedName(it) {
   if (it.k === 'o') { const k = AED.o[it.i][0]; return AED_OBS_TR[k] || k; }
   if (it.k === 'v') { const v = VENUES[AED.ck].find(q => q.id === it.id); return '🏛️ ' + (v ? v.n : it.id); }
-  return AED_PROP_TR[AED.p[it.i][2]] || AED.p[it.i][2];
+  if (it.k === 'p') return AED_PROP_TR[AED.p[it.i][2]] || AED.p[it.i][2];
+  if (it.k === 't') return AED.d.tw[it.i][4] === 'b' ? AED_WALL_TR.b : AED_WALL_TR.t;
+  return AED_WALL_TR[it.k];
 }
-const aedPos = it => it.k === 'o' ? [AED.o[it.i][1], AED.o[it.i][2], AED.o[it.i][3]] : it.k === 'v' ? [AED.v[it.id][0], AED.v[it.id][1], 0] : [AED.p[it.i][0], AED.p[it.i][1], AED.p[it.i][3]];
+function aedPos(it) {
+  const d = AED.d;
+  if (it.k === 'o') return [AED.o[it.i][1], AED.o[it.i][2], AED.o[it.i][3]];
+  if (it.k === 'v') return [AED.v[it.id][0], AED.v[it.id][1], (AED.v[it.id][2] || 0) * Math.PI / 2];
+  if (it.k === 'p') return [AED.p[it.i][0], AED.p[it.i][1], AED.p[it.i][3]];
+  if (it.k === 't') { const t = d.tw[it.i]; return [t[0], t[4] === 'b' ? SG.WZ - SG.WT - 1.8 : t[1], 0]; }
+  if (it.k === 's') return [d.st[it.i][0], SG.WZ + SG.WT + 1, 0];
+  if (it.k === 'i') return [d.ist[it.i][0], SG.IZ + 2, 0];
+  return [d.pts[it.i][0], d.pts[it.i][1], 0];
+}
 function aedSetPos(it, x, z, r) {
+  const d = AED.d;
   if (it.k === 'o') { const a = AED.o[it.i]; a[1] = x; a[2] = z; a[3] = r; }
-  else if (it.k === 'v') AED.v[it.id] = [x, z];
-  else { const a = AED.p[it.i]; a[0] = x; a[1] = z; a[3] = r; }
+  else if (it.k === 'v') AED.v[it.id] = [x, z, ((Math.round(r / (Math.PI / 2)) % 4) + 4) % 4];
+  else if (it.k === 'p') { const a = AED.p[it.i]; a[0] = x; a[1] = z; a[3] = r; }
+  else if (it.k === 't') { const t = d.tw[it.i]; t[0] = x; if (t[4] !== 'b') t[1] = z; }
+  else if (it.k === 's' || it.k === 'i') { const L = it.k === 's' ? d.st : d.ist, q = L[it.i]; L[it.i] = [x, q[1] + x - q[0]]; }
+  else d.pts[it.i] = [x, z];
 }
 function aedBox(it, x, z, r) {
+  const d = AED.d;
   if (it.k === 'o') { const o = sgObsBuild([[AED.o[it.i][0], x, z, r]], AED.city)[0]; return [o[0], o[1], o[2], o[3]]; }
-  if (it.k === 'v') { const v = VENUES_BASE[AED.ck].find(q => q.id === it.id); return [x, z, v.hx, v.hz]; }
-  return sgPropBox(x, z, AED.p[it.i][2], r).slice(0, 4);
+  if (it.k === 'v') { const v = VENUES_BASE[AED.ck].find(q => q.id === it.id), odd = Math.round(r / (Math.PI / 2)) & 1; return [x, z, odd ? v.hz : v.hx, odd ? v.hx : v.hz]; }
+  if (it.k === 'p') return sgPropBox(x, z, AED.p[it.i][2], r).slice(0, 4);
+  if (it.k === 't') return aedTwBox(x, z, d.tw[it.i]);
+  if (it.k === 's' || it.k === 'i') { const q = (it.k === 's' ? d.st : d.ist)[it.i]; return aedStBox(x, q[1] + x - q[0], it.k === 'i'); }
+  return [x, z, 1.3, 1.3];
 }
-// surlar, merdivenler, burçlar ve kapı önleri: üstlerine bir şey konmaz
+// kapı önleri ve iç sur: üstlerine bir şey konunca uyarılır
 function aedStatic() {
-  const W = SG, R = [];
-  for (let i = 0; i < W.stx.length; i++) { const q = sgSt(i); R.push([Math.min(q.xb, q.xt) - 0.5, Math.max(q.xb, q.xt) + 0.9, q.z0 - 0.5, q.z1 + 0.8, 'merdiven']); }
-  for (const [xb, xt] of W.istx) R.push([Math.min(xb, xt) - 0.5, Math.max(xb, xt) + 1.4, W.IZ + 1, W.IZ + 4.5, 'iç sur merdiveni']);
-  for (const T of W.tt || []) R.push([T.x - T.w / 2, T.x + T.w / 2, T.z - T.d / 2, T.z + T.d / 2, 'burç']);
-  R.push([-3.5, 3.5, W.WZ, W.WZ + W.WT + 5, 'kapının önü']);
-  if (W.city) R.push([-W.CW, W.CW, W.IZ - 1.7, W.IZ + 1.7, 'iç sur'], [-3.5, 3.5, W.IZ - 5, W.IZ + 5, 'iç kapının önü']);
+  const W = SG, R = [[-3.5, 3.5, W.WZ, W.WZ + W.WT + 5, 'kapının önü']];
+  if (W.city) { const iw = W.iwx || [-W.CW, W.CW]; R.push([iw[0], iw[1], W.IZ - 1.2, W.IZ + 1.2, 'iç sur'], [-3.5, 3.5, W.IZ - 5, W.IZ + 5, 'iç kapının önü']); }
   return R;
 }
-// '' = konabilir; yoksa neden
-function aedCheck(it, b, others = true) {
-  const W = SG, [x, z, hx, hz] = b, x0 = x - hx, x1 = x + hx, z0 = z - hz, z1 = z + hz;
-  if (x0 < -W.CW + W.WT || x1 > W.CW - W.WT || z0 < W.WZ + W.WT || z1 > W.BZ - W.WT) return 'surların dışına taşıyor';
-  for (const r of aedStatic()) if (x1 > r[0] && x0 < r[1] && z1 > r[2] && z0 < r[3]) return r[4] + ' ile çakışıyor';
-  if (others) for (const q of aedItems()) {
-    if (aedSame(q, it)) continue;
-    const [qx, qz, qhx, qhz] = q.b;
-    if (x1 > qx - qhx && x0 < qx + qhx && z1 > qz - qhz && z0 < qz + qhz) return aedName(q) + ' ile çakışıyor';
+// kutu bir sur kenarının gövdesine değiyor mu (ayrık eksenler)
+function aedBandHit(b, s) {
+  const [x, z, hx, hz] = b, cx = s.a[0] + s.d[0] * s.L / 2, cz = s.a[1] + s.d[1] * s.L / 2;
+  for (const [ux, uz] of [[1, 0], [0, 1], s.d, s.n]) {
+    const ra = hx * Math.abs(ux) + hz * Math.abs(uz), rb = s.L / 2 * Math.abs(s.d[0] * ux + s.d[1] * uz) + SG.WT * Math.abs(s.n[0] * ux + s.n[1] * uz);
+    if (Math.abs((x - cx) * ux + (z - cz) * uz) >= ra + rb - 0.02) return false;
   }
+  return true;
+}
+const aedOver = (a, b) => Math.abs(a[0] - b[0]) < a[2] + b[2] - 0.02 && Math.abs(a[1] - b[1]) < a[3] + b[3] - 0.02;
+// '' = sorun yok; yoksa çakışmanın kısa açıklaması (uyarıdır, engel değil)
+function aedConf(it, b, list) {
+  if (it.k === 'w') return '';
+  const wallish = it.k === 't' || it.k === 's' || it.k === 'i';
+  if (!wallish && !sgPolyIn(b[0], b[1])) return 'surların dışında';
+  if (!wallish) for (const s of SG.segs) if (aedBandHit(b, s)) return 'surla çakışıyor';
+  for (const r of aedStatic()) if (!(it.k === 'i' && r[4] === 'iç sur') && aedOver(b, [(r[0] + r[1]) / 2, (r[2] + r[3]) / 2, (r[1] - r[0]) / 2, (r[3] - r[2]) / 2])) return r[4] + ' ile çakışıyor';
+  for (const q of list || aedItems()) if (q.k !== 'w' && !aedSame(q, it) && aedOver(b, q.b)) return aedName(q) + ' ile çakışıyor';
   return '';
 }
-// --- Çizgiler: bütün kutular (yapı beyaz, mekân yeşil, eşya mavi), seçili sarı, sürüklenen (uygunsa sarı, değilse kırmızı) ---
+function aedConflicts() {
+  const L = aedItems(), out = [];
+  for (const it of L) { const why = aedConf(it, it.b, L); if (why) out.push({ it, why }); }
+  return out;
+}
+// --- Çizgiler: yapı beyaz, mekân yeşil, eşya mavi, kule/merdiven turuncu, sur köşesi pembe; seçili sarı, çakışan kırmızı ---
 function aedRect(P, C, b, col, y = 0.2) {
   const sw = siegeState.sw || 1, [x, z, hx, hz] = b, c = [[x - hx, z - hz], [x + hx, z - hz], [x + hx, z + hz], [x - hx, z + hz]];
   for (let i = 0; i < 4; i++) { const a = c[i], d = c[(i + 1) % 4]; P.push(a[0], y, a[1] * sw, d[0], y, d[1] * sw); C.push(...col, ...col); }
 }
+function aedSeg(P, C, a, b, col, y) { const sw = siegeState.sw || 1; P.push(a[0], y, a[1] * sw, b[0], y, b[1] * sw); C.push(...col, ...col); }
 function aedLineMesh(P, C) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
   const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, depthTest: false, transparent: true })); m.renderOrder = 999; return m;
 }
+const AED_COL = { o: [0.95, 0.95, 0.95], v: [0.3, 1, 0.4], p: [0.4, 0.7, 1], t: [1, 0.6, 0.2], s: [1, 0.6, 0.2], i: [1, 0.6, 0.2], w: [1, 0.4, 0.9] };
 function aedLines() {
   if (AED.lines) { scene.remove(AED.lines); AED.lines.geometry.dispose(); }
-  const P = [], C = [];
-  for (const it of aedItems()) aedRect(P, C, it.b, aedSame(it, AED.sel) ? [1, 0.85, 0.2] : it.k === 'o' ? [0.95, 0.95, 0.95] : it.k === 'v' ? [0.3, 1, 0.4] : [0.4, 0.7, 1]);
+  const P = [], C = [], bad = AED.conf || [];
+  for (const it of aedItems()) aedRect(P, C, it.b, aedSame(it, AED.sel) ? [1, 0.85, 0.2] : bad.some(c => aedSame(c.it, it)) ? [1, 0.15, 0.15] : AED_COL[it.k]);
   for (const r of aedStatic()) aedRect(P, C, [(r[0] + r[1]) / 2, (r[2] + r[3]) / 2, (r[1] - r[0]) / 2, (r[3] - r[2]) / 2], [0.55, 0.45, 0.35], 0.12);
+  for (const s of SG.segs) { // surun orta çizgisi ve iki yüzü
+    aedSeg(P, C, s.a, s.b, s.i ? [1, 0.4, 0.9] : [0.7, 0.5, 0.3], 0.3);
+    for (const k of [-1, 1]) aedSeg(P, C, [s.a[0] + s.n[0] * SG.WT * k, s.a[1] + s.n[1] * SG.WT * k], [s.b[0] + s.n[0] * SG.WT * k, s.b[1] + s.n[1] * SG.WT * k], [0.6, 0.45, 0.4], 0.25);
+  }
   AED.lines = aedLineMesh(P, C); scene.add(AED.lines);
 }
 function aedGhost(b, ok) {
   if (AED.ghost) { scene.remove(AED.ghost); AED.ghost.geometry.dispose(); AED.ghost = null; }
   if (!b) return;
-  const P = [], C = []; aedRect(P, C, b, ok ? [1, 0.85, 0.2] : [1, 0.2, 0.2], 0.35); aedRect(P, C, [b[0], b[1], b[2] + 0.15, b[3] + 0.15], ok ? [1, 0.85, 0.2] : [1, 0.2, 0.2], 0.35);
+  const col = ok ? [1, 0.85, 0.2] : [1, 0.2, 0.2], P = [], C = []; aedRect(P, C, b, col, 0.35); aedRect(P, C, [b[0], b[1], b[2] + 0.15, b[3] + 0.15], col, 0.35);
   AED.ghost = aedLineMesh(P, C); scene.add(AED.ghost);
 }
 // --- Arayüz ---
@@ -188,48 +234,57 @@ function aedBuildUI() {
   if (!document.getElementById('aedCss')) {
     const st = document.createElement('style'); st.id = 'aedCss';
     st.textContent = `#aedOv{position:fixed;inset:0;z-index:35;cursor:crosshair}
-#aedUI{position:fixed;top:10px;right:10px;width:290px;max-height:calc(100vh - 20px);overflow-y:auto;z-index:38;background:rgba(20,16,12,.94);border:1px solid #8a6a3a;border-radius:10px;padding:10px 12px;color:#eee;font-size:13px}
+#aedUI{position:fixed;top:10px;right:10px;width:300px;max-height:calc(100vh - 20px);overflow-y:auto;z-index:38;background:rgba(20,16,12,.94);border:1px solid #8a6a3a;border-radius:10px;padding:10px 12px;color:#eee;font-size:13px}
 #aedUI .t{font-weight:700;font-size:15px;color:#f6d365;margin-bottom:6px}#aedUI .h{margin:10px 0 4px;color:#f6d365;font-weight:600}
 #aedUI .r{display:flex;gap:6px;margin:4px 0}#aedUI .r>*{flex:1}#aedUI button{padding:6px 4px;font-size:12px}
 #aedUI select,#aedUI input{width:100%;background:#2a2219;color:#eee;border:1px solid #6b5432;border-radius:6px;padding:4px}
 #aedUI label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:3px 0}#aedUI label input{width:80px}
-#aedUI .sel{background:#2a2219;border-radius:6px;padding:6px;min-height:34px}#aedUI .help{color:#bbb;font-size:11px;margin-top:8px;line-height:1.4}`;
+#aedUI .sel{background:#2a2219;border-radius:6px;padding:6px;min-height:34px}#aedUI .help{color:#bbb;font-size:11px;margin-top:8px;line-height:1.4}
+#aedUI .cf{background:#3a1616;border:1px solid #8a3030;border-radius:6px;padding:6px;margin-top:6px;font-size:12px;line-height:1.4}#aedUI .cf.ok{background:#16301a;border-color:#307a3a}`;
     document.head.appendChild(st);
   }
   const ov = document.createElement('div'); ov.id = 'aedOv'; document.body.appendChild(ov); AED.ov = ov;
   const ui = document.createElement('div'); ui.id = 'aedUI'; AED.ui = ui;
-  const opts = Object.entries(AED_OBS_TR).map(([k, n]) => `<option value="o:${k}">${n}</option>`).join('') + '<option disabled>──────────</option>' + Object.entries(AED_PROP_TR).map(([k, n]) => `<option value="p:${k}">${n}</option>`).join('');
+  const sep = '<option disabled>──────────</option>';
+  const opts = Object.entries(AED_OBS_TR).map(([k, n]) => `<option value="o:${k}">${n}</option>`).join('') + sep + Object.entries(AED_PROP_TR).map(([k, n]) => `<option value="p:${k}">${n}</option>`).join('') + sep
+    + ['t', 'ts', 'b', 's'].concat(AED.city ? ['i'] : []).map(k => `<option value="w:${k}">${AED_WALL_TR[k]}</option>`).join('');
   const d = AED.d, num = (id, lab, v, mn, mx) => `<label>${lab}<input type="number" id="${id}" value="${v}" min="${mn}" max="${mx}" step="1"></label>`;
   ui.innerHTML = `<div class="t">🛠️ Avlu düzenleyici · ${AED.city ? 'Şehir' : 'Kale'}</div>
 <div class="sel" id="aedSel"></div>
 <div class="r"><button class="btn" id="aedRot">↻ Döndür (R)</button><button class="btn" id="aedDel">🗑️ Sil (Del)</button></div>
+<div id="aedConf" class="cf"></div>
 <div class="h">Ekle</div><select id="aedAdd">${opts}</select><div class="r"><button class="btn" id="aedAddB">➕ Görünen yerin ortasına ekle</button></div>
-<div class="h">Surlar (metre)</div>
-${num('aedW', 'Genişlik', Math.round(d.CW * 2), 100, 160)}${num('aedD', 'Derinlik', Math.round(d.BZ - SG.WZ), 40, 88)}
-${AED.city ? num('aedI', 'İç sur (kapıdan)', Math.round(d.IZ - SG.WZ), 30, 70) : ''}
-${num('aedS', 'Yan merdivenler (ortadan)', Math.round(d.st), 18, 70)}${num('aedK', 'Ön burçlar (ortadan)', Math.round(d.kx), 30, 70)}
-<div class="r"><button class="btn" id="aedWallB">🧱 Surları uygula</button></div>
+<div class="h">Surlar</div>
+<div class="r"><button class="btn" id="aedVtx">📍 Sur köşesi ekle</button></div>
+${num('aedW', 'Ön sur boyu (m)', Math.round(d.CW * 2), 60, 300)}
+${AED.city ? num('aedI', 'İç sur (kapıdan, m)', Math.round(d.IZ - SG.WZ), 10, 200) : ''}
+<div class="r"><button class="btn" id="aedWallB">🧱 Ölçüleri uygula</button></div>
 <div class="h">Düzen</div>
 <div class="r"><button class="btn primary" id="aedSave">💾 Kaydet</button><button class="btn" id="aedExp">📤 Dışa aktar</button></div>
 <div class="r"><button class="btn" id="aedReset">↺ Varsayılana dön</button><button class="btn" id="aedExit">✖ Çık (F9)</button></div>
-<div class="help">Sol tık: seç · sürükle: taşı (0,5 m adım) · boş yerde sürükle: kaydır · sağ tık sürükle: kamerayı döndür / yatır · tekerlek: yakınlaş · WASD / oklar: kaydır · Q / E: döndür · Esc: seçimi bırak.<br>Kaydet bu bilgisayarda saklar. Herkes için varsayılan yapmak için Dışa aktar dosyasını Claude'a gönder.</div>`;
+<div class="help">Sol tık: seç · sürükle: taşı (0,5 m adım) · boş yerde sürükle: kaydır · sağ tık sürükle: kamerayı döndür / yatır · tekerlek: yakınlaş · WASD / oklar: kaydır · Q / E: döndür · Esc: seçimi bırak.<br>
+Pembe kareler sur köşeleridir: sürükleyince sur şekli değişir. Bir köşe seçiliyken "Sur köşesi ekle" onun yanına yeni köşe koyar. Ön sur düz kalır, kapısı ortadadır; iki ucundaki kuleler sabittir. Ön burçlar ve ön sur merdivenleri ön sur boyunca kayar.<br>
+Kırmızı çerçeve çakışma demektir (engel değil, uyarı). Kaydet bu bilgisayarda saklar; herkes için varsayılan yapmak için Dışa aktar dosyasını Claude'a gönder.</div>`;
   document.body.appendChild(ui);
-  $('aedRot').onclick = aedRotate; $('aedDel').onclick = aedDelete; $('aedAddB').onclick = aedAdd; $('aedWallB').onclick = aedWalls;
+  $('aedRot').onclick = aedRotate; $('aedDel').onclick = aedDelete; $('aedAddB').onclick = aedAdd; $('aedWallB').onclick = aedWalls; $('aedVtx').onclick = aedAddVertex;
   $('aedSave').onclick = aedSave; $('aedExp').onclick = aedExport; $('aedReset').onclick = aedReset; $('aedExit').onclick = aedClose;
   ov.addEventListener('contextmenu', e => e.preventDefault());
   ov.addEventListener('pointerdown', aedDown); ov.addEventListener('pointermove', aedMove); ov.addEventListener('pointerup', aedUp); ov.addEventListener('pointercancel', aedUp);
-  ov.addEventListener('wheel', e => { e.preventDefault(); AED.cam.d = clamp(AED.cam.d * (e.deltaY > 0 ? 1.12 : 1 / 1.12), 12, 320); }, { passive: false });
+  ov.addEventListener('wheel', e => { e.preventDefault(); AED.cam.d = clamp(AED.cam.d * (e.deltaY > 0 ? 1.12 : 1 / 1.12), 12, 420); }, { passive: false });
 }
 function aedInfo() {
-  const el = $('aedSel'); if (!el) return;
-  const it = AED.sel; if (!it) { el.innerHTML = '<i>Seçili bir şey yok. Bir yapıya, mekâna ya da eşyaya tıkla.</i>'; return; }
-  const [x, z, r] = aedPos(it);
-  el.innerHTML = `<b>${aedName(it)}</b><br>x ${x.toFixed(1)} · z ${z.toFixed(1)}${it.k === 'v' ? '' : ' · ' + Math.round(((r * 180 / Math.PI) % 360 + 360) % 360) + '°'}`;
+  const el = $('aedSel'), cf = $('aedConf'); if (!el) return;
+  const C = AED.conf || [];
+  cf.className = 'cf' + (C.length ? '' : ' ok');
+  cf.innerHTML = C.length ? `⚠️ <b>${C.length} çakışma</b><br>` + C.slice(0, 8).map(c => `${aedName(c.it)}: ${c.why}`).join('<br>') + (C.length > 8 ? '<br>…' : '') : '✅ Çakışma yok';
+  const it = AED.sel; if (!it) { el.innerHTML = '<i>Seçili bir şey yok. Bir yapıya, mekâna, eşyaya, kuleye, merdivene ya da pembe sur köşesine tıkla.</i>'; return; }
+  const [x, z, r] = aedPos(it), why = (C.find(c => aedSame(c.it, it)) || {}).why;
+  el.innerHTML = `<b>${aedName(it)}</b><br>x ${x.toFixed(1)} · z ${z.toFixed(1)}${'ovp'.includes(it.k) ? ' · ' + Math.round(((r * 180 / Math.PI) % 360 + 360) % 360) + '°' : ''}${why ? `<br><span style="color:#ff8080">⚠️ ${why}</span>` : ''}`;
 }
 // --- Fare ---
 function aedPick(p) {
   let best = null, ba = 1e9;
-  for (const it of aedItems()) { const [x, z, hx, hz] = it.b, pad = it.k === 'p' ? 0.6 : 0; if (Math.abs(p.x - x) <= hx + pad && Math.abs(p.z - z) <= hz + pad && hx * hz < ba) { ba = hx * hz; best = it; } }
+  for (const it of aedItems()) { const [x, z, hx, hz] = it.b, pad = it.k === 'p' || it.k === 'w' ? 0.6 : 0; if (Math.abs(p.x - x) <= hx + pad && Math.abs(p.z - z) <= hz + pad && hx * hz < ba) { ba = hx * hz; best = it; } }
   return best;
 }
 function aedDown(e) {
@@ -237,78 +292,86 @@ function aedDown(e) {
   if (e.button === 2 || e.button === 1) { AED.rot = { x: e.clientX, y: e.clientY }; return; }
   const p = aedGround(e.clientX, e.clientY); if (!p) return;
   const it = aedPick(p);
-  if (it) { AED.sel = it; const [x, z, r] = aedPos(it); AED.drag = { it, ox: x - p.x, oz: z - p.z, x, z, r, moved: false }; aedLines(); aedInfo(); }
+  if (it) { AED.sel = it; const [x, z, r] = aedPos(it); AED.drag = { it, ox: x - p.x, oz: z - p.z, x, z, r, z0: z, moved: false }; aedLines(); aedInfo(); }
   else { AED.pan = { x: e.clientX, y: e.clientY }; }
 }
 function aedMove(e) {
   if (AED.rot) { const dx = e.clientX - AED.rot.x, dy = e.clientY - AED.rot.y; AED.rot = { x: e.clientX, y: e.clientY }; AED.cam.yaw += dx * 0.006; AED.cam.pit = clamp(AED.cam.pit + dy * 0.004, 0.35, 1.5); return; }
   if (AED.pan) {
     const a = aedGround(AED.pan.x, AED.pan.y), b = aedGround(e.clientX, e.clientY); AED.pan = { x: e.clientX, y: e.clientY };
-    if (a && b) { AED.cam.x = clamp(AED.cam.x - (b.x - a.x), -140, 140); AED.cam.z = clamp(AED.cam.z - (b.z - a.z), -40, 150); }
+    if (a && b) { AED.cam.x = clamp(AED.cam.x - (b.x - a.x), -250, 250); AED.cam.z = clamp(AED.cam.z - (b.z - a.z), -60, 300); }
     return;
   }
   const D = AED.drag; if (!D) return;
   const p = aedGround(e.clientX, e.clientY); if (!p) return;
-  D.x = aedSnap(p.x + D.ox); D.z = aedSnap(p.z + D.oz); D.moved = true;
-  const b = aedBox(D.it, D.x, D.z, D.r); aedGhost(b, !aedCheck(D.it, b));
+  const fixZ = 'si'.includes(D.it.k) || (D.it.k === 't' && AED.d.tw[D.it.i][4] === 'b'); // ön sur boyunca kayanlar
+  D.x = aedSnap(p.x + D.ox); D.z = fixZ ? D.z0 : aedSnap(p.z + D.oz); D.moved = true;
+  const b = aedBox(D.it, D.x, D.z, D.r); aedGhost(b, !aedConf(D.it, b));
 }
 function aedUp() {
   AED.rot = null; AED.pan = null;
   const D = AED.drag; AED.drag = null; aedGhost(null);
   if (!D || !D.moved) return;
-  const why = aedCheck(D.it, aedBox(D.it, D.x, D.z, D.r));
-  if (why) return showToast('⚠️ Buraya konmaz: ' + why + '.');
   aedSetPos(D.it, D.x, D.z, D.r); AED.dirty = true; aedApply();
+  const c = (AED.conf || []).find(q => aedSame(q.it, D.it)); if (c) showToast('⚠️ ' + aedName(D.it) + ': ' + c.why + '.');
 }
 // --- Düğmeler ---
 function aedRotate() {
   const it = AED.sel; if (!it) return showToast('Önce bir şey seç.');
-  if (it.k === 'v') return showToast('Mekânlar (han, demirci, pazar, lonca, arena) döndürülemez; yalnız taşınır.');
-  if (it.k === 'o' && (AED.o[it.i][0] === 'keep' || AED.o[it.i][0] === 'well')) return showToast('Donjon ve kuyu döndürülmez.');
-  if (it.k === 'p' && !AED_ROT[AED.p[it.i][2]]) return showToast('Bu eşya döndürülmez.');
-  const [x, z, r] = aedPos(it), nr = ((r + Math.PI / 2) % TAU + TAU) % TAU, why = aedCheck(it, aedBox(it, x, z, nr));
-  if (why) return showToast('⚠️ Dönünce ' + why + '.');
-  aedSetPos(it, x, z, Math.round(nr / (Math.PI / 2)) * Math.PI / 2); AED.dirty = true; aedApply();
+  const d = AED.d;
+  if (it.k === 'w') return showToast('Sur köşesi döndürülmez; sürükleyerek taşı.');
+  if (it.k === 't') { const t = d.tw[it.i]; if (t[4] === 'b') return showToast('Ön burçlar dönmez.'); [t[2], t[3]] = [t[3], t[2]]; }
+  else if (it.k === 's' || it.k === 'i') { const L = it.k === 's' ? d.st : d.ist, q = L[it.i]; L[it.i] = [q[1], q[0]]; } // merdivenin yönü çevrilir
+  else { const [x, z, r] = aedPos(it), step = it.k === 'v' && (it.id === 'market' || it.id === 'arena') ? Math.PI : Math.PI / 2; aedSetPos(it, x, z, Math.round((((r + step) % TAU + TAU) % TAU) / (Math.PI / 2)) * Math.PI / 2); }
+  AED.dirty = true; aedApply();
 }
 function aedDelete() {
   const it = AED.sel; if (!it) return showToast('Önce bir şey seç.');
   if (it.k === 'v') return showToast('Mekânlar silinemez (oyunda gerekiyorlar); başka yere taşıyabilirsin.');
-  const n = aedName(it);
-  if (it.k === 'o') AED.o.splice(it.i, 1); else AED.p.splice(it.i, 1);
+  const d = AED.d, n = aedName(it);
+  if (it.k === 'w' && d.pts.length < 2) return showToast('Surun en az üç köşesi kalmalı.');
+  ({ o: AED.o, p: AED.p, t: d.tw, s: d.st, i: d.ist, w: d.pts })[it.k].splice(it.i, 1);
   AED.sel = null; AED.dirty = true; aedApply(); showToast('🗑️ ' + n + ' silindi.');
 }
 function aedAdd() {
   const [k, key] = $('aedAdd').value.split(':'); if (!key) return;
-  const it = k === 'o' ? { k, i: AED.o.length } : { k, i: AED.p.length };
-  if (k === 'o') AED.o.push([key, 0, 0, 0]); else AED.p.push([0, 0, key, 0]);
-  const cx = aedSnap(AED.cam.x), cz = aedSnap(AED.cam.z);
-  for (let rad = 0; rad <= 60; rad += 2) for (let a = 0; a < (rad ? 16 : 1); a++) {
-    const x = aedSnap(cx + Math.sin(a / 16 * TAU) * rad), z = aedSnap(cz + Math.cos(a / 16 * TAU) * rad);
-    if (aedCheck(it, aedBox(it, x, z, 0))) continue;
-    aedSetPos(it, x, z, 0); AED.sel = it; AED.dirty = true; aedApply(); return;
+  const d = AED.d, cx = aedSnap(AED.cam.x), cz = aedSnap(AED.cam.z), H = SG.WH;
+  let it;
+  if (k === 'o') { it = { k, i: AED.o.length }; AED.o.push([key, cx, cz, 0]); }
+  else if (k === 'p') { it = { k, i: AED.p.length }; AED.p.push([cx, cz, key, 0]); }
+  else if (key === 't' || key === 'ts') { it = { k: 't', i: d.tw.length }; d.tw.push(key === 't' ? [cx, cz, 7, 7, 't', H + 3.2] : [cx, cz, 5, 5, 't', H + 2.6]); }
+  else if (key === 'b') { it = { k: 't', i: d.tw.length }; d.tw.push([clamp(cx, -d.CW + 8, d.CW - 8), 0, 5.8, 3.8, 'b']); }
+  else { const x = clamp(cx, -d.CW + 6, d.CW - 6), L = key === 's' ? 8.4 : 6, A = key === 's' ? d.st : d.ist; it = { k: key, i: A.length }; A.push([x, x + (x < 0 ? -L : L)]); }
+  if ('op'.includes(it.k) || (it.k === 't' && key !== 'b')) { // görünen yerin yakınında boş yer (bulunamazsa ortaya konur, çakışma uyarısı çıkar)
+    AVLU[AED.ck] = { d, o: AED.o, v: AED.v, p: AED.p }; sgLayoutApply(AED.ck); sgDims(AED.city);
+    search: for (let rad = 0; rad <= 60; rad += 2) for (let a = 0; a < (rad ? 16 : 1); a++) {
+      const x = aedSnap(cx + Math.sin(a / 16 * TAU) * rad), z = aedSnap(cz + Math.cos(a / 16 * TAU) * rad);
+      if (aedConf(it, aedBox(it, x, z, 0))) continue;
+      aedSetPos(it, x, z, 0); break search;
+    }
   }
-  if (k === 'o') AED.o.pop(); else AED.p.pop();
-  showToast('⚠️ Görünen yerin yakınında boş yer bulunamadı.');
+  AED.sel = it; AED.dirty = true; aedApply();
+  showToast('➕ ' + aedName(it) + ' eklendi.');
+}
+// seçili köşenin ardına (yoksa en uzun sur kenarının ortasına) yeni köşe
+function aedAddVertex() {
+  const d = AED.d, P = SG.poly, n = P.length;
+  let k = AED.sel && AED.sel.k === 'w' ? AED.sel.i + 2 : -1;
+  if (k < 0) { let bl = -1; for (const s of SG.segs) if (s.i && s.L > bl) { bl = s.L; k = s.i; } }
+  const a = P[k], b = P[(k + 1) % n], m = [aedSnap((a[0] + b[0]) / 2), aedSnap((a[1] + b[1]) / 2)];
+  d.pts.splice(k - 1, 0, m);
+  AED.sel = { k: 'w', i: k - 1 }; AED.dirty = true; aedApply();
+  showToast('📍 Yeni sur köşesi eklendi; sürükleyerek taşı.');
 }
 function aedWalls() {
-  const W = SG, v = id => { const el = $(id); return el ? +el.value : NaN; };
-  const old = AED.d, d = { ...old };
-  d.CW = clamp(Math.round(v('aedW')) / 2, 50, 80); d.BZ = clamp(W.WZ + Math.round(v('aedD')), W.WZ + 40, 106);
-  if (AED.city) d.IZ = clamp(W.WZ + Math.round(v('aedI')), W.WZ + 30, d.BZ - 20);
-  d.st = clamp(Math.round(v('aedS')), 18, d.CW - d.sl - 6); d.kx = clamp(Math.round(v('aedK')), 30, d.CW - 10);
-  if (Object.values(d).some(x => !Number.isFinite(x))) return showToast('⚠️ Sayıları kontrol et.');
-  const fails = () => aedItems().filter(it => aedCheck(it, it.b, false)), was = new Set(fails().map(it => it.k + (it.k === 'v' ? it.id : it.i))); // önceden de çakışanlar sayılmaz
-  AED.d = d; AVLU[AED.ck] = { d, o: AED.o, v: AED.v, p: AED.p }; sgDims(AED.city);
-  const bad = fails().filter(it => !was.has(it.k + (it.k === 'v' ? it.id : it.i)));
-  if (bad.length) {
-    AED.d = old; AVLU[AED.ck].d = old; sgDims(AED.city);
-    return showToast(`⚠️ ${bad.length} şey yeni surlara sığmıyor (ör. ${aedName(bad[0])}: ${aedCheck(bad[0], bad[0].b, false)}). Önce onları taşı.`, 6000);
-  }
-  AED.dirty = true; aedApply(); aedSyncInputs(); showToast('🧱 Surlar güncellendi.');
+  const W = SG, v = id => { const el = $(id); return el ? +el.value : NaN; }, d = AED.d;
+  const w = v('aedW'); if (Number.isFinite(w)) d.CW = clamp(Math.round(w) / 2, 30, 150);
+  if (AED.city) { const i = v('aedI'); if (Number.isFinite(i)) d.IZ = W.WZ + clamp(Math.round(i), 10, 200); }
+  AED.dirty = true; aedApply(); aedSyncInputs(); showToast('🧱 Sur ölçüleri güncellendi.');
 }
 function aedSyncInputs() {
   const d = AED.d, s = (id, x) => { const el = $(id); if (el) el.value = Math.round(x); };
-  s('aedW', d.CW * 2); s('aedD', d.BZ - SG.WZ); s('aedI', d.IZ - SG.WZ); s('aedS', d.st); s('aedK', d.kx);
+  s('aedW', d.CW * 2); s('aedI', d.IZ - SG.WZ);
 }
 function aedStored() { try { const s = JSON.parse(localStorage.getItem(AVLU_KEY) || 'null'); return s && s.v === 1 ? s : { v: 1 }; } catch (e) { return { v: 1 }; } }
 function aedSave() {

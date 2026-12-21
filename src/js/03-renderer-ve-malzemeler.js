@@ -332,6 +332,8 @@ function bakeUV(list) {
   out.computeBoundingSphere();
   return out;
 }
+// 1.64.0: önbellekteki birleşik geometriyi atar (yeniden kurulan surlar ve mekânlar eskisini kullanmasın)
+function gbFresh(key) { const p = 'gb' + key + '|'; for (const k of Object.keys(SGEO)) if (k.startsWith(p)) { SGEO[k].dispose(); delete SGEO[k]; } }
 function GB() {
   const P = {};
   return {
@@ -361,7 +363,7 @@ function gbTower(B, x, z, w, d, h, roof) {
 }
 // 1.36.2: içi boş burç — sur yolu hizasında oda (fy), kapılar ('x-','x+','z-','z+'), içte tepeye çıkan tahta merdiven ve tavanda kapak
 // 1.47.16: shell=false: yalnız oda içi (tahta taban, kapaklı tepe, merdiven, korkuluk); dış gövde Blender modelinden gelir
-function gbHollowTower(B, x, z, w, d, h, fy, doors, lad, shell = true) {
+function gbHollowTower(B, x, z, w, d, h, fy, doors, lad, shell = true, dof = {}) { // 1.64.0: dof: kapının yüz ortasından kayması
   const t = 0.7, iw = w / 2 - t, id = d / 2 - t, wh = h - fy, dw = 1.8, dh = 2.5;
   if (shell) {
   B.add('stoneTD', SBOX(w + 0.6, 1.2, d + 0.6), x, 0.4, z);
@@ -370,12 +372,12 @@ function gbHollowTower(B, x, z, w, d, h, fy, doors, lad, shell = true) {
   if (shell) for (const s of [-1, 1]) { // yan duvarlar (x yüzleri)
     const fx = x + s * (w / 2 - t / 2);
     if (!doors.includes(s < 0 ? 'x-' : 'x+')) B.add('stoneT', SBOX(t, wh, d), fx, fy + wh / 2, z);
-    else { const L = (d - dw) / 2; for (const q of [-1, 1]) B.add('stoneT', SBOX(t, wh, L), fx, fy + wh / 2, z + q * (dw / 2 + L / 2)); B.add('stoneT', SBOX(t, wh - dh, dw), fx, fy + dh + (wh - dh) / 2, z); }
+    else { const o = dof[s < 0 ? 'x-' : 'x+'] || 0; for (const q of [-1, 1]) { const L = d / 2 - q * o - dw / 2; if (L > 0.02) B.add('stoneT', SBOX(t, wh, L), fx, fy + wh / 2, z + o + q * (dw / 2 + L / 2)); } B.add('stoneT', SBOX(t, wh - dh, dw), fx, fy + dh + (wh - dh) / 2, z + o); }
   }
   if (shell) for (const s of [-1, 1]) { // ön ve arka duvarlar (z yüzleri)
     const fz = z + s * (d / 2 - t / 2), W2 = w - 2 * t;
     if (!doors.includes(s < 0 ? 'z-' : 'z+')) B.add('stoneT', SBOX(W2, wh, t), x, fy + wh / 2, fz);
-    else { const L = (W2 - dw) / 2; for (const q of [-1, 1]) B.add('stoneT', SBOX(L, wh, t), x + q * (dw / 2 + L / 2), fy + wh / 2, fz); B.add('stoneT', SBOX(dw, wh - dh, t), x, fy + dh + (wh - dh) / 2, fz); }
+    else { const o = dof[s < 0 ? 'z-' : 'z+'] || 0; for (const q of [-1, 1]) { const L = W2 / 2 - q * o - dw / 2; if (L > 0.02) B.add('stoneT', SBOX(L, wh, t), x + o + q * (dw / 2 + L / 2), fy + wh / 2, fz); } B.add('stoneT', SBOX(dw, wh - dh, t), x + o, fy + dh + (wh - dh) / 2, fz); }
   }
   // 1.36.4: tepe yüzeyi h+0.43'te; merdiven boşluğu açık kalır (korniş artık üstünü örtmez), üç yanında tahta korkuluk
   const [lx, lz, ax] = lad, hx0 = clamp(lx - 0.65, -iw, iw), hx1 = clamp(lx + 0.65, -iw, iw), hz0 = clamp(lz - 0.65, -id, id), hz1 = clamp(lz + 0.65, -id, id), ry = h + 0.175, top = h + 0.43;

@@ -25,7 +25,11 @@ function sgVenuesApply(ck) {
   const A = AVLU[ck] && AVLU[ck].v;
   VENUES[ck] = VENUES_BASE[ck].map(b => {
     const v = JSON.parse(JSON.stringify(b)), p = A && A[b.id]; if (!p) return v;
-    const dx = p[0] - b.x, dz = p[1] - b.z; v.x += dx; v.z += dz; v.ex += dx; v.ez += dz; if (v.an) { v.an[0] += dx; v.an[1] += dz; }
+    // 1.64.0: dörtte bir tur dönüş (p[2]); pazar ve arena yalnız yarım tur döner (tezgâhlar ve kapı yönü)
+    const q = ((p[2] || 0) % 4 + 4) % 4, rot = (ox, oz) => q === 1 ? [oz, -ox] : q === 2 ? [-ox, -oz] : q === 3 ? [-oz, ox] : [ox, oz];
+    const e = rot(b.ex - b.x, b.ez - b.z); v.x = p[0]; v.z = p[1]; v.ex = p[0] + e[0]; v.ez = p[1] + e[1];
+    if (v.an) { const a = rot(b.an[0] - b.x, b.an[1] - b.z); v.an = [p[0] + a[0], p[1] + a[1]]; }
+    if (q & 1) [v.hx, v.hz] = [v.hz, v.hx]; if (v.gs && q === 2) v.gs = -v.gs; v.q = q;
     return v;
   });
 }
@@ -138,6 +142,7 @@ function buildWalkVenues(city) {
     else torch(v.x + Math.sign(v.ex - v.x) * (v.hx + 0.45), v.ez - 1.9);
   }
   torch(-3.8, SG.WZ + SG.WT + 5.0); torch(3.8, SG.WZ + SG.WT + 5.0); // kapı meydanı
+  gbFresh('walkVen' + (city ? 'T' : 'C')); // 1.64.0: taşınan mekânlar eski yerinde çizilmesin
   const g = B.build('walkVen' + (city ? 'T' : 'C'), k => k === 'sand' ? (mat.sandA || (mat.sandA = new THREE.MeshStandardMaterial({ color: 0xc8a468, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }))) : mat[k]);
   g.userData.city = city;
   for (const [k, x, z, ry, s, skip] of mods) {

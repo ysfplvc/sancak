@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.63.0 (yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.64.0 (yayında değil) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -81,6 +81,14 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 - ✅ **Birden çok kayıt yuvası** (zaten 1.33'ten beri var: 1 otomatik + 2 elle kayıt) — *Sonnet.* (Önce şu anki kayıt düzenine bakılacak.)
 
 ---
+
+## ✅ Serbest surlar — 1.64.0 (yayında değil)
+
+- Sur verisi (05 `sgWallD`): `{CW, IZ, pts, tw, st, ist}`. Ön sur düz, kapı ortada, ön köşe kuleleri sabit; diğer köşeler `pts` çokgeni. Eski biçim kendiliğinden çevrilir.
+- `sgDims`: `poly`, `segs` (iç yön normali), `tt` kuleler (kapı kaydırması `dof`, merdiven), yürüyüş yolu `wnet` (eğik kenarlarda dörtgen), kulesiz köşelerde `vj` eklemi. Zemin çokgen (`sgPolyGeo`), ağaçlar `sgNature` ile sur dışında.
+- Savaş motoru (15) ve kamera (20) çokgen surlarla çalışır: `wallZone` her kenar için ayrı bölge, `wallGraph` köşe eklemleri, `sgKeepIn` içeride tutar.
+- Düzenleyici (25): sur köşesi sürükle/ekle/sil, kule/burç/merdiven ekle-taşı-döndür-sil, her şey döner; çakışma engel değil, kırmızı çerçeve ve liste. `gbFresh` (03) önbellekteki eski geometriyi atar.
+- Sıradaki: kullanıcının son düzeni gelince şehir içi yürüyüş rotaları elle çizilecek (şimdilik `sgAutoGraph`).
 
 ## ✅ Avlu düzenleyici ve geliştirici kilidi — 1.63.0 (yayında)
 

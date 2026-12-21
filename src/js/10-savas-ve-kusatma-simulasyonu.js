@@ -36,7 +36,7 @@ function placeWallArchers(team) {
   const arch = units.filter(u => u.team === team && u.role === 'rng' && u.player < 0 && !u.dead && !u.boss);
   let i = 0;
   const W = SG, put = (u, x, wz, y) => { u.x = x; u.wz = wz; u.z = wz * S.sw; u.plz = wz; u.yOffset = y; u.onWall = 1; u.yaw = u.aim = S.sw > 0 ? Math.PI : 0; }; // 1.36.2: nöbette yüzü dışarıya
-  if (S.kule) for (const x of [-W.kx, W.kx]) if (i < arch.length) { put(arch[i], x, W.WZ - W.WT - 1.8, W.WH + 3.43); arch[i++].kuleT = 1; }
+  if (S.kule) for (const x of W.kxs) if (i < arch.length) { put(arch[i], x, W.WZ - W.WT - 1.8, W.WH + 3.43); arch[i++].kuleT = 1; }
   const innerN = S.inner ? Math.min(4, Math.floor((arch.length - i) / 3)) : 0;
   for (let k = 0; k < innerN; k++) put(arch[i++], [-13.5, 13.5, -22.5, 22.5][k], W.IZ, 4.4); // 1.36.5: kapı boşluğunun üstüne (havaya) konmaz
   // 1.30: ön surun boyunca eşit aralık (kapı üstündeki geçit de sur yoludur)

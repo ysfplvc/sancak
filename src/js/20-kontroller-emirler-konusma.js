@@ -26,7 +26,7 @@ function siegeCamIn(x, y, z) {
   for (const T of W.tt || []) if (Math.abs(x - T.x) < T.w / 2 + 0.25 && Math.abs(lz - T.z) < T.d / 2 + 0.25 && y < T.ry + 1.0) { // 1.36.2: içi boş burç
     if (y > W.WH && y < T.h - 0.15 && Math.abs(x - T.x) < T.w / 2 - 0.75 && Math.abs(lz - T.z) < T.d / 2 - 0.75) return false;
     if (y > T.ry + 0.1 && Math.abs(x - T.x) < T.w / 2 - 0.3 && Math.abs(lz - T.z) < T.d / 2 - 0.3) return false;
-    const dr = (Math.abs(lz - T.z) < 0.9 && T.doors.some(d => d[0] === 'x')) || (Math.abs(x - T.x) < 0.9 && T.doors.some(d => d[0] === 'z'));
+    const dr = T.doors.some(d => d[0] === 'x' ? Math.abs(lz - T.z - sgDoorOf(T, d)) < 0.9 : Math.abs(x - T.x - sgDoorOf(T, d)) < 0.9); // 1.64.0: kayık kapı
     if (dr && y > W.WH && y < W.WH + 2.4) return false; // kapı aralığı
     return true;
   }
@@ -34,7 +34,7 @@ function siegeCamIn(x, y, z) {
     const open = (Math.abs(x) < 2.6 && S.gateBroken && y < 4.2) || (S.brOpen && Math.abs(x - S.brX) < 2.4);
     if (!open) return true;
   }
-  if (lz > W.WZ && lz < W.BZ + W.WT + 0.3 && y < wallH && (Math.abs(Math.abs(x) - W.CW) < W.WT + 0.25 || Math.abs(lz - W.BZ) < W.WT + 0.25) && Math.abs(x) < W.CW + 0.3) return true;
+  if (y < wallH) for (const s of W.segs) if (s.i) { const rx = x - s.a[0], rz = lz - s.a[1], t = rx * s.d[0] + rz * s.d[1]; if (t > -W.WT && t < s.L + W.WT && Math.abs(rx * s.n[0] + rz * s.n[1]) < W.WT + 0.25) return true; } // 1.64.0: bütün sur kenarları
   if (S.inner && Math.abs(lz - W.IZ) < 1.0 && y < W.WH && !(Math.abs(x) < 2.4 && S.igOpen && y < 4.2)) return true;
   for (const t of W.tw || []) if (inB(t[0], t[1], t[2], t[3], W.WH + 4)) return true;
   for (let i = 0; i < (W.stx || []).length; i++) { const q = sgSt(i), k = (x - q.xb) * q.dir / q.L; if (k > -0.02 && k < 1 + 0.9 / q.L && lz > q.z0 && lz < q.z1 && y < W.WH * clamp(k, 0, 1)) return true; } // 1.36.5
