@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.64.0 (yayında değil) · Sıradaki: telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.64.0 (yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -82,7 +82,7 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 
 ---
 
-## ✅ Serbest surlar — 1.64.0 (yayında değil)
+## ✅ Serbest surlar — 1.64.0 (yayında)
 
 - Sur verisi (05 `sgWallD`): `{CW, IZ, pts, tw, st, ist}`. Ön sur düz, kapı ortada, ön köşe kuleleri sabit; diğer köşeler `pts` çokgeni. Eski biçim kendiliğinden çevrilir.
 - `sgDims`: `poly`, `segs` (iç yön normali), `tt` kuleler (kapı kaydırması `dof`, merdiven), yürüyüş yolu `wnet` (eğik kenarlarda dörtgen), kulesiz köşelerde `vj` eklemi. Zemin çokgen (`sgPolyGeo`), ağaçlar `sgNature` ile sur dışında.
