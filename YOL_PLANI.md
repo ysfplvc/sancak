@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.66.0 (yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 20 Aralık 2026 · Şu anki sürüm: 1.67.0 (yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -81,6 +81,9 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 - ✅ **Birden çok kayıt yuvası** (zaten 1.33'ten beri var: 1 otomatik + 2 elle kayıt) — *Sonnet.* (Önce şu anki kayıt düzenine bakılacak.)
 
 ---
+
+## ✅ Avlu düzenleyicide ok tuşları ve koordinat — 1.67.0 (yayında)
+- ✅ Seçili parça ok tuşlarıyla 0,5 m (Shift ile 5 m) kayar; x / z / yön kutularına sayı yazıp tam konuma yerleştirilir; duvarda iki ucun koordinatları yazılır
 
 ## ✅ Avlu düzenleyicide geri al — 1.66.0 (yayında)
 - ✅ ↶ Geri al (Ctrl+Z) ve ↷ Yinele (Ctrl+Y ya da Ctrl+Shift+Z) düğmeleri; taşıma, döndürme, ekleme, silme, duvar bölme, sur ölçüleri ve varsayılana dönüş geri alınabilir (en çok 100 adım)

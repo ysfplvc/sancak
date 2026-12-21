@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.66.0">
-<title>Sancak v1.66.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.67.0">
+<title>Sancak v1.67.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1156,7 +1156,7 @@ setTimeout(function () {
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.66.0';
+const VERSION = '1.67.0';
 // 1.63.0: geliştirici kilidi. Harita ve avlu düzenleyicileri ile test modu yalnız geliştiricinin tarayıcısında açılır.
 // Gizli bağlantıyla (?gelistirici=...) bir kez açılır (25); kodda anahtarın kendisi yok, yalnız SHA-256 özeti var.
 const DEV_HASH = '2b4587c5f232e9c3be3f4f4c3f1646b17037aec2f8cbb04b737731d64b2840d3';
@@ -19017,7 +19017,7 @@ ${AED.city ? num('aedI', 'İç sur (kapıdan, m)', Math.round(d.IZ - SG.WZ), 10,
 <div class="h">Düzen</div>
 <div class="r"><button class="btn primary" id="aedSave">💾 Kaydet</button><button class="btn" id="aedExp">📤 Dışa aktar</button></div>
 <div class="r"><button class="btn" id="aedReset">↺ Varsayılana dön</button><button class="btn" id="aedExit">✖ Çık (F9)</button></div>
-<div class="help">Sol tık: seç · sürükle: taşı (0,5 m adım) · boş yerde sürükle: kaydır · sağ tık sürükle: kamerayı döndür / yatır · tekerlek: yakınlaş · WASD / oklar: kaydır · Q / E: döndür · Esc: seçimi bırak · Ctrl+Z: geri al · Ctrl+Y (ya da Ctrl+Shift+Z): yinele.<br>
+<div class="help">Sol tık: seç · sürükle: taşı (0,5 m adım) · boş yerde sürükle: kaydır · sağ tık sürükle: kamerayı döndür / yatır · tekerlek: yakınlaş · WASD (seçim yokken oklar da): kamerayı kaydır · seçiliyken oklar: parçayı 0,5 m kaydır (Shift ile 5 m) · seçilenin x / z / yön kutularına sayı yazıp Enter: o konuma koyar · Q / E: döndür · Esc: seçimi bırak · Ctrl+Z: geri al · Ctrl+Y (ya da Ctrl+Shift+Z): yinele.<br>
 Surlar ayrı ayrı duvarlardır. Duvarın ortasından tutup sürükle: bütün duvar kayar. Uçlarındaki pembe kareyi sürükle: duvar uzar, kısalır, yön değiştirir; uç başka bir duvarın ucuna 2 m yaklaşınca yapışır. R duvarı 15° döndürür. "Duvar ekle" yeni duvar koyar, "Duvarı böl" seçili duvarı ortasından ikiye ayırır (köşe yapmak için). Duvar seçiliyken kule eklersen kule duvarın ortasına konur. Ön sur düz kalır, kapısı ortadadır; iki ucundaki kuleler sabittir. Ön burçlar ve ön sur merdivenleri ön sur boyunca kayar.<br>
 Kırmızı çerçeve çakışma demektir (engel değil, uyarı). Kaydet bu bilgisayarda saklar; herkes için varsayılan yapmak için Dışa aktar dosyasını Claude'a gönder.</div>`;
   document.body.appendChild(ui);
@@ -19035,7 +19035,43 @@ function aedInfo() {
   cf.innerHTML = C.length ? `⚠️ <b>${C.length} çakışma</b><br>` + C.slice(0, 8).map(c => `${aedName(c.it)}: ${c.why}`).join('<br>') + (C.length > 8 ? '<br>…' : '') : '✅ Çakışma yok';
   const it = AED.sel; if (!it) { el.innerHTML = '<i>Seçili bir şey yok. Bir yapıya, mekâna, eşyaya, kuleye, merdivene, sur duvarına ya da pembe duvar ucuna tıkla.</i>'; return; }
   const [x, z, r] = aedPos(it), why = (C.find(c => aedSame(c.it, it)) || {}).why;
-  el.innerHTML = `<b>${aedName(it)}</b><br>x ${x.toFixed(1)} · z ${z.toFixed(1)}${it.k === 'g' ? (() => { const q = AED.d.ws[it.i]; return ' · boy ' + Math.hypot(q[2] - q[0], q[3] - q[1]).toFixed(1) + ' m'; })() : ''}${'ovp'.includes(it.k) ? ' · ' + Math.round(((r * 180 / Math.PI) % 360 + 360) % 360) + '°' : ''}${why ? `<br><span style="color:#ff8080">⚠️ ${why}</span>` : ''}`;
+  // 1.67: seçilenin konumu kutulara yazılır; değiştirip Enter ya da "Konuma taşı" ile yerleştirilir
+  const n = (id, lab, v, st, dis) => `<label>${lab}<input type="number" id="${id}" value="${+(+v).toFixed(2)}" step="${st}"${dis ? ' disabled' : ''}></label>`;
+  const q = it.k === 'g' && AED.d.ws[it.i], deg = Math.round(((r * 180 / Math.PI) % 360 + 360) % 360);
+  const fixZ = 'si'.includes(it.k) || (it.k === 't' && AED.d.tw[it.i][4] === 'b');
+  el.innerHTML = `<b>${aedName(it)}</b>${q ? ' · boy ' + Math.hypot(q[2] - q[0], q[3] - q[1]).toFixed(1) + ' m' : ''}`
+    + (q ? `<div class="r">${n('aedP1', '1. uç x', q[0], 0.5)}${n('aedP2', 'z', q[1], 0.5)}</div><div class="r">${n('aedP3', '2. uç x', q[2], 0.5)}${n('aedP4', 'z', q[3], 0.5)}</div>`
+      : `<div class="r">${n('aedPx', 'x', x, 0.5)}${n('aedPz', 'z', z, 0.5, fixZ)}</div>` + ('ovp'.includes(it.k) ? `<div class="r">${n('aedPr', 'Yön (°)', deg, it.k === 'v' && (it.id === 'market' || it.id === 'arena') ? 180 : 90)}</div>` : ''))
+    + `<div class="r"><button class="btn" id="aedPGo">📍 Konuma taşı (Enter)</button></div>`
+    + (why ? `<span style="color:#ff8080">⚠️ ${why}</span>` : '');
+  $('aedPGo').onclick = aedPosInput;
+}
+// 1.67: kutulara yazılan konuma taşır
+function aedPosInput() {
+  const it = AED.sel; if (!it) return;
+  const g = id => { const el = $(id); return el ? +el.value : NaN; };
+  if (it.k === 'g') {
+    const v = ['aedP1', 'aedP2', 'aedP3', 'aedP4'].map(g); if (v.some(a => !Number.isFinite(a))) return showToast('Geçerli bir sayı yaz.');
+    AED.d.ws[it.i] = v.map(aedSnap);
+  } else {
+    const [x0, z0, r0] = aedPos(it), x = g('aedPx'), z = g('aedPz'), dg = g('aedPr');
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return showToast('Geçerli bir sayı yaz.');
+    let r = r0;
+    if ('ovp'.includes(it.k) && Number.isFinite(dg)) { const st = it.k === 'v' && (it.id === 'market' || it.id === 'arena') ? Math.PI : Math.PI / 2; r = ((Math.round(dg * Math.PI / 180 / st) * st) % TAU + TAU) % TAU; }
+    aedSetPos(it, aedSnap(x), aedSnap(z), r);
+  }
+  AED.dirty = true; aedApply();
+  const c = (AED.conf || []).find(q => aedSame(q.it, it)); showToast(c ? '⚠️ ' + aedName(it) + ': ' + c.why + '.' : '📍 ' + aedName(it) + ' yerleştirildi.');
+}
+// 1.67: ok tuşları seçileni ekrana göre kaydırır (0,5 m; Shift ile 5 m)
+function aedNudge(sx, sy, big) {
+  const it = AED.sel; if (!it || AED.drag) return;
+  const c = AED.cam, fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), vx = -fz * sx + fx * sy, vz = fx * sx + fz * sy, st = big ? 5 : 0.5;
+  const ax = Math.abs(vx) >= Math.abs(vz), dx = ax ? Math.sign(vx) * st : 0, dz = ax ? 0 : Math.sign(vz) * st;
+  const fixZ = 'si'.includes(it.k) || (it.k === 't' && AED.d.tw[it.i][4] === 'b');
+  if (fixZ && !dx) return showToast('Bu parça yalnız ön sur boyunca (sağa-sola) kayar.');
+  const [x, z, r] = aedPos(it);
+  aedSetPos(it, aedSnap(x + dx), fixZ ? z : aedSnap(z + dz), r); AED.dirty = true; aedApply();
 }
 // --- Fare ---
 function aedPick(p) {
@@ -19173,13 +19209,14 @@ function aedClose() {
 addEventListener('keydown', e => {
   if (!AED.on) { if (e.key === 'F9' && DEV && DESKTOP) { e.preventDefault(); aedOpen(); } return; }
   e.stopPropagation();
-  if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { if (e.key === 'Enter' && e.target.type === 'number') aedWalls(); return; }
+  if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { if (e.key === 'Enter' && e.target.type === 'number') { if (/^aedP/.test(e.target.id)) aedPosInput(); else aedWalls(); } return; }
   const k = e.key.toLowerCase(), c = AED.cam;
   if (e.ctrlKey || e.metaKey) { if (k === 'z' && !e.shiftKey) aedUndo(); else if (k === 'y' || (k === 'z' && e.shiftKey)) aedRedo(); else return; e.preventDefault(); return; }
   const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), st = Math.max(2, c.d * 0.04);
   if (k === 'r') aedRotate(); else if (k === 'delete' || k === 'backspace') aedDelete();
   else if (k === 'escape') { AED.sel = null; aedLines(); aedInfo(); }
   else if (k === 'q') c.yaw -= 0.15; else if (k === 'e') c.yaw += 0.15; else if (k === 'f9') aedClose();
+  else if (k.startsWith('arrow') && AED.sel) aedNudge(k === 'arrowright' ? 1 : k === 'arrowleft' ? -1 : 0, k === 'arrowup' ? 1 : k === 'arrowdown' ? -1 : 0, e.shiftKey);
   else if (k === 'w' || k === 'arrowup') { c.x += fx * st; c.z += fz * st; } else if (k === 's' || k === 'arrowdown') { c.x -= fx * st; c.z -= fz * st; }
   else if (k === 'd' || k === 'arrowright') { c.x -= fz * st; c.z += fx * st; } else if (k === 'a' || k === 'arrowleft') { c.x += fz * st; c.z -= fx * st; }
   else return;
