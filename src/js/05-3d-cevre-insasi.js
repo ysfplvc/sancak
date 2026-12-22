@@ -9,7 +9,7 @@ const cloudGroup = new THREE.Group();  // 1.2.1: gökyüzündeki bulutlar
 const grassGroup = new THREE.Group();  // 1.2.1: meydandaki çimen ve çiçekler (kuşatmada gizli)
 scene.add(cloudGroup); battleEnvGroup.add(grassGroup);
 
-let terrainMesh = null;
+let terrainMesh = null, battleHills = null;
 let terrainOrigY = null, fieldScatter = [];
 const flags = [];
 let siegeGateMesh = null;
@@ -67,7 +67,7 @@ const SG_PROPS = {
 };
 // 1.62.0: model eşyaların ölçüsü (model yoksa sabit ölçü): [model, yarıX, yarıZ]
 const SG_PM = { F: ['Prop_Stone_Fountain', 1.9, 1.9], L: ['Prop_Lantern_Post', 0.3, 0.3], ban: ['Prop_Banner_Standard', 0.45, 0.45], bra: ['Prop_Brazier_Stand', 0.45, 0.45],
-  hay: ['Prop_Hay_Bales', 1.25, 0.65], wag: ['Prop_Supply_Wagon', 1.0, 2.5], arm: ['Prop_Armory_Display', 1.95, 0.35], grd: ['Prop_Guard_Barricade', 1.5, 0.6] };
+  hit: ['Prop_Hitching_Post', 1.2, 0.3], fw: ['Prop_Firewood_Rack', 1.2, 0.5], hay: ['Prop_Hay_Bales', 1.25, 0.65], wag: ['Prop_Supply_Wagon', 1.0, 2.5], arm: ['Prop_Armory_Display', 1.95, 0.35], grd: ['Prop_Guard_Barricade', 1.5, 0.6] };
 // dünyadaki çarpışma kutusu [ortaX, ortaZ, yarıX, yarıZ] (dönüş 90 derecenin katları)
 function sgPmBox(x, z, ty, ry = 0) {
   const P = SG_PM[ty], b = MODELS[P[0]] && modelBox(P[0]);
@@ -75,7 +75,7 @@ function sgPmBox(x, z, ty, ry = 0) {
   const c = Math.cos(ry), s = Math.sin(ry), sw = Math.abs(s) > 0.5;
   return [x + ox * c + oz * s, z - ox * s + oz * c, Math.max(0.25, (sw ? hz : hx) - 0.1), Math.max(0.25, (sw ? hx : hz) - 0.1)];
 }
-const sgPropBox = (x, z, ty, ry) => { if (SG_PM[ty]) return sgPmBox(x, z, ty, ry); const [ox, oz, hx, hz] = ty === 'b' ? [0, 0, 0.95, 0.95] : ty === 'c' ? [0.42, 0.1, 0.9, 0.65] : ty === 'h' ? [1.15, 0, 1.75, 0.6] : [0, 0, 1.25, 1.35], c = Math.cos(ry || 0), s = Math.sin(ry || 0), sw = Math.abs(s) > 0.5; return [x + ox * c + oz * s, z - ox * s + oz * c, sw ? hz : hx, sw ? hx : hz]; }; // 1.64.0: eski eşyalar da döner
+const sgPropBox = (x, z, ty, ry) => { if (ty === 'ta' || ty === 'tc') return [x, z, 0.4, 0.4]; if (SG_PM[ty]) return sgPmBox(x, z, ty, ry); const [ox, oz, hx, hz] = ty === 'b' ? [0, 0, 0.95, 0.95] : ty === 'c' ? [0.42, 0.1, 0.9, 0.65] : ty === 'h' ? [1.15, 0, 1.75, 0.6] : [0, 0, 1.25, 1.35], c = Math.cos(ry || 0), s = Math.sin(ry || 0), sw = Math.abs(s) > 0.5; return [x + ox * c + oz * s, z - ox * s + oz * c, sw ? hz : hx, sw ? hx : hz]; }; // 1.64.0: eski eşyalar da döner
 function sgPropBoxes(city) { return (SG.propL || SG_PROPS[city ? 't' : 'c']).map(([x, z, ty, ry]) => sgPropBox(x, z, ty, ry)); }
 // 1.63.0: avlu düzeni (avlu düzenleyicisinden). AVLU.t / AVLU.c: { d: sur ölçüleri, o: yapılar [anahtar, x, z, dönüş], v: mekân yerleri { id: [x, z] }, p: eşyalar }
 // Önce koddaki varsayılan (DEFAULT_AVLU, 02y), üstüne bu bilgisayarda kaydedilen düzen. Düzen yoksa koddaki elle yapılmış yerleşim kullanılır.
@@ -401,6 +401,7 @@ function sgDims(city) {
   W.city = city; W.CW = D.CW; W.IZ = city ? D.IZ : 0; W.wver = (W.wver || 0) + 1;
   sgPolyBuild(D, city);
   W.BZ = Math.max(...W.poly.map(p => p[1]));
+  W.bnd = Math.max(BATTLE_BOUND, W.BZ + 6, ...W.poly.map(p => Math.abs(p[0]) + 6)); // 1.70.0
   // 1.36.5: taş merdivenler surun iç yüzüne yaslı (sura paralel). stb: dip x, stx: tepe x (sur yoluna bağlanan uç, yanında sahanlık).
   W.stb = D.st.map(q => q[0]); W.stx = D.st.map(q => q[1]);
   W.obs = SG_OBS[city ? 't' : 'c'];
@@ -502,6 +503,7 @@ let worldTargetRing = null;
 let terrainOrigC = null;
 function updateTerrainGeometry() {
   if (!terrainMesh) return;
+  if (battleHills) battleHills.scale.set(isSiegeMode ? 1.45 : 1, 1, isSiegeMode ? 1.45 : 1); // 1.70.0: büyük şehrin arkası ufuk tepelerine girmesin
   const p = terrainMesh.geometry.attributes.position, col = terrainMesh.geometry.attributes.color;
   if (!terrainOrigC) terrainOrigC = Float32Array.from(col.array);
   for (let i = 0; i < p.count; i++) {
@@ -772,7 +774,7 @@ function buildEnvironment() {
     o.rotation.set(0, r() * 3, 0); o.scale.set(s * 1.4, s * 0.85, s * 1.4); o.updateMatrix();
     hill.setMatrixAt(i, o.matrix);
   }
-  battleEnvGroup.add(hill);
+  battleEnvGroup.add(hill); battleHills = hill;
 
   // Meydan Savaşı Sancakları
   for (const team of [0, 1]) {
@@ -1217,6 +1219,15 @@ function setWorldView(on) {
 // Modellerde sur yolu y=4'te: altı yLo ile (sur yolu oyundaki WH'ye oturur), üstü (korkuluk, mazgal) yHi ile ölçeklenir. Dış yüz modelin +z'si.
 const KIT_WALL = !!MODELS.Castle_Wall_Straight, KIT_GATE = !!MODELS.Castle_Gatehouse, KIT_DOOR = !!MODELS.Castle_Gate_Doors, KIT_STAIR = !!MODELS.Castle_Stairs_Wall_V2; // 1.62.0: merdivenin yeni sürümü
 // 1.47.14: sx < 0 aynalar (üçgen sırası çevrilir); düz surda iç kenardaki alçak taş şerit sur yoluna indirilir (merdiven çıkışları açık kalır)
+// 1.70.0: malzemenin kimliği (ad + renk + dokunun küçük özeti): farklı modellerdeki aynı malzeme birleşir, adı aynı dokusu farklı olan birleşmez
+const MAT_SIG = new Map();
+function matSig(m) {
+  let k = MAT_SIG.get(m); if (k) return k;
+  k = (m.name || m.uuid) + '|' + (m.color ? m.color.getHexString() : '');
+  const im = m.map && m.map.image;
+  if (im) try { const c = document.createElement('canvas'); c.width = c.height = 6; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 6, 6); k += '|' + im.width + '|' + Array.from(x.getImageData(0, 0, 6, 6).data, v => v >> 3).join(''); } catch (e) { k += m.uuid; }
+  MAT_SIG.set(m, k); return k;
+}
 function kitPut(A, key, x, z, ry, sx, sz, yLo, yHi, y0 = 0) {
   const parts = bakeWorldModel(key); if (!parts) return;
   const flat = key === 'Castle_Wall_Straight', mir = sx * sz < 0;
@@ -1230,12 +1241,12 @@ function kitPut(A, key, x, z, ry, sx, sz, yLo, yHi, y0 = 0) {
       let nx = N[i * 3] / sx, ny = N[i * 3 + 1] / (P[i * 3 + 1] <= 4 ? yLo : yHi), nz = N[i * 3 + 2] / sz; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
       nor[i * 3] = nx * c + nz * s; nor[i * 3 + 1] = ny; nor[i * 3 + 2] = -nx * s + nz * c;
     }
-    const k = p.mat.name || p.mat.uuid; let q = A.get(k); if (!q) A.set(k, q = { mat: p.mat, L: [] });
+    const k = A.sig ? matSig(p.mat) : p.mat.name || p.mat.uuid; let q = A.get(k); if (!q) A.set(k, q = { mat: p.mat, L: [] });
     let ix = p.geo.index.array; if (mir) { ix = ix.slice(); for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } }
     q.L.push([pos, nor, p.geo.attributes.uv.array, ix]);
   }
 }
-function kitBuild(A, name) {
+function kitBuild(A, name, raw) { // raw: malzeme olduğu gibi (sur payı eklenmez)
   const g = new THREE.Group(); g.name = name;
   for (const { mat: m, L } of A.values()) {
     let nv = 0, ni = 0; for (const [p, , , ix] of L) { nv += p.length / 3; ni += ix.length; }
@@ -1245,7 +1256,7 @@ function kitBuild(A, name) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingSphere();
-    const me = new THREE.Mesh(geo, kitMat(m)); me.castShadow = me.receiveShadow = true; g.add(me);
+    const me = new THREE.Mesh(geo, raw ? m : kitMat(m)); me.castShadow = me.receiveShadow = true; g.add(me);
   }
   return g;
 }
@@ -1376,6 +1387,21 @@ function sgPolyGeo(tile) {
   const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / tile, uv.getY(i) / tile);
   return g;
 }
+// 1.70.0: düzenin zemini. rd: { c: taş yollar [x0, z0, x1, z1, en], m: toprak yollar, p: taş meydanlar [x, z, yarıçap], y: toprak avlular [x, z, yarıX, yarıZ] }; kalan yer çimendir.
+// Doku dünya koordinatından gelir: üst üste binen parçalar aynı görünür, ek yeri belli olmaz
+function sgGround(B, rd) {
+  const flat = (pts, tile) => { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], -p[1]))), g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / tile, uv.getY(i) / tile); return g; };
+  const disc = (x, z, r, n) => Array.from({ length: n }, (_, i) => [x + Math.sin(i / n * TAU) * r, z + Math.cos(i / n * TAU) * r]);
+  const strip = (mk, q, tile, y) => {
+    const [x0, z0, x1, z1, w] = q, L = Math.hypot(x1 - x0, z1 - z0) || 1, nx = -(z1 - z0) / L * w / 2, nz = (x1 - x0) / L * w / 2;
+    B.add(mk, flat([[x0 + nx, z0 + nz], [x1 + nx, z1 + nz], [x1 - nx, z1 - nz], [x0 - nx, z0 - nz]], tile), 0, y, 0);
+    B.add(mk, flat(disc(x0, z0, w / 2, 14), tile), 0, y, 0); B.add(mk, flat(disc(x1, z1, w / 2, 14), tile), 0, y, 0);
+  };
+  for (const q of rd.m || []) strip('yard', q, 9, 0.03);
+  for (const [x, z, hx, hz] of rd.y || []) { const e = Math.min(hx, hz, 3), a = x - hx, b = x + hx, c = z - hz, d = z + hz; B.add('yard', flat([[a + e, c], [b - e, c], [b, c + e], [b, d - e], [b - e, d], [a + e, d], [a, d - e], [a, c + e]], 9), 0, 0.03, 0); }
+  for (const q of rd.c || []) strip('cobble', q, 4, 0.07);
+  for (const [x, z, r] of rd.p || []) B.add('cobble', flat(disc(x, z, r, 40), 4), 0, 0.07, 0);
+}
 function buildWallSet(CW, BZ, city) {
   // 1.33: Warband tarzı: yontma taş surlar, mazgallar, kare köşe ve burç kuleleri, kapı kulesi, yüksek donjon, ahşap çatkılı evler
   const W = SG, WH = W.WH, T2 = W.WT * 2, B = GB(), kx = W.kx;
@@ -1451,6 +1477,7 @@ function buildWallSet(CW, BZ, city) {
   }
   // Eşyalar: fıçılar, sandıklar, arabalar, saman, çitler
   for (const [px, pz, ty, pry] of SG.propL || SG_PROPS[city ? 't' : 'c']) {
+    if (ty === 'ta' || ty === 'tc') { const s = 0.85 + Math.abs((px * 7 + pz * 3) % 1) * 0.1 + Math.abs((px * 13 + pz * 5) % 7) * 0.05, r = (px + pz) % TAU, pn = ty === 'tc'; B.add('wood', CYL(0.17, 0.27, 2.3, 6), px, 1.0 * s, pz, 0, r, 0, s, s, s); B.add(pn ? 'leafP' : 'leafR', pn ? PINE_G : ROUND_G, px, (pn ? 3.7 : 3.3) * s, pz, 0, r, 0, s, s, s); continue; } // 1.70.0: ağaçlar
     if (SG_PM[ty]) { if (MODELS[SG_PM[ty][0]]) mods.push([SG_PM[ty][0], px, pz, pry || 0, 1]); continue; } // 1.62.0: yeni eşyalar (model yoksa çizilmez)
     const pm = { b: 'Prop_Barrel_Cluster', c: 'Prop_Crate_Cluster', cart: 'Prop_Cart' }[ty]; // 1.47.11: Blender eşyaları (saman eski çizim)
     if (pm && MODELS[pm]) { const r = pry || 0, c = Math.cos(r), s = Math.sin(r); mods.push([pm, ty === 'c' ? px + 0.42 * c + 0.1 * s : px, ty === 'c' ? pz - 0.42 * s + 0.1 * c : pz, (ty === 'b' ? (px * 7 + pz) % TAU : ty === 'c' ? Math.PI : 0) + r, 1]); continue; }
@@ -1460,7 +1487,9 @@ function buildWallSet(CW, BZ, city) {
   const z0 = W.WZ + W.WT, z1 = BZ - W.WT, ww = 2 * (CW - W.WT);
   // 1.36.6: zemin katmanları üst üste binmez (aynı malzemeden iki düzlem çakışınca titrer); katmanlar arası yükseklik ve derinlik kaydırması belirgin
   const rect = W.poly.length === 4 && W.segs.every(s => Math.abs(s.d[0]) < 1e-6 || Math.abs(s.d[1]) < 1e-6) && Math.abs(W.poly[2][0] - CW) < 1e-6 && Math.abs(W.poly[3][0] + CW) < 1e-6; // 1.64.0: dikdörtgen değilse zemin çokgen
-  if (city) { if (rect) B.add('cobble', GPLANE(ww, z1 - z0, 4), 0, 0.04, (z0 + z1) / 2); else B.add('cobble', sgPolyGeo(4), 0, 0.04, 0); }
+  const RD = sgWallD(city).rd;
+  if (RD) sgGround(B, RD); // 1.70.0: çimen üstünde taş meydan ve yollar, toprak avlular
+  else if (city) { if (rect) B.add('cobble', GPLANE(ww, z1 - z0, 4), 0, 0.04, (z0 + z1) / 2); else B.add('cobble', sgPolyGeo(4), 0, 0.04, 0); }
   else {
     if (rect) B.add('yard', GPLANE(ww, z1 - z0, 9), 0, 0.03, (z0 + z1) / 2); else B.add('yard', sgPolyGeo(9), 0, 0.03, 0);
     B.add('cobble', GPLANE(5, 72 - z0, 4), 0, 0.07, (z0 + 72) / 2);                    // kapıdan iç kuleye taş yol
@@ -1471,7 +1500,15 @@ function buildWallSet(CW, BZ, city) {
   B.add('mud', GPLANE(2 * CW + 6, 8, 8), 0, 0.03, W.WZ - W.WT - 4);
   gbFresh(city ? 'wallT' : 'wallC'); gbFresh('inner'); // 1.64.0: düzenleyici surları yeniden kurar
   const g = B.build(city ? 'wallT' : 'wallC', k => k === 'roof' ? mat.roofRed : mat[k]);
-  for (const [k, x, z, ry, s] of mods) walkModel(g, k, x, z, ry, s);
+  if (mods.length > 40) { // 1.70.0: kalabalık şehirde yapılar bölge bölge tek ağda birleşir (çok daha az çizim çağrısı; görünmeyen bölge çizilmez)
+    const cells = new Map();
+    for (const [k, x, z, ry, s] of mods) {
+      const parts = bakeWorldModel(k); if (!parts) continue;
+      if (parts.some(p => p.accent)) { walkModel(g, k, x, z, ry, s); continue; }
+      const c = Math.floor(x / 60) + ',' + Math.floor(z / 60); let A = cells.get(c); if (!A) { cells.set(c, A = new Map()); A.sig = 1; } kitPut(A, k, x, z, ry, s, s, s, s);
+    }
+    for (const [c, A] of cells) g.add(kitBuild(A, 'evler' + c, 1));
+  } else for (const [k, x, z, ry, s] of mods) walkModel(g, k, x, z, ry, s);
   if (K.size) g.add(kitBuild(K, 'wallKit'));
   g.add(sgNature(city)); // 1.64.0: ağaç ve kayalar her sur takımında ayrı (surların içinde kalanlar çizilmez)
   for (const m of g.children) if (m.material === mat.cobble || m.material === mat.yard || m.material === mat.mud) m.castShadow = false;

@@ -284,7 +284,7 @@ function beginWalk(s, lead = 0) {
   // 1.36: vatandaşlar — kimi gezer, kimi kapı önünde ya da kuyu başında durup sohbet eder
   const idle = AUTO ? [] : city ? [[9, 37, 0], [-9, 37, 0], [-4, 48, 1.6], [4, 48, -1.6], [36, 36, 0], [1, 64, -0.3], [-1, 64, 2.8]]
     : [[6, 40, 0], [8, 46, 0], [-6, 55, -1.6], [-9, 55, 1.6], [-2, 27, 0.4], [-0.5, 28.2, 3.4]];
-  const nR = (city ? 10 : 6) + (AUTO ? (city ? 7 : 6) : 0), cr = rng(s.id * 31 + 7);
+  const nR = (city ? 10 : 6) + (AUTO ? (city ? 7 : 6) : 0) + (W.bnd > 150 ? 9 : 0), cr = rng(s.id * 31 + 7);
   for (let i = 0; i < nR + idle.length; i++) {
     const u = newUnit(0, 0, W.WZ + 8, { owner: 0, troopKey: cr() < 0.4 ? 'civf' : 'civ', role: 'inf', formIdx: 100 + i });
     u.walkG = 1; u.civ = 1; u.shield = 0;

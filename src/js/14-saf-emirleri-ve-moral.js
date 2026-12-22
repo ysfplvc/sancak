@@ -43,7 +43,7 @@ function slotPos(u, o) {
   const inRow = Math.min(cols, n - row * cols);
   const lat = (col - (inRow - 1) / 2) * sp, back = row * sp * 1.1;
   const f = o.f || 0, rx = Math.cos(f), rz = -Math.sin(f), fx = Math.sin(f), fz = Math.cos(f);
-  const B = BATTLE_BOUND - 4;
+  const B = bfB() - 4;
   return { x: clamp(o.p.x + rx * lat - fx * back, -B, B), z: clamp(o.p.z + rz * lat - fz * back, -B, B) };
 }
 // Her adımda bir kez hesaplanan ordu merkezleri (kanattan dolanma için)
@@ -98,7 +98,7 @@ function flankGoal(u, o) {
   const A = teamCtr[u.team], C = teamCtr[1 - u.team];
   if (!A || !C) return null;
   let dx = C.x - A.x, dz = C.z - A.z; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
-  const sd = o.sd || 1, px = dz * sd, pz = -dx * sd, B = BATTLE_BOUND - 6;
+  const sd = o.sd || 1, px = dz * sd, pz = -dx * sd, B = bfB() - 6;
   const wide = u.mounted ? 24 : 18;
   if (!u.flkStage) {
     const w = { x: clamp(A.x + dx * L * 0.55 + px * wide, -B, B), z: clamp(A.z + dz * L * 0.55 + pz * wide, -B, B) };
@@ -244,7 +244,7 @@ function bossHold(u, t) {
   if (t && Math.hypot(t.x - u.x, t.z - u.z) < 15) return null;
   let alive = 0; for (const x of units) if (x.team === 1 && !x.dead && !x.boss && !x.rout) alive++;
   if (alive < teamStart[1] * 0.45) return null;
-  return { x: clamp(C.x, -30, 30), z: Math.min(C.z + 9, BATTLE_BOUND - 6) };
+  return { x: clamp(C.x, -30, 30), z: Math.min(C.z + 9, bfB() - 6) };
 }
 // Düşmanın savaş planı (yalnız açık arazide): ordunun yapısına göre seçilir
 function pickEnemyPlan(kind) {
@@ -501,7 +501,7 @@ function aiUpdate(u, dt) {
       const kite = !siegeState.active && !slot && activeCmd !== 'retreat' && t && !t.rangedMode && t.role !== 'rng' && distToEnemy < 9 && distToEnemy > 4.5 && (u.kiteT || 0) < 5;
       if (kite) u.kiteT = (u.kiteT || 0) + dt; else if (distToEnemy > 16) u.kiteT = 0;
       if (kite) {
-        const ax = u.x - t.x, az = u.z - t.z, ad = Math.hypot(ax, az) || 1, B = BATTLE_BOUND - 6;
+        const ax = u.x - t.x, az = u.z - t.z, ad = Math.hypot(ax, az) || 1, B = bfB() - 6;
         moveTarget = { x: clamp(u.x + ax / ad * 6, -B, B), z: clamp(u.z + az / ad * 6, -B, B) };
       } else if (sgIn) {
         moveTarget = sgIn;
@@ -652,7 +652,7 @@ function aiUpdate(u, dt) {
     }
     rideHorse(u, h, dx / d, dz / d, u.moveSpd || 9.4, dt);
     if (d < 2.2 || (d < 5 && h.speed < 3)) {
-      const B = BATTLE_BOUND - 6, side = (Math.random() - 0.5) * 10;
+      const B = bfB() - 6, side = (Math.random() - 0.5) * 10;
       u.wheel = { x: clamp(u.x + Math.sin(h.yaw) * 16 + Math.cos(h.yaw) * side, -B, B), z: clamp(u.z + Math.cos(h.yaw) * 16 - Math.sin(h.yaw) * side, -B, B) };
       u.wheelT = 3.5;
     }

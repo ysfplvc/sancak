@@ -1061,8 +1061,9 @@ function stepBattle(dt) {
     }
   }
 
+  const bB = bfB();
   for (const u of units) {
-    u.x = clamp(u.x, -BATTLE_BOUND, BATTLE_BOUND); u.z = clamp(u.z, -BATTLE_BOUND, BATTLE_BOUND);
+    u.x = clamp(u.x, -bB, bB); u.z = clamp(u.z, -bB, bB);
     enforceSiegeCollision(u, dt);
     sgWeaponPush(u); // 1.36.9
     arenaClamp(u); // 1.36.10

@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 22 Aralık 2026 · Şu anki sürüm: 1.69.0 (yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 22 Aralık 2026 · Şu anki sürüm: 1.70.0 (yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -81,6 +81,12 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 - ✅ **Birden çok kayıt yuvası** (zaten 1.33'ten beri var: 1 otomatik + 2 elle kayıt) — *Sonnet.* (Önce şu anki kayıt düzenine bakılacak.)
 
 ---
+
+## ✅ Yeni şehir planı — 1.70.0 (yayında)
+- ✅ Sekizgen şehir: ön sur 140 m, alan eskisinin 3 katı (yaklaşık 40.000 m²). Arkada iç avlu, ortada ticaret meydanı, batıda zanaatkârlar, doğuda arena, güneyde mahalleler. Veri: `DEFAULT_AVLU` (02y).
+- ✅ Taş meydan ve ana yollar, toprak sokaklar, çimen ve ağaçlar (`d.rd`, `sgGround`). Küçük harita bütün yerleşkeyi gösterir.
+- Denenmedi: telefonda hız, iki kişilik oyun.
+- Sırada: iç kale için yeni Blender modeli; düzenleyicide yol taşıma yok.
 
 ## ✅ Avlu düzenleyicide bağımsız iç sur — 1.69.0 (yayında)
 - ✅ İç sur duvarı, iç kapı, iç sur kulesi ve iç merdiven tek tek eklenir, silinir, taşınır; duvar bölünür ve döndürülür. İç sur yan surlara bağlı değildir. Veri: `d.iw`, `d.ig`, `d.itw`, `d.ist` (05, `sgInnerUp`, `sgInnerBuild`).

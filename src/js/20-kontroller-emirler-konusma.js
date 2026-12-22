@@ -133,7 +133,7 @@ function orderHoldAt(x, z, f) {
     // TÜMÜ seçiliyse: piyade cephede, okçu arkada, atlı kanatta
     if (gs.length > 1 && g === 'rng') { px -= fx * 6; pz -= fz * 6; }
     if (gs.length > 1 && g === 'cav') { px += rx * 14 - fx * 2; pz += rz * 14 - fz * 2; }
-    const B = BATTLE_BOUND - 4;
+    const B = bfB() - 4;
     o.p = { x: r2(clamp(px, -B, B)), z: r2(clamp(pz, -B, B)) }; o.f = r2(f);
     if (o.c !== 'wall' || g !== 'inf') o.c = 'hold';
     o.s = ordSeq++;
@@ -218,12 +218,19 @@ function setSquadCommand(cmd) {
 }
 
 // ---------- 1.2: SAVAŞ HARİTASI (dokun: seçili grup oraya gidip tutar) ----------
-const BMAP_R = () => siegeState.active ? 44 : 76; // 1.56: meydan büyüdü
+// 1.70.0: gezintide harita bütün yerleşkeyi gösterir; kuşatmada oyuncu avlunun içine ilerledikçe harita onunla kayar
+const bmapWalk = () => siegeState.active && siegeState.walk && !siegeState.arena && SG.poly;
+const BMAP_R = () => bmapWalk() ? Math.max(SG.BZ + 16, ...SG.poly.map(p => Math.abs(p[0]) * 2)) / 2 + 6 : siegeState.active ? 44 : 76; // 1.56: meydan büyüdü
+function BMAP_C() {
+  if (bmapWalk()) return [0, (SG.BZ - 16) / 2 * (siegeState.sw || 1)];
+  const u = siegeState.active && !siegeState.arena && myUnitNow(); if (!u) return [0, 0];
+  const f = v => Math.sign(v) * Math.max(0, Math.abs(v) - 24); return [f(u.x), f(u.z)];
+}
 const DEP_Z = -14; // 1.56: dizilişte kendi yarımızın sınırı
 function bmapToWorld(px, py, W) {
-  const R = BMAP_R();
+  const R = BMAP_R(), C = BMAP_C();
   // Harita kendi tarafımız altta olacak biçimde çizilir: yukarı = +z (düşman)
-  return { x: -((px / W) * 2 - 1) * R, z: -((py / W) * 2 - 1) * R };
+  return { x: C[0] - ((px / W) * 2 - 1) * R, z: C[1] - ((py / W) * 2 - 1) * R };
 }
 // 1.56: savaş haritasının arka planı: arazinin yüksekliği (her meydan için bir kez çizilir)
 let bmapRel = null, bmapRelK = '';
@@ -246,13 +253,19 @@ function bmapRelief(W) {
 }
 function renderBattleMap() {
   const c = $('bmap'); if (!c) return;
-  const ctx = c.getContext('2d'), W = c.width, R = BMAP_R();
-  const toM = (x, z) => [(-x / R * 0.5 + 0.5) * W, (-z / R * 0.5 + 0.5) * W];
+  const ctx = c.getContext('2d'), W = c.width, R = BMAP_R(), C = BMAP_C();
+  const toM = (x, z) => [(-(x - C[0]) / R * 0.5 + 0.5) * W, (-(z - C[1]) / R * 0.5 + 0.5) * W];
   ctx.clearRect(0, 0, W, W);
   // Diziliş alanı (kendi yarımız)
   if (!siegeState.active) ctx.drawImage(bmapRelief(W), 0, 0, W, W); // 1.56: tepeler açık, çukurlar koyu
   if (deployT > 0) { ctx.fillStyle = 'rgba(99,179,237,.12)'; const [, y0] = toM(0, DEP_Z); ctx.fillRect(0, y0, W, W - y0); }
-  if (siegeState.active) { ctx.strokeStyle = 'rgba(216,178,90,.6)'; ctx.lineWidth = 3; const [, y] = toM(0, 18 * (siegeState.sw || 1)); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  if (siegeState.active && !siegeState.arena) { // 1.70.0: ön sur, yan ve iç surlar, yapılar
+    const sw = siegeState.sw || 1, D = sgWallD(SG.city), ln = (a, b, e, f) => { const p = toM(a, b * sw), q = toM(e, f * sw); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); };
+    ctx.fillStyle = 'rgba(203,170,120,.28)';
+    for (const o of [...SG.obs, ...VENUES[SG.city ? 't' : 'c'].map(v => [v.x, v.z, v.hx, v.hz])]) { const p = toM(o[0] + o[2], o[1] * sw + o[3]), k = W / R; ctx.fillRect(p[0], p[1], o[2] * k, o[3] * k); }
+    ctx.strokeStyle = 'rgba(216,178,90,.6)'; ctx.lineWidth = 3; ln(-SG.CW, SG.WZ, SG.CW, SG.WZ); for (const q of D.ws) ln(...q);
+    ctx.lineWidth = 2; if (SG.city) for (const q of D.iw) ln(...q);
+  } else if (siegeState.active) { ctx.strokeStyle = 'rgba(216,178,90,.6)'; ctx.lineWidth = 3; const [, y] = toM(0, 18 * (siegeState.sw || 1)); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
   const ms = mySlot();
   const COL = { inf: '#63b3ed', rng: '#68d391', cav: '#f6e05e' };
   for (const u of myBattleUnits()) {

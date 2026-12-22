@@ -58,6 +58,7 @@ const kArr = (v = 0) => Array(K_MAX + 1).fill(v);
 const WS = 1.35;
 const WORLD_HALF = 1440; // 1.38: kenar %50 uzadı (2880 x 2880)
 const BATTLE_BOUND = 110;
+const bfB = () => siegeState.active && SG.bnd || BATTLE_BOUND; // 1.70.0: büyük şehirde savaş alanı surların arkasına kadar uzanır
 let isSiegeMode = false;
 
 function H(x, z) {

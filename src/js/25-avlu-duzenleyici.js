@@ -40,6 +40,8 @@ function sgAutoGraph(city) {
   for (let x = Math.ceil(Math.min(...xs) / S) * S; x <= Math.max(...xs); x += S) for (let z = z0; z < W.BZ - 2; z += S) if (free(x, z, 1.0)) n.push([x, z]);
   const extra = [[0, z0]]; if (W.ig) extra.push([W.ig[0], W.ig[1] - 3.4], [W.ig[0], W.ig[1]], [W.ig[0], W.ig[1] + 3.4]);
   for (const v of VENUES[ck]) extra.push([v.ex, v.ez]);
+  const rd = sgWallD(city).rd; // 1.70.0: çizilmiş yollar da yürüyüş ağına girer (dar sokaklar ızgaraya denk gelmeyebilir)
+  if (rd) for (const [x0, z0, x1, z1] of [...(rd.c || []), ...(rd.m || [])]) { const k = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / S)); for (let i = 0; i <= k; i++) extra.push([x0 + (x1 - x0) * i / k, z0 + (z1 - z0) * i / k]); }
   for (const p of extra) if (free(p[0], p[1], 0.6) && !n.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1.5)) n.push(p);
   const e = [], adj = n.map(() => []);
   for (let a = 0; a < n.length; a++) for (let b = a + 1; b < n.length; b++) {
@@ -64,7 +66,7 @@ function sgPath(G, a, b) {
 // --- Düzenleyici ---
 var AED = { on: false };
 const AED_OBS_TR = { House_Single: '🏠 Ev', House_L_2Story: '🏘️ Konak (L)', House_Row_3x: '🏘️ Sıra ev', City_Barracks: '🛡️ Kışla', City_Stable: '🐎 Ahır', City_Training_Yard: '🎯 Talim alanı', keep: '🏯 Donjon', well: '🪣 Kuyu' };
-const AED_PROP_TR = { b: '🛢️ Fıçılar', c: '📦 Sandıklar', cart: '🛒 Araba', h: '🌾 Saman (eski)', F: '⛲ Çeşme', L: '🏮 Fener direği', ban: '🚩 Sancak', bra: '🔥 Mangal', hay: '🌾 Saman balyası', wag: '🚚 İkmal arabası', arm: '⚔️ Silah sergisi', grd: '🚧 Barikat' };
+const AED_PROP_TR = { b: '🛢️ Fıçılar', c: '📦 Sandıklar', cart: '🛒 Araba', h: '🌾 Saman (eski)', F: '⛲ Çeşme', L: '🏮 Fener direği', ban: '🚩 Sancak', bra: '🔥 Mangal', hay: '🌾 Saman balyası', wag: '🚚 İkmal arabası', arm: '⚔️ Silah sergisi', grd: '🚧 Barikat', hit: '🐴 At bağlama direği', fw: '🪵 Odun rafı', ta: '🌳 Ağaç', tc: '🌲 Çam' };
 const AED_WALL_TR = { t: '🏰 Kule', ts: '🏰 Küçük kule', b: '🗼 Ön burç', s: '🪜 Ön sur merdiveni', i: '🪜 İç sur merdiveni', g: '🧱 Sur duvarı', e: '📍 Duvar ucu', h: '🧱 İç sur duvarı', f: '📍 İç sur ucu', q: '🚪 İç kapı', u: '🏰 İç sur kulesi' };
 // duvar türleri: g/e dış sur duvarı ve ucu, h/f iç sur duvarı ve ucu
 const aedWL = k => k === 'g' || k === 'e' ? AED.d.ws : AED.d.iw;
