@@ -37,8 +37,8 @@ function placeWallArchers(team) {
   let i = 0;
   const W = SG, put = (u, x, wz, y) => { u.x = x; u.wz = wz; u.z = wz * S.sw; u.plz = wz; u.yOffset = y; u.onWall = 1; u.yaw = u.aim = S.sw > 0 ? Math.PI : 0; }; // 1.36.2: nöbette yüzü dışarıya
   if (S.kule) for (const x of W.kxs) if (i < arch.length) { put(arch[i], x, W.WZ - W.WT - 1.8, W.WH + 3.43); arch[i++].kuleT = 1; }
-  const innerN = S.inner ? Math.min(4, Math.floor((arch.length - i) / 3)) : 0;
-  for (let k = 0; k < innerN; k++) put(arch[i++], [-13.5, 13.5, -22.5, 22.5][k], W.IZ, 4.4); // 1.36.5: kapı boşluğunun üstüne (havaya) konmaz
+  const innerN = S.inner ? Math.min(W.iposts.length, Math.floor((arch.length - i) / 3)) : 0;
+  for (let k = 0; k < innerN; k++) { const u = arch[i++], [x, z] = W.iposts[k]; put(u, x, W.IZ, 4.4); u.z = z * S.sw; u.plz = z; } // 1.69.0: iç sur parçalarının üstü (wz = IZ yalnız "iç surda" işaretidir)
   // 1.30: ön surun boyunca eşit aralık (kapı üstündeki geçit de sur yoludur)
   const cat = S.meth === 'cat' && !S.walk, hole = cat ? 10.8 : 0; // 1.36.10: mancınıkta gedik bölgesi (brX ± 5.4) boş bırakılır
   const rest = arch.length - i, span = (W.CW - 4) * 2 - hole, gap = Math.min(5, span / Math.max(1, rest));
@@ -273,7 +273,7 @@ function beginWalk(s, lead = 0) {
   const onGraph = (u, k, r) => { u.gph = GN; u.gt = k; u.gp = -1; u.x = GN.n[k][0] + (r() - 0.5) * 0.8; u.z = GN.n[k][1] + (r() - 0.5) * 0.8; };
   // 1.36: kapı nöbetçileri — dış kapının önünde, içinde ve şehirde iç kapıda; kalanlar devriye
   const posts = [[-2.3, W.WZ - W.WT - 4.4, Math.PI], [2.3, W.WZ - W.WT - 4.4, Math.PI], [-2.2, W.WZ + W.WT + 2.4, 0], [2.2, W.WZ + W.WT + 2.4, 0]];
-  if (city) posts.push([-3.4, W.IZ - 1.5, Math.PI], [3.4, W.IZ - 1.5, Math.PI]);
+  if (city && W.ig) posts.push([W.ig[0] - 3.4, W.ig[1] - 2.6, Math.PI], [W.ig[0] + 3.4, W.ig[1] - 2.6, Math.PI]);
   const foot = gu.filter(u => !u.onWall);
   while (foot.length < posts.length + 2) { const u = newUnit(0, 0, W.WZ + 6, { owner: 0, troopKey: 'inf2', role: 'inf', formIdx: 70 + foot.length }); u.gar = 1; u.walkG = 1; foot.push(u); }
   foot.forEach((u, k) => {

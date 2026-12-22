@@ -35,7 +35,7 @@ function siegeCamIn(x, y, z) {
     if (!open) return true;
   }
   if (y < wallH) for (const s of W.segs) if (s.i) { const rx = x - s.a[0], rz = lz - s.a[1], t = rx * s.d[0] + rz * s.d[1]; if (t > -W.WT && t < s.L + W.WT && Math.abs(rx * s.n[0] + rz * s.n[1]) < W.WT + 0.25) return true; } // 1.64.0: bütün sur kenarları
-  if (S.inner && Math.abs(lz - W.IZ) < 1.0 && y < W.WH && !(Math.abs(x) < 2.4 && S.igOpen && y < 4.2)) return true;
+  if (S.inner && y < W.WH && (sgIHit(x, lz, 1.0) || (y > 4.2 && W.ig && Math.abs(x - W.ig[0]) < 3 && Math.abs(lz - W.ig[1]) < 1.0))) return true;
   for (const t of W.tw || []) if (inB(t[0], t[1], t[2], t[3], W.WH + 4)) return true;
   for (let i = 0; i < (W.stx || []).length; i++) { const q = sgSt(i), k = (x - q.xb) * q.dir / q.L; if (k > -0.02 && k < 1 + 0.9 / q.L && lz > q.z0 && lz < q.z1 && y < W.WH * clamp(k, 0, 1)) return true; } // 1.36.5
   for (const o of W.obs || []) if (inB(o[0], o[1], o[2] + 0.3, o[3] + 0.3, o[4] === 'keep' ? 18 : 8)) return true;

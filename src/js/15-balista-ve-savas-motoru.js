@@ -586,15 +586,15 @@ function sgLevel(u) {
   if (u.istair) return 'istair';
   if (u.onWall || u.kuleT) return S.inner && u.wz && Math.abs(u.wz - W.IZ) < 0.5 ? 'iwall' : 'wall';
   const lz = u.z * S.sw;
-  return lz < W.WZ ? 'out' : S.inner && lz > W.IZ ? 'in2' : 'in';
+  return lz < W.WZ ? 'out' : sgSep() && sgIn2(u.x, lz) ? 'in2' : 'in';
 }
 function sgPointLevel(x, lz) {
   const W = SG, S = siegeState;
   for (const T of W.tt || []) if (Math.abs(x - T.x) < T.w / 2 && Math.abs(lz - T.z) < T.d / 2) return 'wall';
   if (Math.abs(lz - W.WZ) < W.WT && Math.abs(x) < W.CW) return 'wall';
   for (const s of W.segs) if (s.i) { const rx = x - s.a[0], rz = lz - s.a[1], t = rx * s.d[0] + rz * s.d[1]; if (t > -W.WT && t < s.L + W.WT && Math.abs(rx * s.n[0] + rz * s.n[1]) < W.WT) return 'wall'; } // 1.64.0
-  if (S.inner && Math.abs(lz - W.IZ) < 1.0) return 'iwall';
-  return lz < W.WZ ? 'out' : S.inner && lz > W.IZ ? 'in2' : 'in';
+  if (S.inner && W.isegs.some(s => { const rx = x - s.a[0], rz = lz - s.a[1], t = rx * s.d[0] + rz * s.d[1]; return t > 0 && t < s.L && Math.abs(rx * s.n[0] + rz * s.n[1]) < 1.0; })) return 'iwall';
+  return lz < W.WZ ? 'out' : sgSep() && sgIn2(x, lz) ? 'in2' : 'in';
 }
 // Birimi gl katındaki (gx, glz) noktasına bir adım götürür. false: aynı yerdeyiz (doğrudan yürü / dövüş)
 function siegeNav(u, gx, glz, gl, dt) {
@@ -620,30 +620,40 @@ function siegeNav(u, gx, glz, gl, dt) {
     if (g) { wallStep(u, g, dt); return true; }
     stairNav(u, i, false, dt); return true;
   }
-  if (cl === 'iwall') { iStairNav(u, nearIS(u.x), false, dt); return true; }
+  if (cl === 'iwall') { const k = nearIS(u.x, lz); if (k < 0) return false; iStairNav(u, k, false, dt); return true; }
+  if (gl === 'iwall') { // 1.69.0: iç sur merdiveni bu yandaysa doğrudan ona; değilse önce iç kapıdan geçilir
+    const k = nearIS(gx, glz, cl), any = k >= 0 ? k : nearIS(gx, glz); if (any < 0) return false;
+    if (k >= 0) { iStairNav(u, k, true, dt); return true; }
+  }
   if (cl === 'in') {
     if (gl === 'wall') { stairNav(u, nearestStair(gx, false), true, dt); return true; }
     if (gl === 'out') { thru(passX, W.WZ + W.WT + 1.3, W.WZ - W.WT - 1.6); return true; }
-    if (!S.igOpen) { siegeMove(u, (fi % 5 - 2) * 1.2, W.IZ - 2.6, dt); return true; } // iç kapı kapalı: önünde bekle
-    thru(0, W.IZ - 2.2, W.IZ + 2.4); return true;
+    if (!W.isep) return false;
+    if (!S.igOpen) { siegeMove(u, W.ig[0] + (fi % 5 - 2) * 1.2, W.IZ - 2.6, dt); return true; } // iç kapı kapalı: önünde bekle
+    thru(W.ig[0], W.IZ - 2.2, W.IZ + 2.4); return true;
   }
   if (cl === 'in2') {
-    if (gl === 'iwall') { iStairNav(u, nearIS(gx), true, dt); return true; }
     if (!S.igOpen) return false;
-    thru(0, W.IZ + 2.4, W.IZ - 2.2); return true;
+    thru(W.ig[0], W.IZ + 2.4, W.IZ - 2.2); return true;
   }
   if (cl === 'out') { if (passX === null) return false; thru(passX, W.WZ - W.WT - 1.6, W.WZ + W.WT + 1.3); return true; }
   return false;
 }
 // 1.36.4: iç sur merdiveni (sura paralel): dibine gel, basamaklardan çık; ya da surdan merdivenin tepesine gelip in
-const nearIS = x => { let b = 0; SG.istx.forEach((q, i) => { if (Math.abs(q[1] - x) < Math.abs(SG.istx[b][1] - x)) b = i; }); return b; };
+// 1.69.0: (x, z) noktasına en yakın, tepesi bir iç sura değen merdiven (lv verilirse yalnız dibi o avluda olanlar); yoksa -1
+const nearIS = (x, z, lv) => {
+  let b = -1, bd = 1e9;
+  SG.istx.forEach((q, i) => { if (!SG.istOk[i] || (lv && (sgSep() && sgIn2(q[0], q[2] + 2) ? 'in2' : 'in') !== lv)) return; const d = Math.hypot(q[1] - x, q[2] - z); if (d < bd) { bd = d; b = i; } });
+  return b;
+};
 function iStairNav(u, i, up, dt) {
-  const W = SG, S = siegeState, [xb, xt] = W.istx[i], dir = Math.sign(xt - xb), lz = u.z * S.sw, zc = W.IZ + 2.0;
-  if (u.istair) { if (up) siegeMove(u, xt + dir * 0.3, W.IZ + 0.2, dt, 3.4); else siegeMove(u, xb - dir * 1.6, zc, dt, 3.4); return; }
-  if (u.onWall) { siegeMove(u, xt - dir * 0.3, W.IZ + 1.0, dt, 3.4); return; }
-  const bx = xb - dir * 1.0, al = (u.x - xb) * dir, z1 = W.IZ + 3.35;
+  const W = SG, S = siegeState; if (!W.istx[i]) return;
+  const [xb, xt, IZ] = W.istx[i], dir = Math.sign(xt - xb), lz = u.z * S.sw, zc = IZ + 2.0;
+  if (u.istair) { if (up) siegeMove(u, xt + dir * 0.3, IZ + 0.2, dt, 3.4); else siegeMove(u, xb - dir * 1.6, zc, dt, 3.4); return; }
+  if (u.onWall) { siegeMove(u, xt - dir * 0.3, IZ + 1.0, dt, 3.4); return; }
+  const bx = xb - dir * 1.0, al = (u.x - xb) * dir, z1 = IZ + 3.35;
   if (al < -0.2) { if (Math.hypot(u.x - bx, lz - zc) > 0.8) siegeMove(u, bx, zc, dt); else siegeMove(u, xb + dir * 2.0, zc, dt); }
-  else if (al < 0.6 && lz > W.IZ + 1.3 && lz < z1 - 0.3) siegeMove(u, xb + dir * 2.0, zc, dt);
+  else if (al < 0.6 && lz > IZ + 1.3 && lz < z1 - 0.3) siegeMove(u, xb + dir * 2.0, zc, dt);
   else if (lz < z1 + 0.6) siegeMove(u, u.x, z1 + 1.2, dt); // 1.36.6: yanındaysa önce öne çık, merdivenin önünden dibine dolaş
   else siegeMove(u, bx - dir * 0.3, z1 + 1.0, dt);
 }
@@ -703,11 +713,14 @@ function siegeDefendAI(u, t, slot, cmd, dt) {
     if (siegeNav(u, gx, glz, 'wall', dt)) return true;
     siegeMove(u, gx, glz, dt, 3.8); return true;
   }
+  if (tl === cl && (cl === 'in' || cl === 'in2') && sgIRoute(u, gx, glz)) { siegeMove(u, gx, glz, dt); return true; } // 1.69.0
   if (tl === cl && cl !== 'wall') return false;
   return siegeNav(u, gx, glz, tl, dt);
 }
 function siegeMove(u, gx, glz, dt, spd = 4.1) {
-  const S = siegeState, gz = glz * S.sw, dx = gx - u.x, dz = gz - u.z, d = Math.hypot(dx, dz);
+  const S = siegeState;
+  if (glz > SG.WZ + SG.WT && u.z * S.sw > SG.WZ + SG.WT && !u.onWall && !u.stair && !u.istair && !u.climb && !u.brg) { const r = sgIRoute(u, gx, glz); if (r) [gx, glz] = r; } // 1.69.0: araya giren duvarın çevresinden dolaşır
+  const gz = glz * S.sw, dx = gx - u.x, dz = gz - u.z, d = Math.hypot(dx, dz);
   if (d > 0.6) {
     u.yaw = turnTo(u.yaw, Math.atan2(dx, dz), 8 * dt); u.aim = u.yaw;
     u.vx = lerp(u.vx, (dx / d) * spd, 8 * dt); u.vz = lerp(u.vz, (dz / d) * spd, 8 * dt);
@@ -751,17 +764,18 @@ function siegeAttackAI(u, t, dt) {
     return true;
   }
   // 1.36.4: iç sur merdivenleri iç avludadır: hedef iç surun üstündeyse ancak iç kapı açılıp içeri girilince merdivenden çıkılır
-  if (S.inner && S.igOpen && t && t.onWall && t.wz === SG.IZ && lz > SG.IZ + 0.5 && SG.istx.length) {
-    iStairNav(u, nearIS(t.x), true, dt);
-    return true;
+  if (S.inner && t && t.onWall && t.wz === SG.IZ && (S.igOpen || !SG.isep)) {
+    const k = nearIS(t.x, tlz, sgLevel(u)); if (k >= 0) { iStairNav(u, k, true, dt); return true; }
+    if (SG.isep && nearIS(t.x, tlz) >= 0) return siegeNav(u, t.x, tlz, 'iwall', dt);
   }
   // İçeride: hedef iç surun ardındaysa iç kapıya yüklen
-  if (S.inner && !S.igOpen && lz < SG.IZ - 1 && t && (tlz > SG.IZ + 0.6 || (t.onWall && t.wz === SG.IZ))) {
-    const gx = ((u.formIdx || 0) % 3 - 1) * 1.2;
+  if (sgSep() && !S.igOpen && t && !sgIn2(u.x, lz) && ((t.onWall && t.wz === SG.IZ) || (!t.onWall && sgIn2(t.x, tlz)))) {
+    const gx = SG.ig[0] + ((u.formIdx || 0) % 3 - 1) * 1.2;
     if (Math.hypot(gx - u.x, SG.IZ - 1.7 - lz) > 1.0) siegeMove(u, gx, SG.IZ - 1.7, dt);
     else { u.vx *= 0.8; u.vz *= 0.8; u.yaw = turnTo(u.yaw, S.sw > 0 ? 0 : Math.PI, 8 * dt); u.aim = u.yaw; if (u.cd <= 0 && !u.atk) { startAtk(u, 1); u.cd = 1.7 + Math.random() * 0.8; } }
     return true;
   }
+  if (t && !t.onWall && !t.stair && !t.istair && !t.climb && tlz > SG.WZ + SG.WT && sgIRoute(u, t.x, tlz)) { siegeMove(u, t.x, tlz, dt); return true; } // 1.69.0: hedefle arada duvar var: dolaş
   return false;
 }
 // 1.36.2: komutanın sur yolu ağında yürümesi: ön/yan/arka surlar, burç odaları, içteki merdivenle burç tepesi
@@ -871,23 +885,23 @@ function enforceSiegeCollision(u, dt = 0.05) {
     u.yOffset = W.WH * clamp(k, 0, 1); set(clamp(lz, k > 0.85 ? z0 - 0.2 : z0 + 0.35, z1 - 0.35)); return;
   }
   if (u.istair) { // 1.36.4: iç sur merdiveni — surun iç yüzüne yaslı; boyunca (x) çıkılır, tepede yana (sura) adım atılır
-    const [xb, xt] = W.istx[u.istair - 1], dir = Math.sign(xt - xb), L = Math.abs(xt - xb);
+    const [xb, xt, IZ] = W.istx[u.istair - 1], dir = Math.sign(xt - xb), L = Math.abs(xt - xb), top = W.istOk[u.istair - 1];
     let k = (u.x - xb) * dir / L;
-    if (k < -0.03) { u.istair = 0; u.yOffset = 0; u.pgx = u.x; set(clamp(lz, W.IZ + 1.35, W.IZ + 2.65)); return; } // dibinden avluya
+    if (k < -0.03) { u.istair = 0; u.yOffset = 0; u.pgx = u.x; set(clamp(lz, IZ + 1.35, IZ + 2.65)); return; } // dibinden avluya
     const km = 1 + 0.75 / L; if (k > km) { k = km; u.x = xb + dir * k * L; }
-    if (k > 0.85 && lz < W.IZ + 1.15) { u.istair = 0; u.onWall = 1; u.wz = W.IZ; u.yOffset = W.IH; set(W.IZ + 0.7); return; } // tepede sur yoluna
-    u.yOffset = W.IH * clamp(k, 0, 1); set(clamp(lz, k > 0.85 ? W.IZ + 1.1 : W.IZ + 1.35, W.IZ + 2.65)); return;
+    if (top && k > 0.85 && lz < IZ + 1.15) { u.istair = 0; u.onWall = 1; u.wz = W.IZ; u.yOffset = W.IH; u.pwx = u.x; set(IZ + 0.7); return; } // tepede sur yoluna
+    u.yOffset = W.IH * clamp(k, 0, 1); set(clamp(lz, top && k > 0.85 ? IZ + 1.1 : IZ + 1.35, IZ + 2.65)); return;
   }
   if (u.onWall) {
     const wz = u.wz || W.WZ;
     if (u.kuleT) return;
     if (wz !== W.WZ) {
-      if (S.inner && wz === W.IZ && lz > wz + 0.75 && u.post === undefined && (u.player >= 0 || u.role !== 'rng')) { // 1.36.4: sur yolundan merdivenin tepesine (yana) adım
-        const i = W.istx.findIndex(([xb, xt]) => { const dir = Math.sign(xt - xb); return (u.x - xt) * dir > -1.1 && (u.x - xt) * dir < 0.6; });
-        if (i >= 0) { const [xb, xt] = W.istx[i]; u.onWall = 0; u.wz = undefined; u.istair = i + 1; u.yOffset = W.IH * clamp(Math.abs(u.x - xb) / Math.abs(xt - xb), 0, 1); set(wz + 1.4); return; }
+      if (S.inner && u.post === undefined && (u.player >= 0 || u.role !== 'rng')) { // 1.36.4: sur yolundan merdivenin tepesine (yana) adım
+        const i = W.istx.findIndex(([xb, xt, z], n) => { if (!W.istOk[n] || lz <= z + 0.75 || lz > z + 1.6) return false; const dir = Math.sign(xt - xb); return (u.x - xt) * dir > -1.1 && (u.x - xt) * dir < 0.6; });
+        if (i >= 0) { const [xb, xt, z] = W.istx[i]; u.onWall = 0; u.wz = undefined; u.istair = i + 1; u.yOffset = W.IH * clamp(Math.abs(u.x - xb) / Math.abs(xt - xb), 0, 1); set(z + 1.4); return; }
       }
-      const iw = W.iwx || [-W.CW, W.CW]; u.x = clamp(u.x, iw[0] + 3, iw[1] - 3); if (wz === W.IZ && Math.abs(u.x) < 6.0) u.x = (Math.sign(u.x) || 1) * 6.0; // 1.36.5: iç kapının kuleleri ve boşluğu sur yolu değildir
-      set(clamp(lz, wz - (wz === W.IZ ? 0.3 : 0.8), wz + 0.8)); return; // iç surun mazgallarına girilmez
+      if (W.inet.length) lz = sgFit(u, lz, plz, u.pwx ?? u.x, W.inet); // 1.69.0: iç surun üstünde kalır (kapı kuleleri, boşluk ve mazgallar sur yolu değildir)
+      u.pwx = u.x; u.yOffset = W.IH; set(lz); return;
     }
     if (W.wnet && wallNet(u, lz, plz, dt, set)) return; // 1.36.2: askerler de burçlardan ve yan surlardan geçer
     const lim = W.CW - 3.9; u.x = clamp(u.x, -lim, lim);
@@ -929,13 +943,11 @@ function enforceSiegeCollision(u, dt = 0.05) {
       lz = sgAvoid(u, lz, plz, pgx, [lo, hi, z0 - 0.3, z1 + 0.3]);
     }
   }
-  if (S.inner && (Math.abs(lz - W.IZ) < 1.3 || (plz < W.IZ) !== (lz < W.IZ))) {
-    const open = Math.abs(u.x) < 2.8 && S.igOpen; // 1.34: kapalı iç kapıdan savunan da geçemez
-    if (!open) lz = plz < W.IZ ? W.IZ - 1.3 : W.IZ + 1.3;
-  }
-  if (S.inner) { for (const tx of [-4.2, 4.2]) box(tx, W.IZ, 1.75, 2.0); }
+  // 1.69.0: iç sur duvarları ve kapalı iç kapı sgKeepIn'de tutulur (1.34: kapalı iç kapıdan savunan da geçemez)
+  if (S.inner && W.ig) { for (const tx of [-4.2, 4.2]) box(W.ig[0] + tx, W.ig[1], 1.75, 2.0); }
+  if (S.inner) for (const t of W.itw) box(t[0], t[1], 1.75, 2.0);
   if (S.inner) for (let i = 0; i < W.istx.length; i++) { // 1.36.4: iç sur merdiveninin gövdesi: yalnız dibinden (boyuna) çıkılır
-    const [xb, xt] = W.istx[i], dir = Math.sign(xt - xb), e = xt + dir * 0.9, lo = Math.min(xb, e) - 0.3, hi = Math.max(xb, e) + 0.3, z0 = W.IZ + 1.0, z1 = W.IZ + 3.35;
+    const [xb, xt, IZ] = W.istx[i], dir = Math.sign(xt - xb), e = xt + dir * 0.9, lo = Math.min(xb, e) - 0.3, hi = Math.max(xb, e) + 0.3, z0 = IZ + 1.0, z1 = IZ + 3.35;
     if (u.x > lo && u.x < hi && lz > z0 && lz < z1) {
       const k = (u.x - xb) * dir;
       if (!u.mounted && (pgx - xb) * dir <= 0.05 && k < 0.6 && lz > z0 + 0.3 && lz < z1 - 0.65) { u.istair = i + 1; u.yOffset = W.IH * clamp(k / Math.abs(xt - xb), 0, 1); set(lz); return; }

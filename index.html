@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.68.0">
-<title>Sancak v1.68.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.69.0">
+<title>Sancak v1.69.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1166,7 +1166,7 @@ setTimeout(function () {
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.68.0';
+const VERSION = '1.69.0';
 // 1.63.0: geliştirici kilidi. Harita ve avlu düzenleyicileri ile test modu yalnız geliştiricinin tarayıcısında açılır.
 // Gizli bağlantıyla (?gelistirici=...) bir kez açılır (25); kodda anahtarın kendisi yok, yalnız SHA-256 özeti var.
 const DEV_HASH = '2b4587c5f232e9c3be3f4f4c3f1646b17037aec2f8cbb04b737731d64b2840d3';
@@ -2915,18 +2915,33 @@ const SG_DEF_D = { t: { CW: 76, BZ: 106, IZ: 74, st: 58, sl: 8.4, kx: 60 }, c: {
 // Ön sur (kapısı ortada, düz) ve iki ucundaki köşe kuleleri sabittir: kuşatma onlara göre işler.
 function sgWallD(city) {
   const ck = city ? 't' : 'c', L = AVLU[ck], o = (L && L.d) || SG_DEF_D[ck];
-  if (o.ws) return o;
+  if (o.ws) return sgInnerUp(o, city);
   if (o.pts) { // 1.64.0 biçimi: köşe zinciri -> duvar parçaları
     const ch = [[o.CW, SG.WZ], ...o.pts, [-o.CW, SG.WZ]], d = { CW: o.CW, IZ: o.IZ || 0, ws: [], tw: o.tw, st: o.st, ist: o.ist || [] };
     for (let i = 0; i < ch.length - 1; i++) d.ws.push([ch[i][0], ch[i][1], ch[i + 1][0], ch[i + 1][1]]);
     if (L && L.d) L.d = d;
-    return d;
+    return sgInnerUp(d, city);
   }
   const { CW, BZ, IZ, st, sl, kx } = o, H = SG.WH; // eski biçim (1.63.0) ya da varsayılan ölçüler
   const tw = [[-CW, BZ, 7, 7, 't', H + 3.2], [CW, BZ, 7, 7, 't', H + 3.2], [-kx, 0, 5.8, 3.8, 'b'], [kx, 0, 5.8, 3.8, 'b']];
   if (city) tw.push([0, BZ, 8, 6, 't', H + 3.6]);
   const d = { CW, IZ: IZ || 0, ws: [[CW, SG.WZ, CW, BZ], [CW, BZ, -CW, BZ], [-CW, BZ, -CW, SG.WZ]], tw, st: [[-st, -(st + sl)], [-13.2, -4.8], [13.2, 4.8], [st, st + sl]], ist: city ? [[-16, -10], [16, 10]] : [] };
   if (L && L.d) L.d = d; // kayıtlı eski düzen yeni biçime geçer
+  return sgInnerUp(d, city);
+}
+// 1.69.0: iç sur da serbest parçalardan oluşur (yalnız şehir). d: { iw: iç sur duvarları [[x0, z0, x1, z1]], ig: iç kapı [x, z] ya da null (yok; yüzü hep ön sura bakar),
+// itw: iç sur kuleleri [[x, z]], ist: iç sur merdivenleri [dip x, tepe x, yaslandığı surun z'si] }
+// Eski düzende iç sur tek çizgiydi (IZ): iki yan sur arasında, ortası kapılı iki duvara çevrilir.
+function sgInnerUp(d, city) {
+  if (!city) return d;
+  if (!d.iw) {
+    const z = d.IZ, xs = [];
+    for (const q of d.ws) if (q[1] !== q[3] && (q[1] - z) * (q[3] - z) <= 0) xs.push(q[0] + (q[2] - q[0]) * (z - q[1]) / (q[3] - q[1]));
+    const a = xs.length > 1 ? Math.min(...xs) : -d.CW, b = xs.length > 1 ? Math.max(...xs) : d.CW;
+    d.iw = [[a, z, -4.2, z], [4.2, z, b, z]]; d.ig = [0, z]; d.itw = [];
+  }
+  d.itw = d.itw || []; d.ist = (d.ist || []).map(q => q.length > 2 ? q : [q[0], q[1], d.IZ]);
+  if (d.ig) d.IZ = d.ig[1];
   return d;
 }
 const sgD = sgWallD;
@@ -2934,7 +2949,7 @@ const sgD = sgWallD;
 // segs: 0 ön sur, sonra d.ws sırasıyla (a: başlangıç, d: yön, L: boy, n: avlunun ortasına bakan dik). hsegs: zarfın kenarları (içe bakan dik)
 function sgPolyBuild(D, city) {
   const W = SG, Z = W.WZ, hp = [[-D.CW, Z], [D.CW, Z], [-D.CW, Z + 24], [D.CW, Z + 24]];
-  for (const q of D.ws) hp.push([q[0], q[1]], [q[2], q[3]]);
+  for (const q of D.ws.concat(city ? D.iw : [])) hp.push([q[0], q[1]], [q[2], q[3]]);
   for (const o of SG_OBS[city ? 't' : 'c'] || []) hp.push([o[0] - o[2], o[1] - o[3]], [o[0] + o[2], o[1] + o[3]], [o[0] - o[2], o[1] + o[3]], [o[0] + o[2], o[1] - o[3]]);
   const P = W.poly = sgHull(hp), n = P.length; let A = 0;
   for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; A += a[0] * b[1] - b[0] * a[1]; }
@@ -2960,7 +2975,13 @@ function sgInside(x, z, m) {
 }
 // yerdeki birimi avlu alanında tutar, sur duvarlarının içinden geçirmez (hangi yanındaysa o yana itilir). Ön sur hariç: onu kapı/gedik kuralı tutar
 function sgKeepIn(x, z, m) {
-  const W = SG;
+  const W = SG, IM = 1.3;
+  const push = s => {
+    const rx = x - s.a[0], rz = z - s.a[1], t = rx * s.d[0] + rz * s.d[1], q = rx * s.n[0] + rz * s.n[1];
+    if (t >= 0 && t <= s.L) { if (Math.abs(q) >= IM - 1e-6) return false; const p = (q >= 0 ? IM : -IM) - q; x += s.n[0] * p; z += s.n[1] * p; return true; }
+    const e = t < 0 ? s.a : s.b, dx = x - e[0], dz = z - e[1], d = Math.hypot(dx, dz); if (d >= IM - 1e-6 || d < 1e-6) return false;
+    x = e[0] + dx / d * IM; z = e[1] + dz / d * IM; return true;
+  };
   for (let it = 0; it < 4; it++) {
     let mv = false;
     for (const s of W.segs) {
@@ -2968,6 +2989,8 @@ function sgKeepIn(x, z, m) {
       const rx = x - s.a[0], rz = z - s.a[1], t = rx * s.d[0] + rz * s.d[1]; if (t < -m || t > s.L + m) continue;
       const q = rx * s.n[0] + rz * s.n[1]; if (Math.abs(q) < m) { const p = (q >= 0 ? m : -m) - q; x += s.n[0] * p; z += s.n[1] * p; mv = true; }
     }
+    for (const s of W.isegs) if (push(s)) mv = true; // 1.69.0: iç sur parçaları ve kapalı iç kapı
+    if (W.igs && !siegeState.igOpen && push(W.igs)) mv = true;
     for (const s of W.hsegs) {
       if (s.f) continue;
       const q = (x - s.a[0]) * s.n[0] + (z - s.a[1]) * s.n[1], k = 0.6; if (q < k) { x += s.n[0] * (k - q); z += s.n[1] * (k - q); mv = true; }
@@ -2976,10 +2999,134 @@ function sgKeepIn(x, z, m) {
   }
   return [x, z];
 }
-function sgSpanAt(z) {
-  const xs = [];
-  for (const s of SG.segs) if (s.i && (s.a[1] - z) * (s.b[1] - z) <= 0 && s.a[1] !== s.b[1]) xs.push(s.a[0] + (s.b[0] - s.a[0]) * (z - s.a[1]) / (s.b[1] - s.a[1]));
-  return xs.length > 1 ? [Math.min(...xs), Math.max(...xs)] : [-SG.CW, SG.CW];
+// --- 1.69.0: serbest iç sur ---
+// isegs: iç sur duvarları (n: iç avluya bakan dik), igs: kapalı iç kapının çizgisi, inet: iç surun üstünde yürünen parçalar, iposts: okçu yerleri,
+// isep: iç surlar ve kapı, kapının arkasını gerçekten kapatıyor mu (kuşatmada iç kapı ancak o zaman kırılması gereken engeldir)
+const sgMkSeg = (q, i) => { const a = [q[0], q[1]], b = [q[2], q[3]], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-6, d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; return { i, a, b, L, d, n: [-d[1], d[0]] }; };
+// A'dan B'ye düz çizgi duvarı (iki ucundan e kadar uzatılmış) kesiyor mu
+function sgCross(ax, az, bx, bz, s, e) {
+  const r0 = ax - s.a[0], r1 = az - s.a[1], u0 = bx - s.a[0], u1 = bz - s.a[1], q0 = r0 * s.n[0] + r1 * s.n[1], q1 = u0 * s.n[0] + u1 * s.n[1];
+  if (q0 * q1 > 0 || q0 === q1) return false;
+  const t0 = r0 * s.d[0] + r1 * s.d[1], t1 = u0 * s.d[0] + u1 * s.d[1], t = t0 + (t1 - t0) * q0 / (q0 - q1);
+  return t > -e && t < s.L + e;
+}
+function sgInnerBuild(D, city) {
+  const W = SG, O = 0.3, I = 0.82;
+  W.isegs = []; W.igs = null; W.ig = null; W.itw = []; W.inet = []; W.iposts = []; W.istx = []; W.istOk = [];
+  if (!city) { W.isep = false; W.iG = null; W.ikey = ''; W.ibar = W.segs.filter(s => s.i); W.iN = null; return; }
+  W.ig = D.ig ? D.ig.slice() : null; W.itw = D.itw.map(t => t.slice()); W.istx = D.ist.map(q => q.slice());
+  const rx = W.ig ? W.ig[0] : 0, rz = (W.ig ? W.ig[1] : W.IZ) + 15; // iç avluda bir nokta: mazgallar bunun ters yanına bakar
+  W.isegs = D.iw.map((q, i) => { const s = sgMkSeg(q, i); if (s.n[0] * (rx - (q[0] + q[2]) / 2) + s.n[1] * (rz - (q[1] + q[3]) / 2) < 0) s.n = [-s.n[0], -s.n[1]]; return s; });
+  if (W.ig) W.igs = sgMkSeg([W.ig[0] - 3, W.ig[1], W.ig[0] + 3, W.ig[1]], -1);
+  // üstünde yürünen parçalar: kapı kuleleri, iç kuleler, büyük kuleler ve dış surun gövdesi çıkarılır
+  const cut = W.itw.map(t => ({ x: t[0], z: t[1], w: 3.9, d: 4.4 })).concat((W.tt || []).filter(T => !T.kule).map(T => ({ x: T.x, z: T.z, w: T.w + 1, d: T.d + 1 })));
+  if (W.ig) cut.push({ x: W.ig[0], z: W.ig[1], w: 12, d: 5 });
+  const nearOut = p => W.segs.some(s => { const x = p[0] - s.a[0], z = p[1] - s.a[1], t = clamp(x * s.d[0] + z * s.d[1], 0, s.L); return Math.hypot(x - s.d[0] * t, z - s.d[1] * t) < 1.7; });
+  const joint = (p, me) => W.isegs.some(s => s !== me && (Math.hypot(s.a[0] - p[0], s.a[1] - p[1]) < 1 || Math.hypot(s.b[0] - p[0], s.b[1] - p[1]) < 1));
+  for (const s of W.isegs) {
+    const e0 = nearOut(s.a) ? 3 : joint(s.a, s) ? 0 : 0.5, e1 = nearOut(s.b) ? 3 : joint(s.b, s) ? 0 : 0.5;
+    for (let [t0, t1] of sgSegFree(s, cut)) {
+      t0 = Math.max(t0, e0); t1 = Math.min(t1, s.L - e1); if (t1 - t0 < 0.6) continue;
+      const c = [t0, t1].flatMap(t => { const x = s.a[0] + s.d[0] * t, z = s.a[1] + s.d[1] * t; return [[x - s.n[0] * O, z - s.n[1] * O], [x + s.n[0] * I, z + s.n[1] * I]]; });
+      if (Math.abs(s.d[0]) < 1e-6 || Math.abs(s.d[1]) < 1e-6) W.inet.push([Math.min(...c.map(p => p[0])), Math.max(...c.map(p => p[0])), Math.min(...c.map(p => p[1])), Math.max(...c.map(p => p[1]))]);
+      else W.inet.push({ p: [c[0], c[2], c[3], c[1]] });
+      for (let t = t0 + 0.5; t <= t1 - 0.5; t += 0.5) W.iposts.push([s.a[0] + s.d[0] * t, s.a[1] + s.d[1] * t, s.i]);
+    }
+  }
+  W.ivj = []; // iki iç sur duvarının birleştiği köşeler
+  for (let a = 0; a < W.isegs.length; a++) for (let b = a + 1; b < W.isegs.length; b++) for (const v of [W.isegs[a].a, W.isegs[a].b]) for (const w of [W.isegs[b].a, W.isegs[b].b]) {
+    if (Math.hypot(v[0] - w[0], v[1] - w[1]) > 1) continue;
+    const m = W.isegs[a].n, n = W.isegs[b].n; W.ivj.push(v);
+    if (!cut.some(T => Math.abs(v[0] - T.x) < T.w / 2 && Math.abs(v[1] - T.z) < T.d / 2)) W.inet.push({ p: sgHull([m, n].flatMap(k => [[v[0] - k[0] * O, v[1] - k[1] * O], [v[0] + k[0] * I, v[1] + k[1] * I]]).concat([v])) });
+  }
+  // okçu yerleri: kapıdan en az 13,5 m uzakta, birbirinden 9 m arayla en yakın dört nokta
+  { const P = W.iposts.map(p => [...p, Math.hypot(p[0] - rx, p[1] - (rz - 15))]).filter(p => p[3] >= 13.5).sort((a, b) => a[3] - b[3]), out = [];
+    for (const p of P) if (out.length < 4 && !out.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 9)) out.push(p);
+    W.iposts = out; }
+  W.istOk = W.istx.map(([, xt, z]) => W.inet.some(r => wnIn(r, xt, z + 0.6))); // merdivenin tepesi bir iç sura değiyor mu
+  // engel çizgileri (yol bulma için): dış surun arkasındaki duvarlar, iç sur, kapı kuleleri
+  W.ibar = W.segs.filter(s => s.i).concat(W.isegs);
+  if (W.ig) W.ibar.push(sgMkSeg([W.ig[0] - 5.8, W.ig[1], W.ig[0] - 2.6, W.ig[1]], -2), sgMkSeg([W.ig[0] + 2.6, W.ig[1], W.ig[0] + 5.8, W.ig[1]], -2));
+  // iç avlu haritası (1,5 m kareler): dış kapıdan iç kapı kapalıyken ulaşılan yerler 1, iç kapının arkası 2, ulaşılamayan yerler 3
+  const key = JSON.stringify([D.iw, D.ig, D.itw, D.ws, D.tw, D.CW, W.poly]); if (W.ikey === key) return;
+  W.ikey = key; W.iN = null;
+  const C = 1.5, x0 = Math.min(...W.poly.map(p => p[0])) + 0.137, z0 = W.WZ + W.WT + 0.713, nx = Math.ceil((Math.max(...W.poly.map(p => p[0])) - x0) / C), nz = Math.ceil((Math.max(...W.poly.map(p => p[1])) - z0) / C);
+  const G = W.iG = { x0, z0, nx, nz, C, c: new Uint8Array(nx * nz) }, bars = W.igs ? W.ibar.concat([W.igs]) : W.ibar, bx = (W.tt || []).filter(T => !T.kule).map(T => [T.x, T.z, T.w / 2 + 0.3, T.d / 2 + 0.3]).concat(W.itw.map(t => [t[0], t[1], 1.75, 2]));
+  const ok = new Uint8Array(nx * nz); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + i * C, z = z0 + j * C; if (sgPolyIn(x, z) && !bx.some(b => Math.abs(x - b[0]) < b[2] && Math.abs(z - b[1]) < b[3])) ok[j * nx + i] = 1; }
+  const at = (x, z) => { const i = Math.round((x - x0) / C), j = Math.round((z - z0) / C); return i < 0 || j < 0 || i >= nx || j >= nz ? -1 : j * nx + i; };
+  const flood = (st, v) => {
+    if (st < 0 || !ok[st] || G.c[st]) return; G.c[st] = v; const q = [st];
+    for (let h = 0; h < q.length; h++) {
+      const i = q[h] % nx, j = (q[h] - i) / nx, x = x0 + i * C, z = z0 + j * C;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const a = i + di, b = j + dj, k = b * nx + a; if (a < 0 || b < 0 || a >= nx || b >= nz || !ok[k] || G.c[k]) continue;
+        if (bars.some(s => sgCross(x, z, x0 + a * C, z0 + b * C, s, 1.3))) continue;
+        G.c[k] = v; q.push(k);
+      }
+    }
+  };
+  flood(at(0, W.WZ + 4.5), 1);
+  if (W.ig) flood(at(W.ig[0], W.ig[1] + 3), 2);
+  W.isep = !!(W.ig && G.c[at(W.ig[0], W.ig[1] + 3)] === 2 && G.c[at(W.ig[0], W.ig[1] - 3)] === 1);
+  let pock = 0; // iç surun dibinde olup hiçbir yerden ulaşılamayan alan (kapısız kapalı avlu), m2
+  for (let k = 0; k < ok.length; k++) if (ok[k] && !G.c[k]) {
+    G.c[k] = 3; const x = x0 + (k % nx) * C, z = z0 + Math.floor(k / nx) * C;
+    if (W.isegs.some(s => { const a = x - s.a[0], b = z - s.a[1], t = a * s.d[0] + b * s.d[1]; return t > 0 && t < s.L && Math.abs(a * s.n[0] + b * s.n[1]) < 2.6; })) pock += C * C;
+  }
+  W.ipock = pock;
+}
+// iç kapının arkasında mı (iç avlu)
+function sgIn2(x, z) {
+  const W = SG, G = W.iG; if (!W.isep || !G) return false;
+  const i = Math.round((x - G.x0) / G.C), j = Math.round((z - G.z0) / G.C); let b = 0, bd = 1e9;
+  for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+    const a = i + di, c = j + dj; if (a < 0 || c < 0 || a >= G.nx || c >= G.nz) continue;
+    const v = G.c[c * G.nx + a]; if (!v) continue;
+    const d = Math.hypot(x - G.x0 - a * G.C, z - G.z0 - c * G.C); if (d < bd) { bd = d; b = v; }
+  }
+  return b ? b === 2 : z > W.IZ;
+}
+// nokta iç surun (ya da kapalı iç kapının, iç kulelerin) gövdesinde mi
+function sgIHit(x, z, m) {
+  const W = SG, h = s => { const a = x - s.a[0], b = z - s.a[1], t = a * s.d[0] + b * s.d[1]; return t > 0 && t < s.L && Math.abs(a * s.n[0] + b * s.n[1]) < m; };
+  return W.isegs.some(h) || !!(W.igs && !siegeState.igOpen && h(W.igs)) || W.itw.some(t => Math.abs(x - t[0]) < 1.45 && Math.abs(z - t[1]) < 1.7) || !!(W.ig && Math.abs(z - W.ig[1]) < 1.7 && Math.abs(Math.abs(x - W.ig[0]) - 4.2) < 1.45);
+}
+// iç surun üstündeki birinin yere ineceği yer (iç avlu yanında, surdan 3,7 m)
+function sgIDrop(x, z) {
+  let b = null, bd = 1e9; for (const s of SG.isegs) { const p = x - s.a[0], r = z - s.a[1], t = clamp(p * s.d[0] + r * s.d[1], 0, s.L), d = Math.hypot(p - s.d[0] * t, r - s.d[1] * t); if (d < bd) { bd = d; b = s; } }
+  return b ? [x + b.n[0] * 3.7, z + b.n[1] * 3.7] : [x, z];
+}
+const sgSep = () => !!(siegeState.inner && SG.isep);
+const sgIBars = () => SG.igs && !siegeState.igOpen ? SG.ibar.concat([SG.igs]) : SG.ibar;
+const sgSee = (ax, az, bx, bz, B, e = 0.6) => !B.some(s => sgCross(ax, az, bx, bz, s, e));
+// duvarların çevresinden dolaşma ağı: her duvar ucunun çevresinde ve iç kapının iki yanında duraklar
+function sgINet(open) {
+  const W = SG; if (!W.iN) W.iN = {};
+  const k = open ? 'o' : 'k'; if (W.iN[k]) return W.iN[k];
+  const B = open || !W.igs ? W.ibar : W.ibar.concat([W.igs]), P = [], bx = (W.tt || []).filter(T => !T.kule).map(T => [T.x, T.z, T.w / 2 + 0.6, T.d / 2 + 0.6]).concat(W.itw.map(t => [t[0], t[1], 2, 2.3]));
+  const far = (x, z) => B.every(s => { const a = x - s.a[0], b = z - s.a[1], t = clamp(a * s.d[0] + b * s.d[1], 0, s.L); return Math.hypot(a - s.d[0] * t, b - s.d[1] * t) > (s.i > 0 && W.segs[s.i] === s ? 2.1 : 1.5); });
+  const add = (x, z) => { if (z > W.WZ + W.WT + 0.6 && sgPolyIn(x, z) && far(x, z) && !bx.some(b => Math.abs(x - b[0]) < b[2] && Math.abs(z - b[1]) < b[3])) P.push([x, z]); };
+  for (const s of W.ibar) if (s.i !== -2) for (const [e, g] of [[s.a, -1], [s.b, 1]]) for (const m of [-1, 0, 1]) for (const r of [2.6, 4.5]) add(e[0] + (s.d[0] * g + s.n[0] * m) * r, e[1] + (s.d[1] * g + s.n[1] * m) * r);
+  for (const t of W.itw) for (const a of [-3, 3]) for (const b of [-3.2, 3.2]) add(t[0] + a, t[1] + b);
+  if (W.ig) for (const g of [-1, 1]) add(W.ig[0], W.ig[1] + g * 3);
+  const A = P.map(() => []);
+  for (let a = 0; a < P.length; a++) for (let b = a + 1; b < P.length; b++) if (sgSee(P[a][0], P[a][1], P[b][0], P[b][1], B)) { const d = Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]); A[a].push([b, d]); A[b].push([a, d]); }
+  return W.iN[k] = { P, A, B };
+}
+// birimin (gx, gz) noktasına giderken önce uğrayacağı durak; yol düzse ya da hiç yol yoksa null
+function sgIRoute(u, gx, gz) {
+  const S = siegeState, W = SG; if (!W.ibar || !W.ibar.length) return null;
+  const lz = u.z * S.sw, N0 = sgINet(!!S.igOpen); if (sgSee(u.x, lz, gx, gz, N0.B, 0)) { u.irt = null; return null; }
+  const now = performance.now(), R = u.irt;
+  if (R && now < R.t && R.N === N0 && Math.hypot(R.gx - gx, R.gz - gz) < 3 && (!R.p || Math.hypot(R.p[0] - u.x, R.p[1] - lz) > 0.9)) return R.p;
+  const { P, A, B } = N0, D = new Float64Array(P.length).fill(1e9), nx = new Int32Array(P.length).fill(-1), done = new Uint8Array(P.length);
+  P.forEach((p, i) => { if (sgSee(p[0], p[1], gx, gz, B, 0)) D[i] = Math.hypot(p[0] - gx, p[1] - gz); });
+  for (;;) { let b = -1; for (let i = 0; i < P.length; i++) if (!done[i] && D[i] < 1e9 && (b < 0 || D[i] < D[b])) b = i; if (b < 0) break; done[b] = 1; for (const [j, w] of A[b]) if (D[b] + w < D[j]) { D[j] = D[b] + w; nx[j] = b; } }
+  let best = -1, bd = 1e9;
+  P.forEach((p, i) => { if (D[i] >= 1e9) return; const d = Math.hypot(p[0] - u.x, p[1] - lz); if (d + D[i] < bd && sgSee(u.x, lz, p[0], p[1], B, 0)) { bd = d + D[i]; best = i; } });
+  let p = best < 0 ? null : P[best]; if (p && Math.hypot(p[0] - u.x, p[1] - lz) < 0.9) p = nx[best] >= 0 ? P[nx[best]] : null;
+  u.irt = { t: now + 700 + Math.random() * 300, N: N0, gx, gz, p };
+  return p;
 }
 // kenarın orta çizgisinin bir kuleden geçtiği aralık [t0, t1] (yoksa null)
 function sgSegBox(s, x0, x1, z0, z1) {
@@ -3081,8 +3228,7 @@ function sgDims(city) {
   W.stb = D.st.map(q => q[0]); W.stx = D.st.map(q => q[1]);
   W.obs = SG_OBS[city ? 't' : 'c'];
   const bur = D.tw.filter(t => t[4] === 'b'); W.kxs = bur.map(t => t[0]); W.kx = bur.length ? Math.abs(bur[0][0]) : 0;
-  W.istx = city ? D.ist.map(q => q.slice()) : []; W.IH = 4.4; // 1.36.4: iç sura İÇ avludan çıkan taş merdivenler: [dip x, tepe x]; z bandı IZ+1..IZ+3
-  W.iwx = city ? sgSpanAt(W.IZ) : null; // iç surun iki ucu (yan surlar)
+  W.IH = 4.4; // 1.36.4: iç sura çıkan taş merdivenler istx: [dip x, tepe x, surun z'si]; z bandı z+1..z+3 (sgInnerBuild)
   W.wrt = null; // sur yolu yol ağı yeniden kurulur
   // 1.33: surun önüne taşan kare kuleler ve kapı kuleleri (dışarıdaki askerler içinden geçemez): [x, z, yarıX, yarıZ]
   const C = W.CW, WH = W.WH, tt = [];
@@ -3104,6 +3250,7 @@ function sgDims(city) {
     T.hb = [T.x + hl[0] - 0.3, T.x + hl[1] + 0.3, T.z + hl[2] - 0.3, T.z + hl[3] + 0.3]; // boşluğa yürünmez
   }
   W.tt = tt;
+  sgInnerBuild(D, city); // 1.69.0
   // 1.36.4: sur yolu ağı. Dış yüzde mazgal taşlarına gövde payı bırakılır; koridorlar burç duvarlarında biter, burçlara yalnız kapı aralığından girilir.
   // 1.64.0: her sur kenarı için (eğik kenarlarda dışbükey dörtgen), kulesiz köşelerde birleşme parçası
   const O = 0.55, I = 0.95, R = [];
@@ -4165,28 +4312,34 @@ function buildWallSet(CW, BZ, city) {
   }
   if (city) {
     // İç sur ve ikinci kapı
-    const IZ = W.IZ, I = GB(), KI = new Map();
-    const [xL, xR] = W.iwx; // 1.64.0: iç sur yan surlar arasında
-    if (KIT_WALL) { kitWallX(KI, xL, -3, IZ, -1, W.IH / 4, 1 / 1.4); kitWallX(KI, 3, xR, IZ, -1, W.IH / 4, 1 / 1.4); } // 1.47.13: iç sur da model
-    else {
-    I.add('stoneT', SBOX(-3 - xL, 4.4, 2.0), (xL - 3) / 2, 2.2, IZ); I.add('stoneT', SBOX(xR - 3, 4.4, 2.0), (xR + 3) / 2, 2.2, IZ);
-    for (let x = xL + 1; x <= xR - 1; x += 2.4) if (Math.abs(x) >= 6.2) I.add('stoneT', SBOX(1.2, 0.9, 0.45), x, 4.85, IZ - 0.9);
+    const I = GB(), KI = new Map();
+    for (const s of W.isegs) { // 1.69.0: iç sur ayrı duvar parçalarından (eğik olabilir); mazgallar iç avlunun ters yanında
+      const out = [-s.n[0], -s.n[1]], at = t => [s.a[0] + s.d[0] * t, s.a[1] + s.d[1] * t];
+      if (KIT_WALL) { const n = Math.max(1, Math.round(s.L / 14.4)), w = s.L / n; for (let i = 0; i < n; i++) { const [x, z] = at((i + 0.5) * w); kitPut(KI, 'Castle_Wall_Straight', x, z, Math.atan2(out[0], out[1]), w / 8, 1 / 1.4, W.IH / 4, 0.8); } continue; }
+      const [cx, cz] = at(s.L / 2), ry = Math.atan2(-s.d[1], s.d[0]); I.add('stoneT', SBOX(s.L, W.IH, 2.0), cx, W.IH / 2, cz, 0, ry, 0);
+      for (let t = 1; t < s.L - 0.6; t += 2.4) { const [x, z] = at(t); if (W.ig && Math.abs(x - W.ig[0]) < 6.2 && Math.abs(z - W.ig[1]) < 2) continue; I.add('stoneT', SBOX(1.2, 0.9, 0.45), x + out[0] * 0.9, W.IH + 0.45, z + out[1] * 0.9, 0, ry, 0); }
     }
-    for (const [xb, xt] of W.istx) { // 1.36.4: iç sura çıkan taş merdiven — surun iç yüzüne yaslı, iç avluda (savunma hattının arkasında)
+    W.ivj.forEach((v, k) => { if (!W.ivj.slice(0, k).some(j => Math.hypot(j[0] - v[0], j[1] - v[1]) < 1)) I.add('stoneT', SCYL(1.12, W.IH + 0.02, 12), v[0], (W.IH + 0.02) / 2, v[1]); });
+    for (const [x, z] of W.itw) { if (MODELS.Castle_Tower_Short) kitPut(KI, 'Castle_Tower_Short', x, z, Math.PI, 2.9 / 5, 3.4 / 5.1, 1, 1); else gbTower(I, x, z, 2.6, 3.2, 6.4, false); }
+    for (const [xb, xt, IZ] of W.istx) { // 1.36.4: iç sura çıkan taş merdiven — surun iç yüzüne yaslı, iç avluda (savunma hattının arkasında)
       const n = 10, L = Math.abs(xt - xb), dir = Math.sign(xt - xb);
       if (KIT_STAIR) { kitPut(KI, 'Castle_Stairs_Wall_V2', xb + dir * (3.33 * L / 6.33), IZ + 1.82, Math.PI, -dir * L / 6.33, 1.0, W.IH / 4, 0.8); continue; } // 1.62.0: iç surda da model merdiven
       for (let k = 0; k < n; k++) { const h = W.IH * (k + 1) / n; I.add('stoneTD', SBOX(L / n + 0.02, h, 2.0), xb + dir * (k + 0.5) * L / n, h / 2, IZ + 1.92); } // 1.47.14: arka yüzü surun içinde (titremez)
       I.add('stoneTD', SBOX(0.92, W.IH, 2.0), xt + dir * 0.45, W.IH / 2, IZ + 1.92); // 1.36.5: tepedeki sahanlık yerden yükselir, son basamak ve sur yoluyla bitişik
     }
-    if (MODELS.Castle_Tower_Short) { // 1.62.0: iç kapının iki kısa kulesi ve üstlerini bağlayan kemer
-      for (const tx of [-4.2, 4.2]) kitPut(KI, 'Castle_Tower_Short', tx, IZ, Math.PI, 2.9 / 5, 3.4 / 5.1, 1, 1);
-      if (MODELS.Castle_Gate_Bridge) kitPut(KI, 'Castle_Gate_Bridge', 0, IZ, Math.PI, 5.6 / 5.2, 0.5, 0.9, 0.9, 1.85);
-    } else for (const tx of [-4.2, 4.2]) gbTower(I, tx, IZ, 2.6, 3.2, 6.4, false);
+    const [GX, IZ] = W.ig || [0, W.IZ];
+    if (!W.ig) { } else if (MODELS.Castle_Tower_Short) { // 1.62.0: iç kapının iki kısa kulesi ve üstlerini bağlayan kemer
+      for (const tx of [-4.2, 4.2]) kitPut(KI, 'Castle_Tower_Short', GX + tx, IZ, Math.PI, 2.9 / 5, 3.4 / 5.1, 1, 1);
+      if (MODELS.Castle_Gate_Bridge) kitPut(KI, 'Castle_Gate_Bridge', GX, IZ, Math.PI, 5.6 / 5.2, 0.5, 0.9, 0.9, 1.85);
+    } else for (const tx of [-4.2, 4.2]) gbTower(I, GX + tx, IZ, 2.6, 3.2, 6.4, false);
     g.add(I.build('inner')); if (KI.size) g.add(kitBuild(KI, 'innerKit'));
+    innerGate = null;
+    if (W.ig) {
     innerGate = new THREE.Group();
     innerGate.add(mesh(BOX(5.4, 4.0, 0.6), mat.wood, 0, 2.0, 0), mesh(BOX(5.5, 0.3, 0.7), mat.metal, 0, 1.2, 0), mesh(BOX(5.5, 0.3, 0.7), mat.metal, 0, 2.9, 0));
-    innerGate.position.set(0, 0, IZ);
+    innerGate.position.set(GX, 0, IZ);
     g.add(innerGate);
+    }
   } else kuleGroup = new THREE.Group();
   return g;
 }
@@ -7775,8 +7928,8 @@ function placeWallArchers(team) {
   let i = 0;
   const W = SG, put = (u, x, wz, y) => { u.x = x; u.wz = wz; u.z = wz * S.sw; u.plz = wz; u.yOffset = y; u.onWall = 1; u.yaw = u.aim = S.sw > 0 ? Math.PI : 0; }; // 1.36.2: nöbette yüzü dışarıya
   if (S.kule) for (const x of W.kxs) if (i < arch.length) { put(arch[i], x, W.WZ - W.WT - 1.8, W.WH + 3.43); arch[i++].kuleT = 1; }
-  const innerN = S.inner ? Math.min(4, Math.floor((arch.length - i) / 3)) : 0;
-  for (let k = 0; k < innerN; k++) put(arch[i++], [-13.5, 13.5, -22.5, 22.5][k], W.IZ, 4.4); // 1.36.5: kapı boşluğunun üstüne (havaya) konmaz
+  const innerN = S.inner ? Math.min(W.iposts.length, Math.floor((arch.length - i) / 3)) : 0;
+  for (let k = 0; k < innerN; k++) { const u = arch[i++], [x, z] = W.iposts[k]; put(u, x, W.IZ, 4.4); u.z = z * S.sw; u.plz = z; } // 1.69.0: iç sur parçalarının üstü (wz = IZ yalnız "iç surda" işaretidir)
   // 1.30: ön surun boyunca eşit aralık (kapı üstündeki geçit de sur yoludur)
   const cat = S.meth === 'cat' && !S.walk, hole = cat ? 10.8 : 0; // 1.36.10: mancınıkta gedik bölgesi (brX ± 5.4) boş bırakılır
   const rest = arch.length - i, span = (W.CW - 4) * 2 - hole, gap = Math.min(5, span / Math.max(1, rest));
@@ -8011,7 +8164,7 @@ function beginWalk(s, lead = 0) {
   const onGraph = (u, k, r) => { u.gph = GN; u.gt = k; u.gp = -1; u.x = GN.n[k][0] + (r() - 0.5) * 0.8; u.z = GN.n[k][1] + (r() - 0.5) * 0.8; };
   // 1.36: kapı nöbetçileri — dış kapının önünde, içinde ve şehirde iç kapıda; kalanlar devriye
   const posts = [[-2.3, W.WZ - W.WT - 4.4, Math.PI], [2.3, W.WZ - W.WT - 4.4, Math.PI], [-2.2, W.WZ + W.WT + 2.4, 0], [2.2, W.WZ + W.WT + 2.4, 0]];
-  if (city) posts.push([-3.4, W.IZ - 1.5, Math.PI], [3.4, W.IZ - 1.5, Math.PI]);
+  if (city && W.ig) posts.push([W.ig[0] - 3.4, W.ig[1] - 2.6, Math.PI], [W.ig[0] + 3.4, W.ig[1] - 2.6, Math.PI]);
   const foot = gu.filter(u => !u.onWall);
   while (foot.length < posts.length + 2) { const u = newUnit(0, 0, W.WZ + 6, { owner: 0, troopKey: 'inf2', role: 'inf', formIdx: 70 + foot.length }); u.gar = 1; u.walkG = 1; foot.push(u); }
   foot.forEach((u, k) => {
@@ -8566,9 +8719,9 @@ function walkGuard(u, dt) {
     return;
   }
   let [gx, gz] = u.wp[u.wi];
-  if (siegeState.inner && (u.z < SG.IZ) !== (gz < SG.IZ)) { // iç surdan kapıdan geçer: önce kapının bu yanına, sonra öbür yanına
-    const near = u.z < SG.IZ ? -1 : 1;
-    siegeMove(u, 0, Math.abs(u.x) > 1.2 ? SG.IZ + near * 2.5 : SG.IZ - near * 2.5, dt, u.civ ? 1.25 : 1.6); return;
+  if (sgSep() && sgIn2(u.x, u.z) !== sgIn2(gx, gz)) { // iç surdan kapıdan geçer: önce kapının bu yanına, sonra öbür yanına
+    const near = sgIn2(u.x, u.z) ? 1 : -1;
+    siegeMove(u, SG.ig[0], Math.abs(u.x - SG.ig[0]) > 1.2 ? SG.IZ + near * 2.5 : SG.IZ - near * 2.5, dt, u.civ ? 1.25 : 1.6); return;
   }
   if (Math.hypot(gx - u.x, gz - u.z) < 0.8) { u.wait = (u.wait || 0) + dt; u.vx *= 0.7; u.vz *= 0.7; if (u.wait > (u.civ ? 2 + (u.id % 7) : 3 + (u.id % 4))) { u.wait = 0; u.wi = (u.wi + 1) % u.wp.length; } return; }
   siegeMove(u, gx, gz, dt, u.civ ? 1.25 : 1.6);
@@ -11074,10 +11227,10 @@ function strike(u) {
       return;
     }
     // 1.6: şehrin iç kapısı
-    if (S.inner && !S.igOpen && Math.abs(u.x) < 3.4 && Math.abs(lz - (SG.IZ - 1.5)) < 2.2) {
+    if (S.inner && SG.ig && !S.igOpen && Math.abs(u.x - SG.ig[0]) < 3.4 && Math.abs(lz - (SG.IZ - 1.5)) < 2.2) {
       S.igHp = Math.max(0, S.igHp - 14 * moraleDmgMul);
       if (u.player >= 0) bxp.cmd[u.player] += 4;
-      ev(['ram', 0, SG.IZ * S.sw]);
+      ev(['ram', SG.ig[0], SG.IZ * S.sw]);
       if (S.igHp <= 0) { S.igOpen = 1; ev(['k', '💥 İç kapı kırıldı! İç avluya girin!']); }
       return;
     }
@@ -11637,7 +11790,7 @@ function routUpdate(u, dt) {
   if (S.active && u.team === S.at && !u.onWall && !u.stair && !u.mounted && (S.gateBroken || S.brOpen)) {
     const lz = u.z * S.sw, ex = S.gateBroken ? 0 : S.brX;
     if (lz > SG.WZ - SG.WT - 0.5) {
-      if (S.inner && lz > SG.IZ - 0.5) { siegeMove(u, 0, Math.abs(u.x) > 1.5 ? SG.IZ + 2 : SG.IZ - 3, dt, 4.3); return; }
+      if (sgSep() && S.igOpen && sgIn2(u.x, lz)) { siegeMove(u, SG.ig[0], Math.abs(u.x - SG.ig[0]) > 1.5 ? SG.IZ + 2 : SG.IZ - 3, dt, 4.3); return; }
       siegeMove(u, ex, Math.abs(u.x - ex) > 1.4 && lz > SG.WZ + SG.WT ? SG.WZ + SG.WT + 2.5 : SG.WZ - SG.WT - 4, dt, 4.3); return;
     }
   }
@@ -12011,7 +12164,7 @@ function stepSiegeRam(dt) {
     const D = 1 - S.at;
     const ground = units.some(u => !u.dead && u.team === D && !u.onWall && u.player < 0 && !u.rout);
     const inside = units.some(u => !u.dead && u.team === S.at && u.z * S.sw > SG.WZ + SG.WT && !u.onWall);
-    if (!ground && inside) for (const w of units) if (!w.dead && w.onWall && w.team === D && !(S.inner && !S.igOpen && w.wz === SG.IZ)) { const z = (w.wz || SG.WZ) === SG.WZ || w.kuleT ? SG.WZ + SG.WT + 2.9 : w.wz + 3.7; w.onWall = 0; w.kuleT = 0; w.post = undefined; w.yOffset = 0; w.wz = undefined; w.roof = 0; w.tl = null; w.z = z * S.sw; w.plz = z; } // 1.36.2: sur bilgisi de silinir
+    if (!ground && inside) for (const w of units) if (!w.dead && w.onWall && w.team === D && !(sgSep() && !S.igOpen && w.wz === SG.IZ)) { const iw = !((w.wz || SG.WZ) === SG.WZ || w.kuleT), g = iw ? sgIDrop(w.x, w.z * S.sw) : null, z = iw ? g[1] : SG.WZ + SG.WT + 2.9; if (g) w.x = g[0]; w.onWall = 0; w.kuleT = 0; w.post = undefined; w.yOffset = 0; w.wz = undefined; w.roof = 0; w.tl = null; w.z = z * S.sw; w.plz = z; } // 1.36.2: sur bilgisi de silinir
   }
 }
 // 1.36.10: mancınık sura vurmaya başlayınca gedik bölgesindeki askerler sur boyunca sağlam bölüme kaçar;
@@ -12039,7 +12192,7 @@ function siegeArrowBlock(a) {
   }
   // Mazgal dişleri sur yolundakileri dışarıdan gelen oka karşı korur
   if (!brk && !a.w && a.y >= W.WH && a.y < W.WH + 1.0 && Math.abs(lz - (W.WZ - W.WT + 0.25)) < 0.3 && ((a.x + 60) % 2.4) < 1.2) return true;
-  if (S.inner && Math.abs(lz - W.IZ) < 1.0 && a.y < 4.4 && !(Math.abs(a.x) < 2.8 && S.igOpen)) return true;
+  if (S.inner && a.y < 4.4 && sgIHit(a.x, lz, 1.0)) return true;
   if (S.meth === 'tow' && Math.abs(a.x - S.towX) < 2 && Math.abs(lz - S.towZ) < 2 && a.y < W.WH + 2.4) return true;
   if (lz > W.WZ) for (const o of W.obs || []) if (Math.abs(a.x - o[0]) < o[2] && Math.abs(lz - o[1]) < o[3] && a.y < (o[4] === 'keep' ? 13 : 4.2)) return true;
   if (!a.w) for (const t of W.tw) if (Math.abs(a.x - t[0]) < t[2] && Math.abs(lz - t[1]) < t[3] && a.y < W.WH + 3.4) return true;
@@ -12633,15 +12786,15 @@ function sgLevel(u) {
   if (u.istair) return 'istair';
   if (u.onWall || u.kuleT) return S.inner && u.wz && Math.abs(u.wz - W.IZ) < 0.5 ? 'iwall' : 'wall';
   const lz = u.z * S.sw;
-  return lz < W.WZ ? 'out' : S.inner && lz > W.IZ ? 'in2' : 'in';
+  return lz < W.WZ ? 'out' : sgSep() && sgIn2(u.x, lz) ? 'in2' : 'in';
 }
 function sgPointLevel(x, lz) {
   const W = SG, S = siegeState;
   for (const T of W.tt || []) if (Math.abs(x - T.x) < T.w / 2 && Math.abs(lz - T.z) < T.d / 2) return 'wall';
   if (Math.abs(lz - W.WZ) < W.WT && Math.abs(x) < W.CW) return 'wall';
   for (const s of W.segs) if (s.i) { const rx = x - s.a[0], rz = lz - s.a[1], t = rx * s.d[0] + rz * s.d[1]; if (t > -W.WT && t < s.L + W.WT && Math.abs(rx * s.n[0] + rz * s.n[1]) < W.WT) return 'wall'; } // 1.64.0
-  if (S.inner && Math.abs(lz - W.IZ) < 1.0) return 'iwall';
-  return lz < W.WZ ? 'out' : S.inner && lz > W.IZ ? 'in2' : 'in';
+  if (S.inner && W.isegs.some(s => { const rx = x - s.a[0], rz = lz - s.a[1], t = rx * s.d[0] + rz * s.d[1]; return t > 0 && t < s.L && Math.abs(rx * s.n[0] + rz * s.n[1]) < 1.0; })) return 'iwall';
+  return lz < W.WZ ? 'out' : sgSep() && sgIn2(x, lz) ? 'in2' : 'in';
 }
 // Birimi gl katındaki (gx, glz) noktasına bir adım götürür. false: aynı yerdeyiz (doğrudan yürü / dövüş)
 function siegeNav(u, gx, glz, gl, dt) {
@@ -12667,30 +12820,40 @@ function siegeNav(u, gx, glz, gl, dt) {
     if (g) { wallStep(u, g, dt); return true; }
     stairNav(u, i, false, dt); return true;
   }
-  if (cl === 'iwall') { iStairNav(u, nearIS(u.x), false, dt); return true; }
+  if (cl === 'iwall') { const k = nearIS(u.x, lz); if (k < 0) return false; iStairNav(u, k, false, dt); return true; }
+  if (gl === 'iwall') { // 1.69.0: iç sur merdiveni bu yandaysa doğrudan ona; değilse önce iç kapıdan geçilir
+    const k = nearIS(gx, glz, cl), any = k >= 0 ? k : nearIS(gx, glz); if (any < 0) return false;
+    if (k >= 0) { iStairNav(u, k, true, dt); return true; }
+  }
   if (cl === 'in') {
     if (gl === 'wall') { stairNav(u, nearestStair(gx, false), true, dt); return true; }
     if (gl === 'out') { thru(passX, W.WZ + W.WT + 1.3, W.WZ - W.WT - 1.6); return true; }
-    if (!S.igOpen) { siegeMove(u, (fi % 5 - 2) * 1.2, W.IZ - 2.6, dt); return true; } // iç kapı kapalı: önünde bekle
-    thru(0, W.IZ - 2.2, W.IZ + 2.4); return true;
+    if (!W.isep) return false;
+    if (!S.igOpen) { siegeMove(u, W.ig[0] + (fi % 5 - 2) * 1.2, W.IZ - 2.6, dt); return true; } // iç kapı kapalı: önünde bekle
+    thru(W.ig[0], W.IZ - 2.2, W.IZ + 2.4); return true;
   }
   if (cl === 'in2') {
-    if (gl === 'iwall') { iStairNav(u, nearIS(gx), true, dt); return true; }
     if (!S.igOpen) return false;
-    thru(0, W.IZ + 2.4, W.IZ - 2.2); return true;
+    thru(W.ig[0], W.IZ + 2.4, W.IZ - 2.2); return true;
   }
   if (cl === 'out') { if (passX === null) return false; thru(passX, W.WZ - W.WT - 1.6, W.WZ + W.WT + 1.3); return true; }
   return false;
 }
 // 1.36.4: iç sur merdiveni (sura paralel): dibine gel, basamaklardan çık; ya da surdan merdivenin tepesine gelip in
-const nearIS = x => { let b = 0; SG.istx.forEach((q, i) => { if (Math.abs(q[1] - x) < Math.abs(SG.istx[b][1] - x)) b = i; }); return b; };
+// 1.69.0: (x, z) noktasına en yakın, tepesi bir iç sura değen merdiven (lv verilirse yalnız dibi o avluda olanlar); yoksa -1
+const nearIS = (x, z, lv) => {
+  let b = -1, bd = 1e9;
+  SG.istx.forEach((q, i) => { if (!SG.istOk[i] || (lv && (sgSep() && sgIn2(q[0], q[2] + 2) ? 'in2' : 'in') !== lv)) return; const d = Math.hypot(q[1] - x, q[2] - z); if (d < bd) { bd = d; b = i; } });
+  return b;
+};
 function iStairNav(u, i, up, dt) {
-  const W = SG, S = siegeState, [xb, xt] = W.istx[i], dir = Math.sign(xt - xb), lz = u.z * S.sw, zc = W.IZ + 2.0;
-  if (u.istair) { if (up) siegeMove(u, xt + dir * 0.3, W.IZ + 0.2, dt, 3.4); else siegeMove(u, xb - dir * 1.6, zc, dt, 3.4); return; }
-  if (u.onWall) { siegeMove(u, xt - dir * 0.3, W.IZ + 1.0, dt, 3.4); return; }
-  const bx = xb - dir * 1.0, al = (u.x - xb) * dir, z1 = W.IZ + 3.35;
+  const W = SG, S = siegeState; if (!W.istx[i]) return;
+  const [xb, xt, IZ] = W.istx[i], dir = Math.sign(xt - xb), lz = u.z * S.sw, zc = IZ + 2.0;
+  if (u.istair) { if (up) siegeMove(u, xt + dir * 0.3, IZ + 0.2, dt, 3.4); else siegeMove(u, xb - dir * 1.6, zc, dt, 3.4); return; }
+  if (u.onWall) { siegeMove(u, xt - dir * 0.3, IZ + 1.0, dt, 3.4); return; }
+  const bx = xb - dir * 1.0, al = (u.x - xb) * dir, z1 = IZ + 3.35;
   if (al < -0.2) { if (Math.hypot(u.x - bx, lz - zc) > 0.8) siegeMove(u, bx, zc, dt); else siegeMove(u, xb + dir * 2.0, zc, dt); }
-  else if (al < 0.6 && lz > W.IZ + 1.3 && lz < z1 - 0.3) siegeMove(u, xb + dir * 2.0, zc, dt);
+  else if (al < 0.6 && lz > IZ + 1.3 && lz < z1 - 0.3) siegeMove(u, xb + dir * 2.0, zc, dt);
   else if (lz < z1 + 0.6) siegeMove(u, u.x, z1 + 1.2, dt); // 1.36.6: yanındaysa önce öne çık, merdivenin önünden dibine dolaş
   else siegeMove(u, bx - dir * 0.3, z1 + 1.0, dt);
 }
@@ -12750,11 +12913,14 @@ function siegeDefendAI(u, t, slot, cmd, dt) {
     if (siegeNav(u, gx, glz, 'wall', dt)) return true;
     siegeMove(u, gx, glz, dt, 3.8); return true;
   }
+  if (tl === cl && (cl === 'in' || cl === 'in2') && sgIRoute(u, gx, glz)) { siegeMove(u, gx, glz, dt); return true; } // 1.69.0
   if (tl === cl && cl !== 'wall') return false;
   return siegeNav(u, gx, glz, tl, dt);
 }
 function siegeMove(u, gx, glz, dt, spd = 4.1) {
-  const S = siegeState, gz = glz * S.sw, dx = gx - u.x, dz = gz - u.z, d = Math.hypot(dx, dz);
+  const S = siegeState;
+  if (glz > SG.WZ + SG.WT && u.z * S.sw > SG.WZ + SG.WT && !u.onWall && !u.stair && !u.istair && !u.climb && !u.brg) { const r = sgIRoute(u, gx, glz); if (r) [gx, glz] = r; } // 1.69.0: araya giren duvarın çevresinden dolaşır
+  const gz = glz * S.sw, dx = gx - u.x, dz = gz - u.z, d = Math.hypot(dx, dz);
   if (d > 0.6) {
     u.yaw = turnTo(u.yaw, Math.atan2(dx, dz), 8 * dt); u.aim = u.yaw;
     u.vx = lerp(u.vx, (dx / d) * spd, 8 * dt); u.vz = lerp(u.vz, (dz / d) * spd, 8 * dt);
@@ -12798,17 +12964,18 @@ function siegeAttackAI(u, t, dt) {
     return true;
   }
   // 1.36.4: iç sur merdivenleri iç avludadır: hedef iç surun üstündeyse ancak iç kapı açılıp içeri girilince merdivenden çıkılır
-  if (S.inner && S.igOpen && t && t.onWall && t.wz === SG.IZ && lz > SG.IZ + 0.5 && SG.istx.length) {
-    iStairNav(u, nearIS(t.x), true, dt);
-    return true;
+  if (S.inner && t && t.onWall && t.wz === SG.IZ && (S.igOpen || !SG.isep)) {
+    const k = nearIS(t.x, tlz, sgLevel(u)); if (k >= 0) { iStairNav(u, k, true, dt); return true; }
+    if (SG.isep && nearIS(t.x, tlz) >= 0) return siegeNav(u, t.x, tlz, 'iwall', dt);
   }
   // İçeride: hedef iç surun ardındaysa iç kapıya yüklen
-  if (S.inner && !S.igOpen && lz < SG.IZ - 1 && t && (tlz > SG.IZ + 0.6 || (t.onWall && t.wz === SG.IZ))) {
-    const gx = ((u.formIdx || 0) % 3 - 1) * 1.2;
+  if (sgSep() && !S.igOpen && t && !sgIn2(u.x, lz) && ((t.onWall && t.wz === SG.IZ) || (!t.onWall && sgIn2(t.x, tlz)))) {
+    const gx = SG.ig[0] + ((u.formIdx || 0) % 3 - 1) * 1.2;
     if (Math.hypot(gx - u.x, SG.IZ - 1.7 - lz) > 1.0) siegeMove(u, gx, SG.IZ - 1.7, dt);
     else { u.vx *= 0.8; u.vz *= 0.8; u.yaw = turnTo(u.yaw, S.sw > 0 ? 0 : Math.PI, 8 * dt); u.aim = u.yaw; if (u.cd <= 0 && !u.atk) { startAtk(u, 1); u.cd = 1.7 + Math.random() * 0.8; } }
     return true;
   }
+  if (t && !t.onWall && !t.stair && !t.istair && !t.climb && tlz > SG.WZ + SG.WT && sgIRoute(u, t.x, tlz)) { siegeMove(u, t.x, tlz, dt); return true; } // 1.69.0: hedefle arada duvar var: dolaş
   return false;
 }
 // 1.36.2: komutanın sur yolu ağında yürümesi: ön/yan/arka surlar, burç odaları, içteki merdivenle burç tepesi
@@ -12918,23 +13085,23 @@ function enforceSiegeCollision(u, dt = 0.05) {
     u.yOffset = W.WH * clamp(k, 0, 1); set(clamp(lz, k > 0.85 ? z0 - 0.2 : z0 + 0.35, z1 - 0.35)); return;
   }
   if (u.istair) { // 1.36.4: iç sur merdiveni — surun iç yüzüne yaslı; boyunca (x) çıkılır, tepede yana (sura) adım atılır
-    const [xb, xt] = W.istx[u.istair - 1], dir = Math.sign(xt - xb), L = Math.abs(xt - xb);
+    const [xb, xt, IZ] = W.istx[u.istair - 1], dir = Math.sign(xt - xb), L = Math.abs(xt - xb), top = W.istOk[u.istair - 1];
     let k = (u.x - xb) * dir / L;
-    if (k < -0.03) { u.istair = 0; u.yOffset = 0; u.pgx = u.x; set(clamp(lz, W.IZ + 1.35, W.IZ + 2.65)); return; } // dibinden avluya
+    if (k < -0.03) { u.istair = 0; u.yOffset = 0; u.pgx = u.x; set(clamp(lz, IZ + 1.35, IZ + 2.65)); return; } // dibinden avluya
     const km = 1 + 0.75 / L; if (k > km) { k = km; u.x = xb + dir * k * L; }
-    if (k > 0.85 && lz < W.IZ + 1.15) { u.istair = 0; u.onWall = 1; u.wz = W.IZ; u.yOffset = W.IH; set(W.IZ + 0.7); return; } // tepede sur yoluna
-    u.yOffset = W.IH * clamp(k, 0, 1); set(clamp(lz, k > 0.85 ? W.IZ + 1.1 : W.IZ + 1.35, W.IZ + 2.65)); return;
+    if (top && k > 0.85 && lz < IZ + 1.15) { u.istair = 0; u.onWall = 1; u.wz = W.IZ; u.yOffset = W.IH; u.pwx = u.x; set(IZ + 0.7); return; } // tepede sur yoluna
+    u.yOffset = W.IH * clamp(k, 0, 1); set(clamp(lz, top && k > 0.85 ? IZ + 1.1 : IZ + 1.35, IZ + 2.65)); return;
   }
   if (u.onWall) {
     const wz = u.wz || W.WZ;
     if (u.kuleT) return;
     if (wz !== W.WZ) {
-      if (S.inner && wz === W.IZ && lz > wz + 0.75 && u.post === undefined && (u.player >= 0 || u.role !== 'rng')) { // 1.36.4: sur yolundan merdivenin tepesine (yana) adım
-        const i = W.istx.findIndex(([xb, xt]) => { const dir = Math.sign(xt - xb); return (u.x - xt) * dir > -1.1 && (u.x - xt) * dir < 0.6; });
-        if (i >= 0) { const [xb, xt] = W.istx[i]; u.onWall = 0; u.wz = undefined; u.istair = i + 1; u.yOffset = W.IH * clamp(Math.abs(u.x - xb) / Math.abs(xt - xb), 0, 1); set(wz + 1.4); return; }
+      if (S.inner && u.post === undefined && (u.player >= 0 || u.role !== 'rng')) { // 1.36.4: sur yolundan merdivenin tepesine (yana) adım
+        const i = W.istx.findIndex(([xb, xt, z], n) => { if (!W.istOk[n] || lz <= z + 0.75 || lz > z + 1.6) return false; const dir = Math.sign(xt - xb); return (u.x - xt) * dir > -1.1 && (u.x - xt) * dir < 0.6; });
+        if (i >= 0) { const [xb, xt, z] = W.istx[i]; u.onWall = 0; u.wz = undefined; u.istair = i + 1; u.yOffset = W.IH * clamp(Math.abs(u.x - xb) / Math.abs(xt - xb), 0, 1); set(z + 1.4); return; }
       }
-      const iw = W.iwx || [-W.CW, W.CW]; u.x = clamp(u.x, iw[0] + 3, iw[1] - 3); if (wz === W.IZ && Math.abs(u.x) < 6.0) u.x = (Math.sign(u.x) || 1) * 6.0; // 1.36.5: iç kapının kuleleri ve boşluğu sur yolu değildir
-      set(clamp(lz, wz - (wz === W.IZ ? 0.3 : 0.8), wz + 0.8)); return; // iç surun mazgallarına girilmez
+      if (W.inet.length) lz = sgFit(u, lz, plz, u.pwx ?? u.x, W.inet); // 1.69.0: iç surun üstünde kalır (kapı kuleleri, boşluk ve mazgallar sur yolu değildir)
+      u.pwx = u.x; u.yOffset = W.IH; set(lz); return;
     }
     if (W.wnet && wallNet(u, lz, plz, dt, set)) return; // 1.36.2: askerler de burçlardan ve yan surlardan geçer
     const lim = W.CW - 3.9; u.x = clamp(u.x, -lim, lim);
@@ -12976,13 +13143,11 @@ function enforceSiegeCollision(u, dt = 0.05) {
       lz = sgAvoid(u, lz, plz, pgx, [lo, hi, z0 - 0.3, z1 + 0.3]);
     }
   }
-  if (S.inner && (Math.abs(lz - W.IZ) < 1.3 || (plz < W.IZ) !== (lz < W.IZ))) {
-    const open = Math.abs(u.x) < 2.8 && S.igOpen; // 1.34: kapalı iç kapıdan savunan da geçemez
-    if (!open) lz = plz < W.IZ ? W.IZ - 1.3 : W.IZ + 1.3;
-  }
-  if (S.inner) { for (const tx of [-4.2, 4.2]) box(tx, W.IZ, 1.75, 2.0); }
+  // 1.69.0: iç sur duvarları ve kapalı iç kapı sgKeepIn'de tutulur (1.34: kapalı iç kapıdan savunan da geçemez)
+  if (S.inner && W.ig) { for (const tx of [-4.2, 4.2]) box(W.ig[0] + tx, W.ig[1], 1.75, 2.0); }
+  if (S.inner) for (const t of W.itw) box(t[0], t[1], 1.75, 2.0);
   if (S.inner) for (let i = 0; i < W.istx.length; i++) { // 1.36.4: iç sur merdiveninin gövdesi: yalnız dibinden (boyuna) çıkılır
-    const [xb, xt] = W.istx[i], dir = Math.sign(xt - xb), e = xt + dir * 0.9, lo = Math.min(xb, e) - 0.3, hi = Math.max(xb, e) + 0.3, z0 = W.IZ + 1.0, z1 = W.IZ + 3.35;
+    const [xb, xt, IZ] = W.istx[i], dir = Math.sign(xt - xb), e = xt + dir * 0.9, lo = Math.min(xb, e) - 0.3, hi = Math.max(xb, e) + 0.3, z0 = IZ + 1.0, z1 = IZ + 3.35;
     if (u.x > lo && u.x < hi && lz > z0 && lz < z1) {
       const k = (u.x - xb) * dir;
       if (!u.mounted && (pgx - xb) * dir <= 0.05 && k < 0.6 && lz > z0 + 0.3 && lz < z1 - 0.65) { u.istair = i + 1; u.yOffset = W.IH * clamp(k / Math.abs(xt - xb), 0, 1); set(lz); return; }
@@ -16226,7 +16391,7 @@ function siegeCamIn(x, y, z) {
     if (!open) return true;
   }
   if (y < wallH) for (const s of W.segs) if (s.i) { const rx = x - s.a[0], rz = lz - s.a[1], t = rx * s.d[0] + rz * s.d[1]; if (t > -W.WT && t < s.L + W.WT && Math.abs(rx * s.n[0] + rz * s.n[1]) < W.WT + 0.25) return true; } // 1.64.0: bütün sur kenarları
-  if (S.inner && Math.abs(lz - W.IZ) < 1.0 && y < W.WH && !(Math.abs(x) < 2.4 && S.igOpen && y < 4.2)) return true;
+  if (S.inner && y < W.WH && (sgIHit(x, lz, 1.0) || (y > 4.2 && W.ig && Math.abs(x - W.ig[0]) < 3 && Math.abs(lz - W.ig[1]) < 1.0))) return true;
   for (const t of W.tw || []) if (inB(t[0], t[1], t[2], t[3], W.WH + 4)) return true;
   for (let i = 0; i < (W.stx || []).length; i++) { const q = sgSt(i), k = (x - q.xb) * q.dir / q.L; if (k > -0.02 && k < 1 + 0.9 / q.L && lz > q.z0 && lz < q.z1 && y < W.WH * clamp(k, 0, 1)) return true; } // 1.36.5
   for (const o of W.obs || []) if (inB(o[0], o[1], o[2] + 0.3, o[3] + 0.3, o[4] === 'keep' ? 18 : 8)) return true;
@@ -18639,7 +18804,7 @@ function frame(now) {
         else if (S.meth === 'cat') { pct = P(S.brHp, S.brMax); txt = `🪨 Mancınık suru dövüyor — sur sağlığı %${pct}`; }
         else txt = `🐏 Koçbaşı kapıda — kapı sağlığı %${pct}`;
       } else if (over || ulist.some(u => !u.dead && u.team === 0 && u.z > SG.WZ + SG.WT && !u.onWall && !u.stair)) {
-        if (S.inner && !S.igOpen) { pct = P(S.igHp, S.igMax); txt = `🚪 Surlar aşıldı! İç kapı sağlığı %${pct} — iç surdaki okçulara dikkat`; }
+        if (sgSep() && !S.igOpen) { pct = P(S.igHp, S.igMax); txt = `🚪 Surlar aşıldı! İç kapı sağlığı %${pct} — iç surdaki okçulara dikkat`; }
         else { pct = 0; txt = '💥 Surlar aşıldı! Kaledeki düşmanları temizle!'; }
       } else if (S.meth === 'lad') txt = (mine0 && (mine0.onWall || mine0.stair)) ? '🧱 Sur yolundasın: avluya inmek için taş merdivenin başından içeri yürü.' : '🪜 Merdivenlere koş: merdivenin dibinde sura doğru yürüyünce tırmanırsın. Avluya surdaki taş merdivenlerden inilir.';
       else if (S.meth === 'tow') { pct = P(S.towZ + 8, 22.6); txt = S.towOn ? '🗼 Kule surlarda: arkasından gir, merdivenle çık, köprüden sura geç! Avluya taş merdivenden in.' : `🗼 Kuleyi surlara it — ${Math.max(0, Math.round(14.6 - S.towZ))} m kaldı`; }
@@ -18969,18 +19134,20 @@ function sgAutoGraph(city) {
   for (const o of W.props) add(o[0], o[1], o[2], o[3]);
   for (const v of VENUES[ck]) add(v.x, v.z, v.hx + (v.id === 'arena' ? 0.3 : 0), v.hz + (v.id === 'arena' ? 0.3 : 0));
   for (let i = 0; i < W.stx.length; i++) { const q = sgSt(i); B.push([Math.min(q.xb, q.xt) - 0.5, Math.max(q.xb, q.xt) + 1.4, q.z0 - 0.5, q.z1]); }
-  for (const [xb, xt] of W.istx) B.push([Math.min(xb, xt) - 0.5, Math.max(xb, xt) + 1.4, W.IZ + 1, W.IZ + 3]);
+  for (const [xb, xt, z] of W.istx) B.push([Math.min(xb, xt) - 0.5, Math.max(xb, xt) + 1.4, z + 1, z + 3]);
+  for (const t of W.itw) add(t[0], t[1], 1.75, 2);
+  if (W.ig) for (const g of [-4.35, 4.35]) add(W.ig[0] + g, W.ig[1], 1.65, 2);
   for (const T of W.tt || []) B.push([T.x - T.w / 2, T.x + T.w / 2, T.z - T.d / 2, T.z + T.d / 2]);
   const free = (x, z, c) => {
     if (z < W.WZ + W.WT + c || !sgInside(x, z, W.WT + c)) return false; // 1.64.0: sur çokgeninin içinde
-    if (city && Math.abs(z - W.IZ) < 1.7 + c && Math.abs(x) > 2.7 - c) return false; // iç sur (kapı aralığı açık)
+    for (const s of W.isegs) { const rx = x - s.a[0], rz = z - s.a[1], t = rx * s.d[0] + rz * s.d[1]; if (t > -c && t < s.L + c && Math.abs(rx * s.n[0] + rz * s.n[1]) < 1.7 + c) return false; } // iç sur
     for (const b of B) if (x > b[0] - c && x < b[1] + c && z > b[2] - c && z < b[3] + c) return false;
     return true;
   };
   const segFree = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / 0.5)); for (let i = 1; i < n; i++) { const t = i / n; if (!free(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 0.6)) return false; } return true; };
   const S = 6, xs = W.poly.map(p => p[0]), z0 = W.WZ + W.WT + 3, n = [];
   for (let x = Math.ceil(Math.min(...xs) / S) * S; x <= Math.max(...xs); x += S) for (let z = z0; z < W.BZ - 2; z += S) if (free(x, z, 1.0)) n.push([x, z]);
-  const extra = [[0, z0]]; if (city) extra.push([0, W.IZ - 3.4], [0, W.IZ + 3.4]);
+  const extra = [[0, z0]]; if (W.ig) extra.push([W.ig[0], W.ig[1] - 3.4], [W.ig[0], W.ig[1]], [W.ig[0], W.ig[1] + 3.4]);
   for (const v of VENUES[ck]) extra.push([v.ex, v.ez]);
   for (const p of extra) if (free(p[0], p[1], 0.6) && !n.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1.5)) n.push(p);
   const e = [], adj = n.map(() => []);
@@ -19007,7 +19174,11 @@ function sgPath(G, a, b) {
 var AED = { on: false };
 const AED_OBS_TR = { House_Single: '🏠 Ev', House_L_2Story: '🏘️ Konak (L)', House_Row_3x: '🏘️ Sıra ev', City_Barracks: '🛡️ Kışla', City_Stable: '🐎 Ahır', City_Training_Yard: '🎯 Talim alanı', keep: '🏯 Donjon', well: '🪣 Kuyu' };
 const AED_PROP_TR = { b: '🛢️ Fıçılar', c: '📦 Sandıklar', cart: '🛒 Araba', h: '🌾 Saman (eski)', F: '⛲ Çeşme', L: '🏮 Fener direği', ban: '🚩 Sancak', bra: '🔥 Mangal', hay: '🌾 Saman balyası', wag: '🚚 İkmal arabası', arm: '⚔️ Silah sergisi', grd: '🚧 Barikat' };
-const AED_WALL_TR = { t: '🏰 Kule', ts: '🏰 Küçük kule', b: '🗼 Ön burç', s: '🪜 Ön sur merdiveni', i: '🪜 İç sur merdiveni', g: '🧱 Sur duvarı', e: '📍 Duvar ucu' };
+const AED_WALL_TR = { t: '🏰 Kule', ts: '🏰 Küçük kule', b: '🗼 Ön burç', s: '🪜 Ön sur merdiveni', i: '🪜 İç sur merdiveni', g: '🧱 Sur duvarı', e: '📍 Duvar ucu', h: '🧱 İç sur duvarı', f: '📍 İç sur ucu', q: '🚪 İç kapı', u: '🏰 İç sur kulesi' };
+// duvar türleri: g/e dış sur duvarı ve ucu, h/f iç sur duvarı ve ucu
+const aedWL = k => k === 'g' || k === 'e' ? AED.d.ws : AED.d.iw;
+const aedIsBody = k => k === 'g' || k === 'h', aedIsEnd = k => k === 'e' || k === 'f';
+const aedFixZ = it => it.k === 's' || (it.k === 't' && AED.d.tw[it.i][4] === 'b'); // yalnız ön sur boyunca kayanlar
 const aedRC = new THREE.Raycaster(), aedNdc = new THREE.Vector2(), aedPl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), aedHit = new THREE.Vector3();
 const aedSnap = v => Math.round(v * 2) / 2;
 function aedGround(cx, cy) {
@@ -19080,10 +19251,10 @@ function aedRestore(from, to, msg) {
 }
 const aedUndo = () => aedRestore(AED.hist, AED.redo, ['↶ Geri alındı.', 'Geri alınacak bir şey yok.']);
 const aedRedo = () => aedRestore(AED.redo, AED.hist, ['↷ Yinelendi.', 'Yinelenecek bir şey yok.']);
-// --- Öğeler: o yapı, v mekân, p eşya, t kule/burç, s ön sur merdiveni, i iç sur merdiveni, w sur köşesi. Kutular [ortaX, ortaZ, yarıX, yarıZ] ---
+// --- Öğeler: o yapı, v mekân, p eşya, t kule/burç, s ön sur merdiveni, i iç sur merdiveni, g/e sur duvarı/ucu, h/f iç sur duvarı/ucu, q iç kapı, u iç sur kulesi. Kutular [ortaX, ortaZ, yarıX, yarıZ] ---
 const aedTwBox = (x, z, t) => t[4] === 'b' ? [x, SG.WZ - SG.WT - 1.8, t[2] / 2, t[3] / 2] : [x, z, t[2] / 2, t[3] / 2];
 function aedStBox(xb, xt, inner) {
-  const dir = Math.sign(xt - xb) || 1, e = xt + dir * 0.9, x0 = Math.min(xb, e), x1 = Math.max(xb, e), z0 = inner ? SG.IZ + 1 : SG.WZ + SG.WT;
+  const dir = Math.sign(xt - xb) || 1, e = xt + dir * 0.9, x0 = Math.min(xb, e), x1 = Math.max(xb, e), z0 = inner !== undefined ? inner + 1 : SG.WZ + SG.WT;
   return [(x0 + x1) / 2, z0 + 1, (x1 - x0) / 2, 1];
 }
 function aedItems() {
@@ -19093,9 +19264,16 @@ function aedItems() {
   SG.props.forEach((b, i) => out.push({ k: 'p', i, b: b.slice(0, 4) }));
   d.tw.forEach((t, i) => out.push({ k: 't', i, b: aedTwBox(t[0], t[1], t) }));
   d.st.forEach((q, i) => out.push({ k: 's', i, b: aedStBox(q[0], q[1]) }));
-  if (AED.city) d.ist.forEach((q, i) => out.push({ k: 'i', i, b: aedStBox(q[0], q[1], 1) }));
-  d.ws.forEach((q, i) => out.push({ k: 'e', i: i * 2, b: [q[0], q[1], 1.3, 1.3] }, { k: 'e', i: i * 2 + 1, b: [q[2], q[3], 1.3, 1.3] }));
-  d.ws.forEach((q, i) => out.push({ k: 'g', i, b: [(q[0] + q[2]) / 2, (q[1] + q[3]) / 2, Math.abs(q[2] - q[0]) / 2 + SG.WT, Math.abs(q[3] - q[1]) / 2 + SG.WT] }));
+  if (AED.city) {
+    d.ist.forEach((q, i) => out.push({ k: 'i', i, b: aedStBox(q[0], q[1], q[2]) }));
+    d.itw.forEach((t, i) => out.push({ k: 'u', i, b: [t[0], t[1], 1.45, 1.7] }));
+    if (d.ig) out.push({ k: 'q', i: 0, b: [d.ig[0], d.ig[1], 5.65, 1.7] });
+  }
+  for (const [g, e, m] of AED.city ? [['h', 'f', 1], ['g', 'e', SG.WT]] : [['g', 'e', SG.WT]]) {
+    const L = aedWL(g);
+    L.forEach((q, i) => out.push({ k: e, i: i * 2, b: [q[0], q[1], 1.3, 1.3] }, { k: e, i: i * 2 + 1, b: [q[2], q[3], 1.3, 1.3] }));
+    L.forEach((q, i) => out.push({ k: g, i, b: [(q[0] + q[2]) / 2, (q[1] + q[3]) / 2, Math.abs(q[2] - q[0]) / 2 + m, Math.abs(q[3] - q[1]) / 2 + m] }));
+  }
   return out;
 }
 const aedSame = (a, b) => a && b && a.k === b.k && (a.k === 'v' ? a.id === b.id : a.i === b.i);
@@ -19113,31 +19291,38 @@ function aedPos(it) {
   if (it.k === 'p') return [AED.p[it.i][0], AED.p[it.i][1], AED.p[it.i][3]];
   if (it.k === 't') { const t = d.tw[it.i]; return [t[0], t[4] === 'b' ? SG.WZ - SG.WT - 1.8 : t[1], 0]; }
   if (it.k === 's') return [d.st[it.i][0], SG.WZ + SG.WT + 1, 0];
-  if (it.k === 'i') return [d.ist[it.i][0], SG.IZ + 2, 0];
-  if (it.k === 'e') { const q = d.ws[it.i >> 1], o = (it.i & 1) * 2; return [q[o], q[o + 1], 0]; }
-  const q = d.ws[it.i]; return [(q[0] + q[2]) / 2, (q[1] + q[3]) / 2, Math.atan2(q[3] - q[1], q[2] - q[0])];
+  if (it.k === 'i') return [d.ist[it.i][0], d.ist[it.i][2] + 2, 0];
+  if (it.k === 'q') return [d.ig[0], d.ig[1], 0];
+  if (it.k === 'u') return [d.itw[it.i][0], d.itw[it.i][1], 0];
+  if (aedIsEnd(it.k)) { const q = aedWL(it.k)[it.i >> 1], o = (it.i & 1) * 2; return [q[o], q[o + 1], 0]; }
+  const q = aedWL(it.k)[it.i]; return [(q[0] + q[2]) / 2, (q[1] + q[3]) / 2, Math.atan2(q[3] - q[1], q[2] - q[0])];
 }
 // sürüklenen duvar ucu yakındaki başka bir duvar ucuna ya da ön surun köşesine yapışır (2 m)
 function aedSnapEnd(it, x, z) {
-  const d = AED.d, own = it.i >> 1, C = [[-d.CW, SG.WZ], [d.CW, SG.WZ]];
-  const me = d.ws[own].slice((it.i & 1) * 2, (it.i & 1) * 2 + 2);
-  d.ws.forEach((q, i) => { if (i !== own) for (const k of [0, 2]) if (Math.hypot(q[k] - me[0], q[k + 1] - me[1]) > 0.05) C.push([q[k], q[k + 1]]); });
+  const d = AED.d, own = it.i >> 1, L = aedWL(it.k), C = it.k === 'e' ? [[-d.CW, SG.WZ], [d.CW, SG.WZ]] : d.ig ? [[d.ig[0] - 4.2, d.ig[1]], [d.ig[0] + 4.2, d.ig[1]]] : []; // iç sur ucu iç kapının kulelerine de yapışır
+  const me = L[own].slice((it.i & 1) * 2, (it.i & 1) * 2 + 2);
+  L.forEach((q, i) => { if (i !== own) for (const k of [0, 2]) if (Math.hypot(q[k] - me[0], q[k + 1] - me[1]) > 0.05) C.push([q[k], q[k + 1]]); });
   let b = null, bd = 2; for (const c of C) { const dd = Math.hypot(c[0] - x, c[1] - z); if (dd < bd) { bd = dd; b = c; } }
   return b ? [b[0], b[1]] : [x, z];
 }
+// iç sur merdiveni, 2 m yakınındaki yatay iç sur duvarına yaslanır
+function aedStSnap(z) { let b = z, bd = 2; for (const q of AED.d.iw) if (Math.abs(q[1] - q[3]) < 0.05 && Math.abs(q[1] - z) < bd) { bd = Math.abs(q[1] - z); b = q[1]; } return b; }
 function aedSetPos(it, x, z, r) {
   const d = AED.d;
   if (it.k === 'o') { const a = AED.o[it.i]; a[1] = x; a[2] = z; a[3] = r; }
   else if (it.k === 'v') AED.v[it.id] = [x, z, ((Math.round(r / (Math.PI / 2)) % 4) + 4) % 4];
   else if (it.k === 'p') { const a = AED.p[it.i]; a[0] = x; a[1] = z; a[3] = r; }
   else if (it.k === 't') { const t = d.tw[it.i]; t[0] = x; if (t[4] !== 'b') t[1] = z; }
-  else if (it.k === 's' || it.k === 'i') { const L = it.k === 's' ? d.st : d.ist, q = L[it.i]; L[it.i] = [x, q[1] + x - q[0]]; }
-  else if (it.k === 'e') { // birleşik uçlar (aynı noktadaki öbür duvar uçları) birlikte gider
-    const q = d.ws[it.i >> 1], o = (it.i & 1) * 2, p = aedSnapEnd(it, x, z), ox = q[o], oz = q[o + 1];
-    for (const w of d.ws) for (const k of [0, 2]) if (w !== q && Math.hypot(w[k] - ox, w[k + 1] - oz) < 0.05) { w[k] = p[0]; w[k + 1] = p[1]; }
+  else if (it.k === 's') { const q = d.st[it.i]; d.st[it.i] = [x, q[1] + x - q[0]]; }
+  else if (it.k === 'i') { const q = d.ist[it.i]; d.ist[it.i] = [x, q[1] + x - q[0], aedStSnap(z - 2)]; }
+  else if (it.k === 'q') { d.ig = [x, Math.max(z, SG.WZ + 8)]; d.IZ = d.ig[1]; }
+  else if (it.k === 'u') d.itw[it.i] = [x, z];
+  else if (aedIsEnd(it.k)) { // birleşik uçlar (aynı noktadaki öbür duvar uçları) birlikte gider
+    const L = aedWL(it.k), q = L[it.i >> 1], o = (it.i & 1) * 2, p = aedSnapEnd(it, x, z), ox = q[o], oz = q[o + 1];
+    for (const w of L) for (const k of [0, 2]) if (w !== q && Math.hypot(w[k] - ox, w[k + 1] - oz) < 0.05) { w[k] = p[0]; w[k + 1] = p[1]; }
     q[o] = p[0]; q[o + 1] = p[1];
   }
-  else { const q = d.ws[it.i], dx = x - (q[0] + q[2]) / 2, dz = z - (q[1] + q[3]) / 2; q[0] += dx; q[2] += dx; q[1] += dz; q[3] += dz; }
+  else { const q = aedWL(it.k)[it.i], dx = x - (q[0] + q[2]) / 2, dz = z - (q[1] + q[3]) / 2; q[0] += dx; q[2] += dx; q[1] += dz; q[3] += dz; }
 }
 function aedBox(it, x, z, r) {
   const d = AED.d;
@@ -19145,21 +19330,24 @@ function aedBox(it, x, z, r) {
   if (it.k === 'v') { const v = VENUES_BASE[AED.ck].find(q => q.id === it.id), odd = Math.round(r / (Math.PI / 2)) & 1; return [x, z, odd ? v.hz : v.hx, odd ? v.hx : v.hz]; }
   if (it.k === 'p') return sgPropBox(x, z, AED.p[it.i][2], r).slice(0, 4);
   if (it.k === 't') return aedTwBox(x, z, d.tw[it.i]);
-  if (it.k === 's' || it.k === 'i') { const q = (it.k === 's' ? d.st : d.ist)[it.i]; return aedStBox(x, q[1] + x - q[0], it.k === 'i'); }
-  if (it.k === 'e') { const p = aedSnapEnd(it, x, z); return [p[0], p[1], 1.3, 1.3]; }
-  const q = d.ws[it.i], hx = Math.abs(q[2] - q[0]) / 2 + SG.WT, hz = Math.abs(q[3] - q[1]) / 2 + SG.WT; return [x, z, hx, hz];
+  if (it.k === 's') { const q = d.st[it.i]; return aedStBox(x, q[1] + x - q[0]); }
+  if (it.k === 'i') { const q = d.ist[it.i]; return aedStBox(x, q[1] + x - q[0], aedStSnap(z - 2)); }
+  if (it.k === 'q') return [x, z, 5.65, 1.7];
+  if (it.k === 'u') return [x, z, 1.45, 1.7];
+  if (aedIsEnd(it.k)) { const p = aedSnapEnd(it, x, z); return [p[0], p[1], 1.3, 1.3]; }
+  const q = aedWL(it.k)[it.i], m = it.k === 'h' ? 1 : SG.WT; return [x, z, Math.abs(q[2] - q[0]) / 2 + m, Math.abs(q[3] - q[1]) / 2 + m];
 }
 // kapı önleri ve iç sur: üstlerine bir şey konunca uyarılır
 function aedStatic() {
   const W = SG, R = [[-3.5, 3.5, W.WZ, W.WZ + W.WT + 5, 'kapının önü']];
-  if (W.city) { const iw = W.iwx || [-W.CW, W.CW]; R.push([iw[0], iw[1], W.IZ - 1.2, W.IZ + 1.2, 'iç sur'], [-3.5, 3.5, W.IZ - 5, W.IZ + 5, 'iç kapının önü']); }
+  if (W.ig) R.push([W.ig[0] - 3.5, W.ig[0] + 3.5, W.ig[1] - 5, W.ig[1] + 5, 'iç kapının önü']);
   return R;
 }
 // kutu bir sur kenarının gövdesine değiyor mu (ayrık eksenler)
-function aedBandHit(b, s) {
+function aedBandHit(b, s, w = SG.WT) {
   const [x, z, hx, hz] = b, cx = s.a[0] + s.d[0] * s.L / 2, cz = s.a[1] + s.d[1] * s.L / 2;
   for (const [ux, uz] of [[1, 0], [0, 1], s.d, s.n]) {
-    const ra = hx * Math.abs(ux) + hz * Math.abs(uz), rb = s.L / 2 * Math.abs(s.d[0] * ux + s.d[1] * uz) + SG.WT * Math.abs(s.n[0] * ux + s.n[1] * uz);
+    const ra = hx * Math.abs(ux) + hz * Math.abs(uz), rb = s.L / 2 * Math.abs(s.d[0] * ux + s.d[1] * uz) + w * Math.abs(s.n[0] * ux + s.n[1] * uz);
     if (Math.abs((x - cx) * ux + (z - cz) * uz) >= ra + rb - 0.02) return false;
   }
   return true;
@@ -19167,17 +19355,20 @@ function aedBandHit(b, s) {
 const aedOver = (a, b) => Math.abs(a[0] - b[0]) < a[2] + b[2] - 0.02 && Math.abs(a[1] - b[1]) < a[3] + b[3] - 0.02;
 // '' = sorun yok; yoksa çakışmanın kısa açıklaması (uyarıdır, engel değil)
 function aedConf(it, b, list) {
-  if (it.k === 'e' || it.k === 'g') return '';
-  const wallish = it.k === 't' || it.k === 's' || it.k === 'i';
+  if (aedIsEnd(it.k) || aedIsBody(it.k)) return '';
+  const wallish = 'tsiqu'.includes(it.k);
   if (!wallish && !sgPolyIn(b[0], b[1])) return 'surların dışında';
   if (!wallish) for (const s of SG.segs) if (aedBandHit(b, s)) return 'surla çakışıyor';
-  for (const r of aedStatic()) if (!(it.k === 'i' && r[4] === 'iç sur') && aedOver(b, [(r[0] + r[1]) / 2, (r[2] + r[3]) / 2, (r[1] - r[0]) / 2, (r[3] - r[2]) / 2])) return r[4] + ' ile çakışıyor';
-  for (const q of list || aedItems()) if (q.k !== 'e' && q.k !== 'g' && !aedSame(q, it) && aedOver(b, q.b)) return aedName(q) + ' ile çakışıyor';
+  if (!wallish) for (const s of SG.isegs) if (aedBandHit(b, s, 1)) return 'iç surla çakışıyor';
+  if (it.k === 'i' && !AED.drag && SG.istOk[it.i] === false) return 'tepesi bir iç sur duvarına değmiyor';
+  for (const r of aedStatic()) if (it.k !== 'q' && aedOver(b, [(r[0] + r[1]) / 2, (r[2] + r[3]) / 2, (r[1] - r[0]) / 2, (r[3] - r[2]) / 2])) return r[4] + ' ile çakışıyor';
+  for (const q of list || aedItems()) if (!aedIsEnd(q.k) && !aedIsBody(q.k) && !aedSame(q, it) && aedOver(b, q.b)) return aedName(q) + ' ile çakışıyor';
   return '';
 }
 function aedConflicts() {
   const L = aedItems(), out = [];
   for (const it of L) { const why = aedConf(it, it.b, L); if (why) out.push({ it, why }); }
+  if (AED.city && SG.ipock > 40) out.push({ it: { k: 'h', i: -1 }, why: 'kapısı olmayan kapalı bir alan var, oraya girilemez' });
   return out;
 }
 // --- Çizgiler: yapı beyaz, mekân yeşil, eşya mavi, kule/merdiven turuncu, sur köşesi pembe; seçili sarı, çakışan kırmızı ---
@@ -19190,17 +19381,22 @@ function aedLineMesh(P, C) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
   const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, depthTest: false, transparent: true })); m.renderOrder = 999; return m;
 }
-const AED_COL = { o: [0.95, 0.95, 0.95], v: [0.3, 1, 0.4], p: [0.4, 0.7, 1], t: [1, 0.6, 0.2], s: [1, 0.6, 0.2], i: [1, 0.6, 0.2], e: [1, 0.4, 0.9] };
+const AED_COL = { o: [0.95, 0.95, 0.95], v: [0.3, 1, 0.4], p: [0.4, 0.7, 1], t: [1, 0.6, 0.2], s: [1, 0.6, 0.2], i: [1, 0.6, 0.2], e: [1, 0.4, 0.9], f: [0.7, 0.5, 1], q: [1, 0.6, 0.2], u: [1, 0.6, 0.2] };
 function aedLines() {
   if (AED.lines) { scene.remove(AED.lines); AED.lines.geometry.dispose(); }
   const P = [], C = [], bad = AED.conf || [];
-  for (const it of aedItems()) if (it.k !== 'g') aedRect(P, C, it.b, aedSame(it, AED.sel) ? [1, 0.85, 0.2] : bad.some(c => aedSame(c.it, it)) ? [1, 0.15, 0.15] : AED_COL[it.k]);
+  for (const it of aedItems()) if (!aedIsBody(it.k)) aedRect(P, C, it.b, aedSame(it, AED.sel) ? [1, 0.85, 0.2] : bad.some(c => aedSame(c.it, it)) ? [1, 0.15, 0.15] : AED_COL[it.k]);
   for (const r of aedStatic()) aedRect(P, C, [(r[0] + r[1]) / 2, (r[2] + r[3]) / 2, (r[1] - r[0]) / 2, (r[3] - r[2]) / 2], [0.55, 0.45, 0.35], 0.12);
   for (const s of SG.segs) { // surun orta çizgisi ve iki yüzü
     const on = AED.sel && AED.sel.k === 'g' && AED.sel.i === s.i - 1;
     aedSeg(P, C, s.a, s.b, on ? [1, 0.85, 0.2] : s.i ? [1, 0.4, 0.9] : [0.7, 0.5, 0.3], on ? 0.4 : 0.3);
     if (on) aedSeg(P, C, s.a, s.b, [1, 0.85, 0.2], 0.45);
     for (const k of [-1, 1]) aedSeg(P, C, [s.a[0] + s.n[0] * SG.WT * k, s.a[1] + s.n[1] * SG.WT * k], [s.b[0] + s.n[0] * SG.WT * k, s.b[1] + s.n[1] * SG.WT * k], [0.6, 0.45, 0.4], 0.25);
+  }
+  for (const s of SG.isegs) { // iç sur: mor
+    const on = AED.sel && AED.sel.k === 'h' && AED.sel.i === s.i;
+    aedSeg(P, C, s.a, s.b, on ? [1, 0.85, 0.2] : [0.7, 0.5, 1], on ? 0.4 : 0.3); if (on) aedSeg(P, C, s.a, s.b, [1, 0.85, 0.2], 0.45);
+    for (const k of [-1, 1]) aedSeg(P, C, [s.a[0] + s.n[0] * k, s.a[1] + s.n[1] * k], [s.b[0] + s.n[0] * k, s.b[1] + s.n[1] * k], [0.45, 0.35, 0.65], 0.25);
   }
   AED.lines = aedLineMesh(P, C); scene.add(AED.lines);
 }
@@ -19228,7 +19424,7 @@ function aedBuildUI() {
   const ui = document.createElement('div'); ui.id = 'aedUI'; AED.ui = ui;
   const sep = '<option disabled>──────────</option>';
   const opts = Object.entries(AED_OBS_TR).map(([k, n]) => `<option value="o:${k}">${n}</option>`).join('') + sep + Object.entries(AED_PROP_TR).map(([k, n]) => `<option value="p:${k}">${n}</option>`).join('') + sep
-    + ['g', 't', 'ts', 'b', 's'].concat(AED.city ? ['i'] : []).map(k => `<option value="w:${k}">${AED_WALL_TR[k]}</option>`).join('');
+    + ['g', 't', 'ts', 'b', 's'].concat(AED.city ? ['h', 'q', 'u', 'i'] : []).map(k => `<option value="w:${k}">${AED_WALL_TR[k]}</option>`).join('');
   const d = AED.d, num = (id, lab, v, mn, mx) => `<label>${lab}<input type="number" id="${id}" value="${v}" min="${mn}" max="${mx}" step="1"></label>`;
   ui.innerHTML = `<div class="t">🛠️ Avlu düzenleyici · ${AED.city ? 'Şehir' : 'Kale'}</div>
 <div class="sel" id="aedSel"></div>
@@ -19239,17 +19435,22 @@ function aedBuildUI() {
 <div class="h">Surlar</div>
 <div class="r"><button class="btn" id="aedWallAdd">🧱 Duvar ekle</button><button class="btn" id="aedVtx">✂️ Duvarı böl</button></div>
 ${num('aedW', 'Ön sur boyu (m)', Math.round(d.CW * 2), 60, 300)}
-${AED.city ? num('aedI', 'İç sur (kapıdan, m)', Math.round(d.IZ - SG.WZ), 10, 200) : ''}
-<div class="r"><button class="btn" id="aedWallB">🧱 Ölçüleri uygula</button></div>
+<div class="r"><button class="btn" id="aedWallB">🧱 Ölçüyü uygula</button></div>
+${AED.city ? `<div class="h">İç sur</div>
+<div class="r"><button class="btn" id="aedIAdd">🧱 Duvar ekle</button><button class="btn" id="aedIVtx">✂️ Duvarı böl</button></div>
+<div class="r"><button class="btn" id="aedIGate">🚪 Kapı ekle</button><button class="btn" id="aedITow">🏰 Kule ekle</button><button class="btn" id="aedISt">🪜 Merdiven ekle</button></div>` : ''}
 <div class="h">Düzen</div>
 <div class="r"><button class="btn primary" id="aedSave">💾 Kaydet</button><button class="btn" id="aedExp">📤 Dışa aktar</button></div>
 <div class="r"><button class="btn" id="aedReset">↺ Varsayılana dön</button><button class="btn" id="aedExit">✖ Çık (F9)</button></div>
 <div class="help">Sol tık: seç · sürükle: taşı (0,5 m adım) · boş yerde sürükle: kaydır · sağ tık sürükle: kamerayı döndür / yatır · tekerlek: yakınlaş · WASD (seçim yokken oklar da): kamerayı kaydır · seçiliyken oklar: parçayı 0,5 m kaydır (Shift ile 5 m) · seçilenin x / z / yön kutularına sayı yazıp Enter: o konuma koyar · Q / E: döndür · Esc: seçimi bırak · Ctrl+Z: geri al · Ctrl+Y (ya da Ctrl+Shift+Z): yinele.<br>
 Surlar ayrı ayrı duvarlardır. Duvarın ortasından tutup sürükle: bütün duvar kayar. Uçlarındaki pembe kareyi sürükle: duvar uzar, kısalır, yön değiştirir; uç başka bir duvarın ucuna 2 m yaklaşınca yapışır. R duvarı 15° döndürür. "Duvar ekle" yeni duvar koyar, "Duvarı böl" seçili duvarı ortasından ikiye ayırır (köşe yapmak için). Duvar seçiliyken kule eklersen kule duvarın ortasına konur. Ön sur düz kalır, kapısı ortadadır; iki ucundaki kuleler sabittir. Ön burçlar ve ön sur merdivenleri ön sur boyunca kayar.<br>
+${AED.city ? 'İç sur da (mor çizgiler) ayrı parçalardır ve dış surdan bağımsızdır: duvarını, kapısını, kulesini, merdivenini tek tek ekle, sil, böl, döndür, taşı. Duvar ucu iç kapının kulesine ve öbür iç sur uçlarına yapışır. İç kapı bir tanedir, yüzü hep ön sura bakar. İç merdiven yalnız sağa-sola uzanan iç sur duvarına yaslanır.<br>' : ''}
 Kırmızı çerçeve çakışma demektir (engel değil, uyarı). Kaydet bu bilgisayarda saklar; herkes için varsayılan yapmak için Dışa aktar dosyasını Claude'a gönder.</div>`;
   document.body.appendChild(ui);
   $('aedUndo').onclick = aedUndo; $('aedRedo').onclick = aedRedo; aedUndoBtns();
   $('aedRot').onclick = aedRotate; $('aedDel').onclick = aedDelete; $('aedAddB').onclick = aedAdd; $('aedWallB').onclick = aedWalls; $('aedVtx').onclick = aedAddVertex; $('aedWallAdd').onclick = () => { $('aedAdd').value = 'w:g'; aedAdd(); };
+  for (const [id, k] of [['aedIAdd', 'h'], ['aedIGate', 'q'], ['aedITow', 'u'], ['aedISt', 'i']]) if ($(id)) $(id).onclick = () => { $('aedAdd').value = 'w:' + k; aedAdd(); };
+  if ($('aedIVtx')) $('aedIVtx').onclick = aedAddVertex;
   $('aedSave').onclick = aedSave; $('aedExp').onclick = aedExport; $('aedReset').onclick = aedReset; $('aedExit').onclick = aedClose;
   ov.addEventListener('contextmenu', e => e.preventDefault());
   ov.addEventListener('pointerdown', aedDown); ov.addEventListener('pointermove', aedMove); ov.addEventListener('pointerup', aedUp); ov.addEventListener('pointercancel', aedUp);
@@ -19260,12 +19461,12 @@ function aedInfo() {
   const C = AED.conf || [];
   cf.className = 'cf' + (C.length ? '' : ' ok');
   cf.innerHTML = C.length ? `⚠️ <b>${C.length} çakışma</b><br>` + C.slice(0, 8).map(c => `${aedName(c.it)}: ${c.why}`).join('<br>') + (C.length > 8 ? '<br>…' : '') : '✅ Çakışma yok';
-  const it = AED.sel; if (!it) { el.innerHTML = '<i>Seçili bir şey yok. Bir yapıya, mekâna, eşyaya, kuleye, merdivene, sur duvarına ya da pembe duvar ucuna tıkla.</i>'; return; }
+  const it = AED.sel; if (!it) { el.innerHTML = '<i>Seçili bir şey yok. Bir yapıya, mekâna, eşyaya, kuleye, merdivene, sur duvarına ya da duvar ucundaki kareye tıkla.</i>'; return; }
   const [x, z, r] = aedPos(it), why = (C.find(c => aedSame(c.it, it)) || {}).why;
   // 1.67: seçilenin konumu kutulara yazılır; değiştirip Enter ya da "Konuma taşı" ile yerleştirilir
   const n = (id, lab, v, st, dis) => `<label>${lab}<input type="number" id="${id}" value="${+(+v).toFixed(2)}" step="${st}"${dis ? ' disabled' : ''}></label>`;
-  const q = it.k === 'g' && AED.d.ws[it.i], deg = Math.round(((r * 180 / Math.PI) % 360 + 360) % 360);
-  const fixZ = 'si'.includes(it.k) || (it.k === 't' && AED.d.tw[it.i][4] === 'b');
+  const q = aedIsBody(it.k) && aedWL(it.k)[it.i], deg = Math.round(((r * 180 / Math.PI) % 360 + 360) % 360);
+  const fixZ = aedFixZ(it);
   el.innerHTML = `<b>${aedName(it)}</b>${q ? ' · boy ' + Math.hypot(q[2] - q[0], q[3] - q[1]).toFixed(1) + ' m' : ''}`
     + (q ? `<div class="r">${n('aedP1', '1. uç x', q[0], 0.5)}${n('aedP2', 'z', q[1], 0.5)}</div><div class="r">${n('aedP3', '2. uç x', q[2], 0.5)}${n('aedP4', 'z', q[3], 0.5)}</div>`
       : `<div class="r">${n('aedPx', 'x', x, 0.5)}${n('aedPz', 'z', z, 0.5, fixZ)}</div>` + ('ovp'.includes(it.k) ? `<div class="r">${n('aedPr', 'Yön (°)', deg, it.k === 'v' && (it.id === 'market' || it.id === 'arena') ? 180 : 90)}</div>` : ''))
@@ -19277,9 +19478,9 @@ function aedInfo() {
 function aedPosInput() {
   const it = AED.sel; if (!it) return;
   const g = id => { const el = $(id); return el ? +el.value : NaN; };
-  if (it.k === 'g') {
+  if (aedIsBody(it.k)) {
     const v = ['aedP1', 'aedP2', 'aedP3', 'aedP4'].map(g); if (v.some(a => !Number.isFinite(a))) return showToast('Geçerli bir sayı yaz.');
-    AED.d.ws[it.i] = v.map(aedSnap);
+    aedWL(it.k)[it.i] = v.map(aedSnap);
   } else {
     const [x0, z0, r0] = aedPos(it), x = g('aedPx'), z = g('aedPz'), dg = g('aedPr');
     if (!Number.isFinite(x) || !Number.isFinite(z)) return showToast('Geçerli bir sayı yaz.');
@@ -19295,7 +19496,7 @@ function aedNudge(sx, sy, big) {
   const it = AED.sel; if (!it || AED.drag) return;
   const c = AED.cam, fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), vx = -fz * sx + fx * sy, vz = fx * sx + fz * sy, st = big ? 5 : 0.5;
   const ax = Math.abs(vx) >= Math.abs(vz), dx = ax ? Math.sign(vx) * st : 0, dz = ax ? 0 : Math.sign(vz) * st;
-  const fixZ = 'si'.includes(it.k) || (it.k === 't' && AED.d.tw[it.i][4] === 'b');
+  const fixZ = aedFixZ(it);
   if (fixZ && !dx) return showToast('Bu parça yalnız ön sur boyunca (sağa-sola) kayar.');
   const [x, z, r] = aedPos(it);
   aedSetPos(it, aedSnap(x + dx), fixZ ? z : aedSnap(z + dz), r); AED.dirty = true; aedApply();
@@ -19303,11 +19504,12 @@ function aedNudge(sx, sy, big) {
 // --- Fare ---
 function aedPick(p) {
   let best = null, ba = 1e9; const L = aedItems();
-  for (const it of L) if (it.k === 'e' && Math.abs(p.x - it.b[0]) <= 2 && Math.abs(p.z - it.b[1]) <= 2) return it; // önce duvar uçları
-  for (const it of L) { if (it.k === 'g') continue; const [x, z, hx, hz] = it.b, pad = it.k === 'p' ? 0.6 : 0; if (Math.abs(p.x - x) <= hx + pad && Math.abs(p.z - z) <= hz + pad && hx * hz < ba) { ba = hx * hz; best = it; } }
+  for (const it of L) if (aedIsEnd(it.k) && Math.abs(p.x - it.b[0]) <= 2 && Math.abs(p.z - it.b[1]) <= 2) return it; // önce duvar uçları
+  for (const it of L) { if (aedIsBody(it.k)) continue; const [x, z, hx, hz] = it.b, pad = it.k === 'p' ? 0.6 : 0; if (Math.abs(p.x - x) <= hx + pad && Math.abs(p.z - z) <= hz + pad && hx * hz < ba) { ba = hx * hz; best = it; } }
   if (best) return best;
   let bd = SG.WT + 1.2; // sonra duvarın gövdesi
   for (const s of SG.segs) { if (!s.i) continue; const rx = p.x - s.a[0], rz = p.z - s.a[1], t = rx * s.d[0] + rz * s.d[1], q = Math.abs(rx * s.n[0] + rz * s.n[1]); if (t > 0 && t < s.L && q < bd) { bd = q; best = { k: 'g', i: s.i - 1 }; } }
+  for (const s of SG.isegs) { const rx = p.x - s.a[0], rz = p.z - s.a[1], t = rx * s.d[0] + rz * s.d[1], q = Math.abs(rx * s.n[0] + rz * s.n[1]); if (t > 0 && t < s.L && q < Math.min(bd, 2.2)) { bd = q; best = { k: 'h', i: s.i }; } }
   return best;
 }
 function aedDown(e) {
@@ -19327,7 +19529,7 @@ function aedMove(e) {
   }
   const D = AED.drag; if (!D) return;
   const p = aedGround(e.clientX, e.clientY); if (!p) return;
-  const fixZ = 'si'.includes(D.it.k) || (D.it.k === 't' && AED.d.tw[D.it.i][4] === 'b'); // ön sur boyunca kayanlar
+  const fixZ = aedFixZ(D.it);
   D.x = aedSnap(p.x + D.ox); D.z = fixZ ? D.z0 : aedSnap(p.z + D.oz); D.moved = true;
   const b = aedBox(D.it, D.x, D.z, D.r); aedGhost(b, !aedConf(D.it, b));
 }
@@ -19342,10 +19544,11 @@ function aedUp() {
 function aedRotate() {
   const it = AED.sel; if (!it) return showToast('Önce bir şey seç.');
   const d = AED.d;
-  if (it.k === 'e') return showToast('Duvar ucu döndürülmez; sürükleyerek taşı ya da duvarı seçip döndür.');
-  if (it.k === 'g') { const q = d.ws[it.i], cx = (q[0] + q[2]) / 2, cz = (q[1] + q[3]) / 2, c = Math.cos(Math.PI / 12), s = Math.sin(Math.PI / 12), r = (x, z) => [aedSnap(cx + (x - cx) * c - (z - cz) * s), aedSnap(cz + (x - cx) * s + (z - cz) * c)]; d.ws[it.i] = [...r(q[0], q[1]), ...r(q[2], q[3])]; AED.dirty = true; return aedApply(); }
+  if (it.k === 'q' || it.k === 'u') return showToast(it.k === 'q' ? 'İç kapının yüzü hep ön sura bakar; döndürülmez.' : 'İç sur kulesi dönmez; sürükleyerek taşı.');
+  if (aedIsEnd(it.k)) return showToast('Duvar ucu döndürülmez; sürükleyerek taşı ya da duvarı seçip döndür.');
+  if (aedIsBody(it.k)) { const q = aedWL(it.k)[it.i], cx = (q[0] + q[2]) / 2, cz = (q[1] + q[3]) / 2, c = Math.cos(Math.PI / 12), s = Math.sin(Math.PI / 12), r = (x, z) => [aedSnap(cx + (x - cx) * c - (z - cz) * s), aedSnap(cz + (x - cx) * s + (z - cz) * c)]; aedWL(it.k)[it.i] = [...r(q[0], q[1]), ...r(q[2], q[3])]; AED.dirty = true; return aedApply(); }
   if (it.k === 't') { const t = d.tw[it.i]; if (t[4] === 'b') return showToast('Ön burçlar dönmez.'); [t[2], t[3]] = [t[3], t[2]]; }
-  else if (it.k === 's' || it.k === 'i') { const L = it.k === 's' ? d.st : d.ist, q = L[it.i]; L[it.i] = [q[1], q[0]]; } // merdivenin yönü çevrilir
+  else if (it.k === 's' || it.k === 'i') { const L = it.k === 's' ? d.st : d.ist, q = L[it.i]; L[it.i] = [q[1], q[0], ...q.slice(2)]; } // merdivenin yönü çevrilir
   else { const [x, z, r] = aedPos(it), step = it.k === 'v' && (it.id === 'market' || it.id === 'arena') ? Math.PI : Math.PI / 2; aedSetPos(it, x, z, Math.round((((r + step) % TAU + TAU) % TAU) / (Math.PI / 2)) * Math.PI / 2); }
   AED.dirty = true; aedApply();
 }
@@ -19353,8 +19556,9 @@ function aedDelete() {
   const it = AED.sel; if (!it) return showToast('Önce bir şey seç.');
   if (it.k === 'v') return showToast('Mekânlar silinemez (oyunda gerekiyorlar); başka yere taşıyabilirsin.');
   const d = AED.d, n = aedName(it);
-  if (it.k === 'e') d.ws.splice(it.i >> 1, 1); // uç seçiliyse duvarı siler
-  else ({ o: AED.o, p: AED.p, t: d.tw, s: d.st, i: d.ist, g: d.ws })[it.k].splice(it.i, 1);
+  if (aedIsEnd(it.k)) aedWL(it.k).splice(it.i >> 1, 1); // uç seçiliyse duvarı siler
+  else if (it.k === 'q') d.ig = null;
+  else ({ o: AED.o, p: AED.p, t: d.tw, s: d.st, i: d.ist, g: d.ws, h: d.iw, u: d.itw })[it.k].splice(it.i, 1);
   AED.sel = null; AED.dirty = true; aedApply(); showToast('🗑️ ' + n + ' silindi.');
 }
 function aedAdd() {
@@ -19364,12 +19568,29 @@ function aedAdd() {
   if (k === 'o') { it = { k, i: AED.o.length }; AED.o.push([key, cx, cz, 0]); }
   else if (k === 'p') { it = { k, i: AED.p.length }; AED.p.push([cx, cz, key, 0]); }
   else if (key === 'g') { it = { k: 'g', i: d.ws.length }; d.ws.push([cx - 15, cz, cx + 15, cz]); }
+  else if (key === 'h') { it = { k: 'h', i: d.iw.length }; d.iw.push([cx - 10, cz, cx + 10, cz]); }
+  else if (key === 'q') {
+    if (d.ig) { AED.sel = { k: 'q', i: 0 }; aedLines(); aedInfo(); return showToast('Zaten bir iç kapı var (seçildi); sürükleyerek taşıyabilirsin.'); }
+    it = { k: 'q', i: 0 }; d.ig = [cx, Math.max(cz, SG.WZ + 8)]; d.IZ = d.ig[1];
+  }
+  else if (key === 'u') {
+    const S = AED.sel && (AED.sel.k === 'h' ? aedPos(AED.sel) : AED.sel.k === 'f' ? aedPos(AED.sel) : null); // seçili iç sur duvarının ortasına ya da ucuna
+    it = { k: 'u', i: d.itw.length }; d.itw.push(S ? [S[0], S[1]] : [cx, cz]);
+  }
+  else if (key === 'i') { // seçili (yoksa görünen yere en yakın) yatay iç sur duvarına yaslanır
+    const flat = q => Math.abs(q[1] - q[3]) < 0.05 && Math.abs(q[2] - q[0]) > 9, sq = AED.sel && AED.sel.k === 'h' && d.iw[AED.sel.i];
+    if (sq && !flat(sq)) return showToast('İç merdiven yalnız sağa-sola uzanan (en az 9 m) iç sur duvarına yaslanır.');
+    const gap = q => Math.hypot(clamp(cx, Math.min(q[0], q[2]), Math.max(q[0], q[2])) - cx, q[1] - cz), q = sq || d.iw.filter(flat).sort((a, b) => gap(a) - gap(b))[0];
+    if (!q) return showToast('Önce sağa-sola uzanan bir iç sur duvarı ekle.');
+    const x0 = Math.min(q[0], q[2]), x1 = Math.max(q[0], q[2]), x = aedSnap(sq ? (x0 + x1) / 2 - 3 : clamp(cx, x0 + 1, x1 - 8));
+    it = { k: 'i', i: d.ist.length }; d.ist.push([x, x + 6, q[1]]);
+  }
   else if (key === 't' || key === 'ts') {
     const S = AED.sel && AED.sel.k === 'g' && d.ws[AED.sel.i], x = S ? aedSnap((S[0] + S[2]) / 2) : cx, z = S ? aedSnap((S[1] + S[3]) / 2) : cz; // seçili duvarın ortasına
     it = { k: 't', i: d.tw.length, on: !!S }; d.tw.push(key === 't' ? [x, z, 7, 7, 't', H + 3.2] : [x, z, 5, 5, 't', H + 2.6]);
   }
   else if (key === 'b') { it = { k: 't', i: d.tw.length }; d.tw.push([clamp(cx, -d.CW + 8, d.CW - 8), 0, 5.8, 3.8, 'b']); }
-  else { const x = clamp(cx, -d.CW + 6, d.CW - 6), L = key === 's' ? 8.4 : 6, A = key === 's' ? d.st : d.ist; it = { k: key, i: A.length }; A.push([x, x + (x < 0 ? -L : L)]); }
+  else { const x = clamp(cx, -d.CW + 6, d.CW - 6), L = 8.4; it = { k: 's', i: d.st.length }; d.st.push([x, x + (x < 0 ? -L : L)]); }
   if ('op'.includes(it.k) || (it.k === 't' && key !== 'b' && !it.on)) { // görünen yerin yakınında boş yer (bulunamazsa ortaya konur, çakışma uyarısı çıkar)
     AVLU[AED.ck] = { d, o: AED.o, v: AED.v, p: AED.p }; sgLayoutApply(AED.ck); sgDims(AED.city);
     search: for (let rad = 0; rad <= 60; rad += 2) for (let a = 0; a < (rad ? 16 : 1); a++) {
@@ -19384,22 +19605,21 @@ function aedAdd() {
 // seçili duvarı ortasından ikiye böler; ortadaki ortak uç seçilir (sürükleyince köşe olur)
 function aedAddVertex() {
   const d = AED.d, it = AED.sel;
-  if (!it || (it.k !== 'g' && it.k !== 'e')) return showToast('Önce bölünecek duvarı seç.');
-  const i = it.k === 'g' ? it.i : it.i >> 1, q = d.ws[i], m = [aedSnap((q[0] + q[2]) / 2), aedSnap((q[1] + q[3]) / 2)];
-  d.ws.splice(i, 1, [q[0], q[1], m[0], m[1]], [m[0], m[1], q[2], q[3]]);
-  AED.sel = { k: 'e', i: i * 2 + 1 }; AED.dirty = true; aedApply();
-  showToast('✂️ Duvar ikiye bölündü; ortadaki pembe ucu sürükleyerek köşe yap.');
+  if (!it || !(aedIsBody(it.k) || aedIsEnd(it.k))) return showToast('Önce bölünecek duvarı seç.');
+  const L = aedWL(it.k), i = aedIsBody(it.k) ? it.i : it.i >> 1, q = L[i], m = [aedSnap((q[0] + q[2]) / 2), aedSnap((q[1] + q[3]) / 2)];
+  L.splice(i, 1, [q[0], q[1], m[0], m[1]], [m[0], m[1], q[2], q[3]]);
+  AED.sel = { k: L === d.ws ? 'e' : 'f', i: i * 2 + 1 }; AED.dirty = true; aedApply();
+  showToast('✂️ Duvar ikiye bölündü; ortadaki ucu sürükleyerek köşe yap.');
 }
 function aedWalls() {
   const W = SG, v = id => { const el = $(id); return el ? +el.value : NaN; }, d = AED.d;
   const w = v('aedW'); if (Number.isFinite(w)) { const o = d.CW; d.CW = clamp(Math.round(w) / 2, 30, 150); // ön sur köşesine bağlı duvar uçları da kayar
     for (const q of d.ws) for (const k of [0, 2]) if (Math.abs(q[k + 1] - W.WZ) < 1 && Math.abs(Math.abs(q[k]) - o) < 1) q[k] = Math.sign(q[k]) * d.CW; }
-  if (AED.city) { const i = v('aedI'); if (Number.isFinite(i)) d.IZ = W.WZ + clamp(Math.round(i), 10, 200); }
   AED.dirty = true; aedApply(); aedSyncInputs(); showToast('🧱 Sur ölçüleri güncellendi.');
 }
 function aedSyncInputs() {
   const d = AED.d, s = (id, x) => { const el = $(id); if (el) el.value = Math.round(x); };
-  s('aedW', d.CW * 2); s('aedI', d.IZ - SG.WZ);
+  s('aedW', d.CW * 2);
 }
 function aedStored() { try { const s = JSON.parse(localStorage.getItem(AVLU_KEY) || 'null'); return s && s.v === 1 ? s : { v: 1 }; } catch (e) { return { v: 1 }; } }
 function aedSave() {

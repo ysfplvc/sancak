@@ -568,7 +568,7 @@ function frame(now) {
         else if (S.meth === 'cat') { pct = P(S.brHp, S.brMax); txt = `🪨 Mancınık suru dövüyor — sur sağlığı %${pct}`; }
         else txt = `🐏 Koçbaşı kapıda — kapı sağlığı %${pct}`;
       } else if (over || ulist.some(u => !u.dead && u.team === 0 && u.z > SG.WZ + SG.WT && !u.onWall && !u.stair)) {
-        if (S.inner && !S.igOpen) { pct = P(S.igHp, S.igMax); txt = `🚪 Surlar aşıldı! İç kapı sağlığı %${pct} — iç surdaki okçulara dikkat`; }
+        if (sgSep() && !S.igOpen) { pct = P(S.igHp, S.igMax); txt = `🚪 Surlar aşıldı! İç kapı sağlığı %${pct} — iç surdaki okçulara dikkat`; }
         else { pct = 0; txt = '💥 Surlar aşıldı! Kaledeki düşmanları temizle!'; }
       } else if (S.meth === 'lad') txt = (mine0 && (mine0.onWall || mine0.stair)) ? '🧱 Sur yolundasın: avluya inmek için taş merdivenin başından içeri yürü.' : '🪜 Merdivenlere koş: merdivenin dibinde sura doğru yürüyünce tırmanırsın. Avluya surdaki taş merdivenlerden inilir.';
       else if (S.meth === 'tow') { pct = P(S.towZ + 8, 22.6); txt = S.towOn ? '🗼 Kule surlarda: arkasından gir, merdivenle çık, köprüden sura geç! Avluya taş merdivenden in.' : `🗼 Kuleyi surlara it — ${Math.max(0, Math.round(14.6 - S.towZ))} m kaldı`; }

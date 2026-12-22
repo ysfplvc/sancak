@@ -525,9 +525,9 @@ function walkGuard(u, dt) {
     return;
   }
   let [gx, gz] = u.wp[u.wi];
-  if (siegeState.inner && (u.z < SG.IZ) !== (gz < SG.IZ)) { // iç surdan kapıdan geçer: önce kapının bu yanına, sonra öbür yanına
-    const near = u.z < SG.IZ ? -1 : 1;
-    siegeMove(u, 0, Math.abs(u.x) > 1.2 ? SG.IZ + near * 2.5 : SG.IZ - near * 2.5, dt, u.civ ? 1.25 : 1.6); return;
+  if (sgSep() && sgIn2(u.x, u.z) !== sgIn2(gx, gz)) { // iç surdan kapıdan geçer: önce kapının bu yanına, sonra öbür yanına
+    const near = sgIn2(u.x, u.z) ? 1 : -1;
+    siegeMove(u, SG.ig[0], Math.abs(u.x - SG.ig[0]) > 1.2 ? SG.IZ + near * 2.5 : SG.IZ - near * 2.5, dt, u.civ ? 1.25 : 1.6); return;
   }
   if (Math.hypot(gx - u.x, gz - u.z) < 0.8) { u.wait = (u.wait || 0) + dt; u.vx *= 0.7; u.vz *= 0.7; if (u.wait > (u.civ ? 2 + (u.id % 7) : 3 + (u.id % 4))) { u.wait = 0; u.wi = (u.wi + 1) % u.wp.length; } return; }
   siegeMove(u, gx, gz, dt, u.civ ? 1.25 : 1.6);

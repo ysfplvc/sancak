@@ -374,7 +374,7 @@ function routUpdate(u, dt) {
   if (S.active && u.team === S.at && !u.onWall && !u.stair && !u.mounted && (S.gateBroken || S.brOpen)) {
     const lz = u.z * S.sw, ex = S.gateBroken ? 0 : S.brX;
     if (lz > SG.WZ - SG.WT - 0.5) {
-      if (S.inner && lz > SG.IZ - 0.5) { siegeMove(u, 0, Math.abs(u.x) > 1.5 ? SG.IZ + 2 : SG.IZ - 3, dt, 4.3); return; }
+      if (sgSep() && S.igOpen && sgIn2(u.x, lz)) { siegeMove(u, SG.ig[0], Math.abs(u.x - SG.ig[0]) > 1.5 ? SG.IZ + 2 : SG.IZ - 3, dt, 4.3); return; }
       siegeMove(u, ex, Math.abs(u.x - ex) > 1.4 && lz > SG.WZ + SG.WT ? SG.WZ + SG.WT + 2.5 : SG.WZ - SG.WT - 4, dt, 4.3); return;
     }
   }
@@ -748,7 +748,7 @@ function stepSiegeRam(dt) {
     const D = 1 - S.at;
     const ground = units.some(u => !u.dead && u.team === D && !u.onWall && u.player < 0 && !u.rout);
     const inside = units.some(u => !u.dead && u.team === S.at && u.z * S.sw > SG.WZ + SG.WT && !u.onWall);
-    if (!ground && inside) for (const w of units) if (!w.dead && w.onWall && w.team === D && !(S.inner && !S.igOpen && w.wz === SG.IZ)) { const z = (w.wz || SG.WZ) === SG.WZ || w.kuleT ? SG.WZ + SG.WT + 2.9 : w.wz + 3.7; w.onWall = 0; w.kuleT = 0; w.post = undefined; w.yOffset = 0; w.wz = undefined; w.roof = 0; w.tl = null; w.z = z * S.sw; w.plz = z; } // 1.36.2: sur bilgisi de silinir
+    if (!ground && inside) for (const w of units) if (!w.dead && w.onWall && w.team === D && !(sgSep() && !S.igOpen && w.wz === SG.IZ)) { const iw = !((w.wz || SG.WZ) === SG.WZ || w.kuleT), g = iw ? sgIDrop(w.x, w.z * S.sw) : null, z = iw ? g[1] : SG.WZ + SG.WT + 2.9; if (g) w.x = g[0]; w.onWall = 0; w.kuleT = 0; w.post = undefined; w.yOffset = 0; w.wz = undefined; w.roof = 0; w.tl = null; w.z = z * S.sw; w.plz = z; } // 1.36.2: sur bilgisi de silinir
   }
 }
 // 1.36.10: mancınık sura vurmaya başlayınca gedik bölgesindeki askerler sur boyunca sağlam bölüme kaçar;
@@ -776,7 +776,7 @@ function siegeArrowBlock(a) {
   }
   // Mazgal dişleri sur yolundakileri dışarıdan gelen oka karşı korur
   if (!brk && !a.w && a.y >= W.WH && a.y < W.WH + 1.0 && Math.abs(lz - (W.WZ - W.WT + 0.25)) < 0.3 && ((a.x + 60) % 2.4) < 1.2) return true;
-  if (S.inner && Math.abs(lz - W.IZ) < 1.0 && a.y < 4.4 && !(Math.abs(a.x) < 2.8 && S.igOpen)) return true;
+  if (S.inner && a.y < 4.4 && sgIHit(a.x, lz, 1.0)) return true;
   if (S.meth === 'tow' && Math.abs(a.x - S.towX) < 2 && Math.abs(lz - S.towZ) < 2 && a.y < W.WH + 2.4) return true;
   if (lz > W.WZ) for (const o of W.obs || []) if (Math.abs(a.x - o[0]) < o[2] && Math.abs(lz - o[1]) < o[3] && a.y < (o[4] === 'keep' ? 13 : 4.2)) return true;
   if (!a.w) for (const t of W.tw) if (Math.abs(a.x - t[0]) < t[2] && Math.abs(lz - t[1]) < t[3] && a.y < W.WH + 3.4) return true;

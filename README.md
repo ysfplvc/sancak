@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.68.0**
+**Version: 1.69.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,11 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.69.0
+- **Inner wall as free pieces (courtyard editor, city):** inner wall sections, inner gate, inner towers and inner stairs can each be added, deleted and moved; wall sections can also be split and turned. The inner wall no longer has to reach the side walls. Older saved layouts are converted automatically
+- Collision, wall-walk, arrows, archer posts and soldier pathfinding follow the actual inner wall pieces. In a siege the inner gate only has to be broken when the walls really close off the area behind it; otherwise soldiers walk around the wall
+- The editor warns about a closed area without a gate and about inner stairs that touch no inner wall
 
 ### 1.68.0
 - **New story:** a 4-page intro and 19 main steps with full dialogues, from the burning of Yeşilova to uniting the realm. Conversations open in one window: the other person on the left, you on the right

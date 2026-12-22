@@ -286,10 +286,10 @@ function strike(u) {
       return;
     }
     // 1.6: şehrin iç kapısı
-    if (S.inner && !S.igOpen && Math.abs(u.x) < 3.4 && Math.abs(lz - (SG.IZ - 1.5)) < 2.2) {
+    if (S.inner && SG.ig && !S.igOpen && Math.abs(u.x - SG.ig[0]) < 3.4 && Math.abs(lz - (SG.IZ - 1.5)) < 2.2) {
       S.igHp = Math.max(0, S.igHp - 14 * moraleDmgMul);
       if (u.player >= 0) bxp.cmd[u.player] += 4;
-      ev(['ram', 0, SG.IZ * S.sw]);
+      ev(['ram', SG.ig[0], SG.IZ * S.sw]);
       if (S.igHp <= 0) { S.igOpen = 1; ev(['k', '💥 İç kapı kırıldı! İç avluya girin!']); }
       return;
     }

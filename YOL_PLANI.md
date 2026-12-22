@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 22 Aralık 2026 · Şu anki sürüm: 1.68.0 (yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 22 Aralık 2026 · Şu anki sürüm: 1.69.0 (yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -81,6 +81,11 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 - ✅ **Birden çok kayıt yuvası** (zaten 1.33'ten beri var: 1 otomatik + 2 elle kayıt) — *Sonnet.* (Önce şu anki kayıt düzenine bakılacak.)
 
 ---
+
+## ✅ Avlu düzenleyicide bağımsız iç sur — 1.69.0 (yayında)
+- ✅ İç sur duvarı, iç kapı, iç sur kulesi ve iç merdiven tek tek eklenir, silinir, taşınır; duvar bölünür ve döndürülür. İç sur yan surlara bağlı değildir. Veri: `d.iw`, `d.ig`, `d.itw`, `d.ist` (05, `sgInnerUp`, `sgInnerBuild`).
+- ✅ Çarpışma, okçu yerleri, oklar ve asker yolu yeni parçalara uyar. İç sur bir alanı kapatmıyorsa askerler kapıyı kırmak yerine çevresinden dolaşır (`sgIn2`, `sgIRoute`).
+- İç kapı bir tanedir ve yüzü ön sura bakar; iç merdiven yalnız sağa-sola uzanan duvara yaslanır.
 
 ## ✅ Yeni hikâye, Kutay ve Rehber — 1.68.0 (yayında)
 - ✅ 4 sayfalık giriş, 19 adımlık ana hikâye, konuşma penceresi ve iki son.
