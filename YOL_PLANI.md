@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 22 Aralık 2026 · Şu anki sürüm: 1.68.0 (yayında değil) · Sıradaki: telefonda deneme*
+*Son güncelleme: 22 Aralık 2026 · Şu anki sürüm: 1.68.0 (yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -82,7 +82,7 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 
 ---
 
-## ✅ Yeni hikâye, Kutay ve Rehber — 1.68.0 (yayında değil)
+## ✅ Yeni hikâye, Kutay ve Rehber — 1.68.0 (yayında)
 - ✅ 4 sayfalık giriş, 19 adımlık ana hikâye, konuşma penceresi ve iki son.
 - ✅ 7 adımda Onurlu / Sert / Kurnaz seçimi. Etkileri: korku (haraç), kervan dostluğu (ucuz erzak), avcı dostluğu (savaşta yardım). Komutan sayfasında görünür.
 - ✅ Kutay: tek kişilikte ücretsiz, sınıra girmeyen, yanında savaşan yoldaş. İki kişilikte onun rolünü misafir oynar.
