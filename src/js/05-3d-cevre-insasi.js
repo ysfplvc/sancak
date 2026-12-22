@@ -1387,20 +1387,76 @@ function sgPolyGeo(tile) {
   const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / tile, uv.getY(i) / tile);
   return g;
 }
-// 1.70.0: düzenin zemini. rd: { c: taş yollar [x0, z0, x1, z1, en], m: toprak yollar, p: taş meydanlar [x, z, yarıçap], y: toprak avlular [x, z, yarıX, yarıZ] }; kalan yer çimendir.
-// Doku dünya koordinatından gelir: üst üste binen parçalar aynı görünür, ek yeri belli olmaz
-function sgGround(B, rd) {
-  const flat = (pts, tile) => { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], -p[1]))), g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / tile, uv.getY(i) / tile); return g; };
-  const disc = (x, z, r, n) => Array.from({ length: n }, (_, i) => [x + Math.sin(i / n * TAU) * r, z + Math.cos(i / n * TAU) * r]);
-  const strip = (mk, q, tile, y) => {
-    const [x0, z0, x1, z1, w] = q, L = Math.hypot(x1 - x0, z1 - z0) || 1, nx = -(z1 - z0) / L * w / 2, nz = (x1 - x0) / L * w / 2;
-    B.add(mk, flat([[x0 + nx, z0 + nz], [x1 + nx, z1 + nz], [x1 - nx, z1 - nz], [x0 - nx, z0 - nz]], tile), 0, y, 0);
-    B.add(mk, flat(disc(x0, z0, w / 2, 14), tile), 0, y, 0); B.add(mk, flat(disc(x1, z1, w / 2, 14), tile), 0, y, 0);
+// 1.70.0: düzenin zemini. rd: { c: taş yollar, m: toprak yollar, p: taş meydanlar [x, z, yarıçap], y: toprak avlular [x, z, yarıX, yarıZ] }; kalan yer çimendir.
+// 1.71.0: yol [en, [x, z], [x, z], ...] (noktalardan geçen yumuşak eğri); eski biçim [x0, z0, x1, z1, en] de okunur.
+// Zemin saydamlık haritasıyla çizilir: kenarlar düzensizdir, toprak çimene karışır, patikanın ortasında ot kalır.
+function sgRoadLine(q) {
+  if (!Array.isArray(q[1])) return { w: q[4], P: [[q[0], q[1]], [q[2], q[3]]] };
+  const K = q.slice(1), n = K.length, P = [];
+  for (let i = 0; i < n - 1; i++) {
+    const a = K[Math.max(0, i - 1)], b = K[i], c = K[i + 1], d = K[Math.min(n - 1, i + 2)], m = Math.max(2, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / 3));
+    for (let k = 0; k < m; k++) { const t = k / m, f = h => 0.5 * (2 * b[h] + (c[h] - a[h]) * t + (2 * a[h] - 5 * b[h] + 4 * c[h] - d[h]) * t * t + (3 * b[h] - a[h] - 3 * c[h] + d[h]) * t * t * t); P.push([f(0), f(1)]); }
+  }
+  P.push(K[n - 1]); return { w: q[0], P };
+}
+function sgNoise(x, z) { // yumuşak rastgele örüntü, 0..1
+  const X = Math.floor(x), Z = Math.floor(z), h = (a, b) => { let v = Math.imul(a, 374761393) + Math.imul(b, 668265263) | 0; v = Math.imul(v ^ v >>> 13, 1274126177); return ((v ^ v >>> 16) >>> 0) / 4294967295; };
+  let u = x - X, w = z - Z; u = u * u * (3 - 2 * u); w = w * w * (3 - 2 * w);
+  return (h(X, Z) * (1 - u) + h(X + 1, Z) * u) * (1 - w) + (h(X, Z + 1) * (1 - u) + h(X + 1, Z + 1) * u) * w;
+}
+let sgGroundC = null; // { key, g }: yalnız yol verisi değişince yeniden hesaplanır
+function sgGround(rd, CW) {
+  const key = JSON.stringify([rd, CW]); if (sgGroundC && sgGroundC.key === key) return sgGroundC.g;
+  if (sgGroundC) for (const m of sgGroundC.g.children) { m.geometry.dispose(); m.material.alphaMap.dispose(); m.material.dispose(); }
+  const zf = SG.WZ - SG.WT - 4, mud = [...(rd.m || []), [7, [0, -60], [1, -35], [-0.6, -12], [0, zf + 4]], [7, [-CW - 2, zf], [-CW / 2, zf - 0.6], [0, zf], [CW / 2, zf - 0.6], [CW + 2, zf]]].map(sgRoadLine), cob = (rd.c || []).map(sgRoadLine);
+  const xs = [], zs = []; for (const r of [...mud, ...cob]) for (const p of r.P) { xs.push(p[0] - r.w, p[0] + r.w); zs.push(p[1] - r.w, p[1] + r.w); }
+  for (const [x, z, a, b] of [...(rd.p || []).map(q => [q[0], q[1], q[2], q[2]]), ...(rd.y || [])]) { xs.push(x - a - 4, x + a + 4); zs.push(z - b - 4, z + b + 4); }
+  const x0 = Math.min(...xs), z0 = Math.min(...zs), LX = Math.max(...xs) - x0, LZ = Math.max(...zs) - z0, st = Math.max(0.25, LX / 1024, LZ / 1024), nx = Math.ceil(LX / st), nz = Math.ceil(LZ / st);
+  const fd = new Float32Array(nx * nz).fill(9), fc = new Float32Array(nx * nz).fill(9), dm = new Float32Array(nx * nz).fill(9);
+  const stamp = (F, x, z, hx, hz, fn) => {
+    const a = Math.max(0, Math.floor((x - hx - x0) / st)), b = Math.min(nx - 1, Math.ceil((x + hx - x0) / st)), c = Math.max(0, Math.floor((z - hz - z0) / st)), d = Math.min(nz - 1, Math.ceil((z + hz - z0) / st));
+    for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) { const v = fn(x0 + (i + 0.5) * st - x, z0 + (j + 0.5) * st - z), k = j * nx + i; if (v < F[k]) F[k] = v; }
   };
-  for (const q of rd.m || []) strip('yard', q, 9, 0.03);
-  for (const [x, z, hx, hz] of rd.y || []) { const e = Math.min(hx, hz, 3), a = x - hx, b = x + hx, c = z - hz, d = z + hz; B.add('yard', flat([[a + e, c], [b - e, c], [b, c + e], [b, d - e], [b - e, d], [a + e, d], [a, d - e], [a, c + e]], 9), 0, 0.03, 0); }
-  for (const q of rd.c || []) strip('cobble', q, 4, 0.07);
-  for (const [x, z, r] of rd.p || []) B.add('cobble', flat(disc(x, z, r, 40), 4), 0, 0.07, 0);
+  const road = (F, r, dirt) => {
+    let s = 0; for (let i = 0; i < r.P.length - 1; i++) {
+      const [ax, az] = r.P[i], [bx, bz] = r.P[i + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L)), ux = (bx - ax) / (L || 1), uz = (bz - az) / (L || 1);
+      for (let k = 0; k <= n; k++) {
+        const t = k / n, o = dirt ? (sgNoise(s * 0.11 + ax * 0.01, 7.3) - 0.5) * 1.5 : 0, x = ax + (bx - ax) * t - uz * o, z = az + (bz - az) * t + ux * o;
+        const w = r.w / 2 * (dirt ? 0.78 + 0.44 * sgNoise(s * 0.16, 31.7 + r.w) : 1), R = w + 2.4; s += L / n;
+        stamp(F, x, z, R, R, (dx, dz) => Math.hypot(dx, dz) - w); if (dirt && r.w < 5) stamp(dm, x, z, 0.8, 0.8, (dx, dz) => Math.hypot(dx, dz));
+      }
+    }
+  };
+  for (const r of mud) road(fd, r, 1); for (const r of cob) road(fc, r, 0);
+  for (const [x, z, r] of rd.p || []) stamp(fc, x, z, r + 2.4, r + 2.4, (dx, dz) => Math.hypot(dx, dz) - r);
+  for (const [x, z, hx, hz] of rd.y || []) { const e = Math.min(hx, hz) * 0.6; stamp(fd, x, z, hx + 2.4, hz + 2.4, (dx, dz) => { const a = Math.abs(dx) - hx + e, b = Math.abs(dz) - hz + e; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - e; }); }
+  const ss = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); }, D = new Uint8Array(nx * nz * 4), C = new Uint8Array(nx * nz * 4);
+  for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) {
+    const d = Math.min(fd[k], fc[k] - 0.5); if (d > 2.3) continue; // taş yolun kenarında da biraz ezilmiş toprak
+    const x = x0 + i * st, z = z0 + j * st, n1 = sgNoise(x * 0.33, z * 0.33) - 0.5, n2 = sgNoise(x * 1.15 + 40, z * 1.15) - 0.5, n3 = sgNoise(x * 2.7, z * 2.7 + 90);
+    let a = ss(1.0, -1.1, d + n1 * 2.4 + n2 * 1.3 + (n3 - 0.5) * 0.7);
+    a *= 1 - 0.75 * ss(0.55, 0.8, n3) * ss(-2.2, -0.2, d);                                       // kenarda ot öbekleri
+    if (dm[k] < 0.8) a *= 1 - 0.65 * ss(0.75, 0.15, dm[k]) * ss(-0.05, 0.2, n1 + n2 * 0.6);      // iki teker izi arasında ot
+    D[k * 4 + 1] = a * 245;
+    if (fc[k] < 1.2) C[k * 4 + 1] = ss(0.25, -0.25, fc[k] + n1 * 0.7 + n2 * 0.9 + (n3 - 0.5) * 0.6) * 255;
+  }
+  const g = new THREE.Group(), cell = Math.max(1, Math.round(4 / st));
+  const layer = (A, base, tile, y, ro) => {
+    const pos = [], uv = [], u1 = [], nor = [], ix = [];
+    for (let j = 0; j < nz; j += cell) for (let i = 0; i < nx; i += cell) { // yalnız dolu kareler çizilir
+      const ie = Math.min(nx, i + cell), je = Math.min(nz, j + cell); let on = 0;
+      for (let b = Math.max(0, j - 1); b < Math.min(nz, je + 1) && !on; b++) for (let a = Math.max(0, i - 1); a < Math.min(nx, ie + 1); a++) if (A[(b * nx + a) * 4 + 1] > 6) { on = 1; break; }
+      if (!on) continue; const v = pos.length / 3;
+      for (const [a, b] of [[i, j], [ie, j], [ie, je], [i, je]]) { const x = x0 + a * st, z = z0 + b * st; pos.push(x, y, z); nor.push(0, 1, 0); if (base === mat.yard) uv.push((x * 0.83 + z * 0.56) / tile, (x * 0.56 - z * 0.83) / tile); else uv.push(x / tile, -z / tile); u1.push(a / nx, b / nz); }
+      ix.push(v, v + 2, v + 1, v, v + 3, v + 2);
+    }
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); G.setAttribute('uv1', new THREE.Float32BufferAttribute(u1, 2)); G.setIndex(ix);
+    const T = new THREE.DataTexture(A, nx, nz); T.channel = 1; T.magFilter = THREE.LinearFilter; T.minFilter = THREE.LinearMipmapLinearFilter; T.generateMipmaps = true; T.needsUpdate = true;
+    const m = base.clone(); m.alphaMap = T; if (base === mat.yard) { if (!mat.yardM) { mat.yardM = base.map.clone(); mat.yardM.wrapS = mat.yardM.wrapT = THREE.MirroredRepeatWrapping; mat.yardM.needsUpdate = true; } m.map = mat.yardM; if (m.bumpMap) m.bumpMap = mat.yardM; } /* karo ek yeri görünmesin */ m.transparent = true; m.depthWrite = false;
+    const me = new THREE.Mesh(G, m); me.receiveShadow = true; me.renderOrder = ro; g.add(me);
+  };
+  layer(D, mat.yard, 9, 0.03, -3); layer(C, mat.cobble, 4, 0.07, -2);
+  sgGroundC = { key, g }; return g;
 }
 function buildWallSet(CW, BZ, city) {
   // 1.33: Warband tarzı: yontma taş surlar, mazgallar, kare köşe ve burç kuleleri, kapı kulesi, yüksek donjon, ahşap çatkılı evler
@@ -1488,7 +1544,7 @@ function buildWallSet(CW, BZ, city) {
   // 1.36.6: zemin katmanları üst üste binmez (aynı malzemeden iki düzlem çakışınca titrer); katmanlar arası yükseklik ve derinlik kaydırması belirgin
   const rect = W.poly.length === 4 && W.segs.every(s => Math.abs(s.d[0]) < 1e-6 || Math.abs(s.d[1]) < 1e-6) && Math.abs(W.poly[2][0] - CW) < 1e-6 && Math.abs(W.poly[3][0] + CW) < 1e-6; // 1.64.0: dikdörtgen değilse zemin çokgen
   const RD = sgWallD(city).rd;
-  if (RD) sgGround(B, RD); // 1.70.0: çimen üstünde taş meydan ve yollar, toprak avlular
+  if (RD) { /* zemin sgGround ile aşağıda eklenir */ }
   else if (city) { if (rect) B.add('cobble', GPLANE(ww, z1 - z0, 4), 0, 0.04, (z0 + z1) / 2); else B.add('cobble', sgPolyGeo(4), 0, 0.04, 0); }
   else {
     if (rect) B.add('yard', GPLANE(ww, z1 - z0, 9), 0, 0.03, (z0 + z1) / 2); else B.add('yard', sgPolyGeo(9), 0, 0.03, 0);
@@ -1496,8 +1552,7 @@ function buildWallSet(CW, BZ, city) {
     B.add('cobble', GPLANE(17.3, 4, 4), -11.15, 0.07, 47); B.add('cobble', GPLANE(28.5, 4, 4), 16.75, 0.07, 36); // 1.62.0: ona dik caddeler (solda arena kapısına, sağda pazar ve han önüne)
   }
   const az = W.WZ - W.WT - 8; // kapı önündeki çamur alanının dış kenarı: yol orada biter
-  B.add('mud', GPLANE(7, 60 + az, 8), 0, 0.03, (-60 + az) / 2);
-  B.add('mud', GPLANE(2 * CW + 6, 8, 8), 0, 0.03, W.WZ - W.WT - 4);
+  if (!RD) { B.add('mud', GPLANE(7, 60 + az, 8), 0, 0.03, (-60 + az) / 2); B.add('mud', GPLANE(2 * CW + 6, 8, 8), 0, 0.03, W.WZ - W.WT - 4); }
   gbFresh(city ? 'wallT' : 'wallC'); gbFresh('inner'); // 1.64.0: düzenleyici surları yeniden kurar
   const g = B.build(city ? 'wallT' : 'wallC', k => k === 'roof' ? mat.roofRed : mat[k]);
   if (mods.length > 40) { // 1.70.0: kalabalık şehirde yapılar bölge bölge tek ağda birleşir (çok daha az çizim çağrısı; görünmeyen bölge çizilmez)
@@ -1511,6 +1566,7 @@ function buildWallSet(CW, BZ, city) {
   } else for (const [k, x, z, ry, s] of mods) walkModel(g, k, x, z, ry, s);
   if (K.size) g.add(kitBuild(K, 'wallKit'));
   g.add(sgNature(city)); // 1.64.0: ağaç ve kayalar her sur takımında ayrı (surların içinde kalanlar çizilmez)
+  if (RD) g.add(sgGround(RD, CW)); // 1.71.0
   for (const m of g.children) if (m.material === mat.cobble || m.material === mat.yard || m.material === mat.mud) m.castShadow = false;
   { // 1.36.2: kapıya giden yolun ucu birden bitmez, 30 m boyunca çimene karışarak kaybolur
     const L = 30, fg = new THREE.PlaneGeometry(7, L, 1, 10); fg.rotateX(-Math.PI / 2);

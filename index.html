@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.70.0">
-<title>Sancak v1.70.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.71.0">
+<title>Sancak v1.71.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1166,7 +1166,7 @@ setTimeout(function () {
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.70.0';
+const VERSION = '1.71.0';
 // 1.63.0: geliştirici kilidi. Harita ve avlu düzenleyicileri ile test modu yalnız geliştiricinin tarayıcısında açılır.
 // Gizli bağlantıyla (?gelistirici=...) bir kez açılır (25); kodda anahtarın kendisi yok, yalnız SHA-256 özeti var.
 const DEV_HASH = '2b4587c5f232e9c3be3f4f4c3f1646b17037aec2f8cbb04b737731d64b2840d3';
@@ -1507,12 +1507,13 @@ function worldBiome(x, z) {
 
 // 1.63.0: Şehir ve kale avlusunun varsayılan düzeni (avlu düzenleyicisinden dışa aktarılan sancak-avlu.json buraya işlenir).
 // t: şehir, c: kale. Yazılmayan tür koddaki elle yapılmış yerleşimi kullanır (05, 10, 11).
-// 1.70.0: şehir planı: sekizgen sur (ön sur 140 m, eskisinin 3 katı alan), iç avlu arkada, ortada ticaret meydanı, batıda zanaatkârlar, doğuda arena
+// 1.70.0: şehir planı: sekizgen sur, iç avlu arkada, ortada ticaret meydanı, batıda zanaatkârlar, doğuda arena
+// 1.71.0: surlar kullanıcının ölçüsünde: ön sur 140 m, arka sur 128 m (z=175), yan surlar x=±100, z 70-115
 const DEFAULT_AVLU = { v: 1, t: {
-  d: {"CW":70,"IZ":136,"ws":[[70,18,120,70],[120,70,114,138],[114,138,64,218.5],[64,218.5,-64,218.5],[-64,218.5,-114,138],[-114,138,-120,70],[-120,70,-70,18]],"tw":[[120,70,7,7,"t",10.4],[114,138,7,7,"t",10.4],[64,218.5,7,7,"t",10.4],[-64,218.5,7,7,"t",10.4],[-114,138,7,7,"t",10.4],[-120,70,7,7,"t",10.4],[95,44,5,5,"t",9.8],[-95,44,5,5,"t",9.8],[92,173.4,7,7,"t",10.4],[-92,173.4,7,7,"t",10.4],[-50,0,5.8,3.8,"b"],[50,0,5.8,3.8,"b"]],"st":[[-52,-60.4],[-13.2,-4.8],[13.2,4.8],[52,60.4]],"iw":[[4.2,136,46,136],[46,136,92,173.4],[-46,136,-4.2,136],[-92,173.4,-46,136]],"ig":[0,136],"itw":[[46,136],[-46,136]],"ist":[[-16,-10,136],[16,10,136]],"rd":{"c":[[0,18,0,70,8],[0,106,0,184,8],[20,88,66,92,6],[-20,88,-64,107,6],[0,176,0,182,16]],"p":[[0,88,24],[14,74,11],[-14,102,8],[-66,108,6]],"m":[[0,27,66,28,4.5],[66,28,108,70,4.5],[108,70,103,134,4.5],[103,134,87,160,4.5],[0,27,-66,28,4.5],[-66,28,-104,68,4.5],[-104,68,-66,82,4.5],[-66,82,-64,107,4.5],[27,28,27,68,4],[27,68,20,80,4],[-27,28,-27,68,4],[-27,68,-20,80,4],[27,62,92,62,4],[-27,62,-94,62,4],[66,92,103,96,5],[66,92,64,62,4],[0,158,34,158,5],[0,158,-50,166,5],[0,172,50,172,4],[-64,107,-62,132,4],[56,128,66,92,4],[56,128,87,157,4],[24,110,56,128,4],[-24,110,-58,128,4]],"y":[[44,158,13,9],[-48,170,17,9],[84,108,16,13]]}},
-  o: [["House_Single",11,35,-1.5708],["House_Single",11,44,-1.5708],["House_Single",11,53,-1.5708],["House_Single",20.5,36,1.5708],["House_Row_3x",20.5,50.5,1.5708],["House_Single",33.5,35,-1.5708],["House_Single",33.5,44,-1.5708],["House_Single",33.5,53,-1.5708],["House_L_2Story",47,36,3.1416],["House_Row_3x",49,54,0],["House_Single",60,36,3.1416],["House_Single",66,54,0],["House_Single",76,55,0],["House_L_2Story",48,72,3.1416],["House_Single",80,70,3.1416],["House_Single",92,71,3.1416],["House_Single",-11,35,1.5708],["House_Single",-11,44,1.5708],["House_Single",-11,53,1.5708],["House_Row_3x",-20.5,40.5,-1.5708],["House_Single",-20.5,55,-1.5708],["House_L_2Story",-35,37,1.5708],["House_L_2Story",-35,52,1.5708],["House_Single",-48,36,3.1416],["House_Single",-58,36,3.1416],["House_Row_3x",-52,54,0],["House_Single",-67,54,0],["House_Single",-77,55,0],["House_Row_3x",-45,71,3.1416],["House_Single",-82,70,3.1416],["House_Single",-60,70,3.1416],["House_L_2Story",16,121,3.1416],["House_Single",29,125,3.1416],["House_Single",39,127.5,3.1416],["House_L_2Story",-18,121,3.1416],["House_Single",-32,124,3.1416],["House_Row_3x",-48,120,1.5708],["House_Single",50,110,3.1416],["House_L_2Story",86,130,3.1416],["House_Row_3x",66,112,-1.5708],["House_L_2Story",86,82,0],["keep",0,196,0],["City_Training_Yard",44,158,3.1416],["City_Barracks",50,181,3.1416],["City_Stable",-48,181,3.1416],["House_Row_3x",-24,145,0],["well",34,68,0],["well",94,96,0],["well",-54,96,0],["well",20,181,0]],
-  v: {"market":[14,70,0],"tavern":[34,104,0],"guild":[-33,85,2],"smithy":[84,107,0],"arena":[-88,108,0]},
-  p: [[0,88,"F",0],[5.3,30,"L",0],[-5.3,40,"L",0],[5.3,49,"L",0],[-5.3,59,"L",0],[5.3,114,"L",0],[-5.3,124,"L",0],[5.3,146,"L",0],[-5.3,160,"L",0],[5.3,172,"L",0],[20,77,"L",0],[-20,99,"L",0],[44,87,"L",0],[-46,95,"L",0],[62,87.5,"L",0],[-8.5,132.5,"ban",0],[8.5,132.5,"ban",0],[-9,183,"ban",0],[9,183,"ban",0],[-11,176,"bra",0],[11,176,"bra",0],[57,158,"bra",0],[-58,107,"bra",0],[92,114,"b",0],[26,74,"b",0],[-24,72,"b",0],[60,184,"b",0],[76,104,"b",0],[93,110,"c",0],[24,70,"c",0],[-22,104,"c",0],[95,102,"c",0],[74,116,"cart",0],[-14,72,"cart",0],[-37,172,"hay",0],[-60,172,"hay",0],[-40,162,"hay",0],[-48,171.5,"hit",0],[-55,171.5,"hit",0],[-64,166,"wag",0],[74,100,"wag",0],[92,122,"fw",0],[78,121,"fw",0],[74,82,"fw",0],[33,168.6,"arm",3.141592653589793],[36,146,"grd",0],[108,84,"ta",0],[97,84,"ta",0],[112,104,"ta",0],[108,118,"ta",0],[72,130,"ta",0],[60,120,"ta",0],[60,76,"ta",0],[40,60,"ta",0],[76,42,"ta",0],[84,54,"ta",0],[68,40,"ta",0],[41,35,"ta",0],[-41,44.5,"ta",0],[-70,42,"ta",0],[-84,52,"ta",0],[-92,53,"ta",0],[-98,80,"ta",0],[-112,84,"ta",0],[-70,74,"ta",0],[-94,78,"ta",0],[-112,112,"ta",0],[-104,140,"ta",0],[-96,136,"ta",0],[-76,134,"ta",0],[-66,122,"ta",0],[-56,132,"ta",0],[-40,109,"ta",0],[-6,113,"ta",0],[6.5,125,"ta",0],[24,152,"ta",0],[22,186,"ta",0],[30,204,"ta",0],[-30,204,"ta",0],[-22,186,"ta",0],[-70,182,"ta",0],[72,186,"ta",0],[-20,166,"ta",0],[46,204,"ta",0],[-14,154,"ta",0],[56,206,"tc",0],[-56,206,"tc",0],[-46,208,"tc",0],[66,196,"tc",0],[-66,196,"tc",0],[78,176,"tc",0],[-79,178,"tc",0],[14,210,"tc",0],[-14,210,"tc",0],[104,128,"tc",0],[-107,132,"tc",0],[20,206,"tc",0],[-38,200,"tc",0],[38,196,"tc",0]]
+  d: {"CW":70,"IZ":122,"ws":[[70,18,100,70],[100,70,100,115],[100,115,64,175],[64,175,-64,175],[-64,175,-100,115],[-100,115,-100,70],[-100,70,-70,18]],"tw":[[100,70,7,7,"t",10.4],[100,115,7,7,"t",10.4],[64,175,7,7,"t",10.4],[-64,175,7,7,"t",10.4],[-100,115,7,7,"t",10.4],[-100,70,7,7,"t",10.4],[85,44,5,5,"t",9.8],[-85,44,5,5,"t",9.8],[82,145,7,7,"t",10.4],[-82,145,7,7,"t",10.4],[-50,0,5.8,3.8,"b"],[50,0,5.8,3.8,"b"]],"st":[[-52,-60.4],[-13.2,-4.8],[13.2,4.8],[52,60.4]],"iw":[[4.2,122,46,122],[46,122,82,145],[-46,122,-4.2,122],[-82,145,-46,122]],"ig":[0,122],"itw":[[46,122],[-46,122]],"ist":[[-16,-10,122],[16,10,122]],"rd":{"c":[[8,[0,17],[0,64]],[8,[0,100],[0,146]],[6,[18,87],[40,88.5],[66,91]],[6,[-15,96],[-34,98.5],[-60,93]]],"p":[[0,84,20],[13,71,9],[-13,95,7],[5,99,8],[-59,93,4.5],[0,144,8.5]],"m":[[4,[0,27],[30,26.5],[58,27.5],[72,38],[87,60],[92,72],[93,95],[91,112],[78,133]],[4,[0,27],[-30,26.5],[-57,27.5],[-71,38],[-85,58],[-78,65.5],[-62,66],[-55.5,78],[-59,93]],[3.6,[27,27],[27.4,44],[26.5,60],[21,72]],[3.6,[-27,27],[-27.4,44],[-26.8,60],[-19,73]],[3.4,[27,61.5],[48,62.5],[70,61.5],[87,62]],[3.4,[-27,61.5],[-44,62.5],[-62,66]],[3.8,[62,91],[70,89],[82,91.5],[93,95]],[3.2,[64,91],[62,78],[64,62]],[3.4,[62,91],[58,103],[58,119],[66,128],[78,133]],[3,[58,118],[48,117.5],[28,118.5],[10,117.5]],[3,[-6,117.5],[-28,118.5],[-46,117],[-53,104],[-59,93]],[4,[0,140],[14,141],[28,142]],[3.4,[0,146],[18,152],[43,152.5]],[4,[0,138],[-18,142],[-34,147]]],"y":[[38,142,12,8.5],[-46,148,15,6.5],[80,104,13,11]]}},
+  o: [["House_Single",11,35,-1.5708],["House_Single",11,44,-1.5708],["House_Single",11,53,-1.5708],["House_Single",20,36,1.5708],["House_Row_3x",20,50.5,1.5708],["House_Single",34,35,-1.5708],["House_Single",34,44,-1.5708],["House_Single",34,53,-1.5708],["House_L_2Story",47,36.5,3.1416],["House_Row_3x",50,53.5,0],["House_Single",60,37,3.1416],["House_Single",66,54,0],["House_Single",76,54.5,0],["House_L_2Story",49,73,3.1416],["House_Single",75,71,3.1416],["House_Single",85,71.5,3.1416],["House_Single",37,73,3.1416],["House_Single",-11,35,1.5708],["House_Single",-11,44,1.5708],["House_Single",-11,53,1.5708],["House_Row_3x",-20,40.5,-1.5708],["House_Single",-20,55,-1.5708],["House_L_2Story",-35.5,37,1.5708],["House_L_2Story",-35.5,52,1.5708],["House_Single",-48,37,3.1416],["House_Single",-58,37,3.1416],["House_Row_3x",-52,54,0],["House_Single",-66,54,0],["House_Single",-75,54.5,0],["House_Row_3x",-42,71,3.1416],["House_L_2Story",17,110.5,3.1416],["House_Single",49.5,109.5,3.1416],["House_L_2Story",-17,110.5,3.1416],["House_Single",-29,111,3.1416],["House_Single",-39,111,3.1416],["House_Row_3x",65.5,111,-1.5708],["House_L_2Story",83,82.5,0],["House_L_2Story",79,122,3.1416],["keep",0,160,0],["City_Training_Yard",38,142,3.1416],["City_Barracks",43,161,3.1416],["City_Stable",-46,158,3.1416],["House_Row_3x",-25,132,0],["well",36,81,0],["well",72,98,0],["well",-47,90,0],["well",22,160,0]],
+  v: {"market":[14,68,0],"tavern":[34,102,0],"guild":[-33,85,2],"smithy":[82,105,0],"arena":[-78,93,0]},
+  p: [[0,84,"F",0],[5.3,30,"L",0],[-5.3,40,"L",0],[5.3,49,"L",0],[-5.3,59,"L",0],[5.3,113,"L",0],[-5.3,115,"L",0],[5.3,130,"L",0],[-5.3,136,"L",0],[19,76,"L",0],[-19,76,"L",0],[-22,100,"L",0],[44,85,"L",0],[-46,100.5,"L",0],[62,86.5,"L",0],[-8.5,119,"ban",0],[8.5,119,"ban",0],[-9.5,147,"ban",0],[9.5,147,"ban",0],[-9.5,141,"bra",0],[9.5,139,"bra",0],[53,151,"bra",0],[-56,99.5,"bra",0],[88,111,"b",0],[26,75,"b",0],[-24,70.5,"b",0],[54,156,"b",0],[86,96.5,"b",0],[89,107,"c",0],[24.5,72,"c",0],[-24,103,"c",0],[91,100,"c",0],[67,81,"cart",0],[-13,69,"cart",0],[-35,152,"hay",0],[-57,152,"hay",0],[-38,144,"hay",0],[-46,150.5,"hit",0],[-52,150.5,"hit",0],[-58,146,"wag",0],[75,94,"wag",0],[88,117,"fw",0],[87,90,"fw",0],[73,78.5,"fw",0],[26,151.5,"arm",3.141592653589793],[30,131,"grd",0],[95,81,"ta",0],[71,85,"ta",0],[96,106,"ta",0],[57,97,"ta",0],[56,81,"ta",0],[43,45,"ta",0],[70,44,"ta",0],[41,28.8,"ta",0],[-43,45,"ta",0],[-66,43,"ta",0],[-79,49,"ta",0],[-55,45,"ta",0],[-90,64,"ta",0],[-57,72,"ta",0],[-67,121,"ta",0],[-58,118,"ta",0],[-52,111,"ta",0],[-47,81,"ta",0],[-7,105,"ta",0],[24,120,"ta",0],[54,115,"ta",0],[20,129,"ta",0],[14,152,"ta",0],[24,168,"ta",0],[-14,152,"ta",0],[-20,165,"ta",0],[-62,150,"ta",0],[61,152,"ta",0],[-22,148,"ta",0],[36,126,"ta",0],[-41,131,"ta",0],[60,140,"ta",0],[86,126,"ta",0],[55,170,"tc",0],[-54,170,"tc",0],[-44,169,"tc",0],[60,160,"tc",0],[-64,161,"tc",0],[70,150,"tc",0],[-72,149,"tc",0],[14,170,"tc",0],[-13,170.5,"tc",0],[34,170,"tc",0],[-32,169,"tc",0],[-88,122,"tc",0],[-80,130,"tc",0],[-74,146,"tc",0]]
 } };
 // 1.47.1: Nihai (varsayılan) yerleşke düzeni. null = otomatik yerleştirme. 1.47.9: nihai harita buraya işlendi. Düzenleyiciden dışa aktarılan dosyadaki "list" buraya konur.
 // Oyuncunun kendi düzenlemesi (localStorage "sancak_yerlesim") varsa o öncelikli, ♻️ Varsayılan ise bu düzene döner.
@@ -4217,20 +4218,76 @@ function sgPolyGeo(tile) {
   const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / tile, uv.getY(i) / tile);
   return g;
 }
-// 1.70.0: düzenin zemini. rd: { c: taş yollar [x0, z0, x1, z1, en], m: toprak yollar, p: taş meydanlar [x, z, yarıçap], y: toprak avlular [x, z, yarıX, yarıZ] }; kalan yer çimendir.
-// Doku dünya koordinatından gelir: üst üste binen parçalar aynı görünür, ek yeri belli olmaz
-function sgGround(B, rd) {
-  const flat = (pts, tile) => { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], -p[1]))), g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / tile, uv.getY(i) / tile); return g; };
-  const disc = (x, z, r, n) => Array.from({ length: n }, (_, i) => [x + Math.sin(i / n * TAU) * r, z + Math.cos(i / n * TAU) * r]);
-  const strip = (mk, q, tile, y) => {
-    const [x0, z0, x1, z1, w] = q, L = Math.hypot(x1 - x0, z1 - z0) || 1, nx = -(z1 - z0) / L * w / 2, nz = (x1 - x0) / L * w / 2;
-    B.add(mk, flat([[x0 + nx, z0 + nz], [x1 + nx, z1 + nz], [x1 - nx, z1 - nz], [x0 - nx, z0 - nz]], tile), 0, y, 0);
-    B.add(mk, flat(disc(x0, z0, w / 2, 14), tile), 0, y, 0); B.add(mk, flat(disc(x1, z1, w / 2, 14), tile), 0, y, 0);
+// 1.70.0: düzenin zemini. rd: { c: taş yollar, m: toprak yollar, p: taş meydanlar [x, z, yarıçap], y: toprak avlular [x, z, yarıX, yarıZ] }; kalan yer çimendir.
+// 1.71.0: yol [en, [x, z], [x, z], ...] (noktalardan geçen yumuşak eğri); eski biçim [x0, z0, x1, z1, en] de okunur.
+// Zemin saydamlık haritasıyla çizilir: kenarlar düzensizdir, toprak çimene karışır, patikanın ortasında ot kalır.
+function sgRoadLine(q) {
+  if (!Array.isArray(q[1])) return { w: q[4], P: [[q[0], q[1]], [q[2], q[3]]] };
+  const K = q.slice(1), n = K.length, P = [];
+  for (let i = 0; i < n - 1; i++) {
+    const a = K[Math.max(0, i - 1)], b = K[i], c = K[i + 1], d = K[Math.min(n - 1, i + 2)], m = Math.max(2, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / 3));
+    for (let k = 0; k < m; k++) { const t = k / m, f = h => 0.5 * (2 * b[h] + (c[h] - a[h]) * t + (2 * a[h] - 5 * b[h] + 4 * c[h] - d[h]) * t * t + (3 * b[h] - a[h] - 3 * c[h] + d[h]) * t * t * t); P.push([f(0), f(1)]); }
+  }
+  P.push(K[n - 1]); return { w: q[0], P };
+}
+function sgNoise(x, z) { // yumuşak rastgele örüntü, 0..1
+  const X = Math.floor(x), Z = Math.floor(z), h = (a, b) => { let v = Math.imul(a, 374761393) + Math.imul(b, 668265263) | 0; v = Math.imul(v ^ v >>> 13, 1274126177); return ((v ^ v >>> 16) >>> 0) / 4294967295; };
+  let u = x - X, w = z - Z; u = u * u * (3 - 2 * u); w = w * w * (3 - 2 * w);
+  return (h(X, Z) * (1 - u) + h(X + 1, Z) * u) * (1 - w) + (h(X, Z + 1) * (1 - u) + h(X + 1, Z + 1) * u) * w;
+}
+let sgGroundC = null; // { key, g }: yalnız yol verisi değişince yeniden hesaplanır
+function sgGround(rd, CW) {
+  const key = JSON.stringify([rd, CW]); if (sgGroundC && sgGroundC.key === key) return sgGroundC.g;
+  if (sgGroundC) for (const m of sgGroundC.g.children) { m.geometry.dispose(); m.material.alphaMap.dispose(); m.material.dispose(); }
+  const zf = SG.WZ - SG.WT - 4, mud = [...(rd.m || []), [7, [0, -60], [1, -35], [-0.6, -12], [0, zf + 4]], [7, [-CW - 2, zf], [-CW / 2, zf - 0.6], [0, zf], [CW / 2, zf - 0.6], [CW + 2, zf]]].map(sgRoadLine), cob = (rd.c || []).map(sgRoadLine);
+  const xs = [], zs = []; for (const r of [...mud, ...cob]) for (const p of r.P) { xs.push(p[0] - r.w, p[0] + r.w); zs.push(p[1] - r.w, p[1] + r.w); }
+  for (const [x, z, a, b] of [...(rd.p || []).map(q => [q[0], q[1], q[2], q[2]]), ...(rd.y || [])]) { xs.push(x - a - 4, x + a + 4); zs.push(z - b - 4, z + b + 4); }
+  const x0 = Math.min(...xs), z0 = Math.min(...zs), LX = Math.max(...xs) - x0, LZ = Math.max(...zs) - z0, st = Math.max(0.25, LX / 1024, LZ / 1024), nx = Math.ceil(LX / st), nz = Math.ceil(LZ / st);
+  const fd = new Float32Array(nx * nz).fill(9), fc = new Float32Array(nx * nz).fill(9), dm = new Float32Array(nx * nz).fill(9);
+  const stamp = (F, x, z, hx, hz, fn) => {
+    const a = Math.max(0, Math.floor((x - hx - x0) / st)), b = Math.min(nx - 1, Math.ceil((x + hx - x0) / st)), c = Math.max(0, Math.floor((z - hz - z0) / st)), d = Math.min(nz - 1, Math.ceil((z + hz - z0) / st));
+    for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) { const v = fn(x0 + (i + 0.5) * st - x, z0 + (j + 0.5) * st - z), k = j * nx + i; if (v < F[k]) F[k] = v; }
   };
-  for (const q of rd.m || []) strip('yard', q, 9, 0.03);
-  for (const [x, z, hx, hz] of rd.y || []) { const e = Math.min(hx, hz, 3), a = x - hx, b = x + hx, c = z - hz, d = z + hz; B.add('yard', flat([[a + e, c], [b - e, c], [b, c + e], [b, d - e], [b - e, d], [a + e, d], [a, d - e], [a, c + e]], 9), 0, 0.03, 0); }
-  for (const q of rd.c || []) strip('cobble', q, 4, 0.07);
-  for (const [x, z, r] of rd.p || []) B.add('cobble', flat(disc(x, z, r, 40), 4), 0, 0.07, 0);
+  const road = (F, r, dirt) => {
+    let s = 0; for (let i = 0; i < r.P.length - 1; i++) {
+      const [ax, az] = r.P[i], [bx, bz] = r.P[i + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L)), ux = (bx - ax) / (L || 1), uz = (bz - az) / (L || 1);
+      for (let k = 0; k <= n; k++) {
+        const t = k / n, o = dirt ? (sgNoise(s * 0.11 + ax * 0.01, 7.3) - 0.5) * 1.5 : 0, x = ax + (bx - ax) * t - uz * o, z = az + (bz - az) * t + ux * o;
+        const w = r.w / 2 * (dirt ? 0.78 + 0.44 * sgNoise(s * 0.16, 31.7 + r.w) : 1), R = w + 2.4; s += L / n;
+        stamp(F, x, z, R, R, (dx, dz) => Math.hypot(dx, dz) - w); if (dirt && r.w < 5) stamp(dm, x, z, 0.8, 0.8, (dx, dz) => Math.hypot(dx, dz));
+      }
+    }
+  };
+  for (const r of mud) road(fd, r, 1); for (const r of cob) road(fc, r, 0);
+  for (const [x, z, r] of rd.p || []) stamp(fc, x, z, r + 2.4, r + 2.4, (dx, dz) => Math.hypot(dx, dz) - r);
+  for (const [x, z, hx, hz] of rd.y || []) { const e = Math.min(hx, hz) * 0.6; stamp(fd, x, z, hx + 2.4, hz + 2.4, (dx, dz) => { const a = Math.abs(dx) - hx + e, b = Math.abs(dz) - hz + e; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - e; }); }
+  const ss = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); }, D = new Uint8Array(nx * nz * 4), C = new Uint8Array(nx * nz * 4);
+  for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) {
+    const d = Math.min(fd[k], fc[k] - 0.5); if (d > 2.3) continue; // taş yolun kenarında da biraz ezilmiş toprak
+    const x = x0 + i * st, z = z0 + j * st, n1 = sgNoise(x * 0.33, z * 0.33) - 0.5, n2 = sgNoise(x * 1.15 + 40, z * 1.15) - 0.5, n3 = sgNoise(x * 2.7, z * 2.7 + 90);
+    let a = ss(1.0, -1.1, d + n1 * 2.4 + n2 * 1.3 + (n3 - 0.5) * 0.7);
+    a *= 1 - 0.75 * ss(0.55, 0.8, n3) * ss(-2.2, -0.2, d);                                       // kenarda ot öbekleri
+    if (dm[k] < 0.8) a *= 1 - 0.65 * ss(0.75, 0.15, dm[k]) * ss(-0.05, 0.2, n1 + n2 * 0.6);      // iki teker izi arasında ot
+    D[k * 4 + 1] = a * 245;
+    if (fc[k] < 1.2) C[k * 4 + 1] = ss(0.25, -0.25, fc[k] + n1 * 0.7 + n2 * 0.9 + (n3 - 0.5) * 0.6) * 255;
+  }
+  const g = new THREE.Group(), cell = Math.max(1, Math.round(4 / st));
+  const layer = (A, base, tile, y, ro) => {
+    const pos = [], uv = [], u1 = [], nor = [], ix = [];
+    for (let j = 0; j < nz; j += cell) for (let i = 0; i < nx; i += cell) { // yalnız dolu kareler çizilir
+      const ie = Math.min(nx, i + cell), je = Math.min(nz, j + cell); let on = 0;
+      for (let b = Math.max(0, j - 1); b < Math.min(nz, je + 1) && !on; b++) for (let a = Math.max(0, i - 1); a < Math.min(nx, ie + 1); a++) if (A[(b * nx + a) * 4 + 1] > 6) { on = 1; break; }
+      if (!on) continue; const v = pos.length / 3;
+      for (const [a, b] of [[i, j], [ie, j], [ie, je], [i, je]]) { const x = x0 + a * st, z = z0 + b * st; pos.push(x, y, z); nor.push(0, 1, 0); if (base === mat.yard) uv.push((x * 0.83 + z * 0.56) / tile, (x * 0.56 - z * 0.83) / tile); else uv.push(x / tile, -z / tile); u1.push(a / nx, b / nz); }
+      ix.push(v, v + 2, v + 1, v, v + 3, v + 2);
+    }
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); G.setAttribute('uv1', new THREE.Float32BufferAttribute(u1, 2)); G.setIndex(ix);
+    const T = new THREE.DataTexture(A, nx, nz); T.channel = 1; T.magFilter = THREE.LinearFilter; T.minFilter = THREE.LinearMipmapLinearFilter; T.generateMipmaps = true; T.needsUpdate = true;
+    const m = base.clone(); m.alphaMap = T; if (base === mat.yard) { if (!mat.yardM) { mat.yardM = base.map.clone(); mat.yardM.wrapS = mat.yardM.wrapT = THREE.MirroredRepeatWrapping; mat.yardM.needsUpdate = true; } m.map = mat.yardM; if (m.bumpMap) m.bumpMap = mat.yardM; } /* karo ek yeri görünmesin */ m.transparent = true; m.depthWrite = false;
+    const me = new THREE.Mesh(G, m); me.receiveShadow = true; me.renderOrder = ro; g.add(me);
+  };
+  layer(D, mat.yard, 9, 0.03, -3); layer(C, mat.cobble, 4, 0.07, -2);
+  sgGroundC = { key, g }; return g;
 }
 function buildWallSet(CW, BZ, city) {
   // 1.33: Warband tarzı: yontma taş surlar, mazgallar, kare köşe ve burç kuleleri, kapı kulesi, yüksek donjon, ahşap çatkılı evler
@@ -4318,7 +4375,7 @@ function buildWallSet(CW, BZ, city) {
   // 1.36.6: zemin katmanları üst üste binmez (aynı malzemeden iki düzlem çakışınca titrer); katmanlar arası yükseklik ve derinlik kaydırması belirgin
   const rect = W.poly.length === 4 && W.segs.every(s => Math.abs(s.d[0]) < 1e-6 || Math.abs(s.d[1]) < 1e-6) && Math.abs(W.poly[2][0] - CW) < 1e-6 && Math.abs(W.poly[3][0] + CW) < 1e-6; // 1.64.0: dikdörtgen değilse zemin çokgen
   const RD = sgWallD(city).rd;
-  if (RD) sgGround(B, RD); // 1.70.0: çimen üstünde taş meydan ve yollar, toprak avlular
+  if (RD) { /* zemin sgGround ile aşağıda eklenir */ }
   else if (city) { if (rect) B.add('cobble', GPLANE(ww, z1 - z0, 4), 0, 0.04, (z0 + z1) / 2); else B.add('cobble', sgPolyGeo(4), 0, 0.04, 0); }
   else {
     if (rect) B.add('yard', GPLANE(ww, z1 - z0, 9), 0, 0.03, (z0 + z1) / 2); else B.add('yard', sgPolyGeo(9), 0, 0.03, 0);
@@ -4326,8 +4383,7 @@ function buildWallSet(CW, BZ, city) {
     B.add('cobble', GPLANE(17.3, 4, 4), -11.15, 0.07, 47); B.add('cobble', GPLANE(28.5, 4, 4), 16.75, 0.07, 36); // 1.62.0: ona dik caddeler (solda arena kapısına, sağda pazar ve han önüne)
   }
   const az = W.WZ - W.WT - 8; // kapı önündeki çamur alanının dış kenarı: yol orada biter
-  B.add('mud', GPLANE(7, 60 + az, 8), 0, 0.03, (-60 + az) / 2);
-  B.add('mud', GPLANE(2 * CW + 6, 8, 8), 0, 0.03, W.WZ - W.WT - 4);
+  if (!RD) { B.add('mud', GPLANE(7, 60 + az, 8), 0, 0.03, (-60 + az) / 2); B.add('mud', GPLANE(2 * CW + 6, 8, 8), 0, 0.03, W.WZ - W.WT - 4); }
   gbFresh(city ? 'wallT' : 'wallC'); gbFresh('inner'); // 1.64.0: düzenleyici surları yeniden kurar
   const g = B.build(city ? 'wallT' : 'wallC', k => k === 'roof' ? mat.roofRed : mat[k]);
   if (mods.length > 40) { // 1.70.0: kalabalık şehirde yapılar bölge bölge tek ağda birleşir (çok daha az çizim çağrısı; görünmeyen bölge çizilmez)
@@ -4341,6 +4397,7 @@ function buildWallSet(CW, BZ, city) {
   } else for (const [k, x, z, ry, s] of mods) walkModel(g, k, x, z, ry, s);
   if (K.size) g.add(kitBuild(K, 'wallKit'));
   g.add(sgNature(city)); // 1.64.0: ağaç ve kayalar her sur takımında ayrı (surların içinde kalanlar çizilmez)
+  if (RD) g.add(sgGround(RD, CW)); // 1.71.0
   for (const m of g.children) if (m.material === mat.cobble || m.material === mat.yard || m.material === mat.mud) m.castShadow = false;
   { // 1.36.2: kapıya giden yolun ucu birden bitmez, 30 m boyunca çimene karışarak kaybolur
     const L = 30, fg = new THREE.PlaneGeometry(7, L, 1, 10); fg.rotateX(-Math.PI / 2);
@@ -19208,8 +19265,8 @@ function sgAutoGraph(city) {
   const extra = [[0, z0]]; if (W.ig) extra.push([W.ig[0], W.ig[1] - 3.4], [W.ig[0], W.ig[1]], [W.ig[0], W.ig[1] + 3.4]);
   for (const v of VENUES[ck]) extra.push([v.ex, v.ez]);
   const rd = sgWallD(city).rd; // 1.70.0: çizilmiş yollar da yürüyüş ağına girer (dar sokaklar ızgaraya denk gelmeyebilir)
-  if (rd) for (const [x0, z0, x1, z1] of [...(rd.c || []), ...(rd.m || [])]) { const k = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / S)); for (let i = 0; i <= k; i++) extra.push([x0 + (x1 - x0) * i / k, z0 + (z1 - z0) * i / k]); }
-  for (const p of extra) if (free(p[0], p[1], 0.6) && !n.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1.5)) n.push(p);
+  if (rd) for (const q of [...(rd.c || []), ...(rd.m || [])]) { const P = sgRoadLine(q).P; for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], k = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / S)); for (let j = 0; j < k; j++) extra.push([ax + (bx - ax) * j / k, az + (bz - az) * j / k]); } extra.push(P[P.length - 1]); }
+  for (const p of extra) if (free(p[0], p[1], 0.6) && !n.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 2.4)) n.push(p);
   const e = [], adj = n.map(() => []);
   for (let a = 0; a < n.length; a++) for (let b = a + 1; b < n.length; b++) {
     const d = Math.hypot(n[a][0] - n[b][0], n[a][1] - n[b][1]); if (d > S * 1.45 || !segFree(n[a], n[b])) continue;
@@ -19247,6 +19304,7 @@ function aedGround(cx, cy) {
   return { x: aedHit.x, z: aedHit.z * (siegeState.sw || 1) };
 }
 function aedCamera() {
+  scene.fog.near = 5000; scene.fog.far = 9000; // 1.71.0: düzenlerken sis yok (kapanınca gezinti baştan kurulur, hava geri gelir)
   const c = AED.cam, sw = siegeState.sw || 1, cp = Math.cos(c.pit), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
   camera.position.set(c.x - fx * cp * c.d, Math.sin(c.pit) * c.d, (c.z - fz * cp * c.d) * sw);
   camera.lookAt(c.x, 0, c.z * sw);

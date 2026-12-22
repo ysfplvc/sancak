@@ -41,8 +41,8 @@ function sgAutoGraph(city) {
   const extra = [[0, z0]]; if (W.ig) extra.push([W.ig[0], W.ig[1] - 3.4], [W.ig[0], W.ig[1]], [W.ig[0], W.ig[1] + 3.4]);
   for (const v of VENUES[ck]) extra.push([v.ex, v.ez]);
   const rd = sgWallD(city).rd; // 1.70.0: çizilmiş yollar da yürüyüş ağına girer (dar sokaklar ızgaraya denk gelmeyebilir)
-  if (rd) for (const [x0, z0, x1, z1] of [...(rd.c || []), ...(rd.m || [])]) { const k = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / S)); for (let i = 0; i <= k; i++) extra.push([x0 + (x1 - x0) * i / k, z0 + (z1 - z0) * i / k]); }
-  for (const p of extra) if (free(p[0], p[1], 0.6) && !n.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1.5)) n.push(p);
+  if (rd) for (const q of [...(rd.c || []), ...(rd.m || [])]) { const P = sgRoadLine(q).P; for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], k = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / S)); for (let j = 0; j < k; j++) extra.push([ax + (bx - ax) * j / k, az + (bz - az) * j / k]); } extra.push(P[P.length - 1]); }
+  for (const p of extra) if (free(p[0], p[1], 0.6) && !n.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 2.4)) n.push(p);
   const e = [], adj = n.map(() => []);
   for (let a = 0; a < n.length; a++) for (let b = a + 1; b < n.length; b++) {
     const d = Math.hypot(n[a][0] - n[b][0], n[a][1] - n[b][1]); if (d > S * 1.45 || !segFree(n[a], n[b])) continue;
@@ -80,6 +80,7 @@ function aedGround(cx, cy) {
   return { x: aedHit.x, z: aedHit.z * (siegeState.sw || 1) };
 }
 function aedCamera() {
+  scene.fog.near = 5000; scene.fog.far = 9000; // 1.71.0: düzenlerken sis yok (kapanınca gezinti baştan kurulur, hava geri gelir)
   const c = AED.cam, sw = siegeState.sw || 1, cp = Math.cos(c.pit), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
   camera.position.set(c.x - fx * cp * c.d, Math.sin(c.pit) * c.d, (c.z - fz * cp * c.d) * sw);
   camera.lookAt(c.x, 0, c.z * sw);

@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.70.0**
+**Version: 1.71.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,11 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.71.0
+- **City resized:** back wall 128 m, side walls 45 m, front wall still 140 m (about 27,700 m²). Buildings, arena, inner court and trees rearranged to fit
+- **Natural roads:** dirt roads curve, vary in width and fade into the grass with tufts; paved roads and the ground in front of the gate have uneven edges
+- Courtyard editor: no fog while editing
 
 ### 1.70.0
 - **New city plan:** octagonal city with a 140 m front wall and three times the former area (about 40,000 m²). Inner court with the keep, barracks, training yard and stable at the back; trade square with fountain, market, inn and guildhall in the middle; craftsmen on the west side, arena on the east side, 42 houses. All cities share this layout

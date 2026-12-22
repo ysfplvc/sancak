@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 22 Aralık 2026 · Şu anki sürüm: 1.70.0 (yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 22 Aralık 2026 · Şu anki sürüm: 1.71.0 (yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -81,6 +81,12 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 - ✅ **Birden çok kayıt yuvası** (zaten 1.33'ten beri var: 1 otomatik + 2 elle kayıt) — *Sonnet.* (Önce şu anki kayıt düzenine bakılacak.)
 
 ---
+
+## ✅ Şehir ölçüleri ve doğal yollar — 1.71.0 (yayında)
+- ✅ Arka sur 128 m (z=175), yan surlar x=±100 ve z 70–115, iç sur z=122. Alan yaklaşık 27.700 m². Yapılar buna göre yeniden dizildi (02y).
+- ✅ Toprak yollar kıvrımlı, kenarları çimene karışır; saydamlık haritasıyla çizilir (05, `sgRoadLine`, `sgGround`).
+- ✅ Avlu düzenleyicide sis kapalı.
+- Denenmedi: telefonda hız, iki kişilik oyun.
 
 ## ✅ Yeni şehir planı — 1.70.0 (yayında)
 - ✅ Sekizgen şehir: ön sur 140 m, alan eskisinin 3 katı (yaklaşık 40.000 m²). Arkada iç avlu, ortada ticaret meydanı, batıda zanaatkârlar, doğuda arena, güneyde mahalleler. Veri: `DEFAULT_AVLU` (02y).
