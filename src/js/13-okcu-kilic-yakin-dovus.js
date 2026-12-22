@@ -305,7 +305,7 @@ function strike(u) {
     if (Math.abs(angDiff(Math.atan2(dx, dz), u.aim)) > cone) continue;
     if (d < bd) { bd = d; best = t; }
   }
-  if (!best) return;
+  if (!best) { grHit(u, moraleDmgMul); return; }
   const t = best;
   const toAtt = Math.atan2(u.x - t.x, u.z - t.z);
   const side = hitSide(t, u.x, u.z);
@@ -362,7 +362,7 @@ function nearestEnemy(u) {
     // Mızrakçı atlıyı arar, diğer yayalar hızlı atlıyı kovalamaz
     const fast = !u.mounted && t.mounted ? (u.spear ? -8 : speedOf(t) * 1.5) : 0;
     const lvl = siegeState.active && !u.rangedMode && Math.abs((t.yOffset || 0) - (u.yOffset || 0)) > 2.2 ? 9 : 0; // 1.30: başka kattaki düşman daha uzak sayılır
-    const d = Math.hypot(t.x - u.x, t.z - u.z) + Math.random() * 2.5 + fast + lvl;
+    const d = Math.hypot(t.x - u.x, t.z - u.z) + Math.random() * 2.5 + fast + lvl + (siegeState.active && !u.rangedMode && u.team === siegeState.at && grBehind(t) ? 400 : 0); // 1.72.0
     if (d < bd) { bd = d; best = t; }
   }
   return best;

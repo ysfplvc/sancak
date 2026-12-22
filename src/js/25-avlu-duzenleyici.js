@@ -21,17 +21,18 @@
 function sgAutoGraph(city) {
   const W = SG, ck = city ? 't' : 'c', B = [];
   const add = (x, z, hx, hz) => B.push([x - hx, x + hx, z - hz, z + hz]);
-  for (const o of W.obs) { const e = o[4] === 'keep' ? 1.5 : 0.65; add(o[0], o[1], o[2] + e, o[3] + e); }
+  for (const o of W.obs) { if (o[4] === 'yd') continue; const e = o[4] === 'keep' ? 1.5 : o[4] === 'ks' ? 0.3 : 0.65; add(o[0], o[1], o[2] + e, o[3] + e); }
   for (const o of W.props) add(o[0], o[1], o[2], o[3]);
   for (const v of VENUES[ck]) add(v.x, v.z, v.hx + (v.id === 'arena' ? 0.3 : 0), v.hz + (v.id === 'arena' ? 0.3 : 0));
   for (let i = 0; i < W.stx.length; i++) { const q = sgSt(i); B.push([Math.min(q.xb, q.xt) - 0.5, Math.max(q.xb, q.xt) + 1.4, q.z0 - 0.5, q.z1]); }
   for (const [xb, xt, z] of W.istx) B.push([Math.min(xb, xt) - 0.5, Math.max(xb, xt) + 1.4, z + 1, z + 3]);
   for (const t of W.itw) add(t[0], t[1], 1.75, 2);
   if (W.ig) for (const g of [-4.35, 4.35]) add(W.ig[0] + g, W.ig[1], 1.65, 2);
-  for (const T of W.tt || []) B.push([T.x - T.w / 2, T.x + T.w / 2, T.z - T.d / 2, T.z + T.d / 2]);
   const free = (x, z, c) => {
     if (z < W.WZ + W.WT + c || !sgInside(x, z, W.WT + c)) return false; // 1.64.0: sur çokgeninin içinde
     for (const s of W.isegs) { const rx = x - s.a[0], rz = z - s.a[1], t = rx * s.d[0] + rz * s.d[1]; if (t > -c && t < s.L + c && Math.abs(rx * s.n[0] + rz * s.n[1]) < 1.7 + c) return false; } // iç sur
+    for (const T of W.tt || []) if (twIn(T, x, z, c)) return false;
+    for (const s of W.sst || []) if (s) { const [k, r] = s.loc(x, z); if (k > -0.5 - c && k < s.L + 1.4 + c && r > 0 && r < W.WT + 2.3 + c) return false; } // 1.72.0
     for (const b of B) if (x > b[0] - c && x < b[1] + c && z > b[2] - c && z < b[3] + c) return false;
     return true;
   };
@@ -65,9 +66,9 @@ function sgPath(G, a, b) {
 
 // --- Düzenleyici ---
 var AED = { on: false };
-const AED_OBS_TR = { House_Single: '🏠 Ev', House_L_2Story: '🏘️ Konak (L)', House_Row_3x: '🏘️ Sıra ev', City_Barracks: '🛡️ Kışla', City_Stable: '🐎 Ahır', City_Training_Yard: '🎯 Talim alanı', keep: '🏯 Donjon', well: '🪣 Kuyu' };
+const AED_OBS_TR = { House_Single: '🏠 Ev', House_L_2Story: '🏘️ Konak (L)', House_Row_3x: '🏘️ Sıra ev', House_Stone_Leanto: '🏡 Sundurmalı taş ev', House_Stone_Dormer: '🏡 Çatı pencereli taş ev', City_Barracks: '🛡️ Kışla', City_Stable: '🐎 Ahır', City_Stable_Large: '🐎 Büyük ahır', City_Stable_Open: '🐴 Açık ahır', City_Training_Yard: '🎯 Talim alanı', City_Training_Yard_Large: '🎯 Büyük talim alanı', keep: '🏯 Donjon / iç hisar', well: '🪣 Kuyu' };
 const AED_PROP_TR = { b: '🛢️ Fıçılar', c: '📦 Sandıklar', cart: '🛒 Araba', h: '🌾 Saman (eski)', F: '⛲ Çeşme', L: '🏮 Fener direği', ban: '🚩 Sancak', bra: '🔥 Mangal', hay: '🌾 Saman balyası', wag: '🚚 İkmal arabası', arm: '⚔️ Silah sergisi', grd: '🚧 Barikat', hit: '🐴 At bağlama direği', fw: '🪵 Odun rafı', ta: '🌳 Ağaç', tc: '🌲 Çam' };
-const AED_WALL_TR = { t: '🏰 Kule', ts: '🏰 Küçük kule', b: '🗼 Ön burç', s: '🪜 Ön sur merdiveni', i: '🪜 İç sur merdiveni', g: '🧱 Sur duvarı', e: '📍 Duvar ucu', h: '🧱 İç sur duvarı', f: '📍 İç sur ucu', q: '🚪 İç kapı', u: '🏰 İç sur kulesi' };
+const AED_WALL_TR = { t: '🏰 Kule', ts: '🏰 Küçük kule', b: '🗼 Ön burç', s: '🪜 Ön sur merdiveni', w: '🪜 Yan / arka sur merdiveni', i: '🪜 İç sur merdiveni', g: '🧱 Sur duvarı', e: '📍 Duvar ucu', h: '🧱 İç sur duvarı', f: '📍 İç sur ucu', q: '🚪 İç kapı', u: '🏰 İç sur kulesi' };
 // duvar türleri: g/e dış sur duvarı ve ucu, h/f iç sur duvarı ve ucu
 const aedWL = k => k === 'g' || k === 'e' ? AED.d.ws : AED.d.iw;
 const aedIsBody = k => k === 'g' || k === 'h', aedIsEnd = k => k === 'e' || k === 'f';
@@ -91,7 +92,7 @@ function aedCamera() {
 function aedFromCurrent() {
   const ck = AED.ck, city = AED.city;
   sgDims(city);
-  AED.d = JSON.parse(JSON.stringify(sgWallD(city)));
+  AED.d = JSON.parse(JSON.stringify(sgWallD(city))); AED.d.sst = AED.d.sst || [];
   AED.o = sgObsList(SG_OBS[ck]).map(a => a.slice());
   const V = AVLU[ck] && AVLU[ck].v; AED.v = {};
   for (const v of VENUES[ck]) AED.v[v.id] = [v.x, v.z, (V && V[v.id] && V[v.id][2]) || 0];
@@ -151,13 +152,18 @@ function aedStBox(xb, xt, inner) {
   const dir = Math.sign(xt - xb) || 1, e = xt + dir * 0.9, x0 = Math.min(xb, e), x1 = Math.max(xb, e), z0 = inner !== undefined ? inner + 1 : SG.WZ + SG.WT;
   return [(x0 + x1) / 2, z0 + 1, (x1 - x0) / 2, 1];
 }
+function aedSstBox(q) { // öbür sur merdiveni: sura oturmuş hâlinin kutusu
+  const S = sgSstFit(q); if (!S) return [q[0], q[1], 1, 1]; const P = [S.at(0, SG.WT), S.at(S.L + 0.9, SG.WT), S.at(0, SG.WT + 2), S.at(S.L + 0.9, SG.WT + 2)], X = P.map(p => p[0]), Z = P.map(p => p[1]);
+  const x0 = Math.min(...X), x1 = Math.max(...X), z0 = Math.min(...Z), z1 = Math.max(...Z); return [(x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2];
+}
 function aedItems() {
   const out = [], d = AED.d;
-  SG.obs.forEach((o, i) => out.push({ k: 'o', i, b: [o[0], o[1], o[2], o[3]] }));
+  SG.obs.forEach((o, i) => o[4] !== 'ks' && out.push({ k: 'o', i, b: [o[0], o[1], o[2], o[3]] }));
   VENUES[AED.ck].forEach(v => out.push({ k: 'v', id: v.id, b: [v.x, v.z, v.hx, v.hz] }));
   SG.props.forEach((b, i) => out.push({ k: 'p', i, b: b.slice(0, 4) }));
   d.tw.forEach((t, i) => out.push({ k: 't', i, b: aedTwBox(t[0], t[1], t) }));
   d.st.forEach((q, i) => out.push({ k: 's', i, b: aedStBox(q[0], q[1]) }));
+  (d.sst || []).forEach((q, i) => out.push({ k: 'w', i, b: aedSstBox(q) })); // 1.72.0
   if (AED.city) {
     d.ist.forEach((q, i) => out.push({ k: 'i', i, b: aedStBox(q[0], q[1], q[2]) }));
     d.itw.forEach((t, i) => out.push({ k: 'u', i, b: [t[0], t[1], 1.45, 1.7] }));
@@ -186,6 +192,7 @@ function aedPos(it) {
   if (it.k === 't') { const t = d.tw[it.i]; return [t[0], t[4] === 'b' ? SG.WZ - SG.WT - 1.8 : t[1], 0]; }
   if (it.k === 's') return [d.st[it.i][0], SG.WZ + SG.WT + 1, 0];
   if (it.k === 'i') return [d.ist[it.i][0], d.ist[it.i][2] + 2, 0];
+  if (it.k === 'w') { const q = d.sst[it.i]; return [(q[0] + q[2]) / 2, (q[1] + q[3]) / 2, 0]; }
   if (it.k === 'q') return [d.ig[0], d.ig[1], 0];
   if (it.k === 'u') return [d.itw[it.i][0], d.itw[it.i][1], 0];
   if (aedIsEnd(it.k)) { const q = aedWL(it.k)[it.i >> 1], o = (it.i & 1) * 2; return [q[o], q[o + 1], 0]; }
@@ -208,6 +215,7 @@ function aedSetPos(it, x, z, r) {
   else if (it.k === 'p') { const a = AED.p[it.i]; a[0] = x; a[1] = z; a[3] = r; }
   else if (it.k === 't') { const t = d.tw[it.i]; t[0] = x; if (t[4] !== 'b') t[1] = z; }
   else if (it.k === 's') { const q = d.st[it.i]; d.st[it.i] = [x, q[1] + x - q[0]]; }
+  else if (it.k === 'w') { const q = d.sst[it.i], mx = x - (q[0] + q[2]) / 2, mz = z - (q[1] + q[3]) / 2, S = sgSstFit([q[0] + mx, q[1] + mz, q[2] + mx, q[3] + mz]), e = S && S.at(S.L, 0); if (S) d.sst[it.i] = [...S.a, ...e].map(v => +v.toFixed(2)); }
   else if (it.k === 'i') { const q = d.ist[it.i]; d.ist[it.i] = [x, q[1] + x - q[0], aedStSnap(z - 2)]; }
   else if (it.k === 'q') { d.ig = [x, Math.max(z, SG.WZ + 8)]; d.IZ = d.ig[1]; }
   else if (it.k === 'u') d.itw[it.i] = [x, z];
@@ -225,6 +233,7 @@ function aedBox(it, x, z, r) {
   if (it.k === 'p') return sgPropBox(x, z, AED.p[it.i][2], r).slice(0, 4);
   if (it.k === 't') return aedTwBox(x, z, d.tw[it.i]);
   if (it.k === 's') { const q = d.st[it.i]; return aedStBox(x, q[1] + x - q[0]); }
+  if (it.k === 'w') { const q = d.sst[it.i], mx = x - (q[0] + q[2]) / 2, mz = z - (q[1] + q[3]) / 2; return aedSstBox([q[0] + mx, q[1] + mz, q[2] + mx, q[3] + mz]); }
   if (it.k === 'i') { const q = d.ist[it.i]; return aedStBox(x, q[1] + x - q[0], aedStSnap(z - 2)); }
   if (it.k === 'q') return [x, z, 5.65, 1.7];
   if (it.k === 'u') return [x, z, 1.45, 1.7];
@@ -250,10 +259,11 @@ const aedOver = (a, b) => Math.abs(a[0] - b[0]) < a[2] + b[2] - 0.02 && Math.abs
 // '' = sorun yok; yoksa çakışmanın kısa açıklaması (uyarıdır, engel değil)
 function aedConf(it, b, list) {
   if (aedIsEnd(it.k) || aedIsBody(it.k)) return '';
-  const wallish = 'tsiqu'.includes(it.k);
+  const wallish = 'tsiquw'.includes(it.k);
   if (!wallish && !sgPolyIn(b[0], b[1])) return 'surların dışında';
   if (!wallish) for (const s of SG.segs) if (aedBandHit(b, s)) return 'surla çakışıyor';
   if (!wallish) for (const s of SG.isegs) if (aedBandHit(b, s, 1)) return 'iç surla çakışıyor';
+  if (it.k === 'w' && !AED.drag && !(SG.sst[it.i] && SG.sst[it.i].ok)) return 'tepesi bir kuleye denk geliyor, sur yoluna çıkmaz';
   if (it.k === 'i' && !AED.drag && SG.istOk[it.i] === false) return 'tepesi bir iç sur duvarına değmiyor';
   for (const r of aedStatic()) if (it.k !== 'q' && aedOver(b, [(r[0] + r[1]) / 2, (r[2] + r[3]) / 2, (r[1] - r[0]) / 2, (r[3] - r[2]) / 2])) return r[4] + ' ile çakışıyor';
   for (const q of list || aedItems()) if (!aedIsEnd(q.k) && !aedIsBody(q.k) && !aedSame(q, it) && aedOver(b, q.b)) return aedName(q) + ' ile çakışıyor';
@@ -275,7 +285,7 @@ function aedLineMesh(P, C) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
   const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, depthTest: false, transparent: true })); m.renderOrder = 999; return m;
 }
-const AED_COL = { o: [0.95, 0.95, 0.95], v: [0.3, 1, 0.4], p: [0.4, 0.7, 1], t: [1, 0.6, 0.2], s: [1, 0.6, 0.2], i: [1, 0.6, 0.2], e: [1, 0.4, 0.9], f: [0.7, 0.5, 1], q: [1, 0.6, 0.2], u: [1, 0.6, 0.2] };
+const AED_COL = { o: [0.95, 0.95, 0.95], v: [0.3, 1, 0.4], p: [0.4, 0.7, 1], t: [1, 0.6, 0.2], s: [1, 0.6, 0.2], w: [1, 0.6, 0.2], i: [1, 0.6, 0.2], e: [1, 0.4, 0.9], f: [0.7, 0.5, 1], q: [1, 0.6, 0.2], u: [1, 0.6, 0.2] };
 function aedLines() {
   if (AED.lines) { scene.remove(AED.lines); AED.lines.geometry.dispose(); }
   const P = [], C = [], bad = AED.conf || [];
@@ -318,7 +328,7 @@ function aedBuildUI() {
   const ui = document.createElement('div'); ui.id = 'aedUI'; AED.ui = ui;
   const sep = '<option disabled>──────────</option>';
   const opts = Object.entries(AED_OBS_TR).map(([k, n]) => `<option value="o:${k}">${n}</option>`).join('') + sep + Object.entries(AED_PROP_TR).map(([k, n]) => `<option value="p:${k}">${n}</option>`).join('') + sep
-    + ['g', 't', 'ts', 'b', 's'].concat(AED.city ? ['h', 'q', 'u', 'i'] : []).map(k => `<option value="w:${k}">${AED_WALL_TR[k]}</option>`).join('');
+    + ['g', 't', 'ts', 'b', 's', 'w'].concat(AED.city ? ['h', 'q', 'u', 'i'] : []).map(k => `<option value="w:${k}">${AED_WALL_TR[k]}</option>`).join('');
   const d = AED.d, num = (id, lab, v, mn, mx) => `<label>${lab}<input type="number" id="${id}" value="${v}" min="${mn}" max="${mx}" step="1"></label>`;
   ui.innerHTML = `<div class="t">🛠️ Avlu düzenleyici · ${AED.city ? 'Şehir' : 'Kale'}</div>
 <div class="sel" id="aedSel"></div>
@@ -442,6 +452,7 @@ function aedRotate() {
   if (aedIsEnd(it.k)) return showToast('Duvar ucu döndürülmez; sürükleyerek taşı ya da duvarı seçip döndür.');
   if (aedIsBody(it.k)) { const q = aedWL(it.k)[it.i], cx = (q[0] + q[2]) / 2, cz = (q[1] + q[3]) / 2, c = Math.cos(Math.PI / 12), s = Math.sin(Math.PI / 12), r = (x, z) => [aedSnap(cx + (x - cx) * c - (z - cz) * s), aedSnap(cz + (x - cx) * s + (z - cz) * c)]; aedWL(it.k)[it.i] = [...r(q[0], q[1]), ...r(q[2], q[3])]; AED.dirty = true; return aedApply(); }
   if (it.k === 't') { const t = d.tw[it.i]; if (t[4] === 'b') return showToast('Ön burçlar dönmez.'); [t[2], t[3]] = [t[3], t[2]]; }
+  else if (it.k === 'w') { const q = d.sst[it.i]; d.sst[it.i] = [q[2], q[3], q[0], q[1]]; }
   else if (it.k === 's' || it.k === 'i') { const L = it.k === 's' ? d.st : d.ist, q = L[it.i]; L[it.i] = [q[1], q[0], ...q.slice(2)]; } // merdivenin yönü çevrilir
   else { const [x, z, r] = aedPos(it), step = it.k === 'v' && (it.id === 'market' || it.id === 'arena') ? Math.PI : Math.PI / 2; aedSetPos(it, x, z, Math.round((((r + step) % TAU + TAU) % TAU) / (Math.PI / 2)) * Math.PI / 2); }
   AED.dirty = true; aedApply();
@@ -452,7 +463,7 @@ function aedDelete() {
   const d = AED.d, n = aedName(it);
   if (aedIsEnd(it.k)) aedWL(it.k).splice(it.i >> 1, 1); // uç seçiliyse duvarı siler
   else if (it.k === 'q') d.ig = null;
-  else ({ o: AED.o, p: AED.p, t: d.tw, s: d.st, i: d.ist, g: d.ws, h: d.iw, u: d.itw })[it.k].splice(it.i, 1);
+  else ({ o: AED.o, p: AED.p, t: d.tw, s: d.st, w: d.sst, i: d.ist, g: d.ws, h: d.iw, u: d.itw })[it.k].splice(it.i, 1);
   AED.sel = null; AED.dirty = true; aedApply(); showToast('🗑️ ' + n + ' silindi.');
 }
 function aedAdd() {
@@ -483,6 +494,7 @@ function aedAdd() {
     const S = AED.sel && AED.sel.k === 'g' && d.ws[AED.sel.i], x = S ? aedSnap((S[0] + S[2]) / 2) : cx, z = S ? aedSnap((S[1] + S[3]) / 2) : cz; // seçili duvarın ortasına
     it = { k: 't', i: d.tw.length, on: !!S }; d.tw.push(key === 't' ? [x, z, 7, 7, 't', H + 3.2] : [x, z, 5, 5, 't', H + 2.6]);
   }
+  else if (key === 'w') { it = { k: 'w', i: d.sst.length }; d.sst.push([cx - 4.2, cz, cx + 4.2, cz]); aedSetPos(it, cx, cz, 0); } // 1.72.0: en yakın (ön sur dışındaki) sura yaslanır
   else if (key === 'b') { it = { k: 't', i: d.tw.length }; d.tw.push([clamp(cx, -d.CW + 8, d.CW - 8), 0, 5.8, 3.8, 'b']); }
   else { const x = clamp(cx, -d.CW + 6, d.CW - 6), L = 8.4; it = { k: 's', i: d.st.length }; d.st.push([x, x + (x < 0 ? -L : L)]); }
   if ('op'.includes(it.k) || (it.k === 't' && key !== 'b' && !it.on)) { // görünen yerin yakınında boş yer (bulunamazsa ortaya konur, çakışma uyarısı çıkar)

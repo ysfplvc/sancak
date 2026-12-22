@@ -778,7 +778,7 @@ function siegeArrowBlock(a) {
   if (!brk && !a.w && a.y >= W.WH && a.y < W.WH + 1.0 && Math.abs(lz - (W.WZ - W.WT + 0.25)) < 0.3 && ((a.x + 60) % 2.4) < 1.2) return true;
   if (S.inner && a.y < 4.4 && sgIHit(a.x, lz, 1.0)) return true;
   if (S.meth === 'tow' && Math.abs(a.x - S.towX) < 2 && Math.abs(lz - S.towZ) < 2 && a.y < W.WH + 2.4) return true;
-  if (lz > W.WZ) for (const o of W.obs || []) if (Math.abs(a.x - o[0]) < o[2] && Math.abs(lz - o[1]) < o[3] && a.y < (o[4] === 'keep' ? 13 : 4.2)) return true;
-  if (!a.w) for (const t of W.tw) if (Math.abs(a.x - t[0]) < t[2] && Math.abs(lz - t[1]) < t[3] && a.y < W.WH + 3.4) return true;
+  if (lz > W.WZ) for (const o of W.obs || []) if (o[4] !== 'yd' && o[4] !== 'ks' && Math.abs(a.x - o[0]) < o[2] && Math.abs(lz - o[1]) < o[3] && a.y < (o[4] === 'keep' ? 13 : 4.2)) return true;
+  if (!a.w) for (const t of W.tw) if (a.y < W.WH + 3.4 && (t[4] ? twIn(t[4], a.x, lz) : Math.abs(a.x - t[0]) < t[2] && Math.abs(lz - t[1]) < t[3])) return true;
   return false;
 }

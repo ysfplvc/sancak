@@ -31,7 +31,7 @@ function snapshot() {
     t: 's', st: gameState, res: result, isSiege: isSiegeMode, bf: [BF.k, BF.sd, BF.w, BF.se], wv: waveInfo, jc: jointCmd, dp: deployT > 0 ? r2(deployT) : 0, mo: teamMor, ep: ePlan, bn: bossName, myId1: units.find(u => u.player === 1)?.id || 0, ak: inputs[1].seq || 0,
     // 1.44: savaşa / gezintiye kimin katıldığı ve türü (katılmayan misafir ya bekler ya izler)
     sl: gameState !== 'world' && worldState.activeEncounter ? (worldState.activeEncounter.slots || [0, 1]) : 0, ek: gameState !== 'world' && worldState.activeEncounter ? worldState.activeEncounter.kind : '',
-    sg: siegeState.active ? [Math.round(siegeState.gateHp), siegeState.gateMax, siegeState.gateBroken ? 1 : 0, r2(siegeState.ramZ), siegeState.def, siegeState.meth, r2(siegeState.towZ), siegeState.towOn, Math.round(siegeState.brHp), siegeState.brOpen, siegeState.inner, Math.round(siegeState.igHp), siegeState.igOpen, siegeState.kule, siegeState.walk || 0, siegeState.bal ? [...siegeState.bal.flatMap(b => [r2(b.yaw), r2(b.pitch), r2(b.cd)]), r2(siegeState.oil.cd), r2(siegeState.oil.pour), r2(siegeState.oil.burn), ...(siegeState.stones ? siegeState.stones.flatMap(t => [t.n, r2(t.cd)]) : [])] : 0, siegeState.arena ? 1 : 0] : null,
+    sg: siegeState.active ? [Math.round(siegeState.gateHp), siegeState.gateMax, siegeState.gateBroken ? 1 : 0, r2(siegeState.ramZ), siegeState.def, siegeState.meth, r2(siegeState.towZ), siegeState.towOn, Math.round(siegeState.brHp), siegeState.brOpen, siegeState.inner, Math.round(siegeState.igHp), siegeState.igOpen, siegeState.kule, siegeState.walk || 0, siegeState.bal ? [...siegeState.bal.flatMap(b => [r2(b.yaw), r2(b.pitch), r2(b.cd)]), r2(siegeState.oil.cd), r2(siegeState.oil.pour), r2(siegeState.oil.burn), ...(siegeState.stones ? siegeState.stones.flatMap(t => [t.n, r2(t.cd)]) : [])] : 0, siegeState.arena ? (/^tour|^coopTeam/.test(siegeState.arena.sub) ? 2 : 1) : 0, siegeState.grx || 0] : null,
     // Savaşta harita verisi saniyede 1 kez yeter (mobil veride bant genişliği tasarrufu)
     w: (gameState === 'battle' && (snapCounter++ % 20) !== 0) ? null : worldSnap(),
     u: gameState === 'world' ? [] : units.map(u => [
@@ -78,10 +78,10 @@ function applySnapshot(s) {
   siegeState = s.sg && !hold ? {
     active: true, gateHp: s.sg[0], gateMax: s.sg[1], gateBroken: !!s.sg[2], ramZ: s.sg[3], def: s.sg[4] || 0, sw: s.sg[4] ? -1 : 1, at: s.sg[4] ? 1 : 0,
     meth: s.sg[5] || 'ram', towX: -14, towZ: s.sg[6] || 0, towOn: s.sg[7] || 0, brX: 21, brHp: s.sg[8] || 0, brMax: 420, brOpen: s.sg[9] || 0,
-    inner: s.sg[10] || 0, igHp: s.sg[11] || 0, igMax: 900, igOpen: s.sg[12] || 0, kule: s.sg[13] || 0, walk: s.sg[14] || 0, lb: [0, 0, 0, 0]
+    inner: s.sg[10] || 0, igHp: s.sg[11] || 0, igMax: 900, igOpen: s.sg[12] || 0, kule: s.sg[13] || 0, walk: s.sg[14] || 0, grx: s.sg[17] || 0, lb: [0, 0, 0, 0]
   } : { active: false, sw: 1, at: 0 };
   if (s.sg && !hold && s.sg[15]) { const q = s.sg[15]; siegeState.bal = [0, 1].map(i => ({ yaw: q[i * 3], pitch: q[i * 3 + 1], cd: q[i * 3 + 2] })); siegeState.oil = { cd: q[6], pour: q[7], burn: q[8] }; if (q.length >= 15) siegeState.stones = [0, 1, 2].map(i => ({ n: q[9 + i * 2], cd: q[10 + i * 2] })); } // 1.36.9
-  if (s.sg && !hold) siegeState.arena = s.sg[16] ? 1 : null; // 1.36.10
+  if (s.sg && !hold) siegeState.arena = s.sg[16] || null; // 1.73.0: 2 = turnuva (büyük kalabalık) // 1.36.10
 
   if (s.w) {
     if (s.w.pl) worldState.pl = s.w.pl;
@@ -229,7 +229,7 @@ function fx(e) {
   if (type === 'h') {
     const y = H(e[1], e[2]) + e[3], heavy = !!e[6];
     const au = e[4] && unitById(e[4]), arn = !!(au && au.arena); // 1.36.11: arenada tahta silahla vurulur: toz ve tahta sesi, kan ve zırh şıngırtısı yok
-    if (arn) { burst('d', e[1], y, e[2], heavy ? 10 : 6); sfx('thw', e[1], e[2], 1.4); }
+    if (arn) { seyCosku(heavy ? 0.5 : 0.3); burst('d', e[1], y, e[2], heavy ? 10 : 6); sfx('thw', e[1], e[2], 1.4); }
     else { burst('h', e[1], y, e[2], heavy ? 18 : 10); sfx(heavy ? 'hv' : 'h', e[1], e[2]); }
     if (e[4]) {
       hitReact(e[4], e[5], e[1], e[2], heavy); // 1.11
@@ -275,7 +275,7 @@ function fx(e) {
     if (siegeCat && siegeCat.visible) { const C = siegeCat.userData; if (C.pend) { const m = mesh(SPH(0.32), mat.stoneDark); scene.add(m); catStones.push({ m, t: 0, x0: e[3], y0: 2.5, z0: e[4], x1: C.pend[0], z1: C.pend[1] }); } C.t = 0; C.pend = [e[1], e[2]]; }
     else { const m = mesh(SPH(0.32), mat.stoneDark); scene.add(m); catStones.push({ m, t: 0, x0: e[3], y0: 2.5, z0: e[4], x1: e[1], z1: e[2] }); }
   }
-  else if (type === 'ab') arenaBanner(e[1][mySlot()]);
+  else if (type === 'ab') seyCosku(1.25), arenaBanner(e[1][mySlot()]);
   else if (type === 'k') { feed(e[1]); if (gameState === 'world') showToast(e[1]); }
   else if (type === 'story') showStory(e[1]);
   else if (type === 'wk') { pushNews(e[1]); if (e[2] && gameState === 'world') showToast(e[1]); }

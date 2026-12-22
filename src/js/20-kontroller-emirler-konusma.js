@@ -15,18 +15,18 @@ let aimYaw = 0, aimPitch = 0.1, myDrw = 0, fullT = 0, trY = 0, trP = 0, trT = 0,
 // 1.36.4: oyuncu bir burcun odasında mı (ya da merdivende, başı tavana varmadan)?
 function sgRoomAt(x, lz, y) {
   const W = SG;
-  for (const T of W.tt || []) if (Math.abs(x - T.x) < T.w / 2 - 0.6 && Math.abs(lz - T.z) < T.d / 2 - 0.6 && y > W.WH - 0.3 && y < T.ry - 1.3) return { T };
+  for (const T of W.tt || []) if (twIn(T, x, lz, -0.6) && y > W.WH - 0.3 && y < T.ry - 1.3) return { T };
   return null;
 }
-const sgOnTowerTop = u => { const W = SG, lz = u.z * siegeState.sw, y = u.yOffset || 0; return (W.tt || []).some(T => Math.abs(y - T.ry) < 0.4 && Math.abs(u.x - T.x) < T.w / 2 && Math.abs(lz - T.z) < T.d / 2); };
+const sgOnTowerTop = u => { const W = SG, lz = u.z * siegeState.sw, y = u.yOffset || 0; return (W.tt || []).some(T => Math.abs(y - T.ry) < 0.4 && twIn(T, u.x, lz)); };
 function siegeCamIn(x, y, z) {
   const S = siegeState, W = SG, lz = z * S.sw;
   const inB = (cx, cz, hx, hz, h) => y < h && Math.abs(x - cx) < hx && Math.abs(lz - cz) < hz;
   const wallH = W.WH + 1.3;
-  for (const T of W.tt || []) if (Math.abs(x - T.x) < T.w / 2 + 0.25 && Math.abs(lz - T.z) < T.d / 2 + 0.25 && y < T.ry + 1.0) { // 1.36.2: içi boş burç
-    if (y > W.WH && y < T.h - 0.15 && Math.abs(x - T.x) < T.w / 2 - 0.75 && Math.abs(lz - T.z) < T.d / 2 - 0.75) return false;
-    if (y > T.ry + 0.1 && Math.abs(x - T.x) < T.w / 2 - 0.3 && Math.abs(lz - T.z) < T.d / 2 - 0.3) return false;
-    const dr = T.doors.some(d => d[0] === 'x' ? Math.abs(lz - T.z - sgDoorOf(T, d)) < 0.9 : Math.abs(x - T.x - sgDoorOf(T, d)) < 0.9); // 1.64.0: kayık kapı
+  for (const T of W.tt || []) if (twIn(T, x, lz, 0.25) && y < T.ry + 1.0) { // 1.36.2: içi boş burç
+    if (y > W.WH && y < T.h - 0.15 && twIn(T, x, lz, -0.75)) return false;
+    if (y > T.ry + 0.1 && twIn(T, x, lz, -0.3)) return false;
+    const dr = T.dl.some(({ n, p }) => Math.abs((lz - p[1]) * n[0] - (x - p[0]) * n[1]) < 0.9); // 1.64.0: kayık kapı
     if (dr && y > W.WH && y < W.WH + 2.4) return false; // kapı aralığı
     return true;
   }
@@ -36,9 +36,10 @@ function siegeCamIn(x, y, z) {
   }
   if (y < wallH) for (const s of W.segs) if (s.i) { const rx = x - s.a[0], rz = lz - s.a[1], t = rx * s.d[0] + rz * s.d[1]; if (t > -W.WT && t < s.L + W.WT && Math.abs(rx * s.n[0] + rz * s.n[1]) < W.WT + 0.25) return true; } // 1.64.0: bütün sur kenarları
   if (S.inner && y < W.WH && (sgIHit(x, lz, 1.0) || (y > 4.2 && W.ig && Math.abs(x - W.ig[0]) < 3 && Math.abs(lz - W.ig[1]) < 1.0))) return true;
-  for (const t of W.tw || []) if (inB(t[0], t[1], t[2], t[3], W.WH + 4)) return true;
+  for (const t of W.tw || []) if (t[4] ? y < W.WH + 4 && twIn(t[4], x, lz) : inB(t[0], t[1], t[2], t[3], W.WH + 4)) return true;
   for (let i = 0; i < (W.stx || []).length; i++) { const q = sgSt(i), k = (x - q.xb) * q.dir / q.L; if (k > -0.02 && k < 1 + 0.9 / q.L && lz > q.z0 && lz < q.z1 && y < W.WH * clamp(k, 0, 1)) return true; } // 1.36.5
-  for (const o of W.obs || []) if (inB(o[0], o[1], o[2] + 0.3, o[3] + 0.3, o[4] === 'keep' ? 18 : 8)) return true;
+  for (const q of W.sst || []) if (q) { const [k, r] = q.loc(x, lz); if (k > 0 && k < q.L + 0.9 && r > W.WT && r < W.WT + 2 && y < W.WH * clamp(k / q.L, 0, 1)) return true; } // 1.72.0
+  for (const o of W.obs || []) if (o[4] !== 'yd' && o[4] !== 'ks' && inB(o[0], o[1], o[2] + 0.3, o[3] + 0.3, o[4] === 'keep' ? (o[3] > 9 ? 20 : 18) : 8)) return true;
   if (S.walk) for (const o of W.vob || []) if (o[4] === 'b' && inB(o[0], o[1], o[2] + 0.2, o[3] + 0.2, 7)) return true; // 1.36.10
   return false;
 }
@@ -262,7 +263,7 @@ function renderBattleMap() {
   if (siegeState.active && !siegeState.arena) { // 1.70.0: ön sur, yan ve iç surlar, yapılar
     const sw = siegeState.sw || 1, D = sgWallD(SG.city), ln = (a, b, e, f) => { const p = toM(a, b * sw), q = toM(e, f * sw); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); };
     ctx.fillStyle = 'rgba(203,170,120,.28)';
-    for (const o of [...SG.obs, ...VENUES[SG.city ? 't' : 'c'].map(v => [v.x, v.z, v.hx, v.hz])]) { const p = toM(o[0] + o[2], o[1] * sw + o[3]), k = W / R; ctx.fillRect(p[0], p[1], o[2] * k, o[3] * k); }
+    for (const o of [...SG.obs.filter(o => o[4] !== 'yd'), ...VENUES[SG.city ? 't' : 'c'].map(v => [v.x, v.z, v.hx, v.hz])]) { const p = toM(o[0] + o[2], o[1] * sw + o[3]), k = W / R; ctx.fillRect(p[0], p[1], o[2] * k, o[3] * k); }
     ctx.strokeStyle = 'rgba(216,178,90,.6)'; ctx.lineWidth = 3; ln(-SG.CW, SG.WZ, SG.CW, SG.WZ); for (const q of D.ws) ln(...q);
     ctx.lineWidth = 2; if (SG.city) for (const q of D.iw) ln(...q);
   } else if (siegeState.active) { ctx.strokeStyle = 'rgba(216,178,90,.6)'; ctx.lineWidth = 3; const [, y] = toM(0, 18 * (siegeState.sw || 1)); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }

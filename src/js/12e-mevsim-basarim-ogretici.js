@@ -15,19 +15,25 @@ const SEASON_NEWS = [
 ];
 const SEASON_FX = ['Gönüllüler %20 çabuk gelir', 'Yollar kuru: birlikler %5 hızlı', 'Hasat: erzak %20 ucuz', 'Kar: yollar %20 yavaş, erzak %40 pahalı'];
 // Görünüm: arazi ve ağaç malzemelerine küçük bir renk eki (kar beyazı, güz turuncusu). Değer değişince yeniden derleme gerekmez.
-const SEASON_U = { snow: { value: 0 }, aut: { value: 0 } };
+const SEASON_U = { snow: { value: 0 }, aut: { value: 0 }, spr: { value: 0 } }; // 1.73.0: spr: ilkbahar (yeni ekin)
 const SEASON_GLSL = {
   g: 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.88, 0.94) * (0.62 + 0.9 * dot(diffuseColor.rgb, vec3(0.33))), uSnow * 0.66);\n' +
      'diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.25, 0.94, 0.58), uAut * 0.6);',
   p: 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.9, 0.95), uSnow * 0.42);',
   r: 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.45, 0.4), uSnow * 0.62);\n' +
-     'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.46, 0.12) * (0.7 + diffuseColor.g), uAut * 0.68);'
+     'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.46, 0.12) * (0.7 + diffuseColor.g), uAut * 0.68);',
+  // 1.73.0: çatı, yol ve ekin
+  c: 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.9, 0.95) * (0.72 + 0.6 * dot(diffuseColor.rgb, vec3(0.33))), uSnow * 0.8);',
+  y: 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.83, 0.88) * (0.5 + 1.4 * dot(diffuseColor.rgb, vec3(0.33))), uSnow * 0.55);',
+  f: 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.27, 0.06) * (0.6 + diffuseColor.g), uSpr * 0.85);\n' +
+     'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.34, 0.24, 0.12) * (0.6 + diffuseColor.g), uAut * 0.8);\n' +
+     'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.88, 0.94), uSnow * 0.78);'
 };
 function seasonMat(m, kind) {
   if (!m || !SEASON_GLSL[kind]) return;
   m.onBeforeCompile = sh => {
-    sh.uniforms.uSnow = SEASON_U.snow; sh.uniforms.uAut = SEASON_U.aut;
-    sh.fragmentShader = 'uniform float uSnow;\nuniform float uAut;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + SEASON_GLSL[kind]);
+    sh.uniforms.uSnow = SEASON_U.snow; sh.uniforms.uAut = SEASON_U.aut; sh.uniforms.uSpr = SEASON_U.spr;
+    sh.fragmentShader = 'uniform float uSnow;\nuniform float uAut;\nuniform float uSpr;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + SEASON_GLSL[kind]);
   };
   m.customProgramCacheKey = () => 'season_' + kind;
   m.needsUpdate = true;
@@ -41,6 +47,7 @@ function applySeasonLook() {
   if (s === 2 && f < 2) aut = (f + 1) / 3;
   if (s === 3 && f < 2) aut = 1 - (f + 1) / 3;
   SEASON_U.snow.value = snow; SEASON_U.aut.value = aut;
+  SEASON_U.spr.value = s === 0 ? 1 : s === 1 && f < 2 ? 1 - (f + 1) / 3 : 0;
 }
 function seasonDay() {
   const d = worldState.day || 0;

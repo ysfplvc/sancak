@@ -495,8 +495,7 @@ function frame(now) {
       const fy = H(tx, tz) + SG.WH, T = room.T, sw = siegeState.sw, m = 0.6;
       const pvy2 = (me.yOffset || 0) + H(tx, tz) + 1.45, d0 = camFar ? 2.8 : 2.2;
       let px = tx - dirX * d0, py = pvy2 - dirY * d0, pz = tz - dirZ * d0;
-      px = clamp(px, T.x - T.w / 2 + 0.7 + m * 0.2, T.x + T.w / 2 - 0.7 - m * 0.2);
-      const lzc = clamp(pz * sw, T.z - T.d / 2 + 0.7 + m * 0.2, T.z + T.d / 2 - 0.7 - m * 0.2); pz = lzc * sw;
+      const lc = twClamp(T, px, pz * sw, 0.7 + m * 0.2); px = lc[0]; pz = lc[1] * sw;
       py = clamp(py, fy + 0.5, H(tx, tz) + T.h - 0.3);
       cx = px; cy = py; cz = pz; dist = Math.hypot(cx - tx, cz - tz); camDistS = Math.max(0.6, dist);
     } else {

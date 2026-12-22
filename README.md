@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.71.0**
+**Version: 1.73.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,22 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.73.0
+- **Arena spectators:** about 26 people in normal bouts and 68 in tournaments, seated in the stands and standing along the fence. They follow the fight, cheer on hits and at the end, then leave (fewer on phones)
+- **New trees** from Blender (oak, birch, pine, apple, bushes) in cities, castles and around the walls
+- **Outside the walls:** farmhouses, a windmill, crop fields, paddocks, haystacks, tree clusters and roads (scenery only)
+- **Natural ground** in cities, castles and sieges: muted grass with dry and bare patches
+- **Seasons in towns:** green crops in spring, golden in summer, yellow trees in autumn, snow on roofs, roads and fields in winter
+
+### 1.72.0
+- **New Blender towers:** wall towers now match the wall model and turn to fit the angle between the walls (straight, 150°, 120° and 90° versions, plus a front bastion). Used in cities and castles
+- **Iron portcullis** on the wall-walk doors of the front towers and where the inner wall meets the main wall: open in peace (only the tips show), closed in sieges. Defenders pass, attackers have to break it (320 HP)
+- **Fixes:** the player no longer slides along buildings or sinks into the battlements; townspeople walk around obstacles instead of getting stuck; the arena no longer blocks the wall stairs
+- **City keep** is four times larger (24 × 30 m), three tiers with one tall tower, joined to the back wall
+- **Stairs on every wall** of the city; the courtyard editor can add, move and flip them
+- **Houses:** roof gaps fixed, eaves flush so houses can stand in rows; two new house models; attached rows in the city
+- **New buildings:** large stable, open stable with two horses, second barracks, large training yard you can walk into
 
 ### 1.71.0
 - **City resized:** back wall 128 m, side walls 45 m, front wall still 140 m (about 27,700 m²). Buildings, arena, inner court and trees rearranged to fit

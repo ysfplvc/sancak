@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 22 Aralık 2026 · Şu anki sürüm: 1.71.0 (yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 23 Aralık 2026 · Şu anki sürüm: 1.73.0 (yayında) · Sıradaki: telefonda deneme*
 
 ## Temel kararlar
 
@@ -81,6 +81,25 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 - ✅ **Birden çok kayıt yuvası** (zaten 1.33'ten beri var: 1 otomatik + 2 elle kayıt) — *Sonnet.* (Önce şu anki kayıt düzenine bakılacak.)
 
 ---
+
+## ✅ Doğa, şehir dışı, mevsimler ve arena seyircisi — 1.73.0 (yayında)
+- ✅ Arena seyircisi: normal dövüşte 26, turnuvada 68 kişi (telefonda 14 / 38). Tribünde oturur, çitin dışında sandık üstünde izler; vuruşta ve maç sonunda coşar, sonra dağılır (`11c-arena-seyircisi.js`). Misafire turnuva bilgisi `sg[16]=2` ile gider.
+- ✅ Yeni ağaçlar (`blender/agaclar.py`, `assets/Prop_Agaclar.glb`): meşe, huş, çam, elma, çalı ve uzak ağaçlar. Renkleri köşelerde, dokusuz.
+- ✅ Şehir ve kale dışı: köy evleri, yel değirmeni, tarlalar, çitler, saman yığınları, koruluklar, yollar (`05b-doga-ve-cevre.js`, `sgDisCevre`). Yalnız görüntü; surun önündeki savaş alanı boş.
+- ✅ Kuşatma ve gezintide doğal zemin rengi ve ince ot dokusu. Meydan savaşının zemini ve ağaçları eskisi gibi.
+- ✅ Mevsimler şehirde: ilkbaharda yeşil ekin, yazın sarı başak, sonbaharda sararan ağaç, kışın karlı çatı, yol ve tarla.
+- Kare süresi 1.72.0'a göre en çok 0,5 ms arttı (bilgisayarda).
+- Denenmedi: gerçek telefonda hız, iki kişilik oyun.
+- Sonraya kaldı: yağan kar, kışın yapraksız ağaç, meydan savaşına yeni ağaç ve zemin.
+
+## ✅ Yeni burçlar, iç hisar ve yapılar — 1.72.0 (yayında)
+- ✅ Burçlar yeni Blender modeli (`blender/burclar.py`, `assets/Castle_Burclar.glb`): düz, 150°, 120°, 90° ve ön burç. Kule ayak izi artık çokgen (05, `twE`, `twIn`, `sgBurcFit`); çarpışma, yol bulma ve kamera buna uyar.
+- ✅ Ön surdaki burçlarda ve iç surun ana surla birleştiği iki kulede demir parmaklık (toplam 10). Gezintide hep açık, kuşatmada kapalı: savunan geçer, saldıran kırmak zorunda (320 can; 15, `grBlock`, `grBash`, `grHit`; ağda `sg[17]`).
+- ✅ Düzeltmeler: binaya çarpınca kayma yok, sur üstünde mazgala gömülme yok, takılan insanlar yana adım atıp dolanıyor (11, `walkGo`), arena 3,5 m kaydırıldı (sur merdiveninin önü açık), sıra ev ahırın karşısına alındı.
+- ✅ Şehrin iç hisarı 24 × 30 m, üç katman, tek kule, arka sura yaslı, surdan kapısı yok (`blender/ic-avlu.py`). Kalelerde eski donjon duruyor.
+- ✅ Yan, eğik ve arka surlara 10 merdiven (`d.sst`). Yalnız oyuncu kullanır; yapay zekâ ön surdakileri kullanır.
+- ✅ Evlerin çatı boşlukları kapandı, bitişik nizam sıralar, iki yeni ev (`blender/evler.py`). Büyük ahır, açık ahır (2 süs atı), ikinci kışla, büyük talim alanı.
+- Denenmedi: telefonda hız, iki kişilik oyun.
 
 ## ✅ Şehir ölçüleri ve doğal yollar — 1.71.0 (yayında)
 - ✅ Arka sur 128 m (z=175), yan surlar x=±100 ve z 70–115, iç sur z=122. Alan yaklaşık 27.700 m². Yapılar buna göre yeniden dizildi (02y).

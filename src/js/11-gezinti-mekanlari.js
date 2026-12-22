@@ -496,6 +496,21 @@ function endArenaMatch(win) {
     ev(['k', w ? `🏆 ${names[u.player]} arenada kazandı!${prize ? ` +${prize}🪙 ve` : ""} silah ustalığı` : `⚔️ ${names[u.player]} arenada yenildi; yine de biraz ustalık kazandı.`]);
   }
 }
+// 1.72.0: gezinen halk ve nöbetçi: 0,7 sn boyunca ilerleyemiyorsa (direk, ağaç, köşe, başka biri) yana adım atıp çevresinden dolaşır;
+// üst üste dört kez olmazsa hedefinden vazgeçer (true döner)
+function walkGo(u, gx, gz, dt, spd) {
+  if (u.sdT > 0) { // yana adım: önce geri çekilerek, sonra çaprazdan
+    u.sdT -= dt; const dx = gx - u.x, dz = gz - u.z, d = Math.hypot(dx, dz) || 1, b = u.sdT > 0.6 ? -0.5 : 0.7;
+    siegeMove(u, u.x + (-dz / d * u.sdS + dx / d * b) * 2, u.z + (dx / d * u.sdS + dz / d * b) * 2, dt, spd); u.skT = 0; u.skX = u.x; u.skZ = u.z; return false;
+  }
+  u.skT = (u.skT || 0) + dt;
+  if (u.skX === undefined || u.skT > 0.7) {
+    if (u.skX !== undefined && Math.hypot(u.x - u.skX, u.z - u.skZ) < 0.3) { u.skN = (u.skN || 0) + 1; u.sdS = u.skN % 2 ? (u.id % 2 ? 1 : -1) : -(u.sdS || 1); u.sdT = 0.9 + u.skN * 0.25; if (u.skN >= 4) { u.skN = 0; u.skT = 0; u.skX = undefined; return true; } }
+    else if (u.skX !== undefined) { u.skOk = (u.skOk || 0) + 1; if (u.skOk > 4) { u.skN = 0; u.skOk = 0; } }
+    u.skT = 0; u.skX = u.x; u.skZ = u.z;
+  }
+  siegeMove(u, gx, gz, dt, spd); return false;
+}
 // Nöbetçi davranışı: devriye noktaları arasında yürür ya da yerinde durur
 function walkGuard(u, dt) {
   if (u.inn) return innNpcStep(u, dt); // 1.50.0: han halkı
@@ -519,9 +534,12 @@ function walkGuard(u, dt) {
         const nb = G.adj[u.gt], opts = nb.length > 1 ? nb.filter(k => k !== u.gp) : nb;
         u.gp = u.gt; u.gt = opts[Math.floor(Math.random() * opts.length)]; u.gox = (Math.random() - 0.5) * 1.8; u.goz = (Math.random() - 0.5) * 1.8;
       }
-      return;
+      u.skX = undefined; u.skT = 0; return;
     }
-    siegeMove(u, gx, gz, dt, u.civ ? 1.25 : 1.6);
+    if (walkGo(u, gx, gz, dt, u.civ ? 1.25 : 1.6)) { // yolu tıkalı: en yakın düğümden başka bir yere
+      let b = 0, bd = 1e9; G.n.forEach((p, i) => { const d = Math.hypot(p[0] - u.x, p[1] - u.z); if (i !== u.gt && d < bd) { bd = d; b = i; } });
+      u.path = []; u.gp = u.gt; u.gt = b; u.gox = u.goz = 0; u.wait = 0;
+    }
     return;
   }
   let [gx, gz] = u.wp[u.wi];
@@ -529,8 +547,8 @@ function walkGuard(u, dt) {
     const near = sgIn2(u.x, u.z) ? 1 : -1;
     siegeMove(u, SG.ig[0], Math.abs(u.x - SG.ig[0]) > 1.2 ? SG.IZ + near * 2.5 : SG.IZ - near * 2.5, dt, u.civ ? 1.25 : 1.6); return;
   }
-  if (Math.hypot(gx - u.x, gz - u.z) < 0.8) { u.wait = (u.wait || 0) + dt; u.vx *= 0.7; u.vz *= 0.7; if (u.wait > (u.civ ? 2 + (u.id % 7) : 3 + (u.id % 4))) { u.wait = 0; u.wi = (u.wi + 1) % u.wp.length; } return; }
-  siegeMove(u, gx, gz, dt, u.civ ? 1.25 : 1.6);
+  if (Math.hypot(gx - u.x, gz - u.z) < 0.8) { u.wait = (u.wait || 0) + dt; u.vx *= 0.7; u.vz *= 0.7; if (u.wait > (u.civ ? 2 + (u.id % 7) : 3 + (u.id % 4))) { u.wait = 0; u.wi = (u.wi + 1) % u.wp.length; } u.skX = undefined; u.skT = 0; return; }
+  if (walkGo(u, gx, gz, dt, u.civ ? 1.25 : 1.6)) u.wi = (u.wi + 1) % u.wp.length;
 }
 function endWalk() {
   const enc = worldState.activeEncounter;

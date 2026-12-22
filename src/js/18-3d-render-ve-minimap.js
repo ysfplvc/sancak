@@ -745,9 +745,10 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
       const br = siegeTower.userData.br, want = S.towOn ? 0 : -Math.PI / 2; br.rotation.x += (want - br.rotation.x) * Math.min(1, dt * 3);
     }
     if (siegeCat) siegeCat.visible = S.meth === 'cat';
-    animSiegeRam(dt); animSiegeCat(dt); // 1.36.6
+    animSiegeRam(dt); animSiegeCat(dt); animGrilles(dt); // 1.36.6
     animSiegeWeapons(dt); // 1.36.9
     syncWalkVenues(dt, ulist); // 1.36.10: gezinti mekânları, meşale, duman
+    animSeyirci(dt, ulist); // 1.73.0: arena seyircisi
     innSync(); // 1.50.0: han içi
     if (breachSeg) { breachSeg.visible = !S.brOpen; breachRubble.visible = !!S.brOpen; }
     if (wallSetC) { wallSetC.visible = !S.inner; wallSetT.visible = !!S.inner; if (innerGate) innerGate.visible = !S.igOpen; }

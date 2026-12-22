@@ -7,8 +7,8 @@ const STONE_X = [-17, 4, 17], STONE_CD = 2.5, STONE_AI_CD = 8; // 1.38.4: surdak
 // Ön köşe burçları: balista burcun içe bakan yarısında, nişancı balistanın arkasında durur
 function balSpots() {
   const out = [];
-  for (const [ti, T] of (SG.tt || []).entries()) if (!T.kule && T.z === SG.WZ && Math.abs(T.x) === SG.CW) {
-    const x = T.x - Math.sign(T.x) * 1.4, lz = SG.WZ - 1.2;
+  for (const [ti, T] of (SG.tt || []).entries()) if (T.fix) {
+    const x = T.x - Math.sign(T.x) * (T.mk ? 0.7 : 1.4), lz = SG.WZ - 1.2;
     out.push({ ti, T, x, lz, y: T.ry, sx: x, slz: lz + 1.15 });
   }
   return out.sort((a, b) => a.x - b.x);
@@ -406,8 +406,8 @@ function siegeActCtx(u) {
   }
   for (let i = 0; i < W.tt.length; i++) {
     const T = W.tt[i];
-    if (Math.abs(y - W.WH) < 0.3 && Math.abs(u.x - T.x) < T.ix + 0.25 && Math.abs(lz - T.z) < T.iz + 0.25 && Math.hypot(u.x - T.lb[0], lz - T.lb[1]) < 1.3) return { k: 'tu', i, lab: 'Merdiveni kullan' };
-    if (Math.abs(y - T.ry) < 0.3 && Math.abs(u.x - T.x) < T.w / 2 && Math.abs(lz - T.z) < T.d / 2 && Math.hypot(u.x - T.le[0], lz - T.le[1]) < 1.5) return { k: 'td', i, lab: 'İn' };
+    if (Math.abs(y - W.WH) < 0.3 && twIn(T, u.x, lz, -0.8) && Math.hypot(u.x - T.lb[0], lz - T.lb[1]) < 1.3) return { k: 'tu', i, lab: 'Merdiveni kullan' };
+    if (Math.abs(y - T.ry) < 0.3 && twIn(T, u.x, lz) && Math.hypot(u.x - T.le[0], lz - T.le[1]) < 1.5) return { k: 'td', i, lab: 'İn' };
   }
   if (S.meth === 'lad' && att) for (let i = 0; i < LADX.length; i++) {
     if (Math.abs(u.x - LADX[i]) > 1.3) continue;
@@ -477,7 +477,7 @@ function nearestStair(x, onWall) {
 // Bölge anahtarları: 'F' ön, 'S-'/'S+' yan, 'B' arka sur koridoru; 'c<i>' burç odası, 'r<i>' burç tepesi.
 function wallZone(x, lz, y) {
   const W = SG, T0 = W.tt || [];
-  for (let i = 0; i < T0.length; i++) { const T = T0[i]; if (Math.abs(x - T.x) < T.w / 2 && Math.abs(lz - T.z) < T.d / 2) return (y > W.WH + 1.5 ? 'r' : 'c') + i; }
+  for (let i = 0; i < T0.length; i++) { const T = T0[i]; if (twIn(T, x, lz)) return (y > W.WH + 1.5 ? 'r' : 'c') + i; }
   if (Math.abs(lz - W.WZ) < 1.4) return 'F';
   for (const s of W.segs) { // 1.64.0: her sur kenarı ayrı bölge ('g' + kenar)
     if (!s.i) continue; const rx = x - s.a[0], rz = lz - s.a[1], t = rx * s.d[0] + rz * s.d[1];
@@ -494,9 +494,8 @@ function wallGraph() {
     const C = add(T.x, T.z, 'c' + i), L = add(T.lb[0], T.lb[1], 'c' + i), R = add(T.le[0], T.le[1], 'r' + i), RC = add(T.x, T.z, 'r' + i);
     N[L].lad = [i, 1]; N[R].lad = [i, -1]; // merdivenin dibi ve tepedeki iniş yeri
     link(C, L); link(L, R, T.ry - W.WH + 1); link(R, RC);
-    for (const d of T.doors) {
-      const sg = d[1] === '+' ? 1 : -1, of = sgDoorOf(T, d), x = d[0] === 'x' ? T.x + sg * (T.w / 2 + 0.6) : T.x + of, z = d[0] === 'z' ? T.z + sg * (T.d / 2 + 0.6) : T.z + of;
-      const si = T.dsg && T.dsg[d], zn = si !== undefined ? (si ? 'g' + si : 'F') : wallZone(x, z, W.WH); if (!zn || zn[0] === 'c') continue;
+    for (const { n, p, si } of T.dl) {
+      const x = p[0] + n[0] * 0.6, z = p[1] + n[1] * 0.6, zn = si ? 'g' + si : 'F';
       link(add(x, z, zn), C);
     }
   });
@@ -558,7 +557,7 @@ function siegeLevelAI(u, t, dt) {
     // 1.36.2: hedef de sur ağındaysa (yan/arka sur, burç odası, burç tepesi) burç kapıları ve merdivenlerden geçerek ona gider
     if (t && t.onWall && (Math.abs((t.wz || W.WZ) - W.WZ) < 1 || t.kuleT) && !t.tl && (u.post === undefined || Math.hypot(t.x - u.x, t.z - u.z) < 7)) {
       const g = wallRoute(u.x, lz, uy, t.x, t.z * S.sw, t.yOffset || 0);
-      if (g) { wallStep(u, g, dt); return true; }
+      if (g) { if (!grBash(u, g, dt)) wallStep(u, g, dt); return true; }
       if (g === null) return false; // aynı bölgede: doğrudan dövüş
     }
     if (t && same && Math.hypot(t.x - u.x, t.z - u.z) < (u.post !== undefined ? 7 : 40) && wallZone(u.x, lz, uy) === wallZone(t.x, t.z * S.sw, t.yOffset || 0)) return false; // surda dövüş
@@ -590,7 +589,7 @@ function sgLevel(u) {
 }
 function sgPointLevel(x, lz) {
   const W = SG, S = siegeState;
-  for (const T of W.tt || []) if (Math.abs(x - T.x) < T.w / 2 && Math.abs(lz - T.z) < T.d / 2) return 'wall';
+  for (const T of W.tt || []) if (twIn(T, x, lz)) return 'wall';
   if (Math.abs(lz - W.WZ) < W.WT && Math.abs(x) < W.CW) return 'wall';
   for (const s of W.segs) if (s.i) { const rx = x - s.a[0], rz = lz - s.a[1], t = rx * s.d[0] + rz * s.d[1]; if (t > -W.WT && t < s.L + W.WT && Math.abs(rx * s.n[0] + rz * s.n[1]) < W.WT) return 'wall'; } // 1.64.0
   if (S.inner && W.isegs.some(s => { const rx = x - s.a[0], rz = lz - s.a[1], t = rx * s.d[0] + rz * s.d[1]; return t > 0 && t < s.L && Math.abs(rx * s.n[0] + rz * s.n[1]) < 1.0; })) return 'iwall';
@@ -838,8 +837,8 @@ function wallNet(u, lz, plz, dt, set) {
   if (u.roof) { // burcun tepesi: kenarda siper, merdiven boşluğuna yürünmez
     const T = T0[u.roof - 1];
     if (!T) { u.roof = 0; return false; }
-    lz = sgFit(u, lz, plz, pwx, [[T.x - T.w / 2 + 0.6, T.x + T.w / 2 - 0.6, T.z - T.d / 2 + 0.6, T.z + T.d / 2 - 0.6]]);
-    lz = sgAvoid(u, lz, plz, pwx, T.hb);
+    lz = sgFit(u, lz, plz, pwx, [{ p: twPoly(T, -0.75) }]);
+    lz = sgAvoidT(u, lz, plz, pwx, T, T.hb);
     u.yOffset = T.ry;
     return done();
   }
@@ -847,14 +846,51 @@ function wallNet(u, lz, plz, dt, set) {
     const i = stairAt(u.x);
     if (i >= 0) { const q = sgSt(i); u.onWall = 0; u.stair = i + 1; u.yOffset = W.WH * clamp((u.x - q.xb) * q.dir / q.L, 0, 1); u.pwx = undefined; set(q.z0 + 0.12); return true; }
   }
+  if (pl) for (const [i, q] of (W.sst || []).entries()) if (q && q.ok) { // 1.72.0: yan, eğik ve arka surların merdivenleri (oyuncu)
+    const [k, r] = q.loc(u.x, lz); if (r <= W.WT - 0.45 || r >= W.WT + 1 || k - q.L < -1.3 || k - q.L > 0.6) continue;
+    const p = q.at(k, W.WT + 0.12); u.x = p[0]; u.onWall = 0; u.stair = 101 + i; u.yOffset = W.WH * clamp(k / q.L, 0, 1); u.pwx = undefined; set(p[1]); return true;
+  }
   // kuşatma kulesinin asma köprüsüne yürüyerek geçilir (oyuncu)
-  if (pl && S.meth === 'tow' && S.towOn && Math.abs(u.x - S.towX) < 0.95 && lz < W.WZ - 0.55 && Math.abs(lz - W.WZ) < 1.6) { u.onWall = 0; u.wz = undefined; u.brg = 1; u.pwx = u.x; set(lz); return true; }
-  lz = sgFit(u, lz, plz, pwx, W.wnet);
-  for (const T of T0) if (T.lbx && Math.abs(u.x - T.x) < T.w / 2 && Math.abs(lz - T.z) < T.d / 2) lz = sgAvoid(u, lz, plz, pwx, T.lbx); // 1.36.5
+  if (pl && S.meth === 'tow' && S.towOn && Math.abs(u.x - S.towX) < 0.95 && lz < W.WZ - W.WO + 0.02 && Math.abs(lz - W.WZ) < 1.6) { u.onWall = 0; u.wz = undefined; u.brg = 1; u.pwx = u.x; set(Math.min(lz, W.WZ - 0.6)); return true; }
+  lz = grBlock(u, sgFit(u, lz, plz, pwx, W.wnet), pwx, plz); // 1.72.0: kapalı demir parmaklık saldıranı durdurur
+  for (const T of T0) if (twIn(T, u.x, lz)) lz = sgAvoidT(u, lz, plz, pwx, T, T.lbx); // 1.36.5
   if (S.brOpen && Math.abs(u.x - S.brX) < 3.3 && Math.abs(lz - W.WZ) < W.WT) u.x = S.brX + (u.x < S.brX ? -3.3 : 3.3);
   u.yOffset = W.WH;
   return done();
 }
+// 1.72.0: burç kapılarındaki demir parmaklıklar (W.gl). Gezintide açık; kuşatmada kapalı: saldıran geçemez, savunan geçerken kalkar.
+// Saldıranın başka hedefi kalmadıysa (ya da oyuncu vurursa) parmaklık kırılabilir: S.gr = { sıra: can }, S.grx = kırılanların bit listesi (ağdan gider)
+const GR_HP = 320;
+const grShut = k => siegeState.active && !siegeState.walk && !((siegeState.grx || 0) >> k & 1);
+const grAt = (q, x, lz) => { const dx = x - q.p[0], dz = lz - q.p[1]; return [dx * q.n[0] + dz * q.n[1], Math.abs(dz * q.n[0] - dx * q.n[1])]; }; // [kapıdan dışarı uzaklık, yana kayıklık]
+function grBlock(u, lz, pwx, plz) {
+  if (siegeState.walk || u.team !== siegeState.at) return lz;
+  for (let k = 0; k < SG.gl.length; k++) {
+    const q = SG.gl[k], [s, t] = grAt(q, u.x, lz); if (t > 1.3 || s >= 0.35 || s < -1.4 || !grShut(k) || grAt(q, pwx, plz)[0] < -0.1) continue;
+    u.x += q.n[0] * (0.35 - s); lz += q.n[1] * (0.35 - s);
+  }
+  return lz;
+}
+function grNear(u, r) { // önünde durduğu kapalı parmaklık (yoksa -1)
+  if (!siegeState.active || siegeState.walk || u.team !== siegeState.at || !u.onWall || Math.abs((u.yOffset || 0) - SG.WH) > 1) return -1;
+  return SG.gl.findIndex((q, k) => { if (!grShut(k)) return false; const [s, t] = grAt(q, u.x, u.z * siegeState.sw); return s > 0 && s < r && t < 1.1; });
+}
+function grHit(u, mul) { // vuruş boşa gittiyse önündeki parmaklığa iner
+  const k = grNear(u, 1.7); if (k < 0) return false;
+  const S = siegeState, q = SG.gl[k]; if (Math.abs(angDiff(Math.atan2(-q.n[0], -q.n[1] * S.sw), u.aim)) > 1) return false;
+  S.gr = S.gr || {}; S.gr[k] = (S.gr[k] ?? GR_HP) - 16 * mul; ev(['c', r2(q.p[0]), r2(q.p[1] * S.sw), 1.4]);
+  if (S.gr[k] <= 0) { S.grx = (S.grx || 0) | 1 << k; ev(['k', '💥 Burcun demir parmaklığı kırıldı!']); }
+  return true;
+}
+function grBash(u, g, dt) { // yolu kapalı parmaklıktan geçen saldıran: önünde durur, vurur
+  const k = grNear(u, 0.95); if (k < 0) return false;
+  const S = siegeState, q = SG.gl[k]; if ((g.x - u.x) * q.n[0] + (g.z - u.z * S.sw) * q.n[1] > 0.1) return false;
+  u.vx *= 0.7; u.vz *= 0.7; u.yaw = turnTo(u.yaw, Math.atan2(-q.n[0], -q.n[1] * S.sw), 8 * dt); u.aim = u.yaw;
+  if (u.cd <= 0 && !u.atk && u.stagger <= 0) { startAtk(u, 1); u.cd = 1.6 + Math.random() * 0.8; }
+  return true;
+}
+// parmaklıkların ardındaki (burçlardaki, yan ve arka surlardaki) savunan: saldıranın son hedefi olur
+const grBehind = t => { if (!SG.gl.length || !t.onWall || siegeState.walk || (t.wz && Math.abs(t.wz - SG.WZ) > 1 && !t.kuleT)) return false; const lz = t.z * siegeState.sw; return !!t.kuleT || Math.abs(lz - SG.WZ) > 1.45 || Math.abs(t.x) > SG.CW - 3.4; };
 // Asker sur ağında bir sonraki durağa yürür; durak merdivense tırmanmaya (ya da inmeye) başlar
 function wallStep(u, g, dt) {
   const S = siegeState, lz = u.z * S.sw;
@@ -872,9 +908,17 @@ function enforceSiegeCollision(u, dt = 0.05) {
     const pwx = u.pwx ?? u.x, tz = S.towZ, tx = S.towX;
     lz = sgFit(u, lz, plz, pwx, [[tx - 1.5, tx + 1.5, tz - 1.55, tz + 1.6], [tx - 0.95, tx + 0.95, tz + 1.0, W.WZ - 0.2]]);
     lz = sgAvoid(u, lz, plz, pwx, [tx - 0.95, tx + 0.95, tz - 1.9, tz - 0.6]); // merdiven boşluğu
-    if (lz > W.WZ - 0.55) { u.brg = 0; u.onWall = 1; u.wz = W.WZ; u.yOffset = W.WH; u.pwx = u.x; set(Math.max(lz, W.WZ - 0.5)); return; }
+    if (lz > W.WZ - 0.55) { u.brg = 0; u.onWall = 1; u.wz = W.WZ; u.yOffset = W.WH; u.pwx = u.x; set(Math.max(lz, W.WZ - W.WO + 0.05)); return; }
     const bz = tz + 1.9; u.yOffset = W.WH + 0.15 * (lz < bz ? 1 : clamp((W.WZ - 0.55 - lz) / (W.WZ - 0.55 - bz), 0, 1));
     u.pwx = u.x; set(lz); return;
+  }
+  if (u.stair > 100) { // 1.72.0: öbür surların merdiveni: aynı kural, merdivenin kendi ekseninde (k boyunca, r surdan uzaklık)
+    const q = W.sst[u.stair - 101]; if (!q) { u.stair = 0; u.yOffset = 0; return; }
+    let [k, r] = q.loc(u.x, lz); const T = W.WT, go = (a, b) => { const p = q.at(a, b); u.x = p[0]; set(p[1]); };
+    if (k < -0.03 * q.L) { u.stair = 0; u.yOffset = 0; go(k, clamp(r, T + 0.35, T + 1.65)); u.pgx = u.x; return; }
+    k = Math.min(k, q.L + 0.75);
+    if (k > 0.85 * q.L && r < T + 0.02) { u.stair = 0; u.onWall = 1; u.wz = W.WZ; u.yOffset = W.WH; go(Math.min(k, q.L + 0.4), T - 0.5); u.pwx = u.x; return; }
+    u.yOffset = W.WH * clamp(k / q.L, 0, 1); go(k, clamp(r, k > 0.85 * q.L ? T - 0.2 : T + 0.35, T + 1.65)); return;
   }
   if (u.stair) { // 1.36.5: sura paralel taş merdiven: boyunca (x) çıkılır; tepe ucunda ya da sahanlıkta yana (sur yoluna) adım atılır
     const { xb, dir, L, z0, z1 } = sgSt(u.stair - 1);
@@ -910,7 +954,7 @@ function enforceSiegeCollision(u, dt = 0.05) {
       const i = stairAt(u.x);
       if (i >= 0) { const q = sgSt(i); u.onWall = 0; u.stair = i + 1; u.yOffset = W.WH * clamp((u.x - q.xb) * q.dir / q.L, 0, 1); set(q.z0 + 0.12); return; }
     }
-    u.yOffset = W.WH; set(clamp(lz, W.WZ - 0.55, W.WZ + W.WT - 0.45)); return; // 1.36.4: mazgal taşlarına girilmez
+    u.yOffset = W.WH; set(clamp(lz, W.WZ - W.WO, W.WZ + W.WT - 0.45)); return; // 1.36.4: mazgal taşlarına girilmez
   }
   const lim = W.CW - W.WT - 0.5;
   u.pwx = undefined; u.roof = 0; u.tl = null; u.brg = 0;
@@ -943,6 +987,11 @@ function enforceSiegeCollision(u, dt = 0.05) {
       lz = sgAvoid(u, lz, plz, pgx, [lo, hi, z0 - 0.3, z1 + 0.3]);
     }
   }
+  for (const [i, q] of (W.sst || []).entries()) if (q) { // 1.72.0
+    const [k, r] = q.loc(u.x, lz), T = W.WT; if (k < -0.3 || k > q.L + 1.2 || r < T - 0.3 || r > T + 2.3) continue;
+    if (u.player >= 0 && !u.mounted && q.ok && q.loc(pgx, plz)[0] <= 0.05 && k < 0.6 && r > T + 0.3 && r < T + 1.7) { u.stair = 101 + i; u.yOffset = W.WH * clamp(k / q.L, 0, 1); set(lz); return; }
+    lz = sgAvoidL(u, lz, plz, pgx, q, [-0.3, q.L + 1.2, T - 0.3, T + 2.3]);
+  }
   // 1.69.0: iç sur duvarları ve kapalı iç kapı sgKeepIn'de tutulur (1.34: kapalı iç kapıdan savunan da geçemez)
   if (S.inner && W.ig) { for (const tx of [-4.2, 4.2]) box(W.ig[0] + tx, W.ig[1], 1.75, 2.0); }
   if (S.inner) for (const t of W.itw) box(t[0], t[1], 1.75, 2.0);
@@ -960,8 +1009,8 @@ function enforceSiegeCollision(u, dt = 0.05) {
     const boxN = (cx, cz, hx, hz) => {
       const dx = u.x - cx, dz = lz - cz;
       if (Math.abs(dx) >= hx || Math.abs(dz) >= hz) return;
-      if (hx - Math.abs(dx) < hz - Math.abs(dz)) { u.x = cx + (dx < 0 ? -hx : hx); lz += plz < lz ? 0.06 : -0.06; }
-      else { lz = cz + (dz < 0 ? -hz : hz); u.x += dx < 0 ? -0.08 : 0.08; }
+      if (hx - Math.abs(dx) < hz - Math.abs(dz)) { u.x = cx + (dx < 0 ? -hx : hx); if (u.player < 0) lz += plz < lz ? 0.06 : -0.06; }
+      else { lz = cz + (dz < 0 ? -hz : hz); if (u.player < 0) u.x += dx < 0 ? -0.08 : 0.08; }
     };
     for (const o of W.envN) boxN(o[0], o[1], o[2], o[3]);
     if (!S.walk) for (const o of W.envW) boxN(o[0], o[1], o[2], o[3]);
@@ -975,8 +1024,9 @@ function enforceSiegeCollision(u, dt = 0.05) {
     if (S.towOn && u.player < 0 && !u.rout && u.team === S.at && !u.mounted && Math.abs(u.x - S.towX) < 1.5 && lz < S.towZ - 1.3 && lz > S.towZ - 3.0 && tryClimb(u)) return;
     box(S.towX, S.towZ, 2.3, 2.3); // gövde ve tekerlekler
   }
-  if (lz < W.WZ) for (const t of W.tw) box(t[0], t[1], t[2] + 0.4, t[3] + 0.4);
-  if (lz > W.WZ) for (const T of W.tt || []) if (!T.kule) box(T.x, T.z, T.w / 2 + 0.3, T.d / 2 + 0.3); // 1.64.0: avluya konan kuleler de katı
+  const boxT = (T, m) => { const p = twPush(T, u.x, lz, m); if (p) { u.x = p[0]; lz = p[1]; } };
+  if (lz < W.WZ) for (const t of W.tw) t[4] ? boxT(t[4], 0.4) : box(t[0], t[1], t[2] + 0.4, t[3] + 0.4);
+  if (lz > W.WZ) for (const T of W.tt || []) if (!T.kule) boxT(T, 0.3); // 1.64.0: avluya konan kuleler de katı
   // 1.35: araba, fıçı, sandık, saman, çit; 1.36.6: asker eşyaya takılıp kalmaz, kenarından kayarak dolaşır (oyuncu yalnız durdurulur)
   if (lz > W.WZ) for (const o of W.props || []) {
     const cx = o[0], cz = o[1], hx = o[2] + 0.15, hz = o[3] + 0.15, dx = u.x - cx, dz = lz - cz;
@@ -986,12 +1036,14 @@ function enforceSiegeCollision(u, dt = 0.05) {
     else { lz = cz + (dz < 0 ? -hz : hz); if (ai) u.x += (dx < 0 ? -0.08 : 0.08); }
   }
   if (lz > W.WZ) for (const o of W.obs || []) {
-    const ex = o[4] === 'keep' ? 1.5 : o[4] === 'h' || o[4] === 'bar' ? 0.65 : 0.45; // donjonun köşe kuleleri, evlerin taşan üst katı
+    if (o[4] === 'yd') continue; // 1.72.0: büyük talim alanına girilir (içindeki çit ve direkler 'ks' kutuları)
+    const ex = o[4] === 'ks' ? 0.3 : o[4] === 'keep' ? 1.5 : o[4] === 'h' || o[4] === 'bar' ? 0.65 : 0.45; // donjonun köşe kuleleri, evlerin taşan üst katı
     const door = !KEEP_MODEL && o[4] === 'keep' && Math.abs(u.x - o[0]) < 1.25 && lz < o[1]; // 1.36.2: donjon kapısının basamaklarına çıkılır
     const cx = o[0], cz = o[1], hx = o[2] + ex, hz = o[3] + (door ? 0.15 : ex), dx = u.x - cx, dz = lz - cz;
     if (Math.abs(dx) >= hx || Math.abs(dz) >= hz) continue;
-    if (hx - Math.abs(dx) < hz - Math.abs(dz)) { u.x = cx + (dx < 0 ? -hx : hx); lz += (dz < 0 ? -0.07 : 0.07); }
-    else { lz = cz + (dz < 0 ? -hz : hz); u.x += (dx < 0 ? -0.07 : 0.07); }
+    const ai = u.player < 0; // 1.72.0: yana itme yalnız askerler için (takılmasınlar); oyuncu binaya çarpınca kaymaz, durur
+    if (hx - Math.abs(dx) < hz - Math.abs(dz)) { u.x = cx + (dx < 0 ? -hx : hx); if (ai) lz += (dz < 0 ? -0.07 : 0.07); }
+    else { lz = cz + (dz < 0 ? -hz : hz); if (ai) u.x += (dx < 0 ? -0.07 : 0.07); }
   }
   if (lz > W.WZ && S.walk && W.vob && !u.vw) for (const o of W.vob) { // 1.36.10: gezinti mekânları
     const inA = u.arena && u.aOut < 3; // arenanın içindekiler (kapıdan çıkıp dışarı varan yenikler dışarıdan sayılır)
