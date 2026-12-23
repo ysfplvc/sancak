@@ -19,25 +19,43 @@ function clothOf(k) {
   a.color.set(FLAG_BG[k]); b.color.set(FLAG_BG[k]).multiplyScalar(0.6);
   return (kingdomCloth[k] = [a, b]);
 }
-function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0, wk = 'w1', kc = 0) {
+// 1.76.0: kalkanın yüzündeki sancak: bayrak resmi kalkan biçiminde kesilir (r: yuvarlak kalkanın yarıçapı, 0: üçgen kalkan)
+const flagFace = r => geo('shFlag' + r, () => {
+  let g;
+  if (r) g = new THREE.CircleGeometry(r * 0.93, 24);
+  else {
+    const s = new THREE.Shape(), k = 0.97;
+    s.moveTo(-0.29 * k, 0.31); s.lineTo(0.29 * k, 0.31); s.lineTo(0.29 * k, 0.02);
+    s.quadraticCurveTo(0.27 * k, -0.35, 0, -0.505); s.quadraticCurveTo(-0.27 * k, -0.35, -0.29 * k, 0.02); s.closePath();
+    g = new THREE.ShapeGeometry(s, 8); g.scale(1.08, 1.08, 1);
+  }
+  const p = g.attributes.position, uv = g.attributes.uv, h = r ? r * 2 : 0.74, y0 = r ? 0 : -0.01;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 + p.getX(i) / (h * 1.6), 0.5 + (p.getY(i) - y0) / h);
+  return g;
+});
+function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0, wk = 'w1', kc = 0, look = null) {
   // 1.9: yuvarlak hatlı gövde, yüz (göz, burun, sakal), seviyeye göre zırh: keten → gambeson → zincir → plaka;
   // miğferler: keçe başlık / burunluklu / konik + zincir başlık / kapalı miğfer. Parçalar malzemeye göre birleşir.
   const tInfo = TROOP_TYPES[troopKey] || TROOP_TYPES.inf1;
-  const tier = isPlayer ? 5 : tInfo.tier;
+  // 1.76.0: komutanın üstünde yalnız kuşandığı görünür (zırh, silah, kalkan, sadak)
+  const LK = isPlayer ? look || (portraitBare ? { w: '', k: '', a: '', b: '' } : plLook(ownerSlot)) : null;
+  const tier = isPlayer ? { a1: 2, a2: 3, a3: 5 }[LK.a] || 1 : tInfo.tier;
+  const wt = isPlayer ? { w1: 2, w2: 3, w3: 5 }[LK.w] || 1 : tier, stt = isPlayer ? { k2: 3, k3: 5 }[LK.k] || 2 : tier; // silah ve kalkan seviyesi
+  const wtrim = wt >= 4 ? 'gold' : 'metal';
   const branch = isPlayer ? 'inf' : tInfo.branch;
   const isSpear = isPlayer ? wk === 'sp' : tInfo.wpn === 'spear';
   const civ = !isPlayer && troopKey.startsWith('civ'); // 1.36: vatandaş (silahsız, zırhsız, renkli giysi)
-  const hasSh = civ ? false : isPlayer ? wk !== 'w2' && wk !== 'sp' : (branch === 'inf' && !isSpear);
+  const hasSh = civ ? false : isPlayer ? !!LK.k && wk !== 'w2' && wk !== 'sp' : (branch === 'inf' && !isSpear);
   const two = isPlayer && wk === 'w2';
   const fem = isPlayer ? plG[ownerSlot] === 'f' : troopKey === 'civf' || (troopKey.startsWith('civn') && npcDef(+troopKey.slice(4))?.g === 'f'); // 1.25: kadın komutan: sakal ve bıyık yok, örgülü saç
   const ap = isPlayer ? plA[ownerSlot] || cleanAp() : null, FC = ap ? FACES[ap.f] : null;
   const fv = seed % 4, beard = fem ? 0 : ap ? (ap.b ? 2 : 0) : Math.floor(seed / 4) % 3, hat = civ && !fem && seed % 3 === 0;
-  const VK = isPlayer ? 'P' + (fem ? 'f' : 'm') + ap.f + ap.h + ap.b + (portraitBare ? 'x' : '') : troopKey + '_' + fv + beard + (hat ? 'h' : '');
+  const VK = isPlayer ? 'P' + (fem ? 'f' : 'm') + ap.f + ap.h + ap.b + 't' + tier + (LK.b ? 'q' : '') + (portraitBare ? 'x' : '') : troopKey + '_' + fv + beard + (hat ? 'h' : '');
   const tm = civ ? CIV_TM[seed % CIV_TM.length] : kc ? clothOf(kc)[0] : team === 0 ? (ownerSlot === 1 ? mat.ally2 : mat.team[0]) : mat.team[1];
   const td = civ ? CIV_TD[(seed >> 2) % CIV_TD.length] : kc ? clothOf(kc)[1] : team === 0 ? (ownerSlot === 1 ? mat.ally2Dark : mat.teamDark[0]) : mat.teamDark[1];
   const R = k => k === 'tm' ? tm : k === 'td' ? td : k === 'hair' ? (ap ? HAIR3[ap.h] : mat.hair[fv]) : k === 'skin' && FC ? SKIN5[FC.sk] : mat[k];
   const heavy = tier >= 4, mailT = tier >= 3;
-  const hm = isPlayer || tier >= 5 ? 'gold' : tier >= 2 ? 'metal' : 'leather';
+  const hm = tier >= 5 ? 'gold' : tier >= 2 ? 'metal' : 'leather';
   const trim = tier >= 4 ? 'gold' : 'metal';
 
   const root = new THREE.Group();
@@ -91,11 +109,11 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
       if (tier >= 3) P.add(hm === 'leather' ? 'metal' : hm, SPH(0.14), 0.33 * sx, 1.55, 0, 0, 0, -0.3 * sx, 1.1, 0.75, 1.05); // omuzluk
       else P.add('td', SPH(0.11), 0.3 * sx, 1.53, 0, 0, 0, 0, 1, 0.8, 1);
     }
-    if (tier >= 5 || isPlayer || (troopKey.startsWith('civn') && npcDef(+troopKey.slice(4))?.pr === 'soylu')) { // 1.50.0: handaki soylular pelerinli
+    if (tier >= 5 || (isPlayer && tier >= 3) || (troopKey.startsWith('civn') && npcDef(+troopKey.slice(4))?.pr === 'soylu')) { // 1.50.0: handaki soylular pelerinli
       P.add('td', BOX(0.54, 1.02, 0.035), 0, 1.07, -0.3, 0.12, 0, 0);                           // pelerin
       P.add('gold', SPH(0.045), 0.18, 1.57, -0.2); P.add('gold', SPH(0.045), -0.18, 1.57, -0.2);
     }
-    if (branch === 'rng' || isPlayer) {
+    if (branch === 'rng' || (isPlayer && LK.b)) {
       P.add('leather', CYL(0.075, 0.06, 0.62, 8), 0.14, 1.35, -0.26, -0.15, 0, -0.35);         // sadak
       P.add('feather', BOX(0.11, 0.1, 0.09), 0.25, 1.67, -0.31, -0.15, 0, -0.35);
     }
@@ -165,8 +183,18 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
       P.add('eye', BOX(0.27, 0.026, 0.02), 0, 1.845, 0.196);
       P.add(trim, BOX(0.03, 0.22, 0.02), 0, 1.8, 0.2);
       if (tier >= 5) P.add('tm', BOX(0.04, 0.16, 0.32), 0, 2.1, -0.02);                         // tüy
-    } else if (!portraitBare) {
-      // Komutan: yaldızlı konik miğfer, burunluk, tüy ve pelerin
+    } else if (portraitBare || tier === 1) { // başı açık
+    } else if (tier === 2) { // gambeson: deri başlık
+      P.add('leather', HEMI(0.198), 0, 1.825, -0.005, -0.12, 0, 0, 1.0, 1.0, 1.05);
+      P.add('leather', CYL(0.202, 0.202, 0.045, 12), 0, 1.84, -0.005, -0.12, 0, 0, 1, 1, 1.05);
+    } else if (tier === 3) { // zincir zırh: demir konik miğfer
+      P.add('metal', HEMI(0.19), 0, 1.84, 0);
+      P.add('metal', CONE(0.145, 0.22, 10), 0, 2.01, 0);
+      P.add('metal', CYL(0.2, 0.2, 0.045, 12), 0, 1.845, 0);
+      nasal('metal');
+      P.add('mail', HCYL(0.19, 0.24, 0.24), 0, 1.72, -0.01);
+    } else {
+      // Pul zırhlı komutan: yaldızlı konik miğfer, burunluk, tüy ve pelerin
       P.add('gold', HEMI(0.19), 0, 1.84, 0);
       P.add('gold', CONE(0.15, 0.24, 10), 0, 2.02, 0);
       P.add('gold', CYL(0.2, 0.2, 0.045, 12), 0, 1.845, 0);
@@ -196,21 +224,21 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
       P.add('metal', CYL(0.032, 0.03, 0.12, 6), 0, -2.55, 0);
       P.add('metal', CONE(0.065, 0.36, 4), 0, -2.79, 0, Math.PI, 0, 0, 1, 1, 0.35);
     } else {
-      const bl = two ? 1.32 : 0.86 + tier * 0.03; // 1.10: çift elli kılıç uzun namlu, uzun kabza
+      const bl = two ? 1.32 : 0.86 + wt * 0.03; // 1.10: çift elli kılıç uzun namlu, uzun kabza
       P.add('leather', CYL(0.026, 0.026, two ? 0.32 : 0.2, 6), 0, two ? -0.62 : -0.66, 0);
-      P.add(trim, SPH(0.042), 0, two ? -0.45 : -0.55, 0);
-      P.add(trim, BOX(two ? 0.4 : 0.28, 0.04, 0.06), 0, -0.78, 0);
+      P.add(wtrim, SPH(0.042), 0, two ? -0.45 : -0.55, 0);
+      P.add(wtrim, BOX(two ? 0.4 : 0.28, 0.04, 0.06), 0, -0.78, 0);
       P.add('metal', BOX(0.066, bl, 0.018), 0, -0.8 - bl / 2, 0);
       P.add('metal', CONE(0.033, 0.13, 4), 0, -0.8 - bl - 0.065, 0, Math.PI, 0, 0, 1, 1, 0.3);
     }
     delete P.add;
-    addParts(swordGroup, 'wpn' + (isSpear ? 's' : two ? '2' : 'w') + tier, P, R);
+    addParts(swordGroup, 'wpn' + (isSpear ? 's' : two ? '2' : 'w') + wt, P, R);
   }
   // 1.36.11: arena talim silahı — silahla aynı boyda ve duruşta tahta kılıç / sopa; yalnız arenada görünür (gerçek silah arenada gizlenir)
   const trainG = new THREE.Group(); trainG.visible = false;
   if (isSpear) trainG.add(mesh(CYL(0.032, 0.032, 2.7, 6), mat.plank, 0, -1.2, 0));
   else {
-    const tbl = two ? 1.32 : 0.86 + tier * 0.03;
+    const tbl = two ? 1.32 : 0.86 + wt * 0.03;
     trainG.add(mesh(CYL(0.026, 0.026, two ? 0.32 : 0.2, 6), mat.leather, 0, two ? -0.62 : -0.66, 0), mesh(BOX(two ? 0.34 : 0.22, 0.04, 0.06), mat.wood, 0, -0.78, 0), mesh(BOX(0.085, tbl, 0.034), mat.plank, 0, -0.8 - tbl / 2, 0));
   }
   swordGroup.add(trainG);
@@ -227,23 +255,27 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   armPart(10, 11, 12, 1);
   const sh = new THREE.Group(); sh.position.set(0.05, -0.1, 0.17);
   {
-    const P = partList();
-    if (tier >= 4) {
+    const P = partList(), fk = isPlayer || (team === 0 && !kc) ? 0 : kc || -1; // 1.76.0: senin, yoldaşlarının ve askerlerinin (gezintide nöbetçinin krallığının) sancağı
+    let fr = 0;
+    if (stt >= 4) {
       // 4+: armalı üçgen (heater) kalkan
       P.add('tm', HEATER(), 0, -0.02, 0, 0, 0, 0, 1.08, 1.08, 1);
-      P.add('td', BOX(0.13, 0.62, 0.012), 0, 0.0, 0.032);
-      P.add('td', BOX(0.58, 0.11, 0.012), 0, 0.17, 0.033);
-      P.add(trim, SPH(0.06), 0, 0.03, 0.04, 0, 0, 0, 1, 1, 0.6);
+      if (fk < 0) {
+        P.add('td', BOX(0.13, 0.62, 0.012), 0, 0.0, 0.032);
+        P.add('td', BOX(0.58, 0.11, 0.012), 0, 0.17, 0.033);
+        P.add('gold', SPH(0.06), 0, 0.03, 0.04, 0, 0, 0, 1, 1, 0.6);
+      }
     } else {
-      const r = 0.38 + tier * 0.025;
+      const r = 0.38 + stt * 0.025; fr = r;
       P.add('tm', CYL(r, r, 0.05, 16), 0, 0, 0, Math.PI / 2);
       P.add('wood', CYL(r + 0.02, r + 0.02, 0.03, 16), 0, 0, -0.02, Math.PI / 2); // 1.36.9: arkası ahşap
-      if (tier >= 3) P.add('metal', geo(`rim${r}`, () => new THREE.CylinderGeometry(r + 0.035, r + 0.035, 0.075, 16, 1, true)), 0, 0, -0.005, Math.PI / 2); // demir kenar şeridi
-      if (tier >= 2) { P.add('td', BOX(r * 1.8, 0.08, 0.012), 0, 0, 0.031); P.add('td', BOX(0.08, r * 1.8, 0.012), 0, 0, 0.032); }
-      P.add('metal', SPH(0.08), 0, 0, 0.04, 0, 0, 0, 1, 1, 0.6);
+      if (stt >= 3) P.add('metal', geo(`rim${r}`, () => new THREE.CylinderGeometry(r + 0.035, r + 0.035, 0.075, 16, 1, true)), 0, 0, -0.005, Math.PI / 2); // demir kenar şeridi
+      if (stt >= 2 && fk < 0) { P.add('td', BOX(r * 1.8, 0.08, 0.012), 0, 0, 0.031); P.add('td', BOX(0.08, r * 1.8, 0.012), 0, 0, 0.032); }
+      if (fk < 0) P.add('metal', SPH(0.08), 0, 0, 0.04, 0, 0, 0, 1, 1, 0.6);
     }
     delete P.add;
-    addParts(sh, 'sh' + Math.min(tier, 4) + (tier >= 4 ? '' : tier), P, R);
+    addParts(sh, 'sh' + Math.min(stt, 4) + (stt >= 4 ? '' : stt) + (fk < 0 ? '' : 'f'), P, R);
+    if (fk >= 0) { const ff = new THREE.Mesh(flagFace(fr), flagMat(fk)); ff.position.set(0, fr ? 0 : -0.02, fr ? 0.032 : 0.033); sh.add(ff); }
   }
   const trainSh = new THREE.Group(); trainSh.visible = false; // 1.36.11: tahta talim kalkanı
   { const d = mesh(CYL(0.4, 0.4, 0.06, 14), mat.plank); d.rotation.x = Math.PI / 2; const bs = mesh(SPH(0.075), mat.wood, 0, 0, 0.05); bs.scale.z = 0.6; const bar = mesh(BOX(0.7, 0.07, 0.02), mat.wood, 0, 0, 0.035); trainSh.add(d, bs, bar); }
@@ -287,7 +319,7 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
     root.add(m); m.bind(skel);
   }
 
-  const bTip = isSpear ? -2.9 : -0.8 - (two ? 1.32 : 0.86 + tier * 0.03) - 0.1, bMid = isSpear ? -2.2 : -0.95;
+  const bTip = isSpear ? -2.9 : -0.8 - (two ? 1.32 : 0.86 + wt * 0.03) - 0.1, bMid = isSpear ? -2.2 : -0.95;
   root.userData = { body, upper, head, legL, legR, shinL, shinR, armR, armL, foreR, foreL, wristR, wristL, swordGroup, sh, trainG, trainSh, bowGroup, hasSh, civ, smith: troopKey === 'civs', hammer, spear: isSpear, two, skel, bTip, bMid, walk: 0, spd: 0, lx: null, lz: 0 };
   return root;
 }

@@ -8,7 +8,7 @@ function requestSiege(s, j = 0, m = '') {
 // 1.6: kuşatma yöntemi seçimi
 let siegePick = null;
 function openSiegeChoice(s, j = 0, noStarve = 0) {
-  siegePick = { s, j };
+  siegePick = { s, j }; bardNow(5); // 1.74.0
   const city = s.type === 'city', kule = s.type === 'castle' && s.id % 2 === 0;
   $('siegeTitle').textContent = `🏰 ${s.name} Kuşatması`;
   $('siegeInfo').textContent = `Garnizon ⚡${garPowShown(s)}` + (city ? ' · Şehir: iç sur ve ikinci kapı var.' : kule ? ' · Kuleli kale: kapının iki yanında okçu burçları var.' : '') + '\nNasıl alacaksın? Önce aracı yaparsın; yapım sürerken zaman akar.';
@@ -176,7 +176,7 @@ function updateSettlementPanel(s) {
   panel.classList.remove('hidden');
   const ms = mySlot(), ps = PL(ms);
   if (spFor !== s.id) { spFor = s.id; spPage = 'main'; spMin = false; cvPickCity = -1; bizPickSid = -1; }
-  const timerTxt = s.raid > 0 ? `🔥 Yağmalandı (${Math.ceil(s.raid)} sn)` : (s.stock < s.maxStock ? `Yenilenme: ${Math.ceil(s.regenCd)}sn` : 'Stok Tam');
+  const timerTxt = s.raid > 0 ? (s.id === 7 && stBurnt() ? '🔥 Yakıldı' : `🔥 Yağmalandı (${Math.ceil(s.raid)} sn)`) : (s.stock < s.maxStock ? `Yenilenme: ${Math.ceil(s.regenCd)}sn` : 'Stok Tam');
   $('settleTimer').textContent = `${s.stock}/${s.maxStock} · ${timerTxt}`;
   // Kuşatma ilerlemesi başlıkta durur: panel küçültülse de yöntem, yüzde ve kalan gün görünür
   const myP = worldState.parties[ms], bd0 = inSiege(ms, s) ? s.bld : null;
@@ -202,7 +202,8 @@ function updateSettlementPanel(s) {
   const enterOk = canEnter(ms, s);
   const tradeOk = s.type === 'city' && enterOk && !s.bs;
   const bizOk = s.type === 'city' && enterOk && !s.bs && !(s.raid > 0);
-  if ((spPage === 'trade' || spPage === 'cv') && !tradeOk) spPage = 'main';
+  const mktOk = enterOk && !s.bs && !(s.raid > 0); // 1.75.0: pazar köyde ve kalede de var (ticaret malları yalnız şehirde)
+  if ((spPage === 'trade' && !mktOk) || (spPage === 'cv' && !tradeOk)) spPage = 'main';
   if (spPage === 'biz' && !bizOk) spPage = 'main';
   panel.classList.toggle('min', spMin);
   panel.classList.toggle('trade', spPage !== 'main');
@@ -216,7 +217,7 @@ function updateSettlementPanel(s) {
   const cvSig = myCvs.map(c => `${c.id}_${c.cap}_${c.toId}_${c.cargo ? c.cargo.qty : 0}_${c.atk ? 1 : 0}_${c.wait ? 1 : 0}`).join('|');
   const bizSig = `${bizsAt(s.id).map(b => `${b.ty}${b.own}_${b.last || 0}`).join(',')}_${bizCountOf(ms)}_${worldState.day || 0}_${spGarOpen}_${Object.entries(s.gar || {}).map(e => e.join('')).join('')}_${lordTag(s)}`;
   const g0 = plGoods(ps), mSig = s.type === 'city' ? TRADE_GOODS.map(t => `${g0[t.k] || 0}:${goodShift(s.id, t.k)}`).join(',') : '';
-  const key = `${JSON.stringify(spyOf(ms, s))}_${worldState.day}_${evNoteAt(s).join()}_${prisIn(s.id).map(l => l.id + ':' + prisDays(l)).join('.')}_${enterOk}_${srel}_${mSig}_${cvSig}_${bizSig}_${worldState.parties[ms].inS}_${lordsIn.map(l => l.id).join('.')}_${worldState.realm}_${worldState.lords.length}_${s.id}_${s.owner}_${s.stock}_${ps.gold}_${ps.tr.tic}_${poolSig}_${ps.merc}_${Math.ceil((ps.mercT || 0) / 30)}_${(worldState.kw || []).join('')}_${(worldState.war || []).join('')}_${ps.renown}_${s.bs}_${s.raid > 0}_${ps.sworn}_${s.fief}_${ps.task ? ps.task.tgt : 0}_${ps.food >= 20}_${Math.round(garPowShown(s) / 20)}_${partyCount(worldState.parties[ms])}_${(b => b ? b.o + b.m + Math.round(b.t) + (b.j || []).join('') : '')(s.bld)}_${worldState.parties.map(p => p.stv).join('')}_${spPage}_${spMin}`;
+  const key = `${JSON.stringify(foodsOf(ps))}_${JSON.stringify(spyOf(ms, s))}_${worldState.day}_${evNoteAt(s).join()}_${prisIn(s.id).map(l => l.id + ':' + prisDays(l)).join('.')}_${enterOk}_${srel}_${mSig}_${cvSig}_${bizSig}_${worldState.parties[ms].inS}_${lordsIn.map(l => l.id).join('.')}_${worldState.realm}_${worldState.lords.length}_${s.id}_${s.owner}_${s.stock}_${ps.gold}_${ps.tr.tic}_${poolSig}_${ps.merc}_${Math.ceil((ps.mercT || 0) / 30)}_${(worldState.kw || []).join('')}_${(worldState.war || []).join('')}_${ps.renown}_${s.bs}_${s.raid > 0}_${ps.sworn}_${s.fief}_${ps.task ? ps.task.tgt : 0}_${ps.food >= 20}_${Math.round(garPowShown(s) / 20)}_${partyCount(worldState.parties[ms])}_${(b => b ? b.o + b.m + Math.round(b.t) + (b.j || []).join('') : '')(s.bld)}_${worldState.parties.map(p => p.stv).join('')}_${spPage}_${spMin}`;
   if (key === lastRenderedSettleKey) return;
   lastRenderedSettleKey = key;
   requestAnimationFrame(fitPanel);
@@ -224,7 +225,7 @@ function updateSettlementPanel(s) {
   $('settleTitle').textContent = s.name;
   if (s.owner !== 0) $('settleTitle').insertAdjacentHTML('beforeend', `<img class="sp-flag" src="${flagURL(s.owner)}" alt="">`);
   const actions = $('settleActions');
-  actions.innerHTML = ''; $('spColL').innerHTML = ''; $('spColM').innerHTML = ''; $('spTrade').innerHTML = ''; $('spTrade').classList.remove('tp');
+  actions.innerHTML = ''; $('spColL').innerHTML = ''; $('spColM').innerHTML = ''; $('spTrade').innerHTML = ''; $('spTrade').classList.remove('tp', 'one');
   settleShot(s);
   settleCards(s, ms);
   $('settleRecruit').innerHTML = ''; $('settleRecruit').classList.add('hidden');
@@ -328,8 +329,8 @@ function updateSettlementPanel(s) {
 
   if (spPage !== 'main') { // 1.51.0: ticaret, kervan ve işletme ayrı sayfalar
     const tn = s.type === 'city' ? 'ŞEHİR' : s.type === 'castle' ? 'KALE' : 'KÖY';
-    $('settleType').textContent = `${tn} · ${kn}${lt} · ${{ trade: '⚖️ TİCARET', cv: '🐫 KERVANLAR', biz: '🏭 İŞLETMELER' }[spPage]}`; $('settleSub').textContent = '';
-    if (spPage === 'trade') { const L = document.createElement('div'); $('spTrade').appendChild(L); goodsSection(s, ms, ps, addAct, L); }
+    $('settleType').textContent = `${tn} · ${kn}${lt} · ${{ trade: '⚖️ PAZAR', cv: '🐫 KERVANLAR', biz: '🏭 İŞLETMELER' }[spPage]}`; $('settleSub').textContent = '';
+    if (spPage === 'trade') renderMarketPage(s, ms, ps, addAct);
     else if (spPage === 'cv') renderCvPage(s, ms, myCvs, addAct);
     else renderBizPage(s, ms, addAct);
     return;
@@ -343,7 +344,7 @@ function updateSettlementPanel(s) {
   // 0.8.2: yağmalanmış köyde ne asker ne erzak ne han var
   if (!seat && s.raid > 0) {
     $('settleType').textContent = `KÖY · ${vilSeat(s) ? vilSeat(s).name + ' · ' : ''}${kn}${lt}`;
-    $('settleSub').textContent = 'Köy yağmalandı: ambarlar boş, han yanmış, gönüllü yok. Köy toparlanana kadar burada yapılacak bir şey kalmadı.';
+    $('settleSub').textContent = s.id === 7 && stBurnt() ? 'Köyünden geriye kül ve duman kaldı. Sağ kalanlar Kayıbalık\'a ve çevre köylere kaçtı.' : 'Köy yağmalandı: ambarlar boş, han yanmış, gönüllü yok. Köy toparlanana kadar burada yapılacak bir şey kalmadı.';
     return;
   }
   const fiefTag = s.fief ? (s.fief === ms + 1 ? ' · 🌾 TIMARIN' : ` · 🌾 ${names[s.fief - 1]} tımarı`) : '';
@@ -435,20 +436,30 @@ function updateSettlementPanel(s) {
       if (confirm(`${kn} ile savaşa girilecek. Lordları sana ve Sancak'ın yerlerine saldıracak. Emin misin?`)) openSiegeChoice(s);
     }, 'btn danger sm');
   }
-  // 1.28: erzak ve han her zaman diğer işlerden sonra gelir
-  if (enterOk && (s.type === 'village' || s.type === 'city')) {
-    const foodAmt = s.type === 'city' ? 25 : 15;
-    const foodCost = Math.round((s.type === 'city' ? 50 : 35) * foodMulAt(s)); // 1.54.0: kıtlık / hasat
-    addAct(`🍖 +${foodAmt} Erzak (${pr(foodCost)}🪙)`, pr(foodCost), false, () => sendSettleAction(s.id, 'buy_food'));
-    addAct(`🍺 Han Ziyafeti +20 Moral (${pr(40)}🪙)`, pr(40), false, () => sendSettleAction(s.id, 'feast'));
-  }
   // 1.51.0: ticaret, kervan ve işletme düğmeleri yalnız kendi sayfasını açar
   const go = pg => () => { spPage = pg; lastRenderedSettleKey = ''; };
-  if (tradeOk) addAct('⚖️ Ticaret (mal alım-satımı)', 0, false, go('trade'), 'btn primary sm');
+  // 1.75.0: Pazar yiyecek ve ticaret mallarını tek ekranda toplar; Han doğrudan han içine götürür (köyde gezinti yok, ziyafet kalır)
+  if (mktOk) addAct(s.type === 'city' ? '⚖️ Pazar (yiyecek ve ticaret malları)' : '⚖️ Pazar (yiyecek)', 0, false, go('trade'), 'btn primary sm');
+  if (enterOk && seat) addAct('🍺 Han', 0, false, () => innGoFrom(s), 'btn primary sm');
+  else if (enterOk) addAct(`🍗 Köy ziyafeti: moral +20 (${pr(40)}🪙)`, pr(40), false, () => sendSettleAction(s.id, 'feast'));
   if (tradeOk) addAct(`🐫 Kervanlar (${myCvs.length}/${PCARAVAN_MAX} kervan)`, 0, false, go('cv'), 'btn primary sm');
   if (bizOk) addAct(`🏭 İşletmeler (burada ${bizsAt(s.id).filter(b => b.own === ms).length}/${bizAllow(ms, s)} hakkın)`, 0, false, go('biz'), 'btn primary sm');
 }
-// Mal tablosu (ticaret sayfasının sol sütunu)
+// 1.75.0: pazar sayfası: solda yiyecekler, sağda (şehirde) ticaret malları
+function renderMarketPage(s, ms, ps, addAct) {
+  const tp = $('spTrade'), city = s.type === 'city', f = foodsOf(ps); tp.classList.add('tp'); tp.classList.toggle('one', !city);
+  const L = tpCol(tp, `🍞 Yiyecek · Yük: ${loadUsed(ms)}/${loadCap(ms)}`);
+  for (const F of FOODS) {
+    const row = document.createElement('div'), btns = document.createElement('span'), info = document.createElement('span'); row.className = 'mk-row';
+    info.innerHTML = `${F.ic} <b>${F.n}</b> (${f[F.k]})`;
+    for (const n of [5, 20]) { const c = foodPrice(ms, s, F, n); addAct(`+${n} (${c}🪙)`, c, foodRoom(ms) < n, () => sendSettleAction(s.id, `fb_${F.k}_${n}`), 'btn xs primary', btns); }
+    addAct(`−5 (+${foodSell(s, F, 5)}🪙)`, 0, f[F.k] < 5, () => sendSettleAction(s.id, `fs_${F.k}_5`), 'btn xs', btns);
+    row.append(info, btns); L.appendChild(row);
+  }
+  tpNote(L, `Erzak: <b>${ps.food || 0}</b> · günde ${foodNeed(worldState.parties[ms])} yenir. ${foodVarTxt(ps)}.${foodRoom(ms) < 5 ? '<br><b style="color:#fbd38d">📦 Yükün dolu:</b> yeni yiyecek almak için önce biraz sat.' : ''}`);
+  if (city) { const R = document.createElement('div'); R.className = 'tp-col'; tp.appendChild(R); goodsSection(s, ms, ps, addAct, R); }
+}
+// Mal tablosu (pazar sayfasının sağ sütunu)
 function goodsSection(s, ms, ps, addAct, box) {
   const used = goodsTotal(ps), cap = goodsCap(ms), g0 = plGoods(ps);
   const hd = document.createElement('div'); hd.className = 'tp-h';
@@ -539,6 +550,12 @@ function handleSettlementAction(slot, settleId, action) {
   if (action === 'exit') { exitSettlement(slot); lastRenderedSettleKey = ''; return; }
   if (action === 'defend') { beginDefense(slot, s); return; }
   if (action === 'spy') return spyAct(slot, s, action, notify); // 1.55.0
+  if (action === 'inn') { // 1.75.0: yerleşke ekranından doğrudan hana
+    if (s.type === 'village' || !canEnter(slot, s)) return notify('🚫 Kapılar sana kapalı.');
+    if (party.inS !== s.id + 1) handleSettlementAction(slot, settleId, 'enter');
+    if (party.inS === s.id + 1) beginWalk(s, slot);
+    return;
+  }
   if (action === 'walk') { if (s.type !== 'village' && canEnter(slot, s) && party.inS === s.id + 1) beginWalk(s, slot); return; }
   // 1.45: kuran vazgeçerse kuşatma herkes için kalkar; katılan yalnız kendisi ayrılır
   if (action === 'bld_end') { if (inSiege(slot, s)) leaveSiege(slot, s); lastRenderedSettleKey = ''; return; }
@@ -564,7 +581,7 @@ function handleSettlementAction(slot, settleId, action) {
     return;
   }
   // 1.38.2: kapılar kapalıyken alışveriş, asker toplama ve görev yok
-  if (['vtask', 'task', 'merc', 'buy_food', 'feast', 'donate', 'rec_inf1', 'rec_rng1', 'rec_cav1'].includes(action) && !canEnter(slot, s)) return notify('🚫 Kapılar sana kapalı.');
+  if (['vtask', 'task', 'merc', 'feast', 'donate', 'rec_inf1', 'rec_rng1', 'rec_cav1'].includes(action) && !canEnter(slot, s) || /^f[bs]_/.test(action) && !canEnter(slot, s)) return notify('🚫 Kapılar sana kapalı.');
   // 1.5: köy muhtarından görev
   if (action === 'vtask') {
     if (s.type !== 'village' || hostileToPlayer(s.owner, slot)) return;
@@ -645,16 +662,7 @@ function handleSettlementAction(slot, settleId, action) {
     return;
   }
 
-  if (action === 'buy_food') {
-    const foodAmt = s.type === 'city' ? 25 : 15;
-    const foodCost = priceOf(slot, Math.round((s.type === 'city' ? 50 : 35) * foodMulAt(s)));
-    if (ps.gold < foodCost) return notify('🪙 Yetersiz Dinar!');
-    if (foodRoom(slot) < foodAmt) return notify('📦 Yük dolu: erzağa yer yok. Daha çok asker ya da atlı yük taşır.');
-    ps.gold -= foodCost;
-    ps.food += foodAmt;
-    ev(['k', `🍖 ${names[slot]} +${foodAmt} Erzak satın aldı!`]);
-    return;
-  }
+  if (/^f[bs]_/.test(action)) { const [m, k, n] = action.split('_'); tradeFood(slot, s, k, +n, m === 'fb', notify); return; } // 1.75.0
   if (action === 'feast') {
     const fc = priceOf(slot, 40);
     if (ps.gold < fc) return notify('🪙 Yetersiz Dinar!');
@@ -831,7 +839,7 @@ function handlePartyManage(slot, act) {
   if (act === 'test') { if (!DEV) return; // 1.63.0: yalnız geliştirici
  ps.test = ps.test ? 0 : 1; ev(['k', `🧪 ${names[slot]}: test modu ${ps.test ? 'açık (sınırsız para, ölümsüz komutan)' : 'kapalı'}`]); return; }
   if (act.startsWith('law_')) { const [, k, v] = act.split('_'); return setLaw(slot, k, +v); } // 1.55.0
-  if (act.startsWith('wsel_')) { const k = act.slice(5); if (WSEL[k]) ps.wsel = k; return; }
+  if (act.startsWith('wsel_')) { const k = act.slice(5); if (WSEL[k] && (k === 'w1' || (ps.own || {})[k])) ps.wsel = k; return; }
   if (act.startsWith('tr_')) {
     const k = act.slice(3);
     if (ps.pts > 0 && ps.tr[k] !== undefined && ps.tr[k] < TRAIT_MAX) { ps.tr[k]++; ps.pts--; p.cap = partyCap(slot); }
@@ -859,7 +867,7 @@ function handlePartyManage(slot, act) {
       if (!p.roster[k]) delete p.txp[k];
     }
   } else if (act.startsWith('eq_')) {
-    ps.inv = ps.inv || []; ps.eq = ps.eq || { w: '', a: '', h: '', b: '' };
+    ps.inv = ps.inv || []; ps.eq = ps.eq || { w: '', k: '', a: '', h: '', b: '' };
     const i = +act.slice(3), id = ps.inv[i], it = ITEMS[id];
     if (it) { const old = ps.eq[it.s]; ps.eq[it.s] = id; ps.inv.splice(i, 1); if (old) ps.inv.push(old); }
   } else if (act.startsWith('sell_')) {
@@ -894,7 +902,7 @@ function renderCommander(slot) {
   }
   h += stPathHtml(slot); // 1.68.0
   // 1.10: silah yetenekleri ve yakın dövüş silahı seçimi
-  const ws = wsOf(slot), sel = WSEL[ps.wsel] ? ps.wsel : 'w1';
+  const ws = wsOf(slot), sel = wselOf(slot), own = k => k === 'w1' || !!(ps.own || {})[k];
   h += `<div class="troop-row" style="display:block"><b>⚔️ Silah yetenekleri</b><div style="font-size:11px;opacity:.78">Kullandıkça artar (en çok 100). Her puan saldırı hızını %0,4 (okçulukta %0,6), hasarı %0,2 artırır. Karşılaştırma: acemi düşman %86, kıdemli %94, muhafız %102.</div>`;
   for (const w of WSK) {
     const v = Math.floor(ws[w.k] || 0);
@@ -903,7 +911,7 @@ function renderCommander(slot) {
       <div style="opacity:.7;font-size:10.5px">${w.d}</div></div>`;
   }
   h += `<div style="margin-top:9px;font-size:12px"><b>Yakın dövüş silahın</b> <span style="opacity:.7">(sonraki savaşta geçerli)</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">`
-    + Object.entries(WSEL).map(([k, n]) => `<button class="btn xs ${k === sel ? 'primary' : ''}" data-wsel="${k}">${n}</button>`).join('') + '</div></div>';
+    + Object.entries(WSEL).map(([k, n]) => `<button class="btn xs ${k === sel ? 'primary' : ''}" data-wsel="${k}" ${own(k) ? '' : 'disabled'}>${n}${own(k) ? '' : ' 🔒'}</button>`).join('') + `</div>${own('w2') && own('sp') ? '' : '<div style="font-size:11px;opacity:.75;margin-top:4px">Kilitli silah türlerini demirciden satın alırsın.</div>'}</div>`;
   box.innerHTML = h;
   box.querySelectorAll('[data-wsel]').forEach(b => b.onclick = () => {
     const act = 'wsel_' + b.dataset.wsel;
@@ -922,14 +930,14 @@ function renderEquip(slot) {
   const ps = PL(slot), eq = ps.eq || {}, inv = ps.inv || [];
   const box = $('eqView');
   let h = '<div class="troop-row" style="display:block"><b>Kuşanılanlar</b>';
-  for (const s of ['w', 'a', 'h', 'b']) {
+  for (const s of EQ_SLOTS) {
     const it = ITEMS[eq[s]];
     h += `<div style="font-size:12px;margin-top:4px">${SLOT_NAMES[s]}: ` + (it
       ? `<b class="g">${it.n}</b> <span style="opacity:.75">(${itemDesc(it)})</span> <button class="btn xs" data-uneq="${s}">Çıkar</button>`
-      : '<span style="opacity:.6">boş</span>') + '</div>';
+      : EQ_BASE[s] ? `<b>${EQ_BASE[s]}</b>` : '<span style="opacity:.6">yok</span>') + '</div>';
   }
   h += `</div>` + loadHtml(slot) + `<div style="font-size:11px;opacity:.75;margin:4px 2px"><b>🎁 Ganimet ve eşya (${inv.length})</b> · Yük doluyken düşen ganimet yarı fiyatına satılır.</div>`;
-  if (!inv.length) h += '<div class="troop-row" style="opacity:.75">Çanta boş. Savaşlardan ganimet olarak silah, zırh, at ve yay düşer.</div>';
+  if (!inv.length) h += '<div class="troop-row" style="opacity:.75">Çanta boş. Savaşlardan ganimet olarak silah, kalkan, zırh, at ve yay düşer; demirci de satar.</div>';
   inv.forEach((id, i) => {
     const it = ITEMS[id]; if (!it) return;
     h += `<div class="troop-row"><div><b>${it.n}</b> <span style="opacity:.75">${SLOT_NAMES[it.s]}</span><div style="opacity:.78;font-size:11px">${itemDesc(it)}</div></div><div style="display:flex;gap:6px"><button class="btn xs primary" data-eq="${i}">Kuşan</button><button class="btn xs" data-sell="${i}">Sat (${Math.round(it.p / 2)}🪙)</button></div></div>`;

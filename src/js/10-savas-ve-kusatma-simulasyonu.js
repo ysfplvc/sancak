@@ -53,7 +53,7 @@ function placeWallArchers(team) {
 
 // 1.2: her grubun kendi emri var (c: emir, p: tutulacak nokta, f: yüz yönü, l: gevşek düzen, sd: kanat yönü, s: emir sırası)
 const blankOrders = () => ({ inf: { c: 'charge', s: 0 }, rng: { c: 'charge', s: 0 }, cav: { c: 'charge', s: 0 } });
-const blankInput = () => ({ mx: 0, mz: 0, aim: 0, block: false, hold: false, atkReq: 0, mountReq: false, wpnReq: false, actReq: false, ord: blankOrders(), holdFire: false, rdy: false });
+const blankInput = () => ({ mx: 0, mz: 0, aim: 0, block: false, hold: false, atkReq: 0, mountReq: false, wpnReq: false, actReq: false, bd: 0, ord: blankOrders(), holdFire: false, rdy: false });
 let deployT = 0; // 1.2: savaş öncesi diziliş süresi (sn)
 // 1.3: düşman planı ve emirleri, savaş süresi, moral sayaçları, geri çekilme, sahadaki düşman komutanı
 let eOrd = null, ePlan = '', fightT = 0, morT = 0, teamStart = [0, 0], teamMor = [0, 0], wdT = 0, bossName = '';
@@ -96,13 +96,15 @@ function addPlayer(slot, isSiege) {
     dmg: Math.round(34 * (1 + 0.05 * tr.guc) * (1 + 0.03 * lv) * (1 + eqv(slot, 'w', 'v'))),
     armor: 6 + Math.floor(lv / 2) + eqv(slot, 'a', 'ar'), player: slot, owner: slot, troopKey: 'inf5', role: 'inf', tier: 5
   });
-  u.ammo = ARROWS_PLAYER;
+  const eq = PL(slot).eq || {};
+  u.ammo = eq.b ? ARROWS_PLAYER : 0; // 1.76.0: yay yoksa ok da yok
   // 1.10: seçilen yakın dövüş silahı
-  const wsel = WSEL[PL(slot).wsel] ? PL(slot).wsel : 'w1';
-  u.wk = wsel; u.shield = wsel === 'w1' ? 1 : 0; u.spear = wsel === 'sp' ? 1 : 0;
+  const wsel = wselOf(slot);
+  u.wk = wsel; u.shield = wsel === 'w1' && eq.k ? 1 : 0; u.spear = wsel === 'sp' ? 1 : 0;
   if (wsel === 'w2') u.baseDmg = Math.round(u.baseDmg * 1.35);
   if (!isSiege) {
-    const h = { id: nextId++, x: u.x, z: u.z, yaw: 0, speed: 0, rider: u.id, ci: slot ? 2 : 0, team: 0, owner: slot, tier: 4, hp: horseHp(4), dead: 0 };
+    const [ht, hhp] = HORSE_EQ[eq.h] || [1, 140];
+    const h = { id: nextId++, x: u.x, z: u.z, yaw: 0, speed: 0, rider: u.id, ci: slot ? 2 : 0, team: 0, owner: slot, tier: ht, hp: hhp, dead: 0 };
     horses.push(h); u.mounted = 1; u.horse = h.id;
   }
   return u;

@@ -25,15 +25,54 @@ const overLoad = slot => !PL(slot).test && loadFree(slot) < 0;
 const loadSpdMul = slot => overLoad(slot) ? 0.75 : 1;
 const foodRoom = slot => PL(slot).test ? 999 : Math.max(0, loadFree(slot) * FOOD_PER_LOAD + ((PL(slot).food || 0) % 2));
 const invRoom = slot => (PL(slot).inv || []).length < INV_HARD && (PL(slot).test || loadFree(slot) >= ITEM_LOAD);
-// Erzak ekler; yer yoksa sığanı alır. Kaç erzak alındığını döndürür.
-function addFood(slot, n) { const ps = PL(slot), k = Math.max(0, Math.min(n, foodRoom(slot))); ps.food = (ps.food || 0) + k; return k; }
+// 1.75.0: beş yiyecek. ps.food toplam erzak, ps.fd dökümü. Yalnız toplamı değiştiren yerler de doğru kalır:
+// foodsOf farkı kapatır (fazlası ekmek olur, eksiği en çok olandan düşer; eski kayıtların erzağı da böylece ekmeğe döner).
+// p: birim fiyat, v / t: köyde ve şehirde fiyat çarpanı
+const FOODS = [
+  { k: 'ek', n: 'Ekmek', ic: '🍞', p: 2, v: 1.1, t: 0.9 },
+  { k: 'sb', n: 'Sebze', ic: '🥕', p: 2, v: 0.8, t: 1.1 },
+  { k: 'et', n: 'Et', ic: '🥩', p: 3.5, v: 0.9, t: 1.1 },
+  { k: 'th', n: 'Tahıl', ic: '🌾', p: 1.6, v: 0.8, t: 1.1 },
+  { k: 'br', n: 'Bira', ic: '🍺', p: 2.6, v: 1.2, t: 0.9 }
+];
+const FOOD_CAP = [80, 80, 85, 90, 95, 100]; // çeşit sayısına göre moralin kendiliğinden çıkabileceği sınır
+function foodsOf(ps) {
+  const f = ps.fd || (ps.fd = {}); let d = ps.food || 0;
+  for (const F of FOODS) d -= f[F.k] = Math.max(0, f[F.k] || 0);
+  if (d > 0) f.ek += d;
+  for (; d < 0; d++) f[FOODS.reduce((a, b) => f[b.k] > f[a.k] ? b : a).k]--;
+  return f;
+}
+const foodVar = ps => { const f = foodsOf(ps); return FOODS.filter(F => f[F.k] > 0).length; };
+const foodCapOf = ps => FOOD_CAP[foodVar(ps)];
+const foodPrice = (slot, s, F, n) => priceOf(slot, F.p * n * foodMulAt(s) * (s.type === 'village' ? F.v : F.t));
+const foodSell = (s, F, n) => Math.max(1, Math.floor(F.p * n * foodMulAt(s) * (s.type === 'village' ? F.v : F.t) * 0.5));
+// Pazardan yiyecek al ya da sat (yerleşke ekranı ve gezintideki pazar ortak)
+function tradeFood(slot, s, k, n, buy, say) {
+  const ps = PL(slot), F = FOODS.find(x => x.k === k); n = Math.min(100, Math.floor(n)); if (!F || !(n > 0)) return;
+  const f = foodsOf(ps);
+  if (buy) {
+    const c = foodPrice(slot, s, F, n);
+    if (foodRoom(slot) < n) return say('📦 Yük dolu: yiyeceğe yer yok. Daha çok asker ya da atlı yük taşır.');
+    if (ps.gold < c) return say('🪙 Altın yetmiyor.');
+    ps.gold -= c; ps.food = (ps.food || 0) + n; f[k] += n; say(`${F.ic} +${n} ${F.n} alındı (−${c}🪙).`);
+  } else {
+    if (f[k] < n) return say(`${F.ic} Elinde o kadar ${F.n.toLowerCase()} yok.`);
+    const c = foodSell(s, F, n); ps.gold += c; ps.food -= n; f[k] -= n; say(`${F.ic} ${n} ${F.n} satıldı (+${c}🪙).`);
+  }
+  lastRenderedSettleKey = '';
+}
+const foodVarTxt = ps => { const v = foodVar(ps); return `${v} çeşit yiyecek: moral her gün kendiliğinden artar, sınırı %${FOOD_CAP[v]}` + (v < 5 ? ` (${Math.max(v, 1) + 1} çeşitle %${FOOD_CAP[Math.max(v, 1) + 1]})` : ''); };
+// Erzak ekler; yer yoksa sığanı alır. Kaç erzak alındığını döndürür. kd: yiyecek türü
+function addFood(slot, n, kd = 'ek') { const ps = PL(slot), f = foodsOf(ps), k = Math.max(0, Math.min(n, foodRoom(slot))); ps.food = (ps.food || 0) + k; f[kd] += k; return k; }
 function loadHtml(slot) {
   const ps = PL(slot), cap = loadCap(slot), used = loadUsed(slot), g = plGoods(ps), gt = goodsTotal(ps), inv = ps.inv || [];
   const pc = Math.min(100, Math.round(used / Math.max(1, cap) * 100)), over = used > cap;
   let h = `<div class="troop-row" style="display:block"><b>📦 Yük ${used}/${cap}</b>${over ? ' <span class="neg">· aşırı yük: ordu %25 yavaş</span>' : ''}`;
   h += `<div class="sp-bar" style="margin:5px 0"><i style="width:${Math.max(2, pc)}%;background:${over ? '#e53e3e' : 'var(--gold)'}"></i></div>`;
   h += `<div style="font-size:12px;margin-top:3px">🍖 Erzak: <b>${ps.food || 0}</b> <span style="opacity:.7">(${foodLoad(ps)} yük · günde ${foodNeed(worldState.parties[slot])} yenir)</span></div>`;
-  h += `<div style="font-size:12px;margin-top:3px">⚖️ Ticaret malı: <b>${gt}</b> <span style="opacity:.7">(tahıl ${g.tahil || 0} · demir ${g.demir || 0} · kumaş ${g.kumas || 0} · ${gt} yük)</span></div>`;
+  h += `<div style="font-size:12px;margin-top:3px">${FOODS.map(F => `${F.ic} ${F.n} <b>${foodsOf(ps)[F.k]}</b>`).join(' · ')}<br><span style="opacity:.7">${foodVarTxt(ps)}</span></div>`;
+  h += `<div style="font-size:12px;margin-top:3px">⚖️ Ticaret malı: <b>${gt}</b> <span style="opacity:.7">(tahıl çuvalı ${g.tahil || 0} · demir ${g.demir || 0} · kumaş ${g.kumas || 0} · ${gt} yük)</span></div>`;
   h += `<div style="font-size:12px;margin-top:3px">🎁 Ganimet ve eşya: <b>${inv.length}</b> <span style="opacity:.7">(${itemLoad(ps)} yük)</span></div>`;
   h += `<div style="font-size:11px;opacity:.7;margin-top:5px">Taşıma sınırı: komutan ve yük hayvanları ${LOAD_BASE}, her yaya +${LOAD_FOOT}, her atlı +${LOAD_CAV}. 2 erzak 1 yük, 1 mal 1 yük, 1 eşya ${ITEM_LOAD} yük.</div></div>`;
   return h;

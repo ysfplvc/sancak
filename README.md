@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.73.0**
+**Version: 1.77.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,39 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.77.0
+- **Talk to bandits:** meeting a band now starts a conversation. If you attacked, you demand tribute; if they caught you, they demand it. Pay, haggle, ask who they work for, or refuse. Fight options open only after the tribute talk fails
+- **Kara Sancak** has its own lines, which change as the story goes on. They never pay tribute and ask for more
+- **Kara Sancak disperses:** the camp disappears once you storm it, and the last four bands break up when Duke Palas is defeated. Other bandits appear elsewhere in their place. Old saves are corrected on loading
+- Only storming the marked camp now completes the camp quest
+
+### 1.76.0
+- **Humble start:** a new campaign begins with a simple sword, plain clothes and an unarmoured horse. Shields and bows drop as loot or are sold by smiths. Two-handed swords and spears are bought once at a smith. Old saves keep their shield, bow and weapon types
+- **What you wear is what you see:** armour, helmet, weapon, shield, quiver and horse armour follow your equipment, on foot, in portraits and on the map
+- **Shield slot:** three shields; better ones make blocking less tiring. Only a shield stops arrows
+- **Your banner on shields** of you, your companions and your soldiers
+- **Directional block:** hold, swipe towards the incoming blow, release (right mouse button and mouse movement on a computer). The right direction costs half the stamina, the wrong one half as much again; both still hold. A red arrow shows where the blow comes from
+- **Arms training:** a step-by-step sword and shield lesson in the arena, now part of the story before the first bandit fight
+
+### 1.75.0
+- **Five foods:** bread, vegetables, meat, grain and beer. Prices differ between villages and cities. The more kinds you carry, the higher morale rises on its own (80% with one kind, 100% with five). Provisions in old saves become bread
+- **Market screen** on the settlement panel (villages, castles and cities) with foods and, in cities, trade goods. The trade good "Grain" is now "Grain sack"
+- **Inn button** on the settlement panel takes you straight inside the inn. Villages keep the feast
+- **Buy a round** at the inn once a day: 30 gold, +2 relation, +3 morale
+- **City walk:** the name of the building you look at appears when you are near. The new pin button (H key) shows all places you can enter, on the screen with distance and on the small map
+
+### 1.74.0
+- **Story:** conversations no longer show a page counter or icons. Only quests given by someone pay a reward (Duke Niketas and the king); battle loot is unchanged
+- **Yeşilova** is really burnt at the start: smoke over the village, no volunteers, empty stores until the Black Banner camp is stormed
+- **Quest marks:** looters, caravans, the Black Banner camp, bounty hunters and bandit contracts are marked turquoise on the map and minimap, even beyond sight range. The goal names the nearest one with distance and direction
+- **Inn:** no minimap inside, one scroll area in the innkeeper window, a fade when leaving, and story talks start only when you speak to the innkeeper
+- **Bard Korkut** teaches each topic right before you need it (first settlement, first encounter, first smithy, first siege, first lord)
+- **Party button** shows how many soldiers can be promoted now
+- **Fix:** bandit bands face the direction they walk
+
+### 1.73.1
+- **Fix:** in the "ask the bounty hunters" story step, the goal now names the nearest hunters with place, distance and direction. They stay visible on the map and minimap (gold ring), and the quest screen has a "show on map" button
 
 ### 1.73.0
 - **Arena spectators:** about 26 people in normal bouts and 68 in tournaments, seated in the stands and standing along the fence. They follow the fight, cheer on hits and at the end, then leave (fewer on phones)

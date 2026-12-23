@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 23 Aralık 2026 · Şu anki sürüm: 1.73.0 (yayında) · Sıradaki: telefonda deneme*
+*Son güncelleme: 23 Aralık 2026 · Şu anki sürüm: 1.77.0 (yayında) · Sıradaki: yeni geliştirme notları*
 
 ## Temel kararlar
 
@@ -81,6 +81,60 @@ Model notu: **Opus** = çok dosyaya dokunan, kayıt / co-op / yapay zekâ ya da 
 - ✅ **Birden çok kayıt yuvası** (zaten 1.33'ten beri var: 1 otomatik + 2 elle kayıt) — *Sonnet.* (Önce şu anki kayıt düzenine bakılacak.)
 
 ---
+
+## ✅ Oyun geliştirme notları — 4 adımlı plan (23 Aralık 2026)
+
+**Kullanıcının kararları**
+- Başta kalkan ve yay yok, yalnız basit bir kılıç. Kalkan ve yay yağmadan şans eseri çıkar ya da satın alınır. Eski kayıtlar kalkanını ve yayını korur.
+- Blok tuşu: tut, kaydır, bırak. Kaydırma yönü bloğun yönüdür; doğru yön az, yanlış yön çok dayanıklılık harcar ama yine tutar.
+- Talim: arenada adım adım kılıç ve kalkan dersi (vuruş yönleri, blok, kısa düello). Düello kaybedilse de görev ilerler.
+- Kara Sancak: kamp basılınca kamp, Dük Palas yenilince kalan dört çete dağılır. Yerlerine başka haydutlar gelir.
+- Kalkandaki sancak: oyuncu, yoldaşlar ve askerler. Oyunu yavaşlatırsa yalnız oyuncu ve yoldaşlar.
+
+**Adımlar**
+- ✅ 1. Hızlı düzeltmeler (1.74.0, aşağıda).
+- ✅ 2. Şehir, han, pazar (1.75.0, aşağıda): yerleşke ekranında Han ve Pazar düğmeleri, pazar ekranı, 5 yiyecek (ekmek, sebze, et, tahıl, bira) ve çeşide göre moral, handa içki ısmarlama (30 altın, +2 ilişki, +3 moral, günde bir), binaya bakınca adı, etkileşimli yapıları gösteren düğme.
+- ✅ 3. Başlangıç ve talim (1.76.0, aşağıda): basit kılıç, düz kıyafet, zırhsız at; görünüm teçhizata uyar; kalkanda sancak; talim görevi; yönlü blok tuşu.
+- ✅ 4. Haydutlar ve Kara Sancak (1.77.0, aşağıda): haydutla konuşma ve haraç, reddedilince savaş; Kara Sancak'a özel konuşma; çetelerin dağılması.
+
+## ✅ Haydutlar ve Kara Sancak — 1.77.0 (yayında)
+- ✅ Haydutla konuşma (12g, `banditOpen`, `banditTalk`, `banditView`): durum `W.pending.ph` içinde (open, give, fight). Sen bastıysan haraç istersin, onlar bastıysa senden isterler. Reddedilince savaş seçenekleri açılır.
+- ✅ Pazarlık bir kez: tutarsa bedel ×0,6, tutmazsa ×1,2. Haraç veren çetenin kesesi 5 dakika boş kalır.
+- ✅ Kara Sancak konuşması hikâyeye göre üç aşamalı (`BT_KARA`). Haraç vermez, bedeli 1,5 kat. Başka çetelerle birleşmez.
+- ✅ Dağılma (`stepKaraEnd`, `KARA_NEXT`): kamp basılınca 5 numaralı çete, Dük Palas yenilince 12, 13, 28 ve 31. Yerlerine başka haydutlar 220–480 m ötede doğar; toplam çete sayısı aynı. Eski kayıt açılışta düzelir.
+- ✅ 7. adım yalnız işaretli kamp basılınca biter (önceden herhangi bir Kara Sancak çetesi yeterdi).
+- Denenmedi: iki oyunculu mod ve gerçek telefon.
+
+## ✅ Başlangıç ve talim — 1.76.0 (yayında)
+- ✅ Yeni sefer basit kılıç, düz kıyafet ve zırhsız atla başlar (08, `EQ_BASE`). Yeni kalkan yuvası: `eq.k`, `k1`–`k3`; başlangıç yayı `b0`. Kalkan ve yay yağmadan çıkar, demircide satılır.
+- ✅ Çift elli kılıç ve mızrak demirciden bir kez alınır (`WBUY`, `ps.own`).
+- ✅ Eski kayıt: kalkanı, yayı ve silah türleri kalır (`eqMigrate`). Atın canı artık kuşanılan ata göre (eşyasız 140, eskiden herkeste 190).
+- ✅ Görünüm teçhizata uyar (06 `makeSoldier`, `plLook`): savaş, gezinti, portre ve harita. Kuşanılan değişince model yeniden kurulur (`getView` `sig`).
+- ✅ Kalkanda sancak (`flagFace`): oyuncu, yoldaşlar, askerler; yabancı şehirde nöbetçi kendi krallığının sancağını taşır. Hız farkı yok (42 asker: 9,2 ve 9,3 ms).
+- ✅ Yönlü blok (20a, `BLK_NEED`, `BLK_K`): doğru yön ×0,5, yönsüz ×1, ters yön ×1,5 dayanıklılık; kalkansız ×1,35. Oku yalnız kalkan durdurur. Kırmızı ok gelen vuruşu gösterir.
+- ✅ Talim dersi (11e, `LESSON`): 4 vuruş yönü, blok, 3 yönlü blok, kısa düello. Hikâyede 4. adımın ilk yarısı (`quest.tr`); çeteyi talimsiz yenen de ilerler. Çeteler talim bitene kadar oyuncunun peşine düşmez.
+- Denenmedi: iki oyunculu mod ve gerçek telefon.
+
+## ✅ Şehir, han ve pazar — 1.75.0 (yayında)
+- ✅ Beş yiyecek (12f, `FOODS`, `foodsOf`): `ps.food` toplam, `ps.fd` döküm. Eski kayıtların erzağı ekmek olur. Moral sınırı çeşide göre %80, 85, 90, 95, 100.
+- ✅ Pazar ekranı (19, `renderMarketPage`): köy, kale ve şehirde; ticaret malları yalnız şehirde. Eski "+25 Erzak" ve "Ticaret" düğmelerinin yerine geçti. Gezintideki pazarcı aynı fiyatlarla satar.
+- ✅ Han düğmesi doğrudan han içine götürür (11b, `innGoFrom`). Köyde gezinti olmadığı için "Köy ziyafeti" kaldı.
+- ✅ Handa içki ısmarlama: günde bir, 30 altın, ilişki +2, moral +3.
+- ✅ Bakılan binanın adı ve 📍 düğmesi (klavyede H): girilebilen yapılar ekranda ve küçük haritada (11d).
+- Ticaret malı "Tahıl" yiyecekle karışmasın diye "Tahıl Çuvalı" oldu.
+
+## ✅ Hızlı düzeltmeler — 1.74.0 (yayında)
+- ✅ Hikâye konuşmasında sıra sayacı ve simge yok (17a, `noIc`).
+- ✅ Ödül yalnız birinin verdiği görevde (13 Dük Niketas, 16 kral). 8, 15 ve 18. adımın ödülü kalktı; 9. adım gereken 10 ünü ve şimdikini yazar.
+- ✅ Yeşilova 8. adıma dek yanık: duman, gönüllü yok, ambar boş (`stBurnt`).
+- ✅ Görev birlikleri turkuaz işaretli ve hep görünür (`stMark`, `stNear`, `stWhere`).
+- ✅ Çeteler yürüdüğü yöne bakar (18, `pawnFace`).
+- ✅ Han: mini harita yok, tek kaydırma, çıkışta kararma (`innLeave`), hikâye konuşması hancıyla başlar.
+- ✅ Ozan Korkut dersi eylemden hemen önce verir (`bardNow`).
+- ✅ Birlik düğmesinde terfi edebilecek asker sayısı (`promoN`).
+
+## ✅ Ödül avcısı görevi düzeltmesi — 1.73.1 (yayında)
+- ✅ 8. hikâye adımı avcıların yerini söylemiyordu. Artık hedefte en yakın avcının yeri, uzaklığı ve yönü yazıyor; haritada hep görünüyorlar, mini haritada sarı halkalılar, görev ekranında "Haritada göster" var (17a, `stHunter`, `stHuntOn`).
 
 ## ✅ Doğa, şehir dışı, mevsimler ve arena seyircisi — 1.73.0 (yayında)
 - ✅ Arena seyircisi: normal dövüşte 26, turnuvada 68 kişi (telefonda 14 / 38). Tribünde oturur, çitin dışında sandık üstünde izler; vuruşta ve maç sonunda coşar, sonra dağılır (`11c-arena-seyircisi.js`). Misafire turnuva bilgisi `sg[16]=2` ile gider.

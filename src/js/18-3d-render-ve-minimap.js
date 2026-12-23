@@ -207,7 +207,14 @@ function poseSoldier(v, u, dt, yaw) {
   else if (v.spear && !mounted) { lx = -0.85; ly = -0.4; le = -0.7; }
   const wallUp = u.inWall && !K && u.atk !== 6 && !rngOn;
   if (wallUp) { lx = -1.2; ly = -0.22; le = -0.5; bX += 0.2; sx = -1.0; sy = -0.35; el = -0.9; wr = -0.2; } // 1.14: kalkan duvarı — kalkan omuz hizasında, kılıç kalkanın üstünden
-  else if (u.block) { lx = -1.0; ly = -0.6; le = -0.9; bX += 0.1; sx = -0.15; el = -1.3; }
+  else if (u.block) {
+    lx = -1.0; ly = -0.6; le = -0.9; bX += 0.1; sx = -0.15; el = -1.3;
+    // 1.76.0: bloğun yönü kalkanın (kalkansızsa kılıcın) duruşunda görünür; yumuşak geçer
+    const t = { 1: [-1.75, -0.35, -0.75], 2: [-1.05, -1.05, -0.9], 3: [-1.05, 0.05, -0.8], 4: [-0.5, -0.45, -0.75] }[u.bd] || [-1.0, -0.6, -0.9], q = v.blP || (v.blP = [...t]), k = Math.min(1, dt * 14);
+    for (let i = 0; i < 3; i++) q[i] += (t[i] - q[i]) * k;
+    if (v.hasSh || u.player < 0) { lx = q[0]; ly = q[1]; le = q[2]; }
+    else if (!v.two && !v.spear) { sx = q[0] - 0.15; sy = -0.75 - q[1]; el = -1.15; wr = 0.95; lx = -0.5; ly = 0.1; le = -0.9; } // kılıçla karşılama
+  }
   if (u.atk === 6) {
     const t = u.atkT || 0, k = t < ATK_STRIKE ? smooth(t / ATK_STRIKE) : 1 - smooth((t - ATK_STRIKE) / (ATK_END - ATK_STRIKE));
     lx = lerp(-0.6, -1.5, k); ly = lerp(0.1, -0.3, k); le = lerp(-1.2, 0, k); bY = -0.35 * k; bX = 0.2 * k; st = 0.45 * k;
@@ -258,7 +265,10 @@ function poseSoldier(v, u, dt, yaw) {
   // 1.20: tam sıfırlama — yay/diz çökme duruşundan çıkınca ön kol ve bilek yamuk kalmasın
   v.armR.rotation.set(sx, sy, sz); v.foreR.rotation.set(el, 0, 0); v.wristR.rotation.set(wr, 0, 0);
   v.armL.rotation.set(lx, ly, 0); v.foreL.rotation.set(le, 0, 0); v.wristL.rotation.set(0, 0, 0);
-  if (!v.stSh) v.sh.rotation.x = -0.5 - lx - le; // kalkan yüzü hep öne bakar
+  if (!v.stSh) { // kalkan yüzü hep öne bakar; 1.76.0: el kalkanın arkasında kalacak kadar öne alınır (yumruk sancağın içinden çıkmasın)
+    const f = -0.5 - lx - le, sn = Math.sin(f), cs = Math.cos(f), s = Math.max(0, 0.22 * sn - 0.17 * cs + 0.115);
+    v.sh.rotation.x = f; v.sh.position.set(0.05, -0.1 - sn * s, 0.17 + cs * s);
+  }
   const breath = Math.sin(v.tm * 1.9 + u.id) * 0.018;
   let lean = 0;
   if (mounted && K) {
@@ -416,9 +426,10 @@ function poseDeath(v, u, dt) {
   if (!v.stSw) v.swordGroup.rotation.set(0, 0, 1.2 * f);
 }
 
-function getView(key, make) {
+function getView(key, make, sig) { // sig (1.76.0): kuşanılan değişince model yeniden kurulur
   let v = views.get(key);
-  if (!v) { v = make(); scene.add(v); views.set(key, v); }
+  if (v && sig !== undefined && v.userData.sig !== sig) { scene.remove(v); v.userData.skel?.dispose(); for (const tr of trails) if (tr.owner === v.userData) { tr.owner = null; tr.m.visible = false; } views.delete(key); v = null; }
+  if (!v) { v = make(); v.userData.sig = sig; scene.add(v); views.set(key, v); }
   return v;
 }
 function clearViews() {
@@ -440,6 +451,7 @@ function projectWorldLabel(key, wx, wy, wz, html, borderCol) {
     $('worldLabels').appendChild(el);
     labelEls.set(key, el);
   }
+  if (borderCol && el._bc !== borderCol) { el._bc = borderCol; el.style.borderColor = borderCol; } // 1.74.0: işaret kalkınca renk de döner
   el.innerHTML = html;
   const v = new THREE.Vector3(wx, wy, wz).project(camera);
   if (v.z > 1) { el.style.display = 'none'; return; }
@@ -448,6 +460,21 @@ function projectWorldLabel(key, wx, wy, wz, html, borderCol) {
   el.style.top = `${(-v.y * 0.5 + 0.5) * innerHeight}px`;
 }
 
+// 1.74.0: görev birliğinin turkuaz işareti: mini haritada halka, haritada ayağının altında halka
+function mmMark(ctx, x, y) { ctx.strokeStyle = ST_COL; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 5.8, 0, TAU); ctx.stroke(); ctx.lineWidth = 1; }
+let mkMat = null;
+function pawnMark(g, on) {
+  let r = g.userData.mkR; if (!on) { if (r) r.visible = false; return; }
+  if (!r) { mkMat = mkMat || new THREE.MeshBasicMaterial({ color: ST_COL, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthTest: false }); r = g.userData.mkR = new THREE.Mesh(geo('mkRing', () => new THREE.RingGeometry(1.9, 2.5, 36).rotateX(-Math.PI / 2)), mkMat); r.position.y = 0.3; r.renderOrder = 2; g.add(r); }
+  r.visible = true;
+}
+// 1.74.0: çetenin yüzü gerçekten yürüdüğü yöne döner (devriyede yan yan kaymaz; misafirde de çalışır). pawnGait'ten önce çağrılır
+function pawnFace(g, x, z, def) {
+  const u = g.userData.gp ? g.userData.gp.userData : g.userData;
+  if (u.lx === undefined) return u.fy = u.ty = def;
+  const dx = x - u.lx, dz = z - u.lz; if (Math.hypot(dx, dz) > 0.004) u.ty = Math.atan2(dx, dz);
+  return u.fy += angDiff(u.ty, u.fy) * 0.18;
+}
 let mmRelief = null;
 function renderMinimap() {
   const cvsM = $('minimap');
@@ -503,8 +530,9 @@ function renderMinimap() {
   ctx.lineWidth = 1;
   for (const c of worldState.caravans || []) {
     const isPl = c.owner >= 0;
-    if (c.dead || (!isPl && !seesMap(c.x, c.z))) continue;
+    const mk = stMark('cv', c); if (c.dead || (!isPl && !seesMap(c.x, c.z) && !mk)) continue;
     const [mx, my] = toM(c.x, c.z);
+    if (mk) mmMark(ctx, mx, my);
     const r = isPl ? 4 : 3;
     ctx.fillStyle = ownerCol(c.k); ctx.strokeStyle = isPl ? '#f6e05e' : '#fff';
     ctx.beginPath(); ctx.moveTo(mx, my - r); ctx.lineTo(mx + r, my); ctx.lineTo(mx, my + r); ctx.lineTo(mx - r, my); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -518,8 +546,9 @@ function renderMinimap() {
   }
   // Haydutlar (pusudakiler görünmez)
   for (const b of worldState.bandits) {
-    if (b.dead || b.hid || !seesMap(b.x, b.z)) continue;
+    const mk = stMark('b', b); if (b.dead || b.hid || !(seesMap(b.x, b.z) || mk)) continue;
     const [mx, my] = toM(b.x, b.z);
+    if (mk) mmMark(ctx, mx, my);
     ctx.fillStyle = b.hunt ? '#f4f4f0' : '#17171a';
     ctx.strokeStyle = b.hunt ? '#111' : (b.aiState === 'CHASE' ? '#ff4d4d' : (b.aiState === 'FLEE' ? '#f6e05e' : '#cfcfcf')); ctx.lineWidth = 1;
     ctx.beginPath(); ctx.arc(mx, my, 2.3, 0, TAU); ctx.fill(); ctx.stroke();
@@ -608,7 +637,8 @@ function renderWorldMap(elapsed) {
     if (p.inS) continue; // 1.4: yerleşkede konaklayan birlik haritada görünmez
     const k = 'wp' + p.slot;
     seen.add(k);
-    const pawn = getView(k, () => makeMapPawn(p.slot === 0 ? mat.team[0] : mat.ally2, flagMat(0), p.slot ? 3 : 1));
+    const arm = /^a[23]$/.test((PL(p.slot).eq || {}).a) ? 1 : 0;
+    const pawn = getView(k, () => makeMapPawn(p.slot === 0 ? mat.team[0] : mat.ally2, flagMat(0), p.slot ? 3 : 1, arm), arm);
     const y = HWs(p.x, p.z);
     pawn.position.set(p.x, y + pawnGait(pawn, p.x, p.z), p.z);
     pawn.rotation.y = p.yaw;
@@ -642,13 +672,13 @@ function renderWorldMap(elapsed) {
   }
 
   for (const b of worldState.bandits) {
-    if (b.dead || b.hid || !seesMap(b.x, b.z)) continue;
+    const mk = stMark('b', b); if (b.dead || b.hid || !(seesMap(b.x, b.z) || mk)) continue;
     const k = 'wb' + b.id;
     seen.add(k);
     const pawn = getView(k, () => makeMapPawn(b.hunt ? mat.hunter : mat.bandit, flagMat(b.hunt ? 'h' : 'b'), b.id + 2));
     const y = HWs(b.x, b.z);
+    pawn.rotation.y = pawnFace(pawn, b.x, b.z, b.ang || 0); pawnMark(pawn, mk);
     pawn.position.set(b.x, y + pawnGait(pawn, b.x, b.z), b.z);
-    pawn.rotation.y = b.ang || 0;
     if (!near(b.x, b.z)) continue;
     const total = b.count !== undefined ? b.count : partyCount(b);
     const stateTag = b.aiState === 'HUNT' ? '<span style="color:#f6e05e">🎯 Çete avında</span>' : b.aiState === 'CHASE'
@@ -657,20 +687,20 @@ function renderWorldMap(elapsed) {
     seen.add(k + 'L');
     projectWorldLabel(
       k + 'L', b.x, y + 4.3, b.z,
-      `<span style="color:${b.hunt ? '#ffffff' : '#c9c9c9'}">${b.hunt ? '🎯' : '💀'} ${b.name}</span> (${total}) · ⚡${b.power}${b.hunt ? '<br><span style="font-size:9.5px">Kelle avcıları · tarafsız</span>' : ''}${stateTag ? '<br>' + stateTag : ''}`,
-      b.hunt ? '#f1efe8' : b.aiState === 'CHASE' ? '#fc8181' : (b.aiState === 'FLEE' ? '#f6e05e' : '#9a9a9a')
+      `<span style="color:${mk ? ST_COL : b.hunt ? '#ffffff' : '#c9c9c9'}">${b.hunt ? '🎯' : '💀'} ${b.name}</span> (${total}) · ⚡${b.power}${b.hunt ? '<br><span style="font-size:9.5px">Ödül avcıları · tarafsız</span>' : ''}${stateTag ? '<br>' + stateTag : ''}`,
+      mk ? ST_COL : b.hunt ? '#f1efe8' : b.aiState === 'CHASE' ? '#fc8181' : (b.aiState === 'FLEE' ? '#f6e05e' : '#9a9a9a')
     );
   }
   // 1.37: ticaret kervanları (yük arabası + atlı muhafız)
   for (const cv of worldState.caravans || []) {
     const isPl = cv.owner >= 0;
-    if (cv.dead || (!isPl && !seesMap(cv.x, cv.z))) continue;
+    const mk = stMark('cv', cv); if (cv.dead || (!isPl && !seesMap(cv.x, cv.z) && !mk)) continue;
     const k = 'wc' + cv.id + '_' + cv.k; // sahibi değişince sancağı da değişir
     seen.add(k);
     const pawn = getView(k, () => makeCaravanPawn(cv.k));
     const y = HWs(cv.x, cv.z);
     pawn.position.set(cv.x, y + pawnGait(pawn, cv.x, cv.z) * 0.5, cv.z);
-    pawn.rotation.y = cv.yaw || 0;
+    pawn.rotation.y = cv.yaw || 0; pawnMark(pawn, mk);
     if (!near(cv.x, cv.z)) continue;
     const hostile = !isPl && hostileToPlayer(cv.k, ms), dest = SETTLEMENTS.find(s => s.id === cv.toId);
     const cnt = cv.count !== undefined ? cv.count : partyCount(cv);
@@ -679,8 +709,8 @@ function renderWorldMap(elapsed) {
       ? `${cv.atk ? '<span style="color:#fc8181">⚠️ Saldırı altında!</span>' : cv.wait ? '⏳ Bekliyor' : (dest ? '➡️ ' + dest.name : '')} · ${caravanCargoText(cv)} · 💰${cv.cap || 0}`
       : `${KINGDOMS[cv.k].n}${hostile ? ' · <span style="color:#fc8181">Düşman</span>' : ''}${dest ? ' · ➡️ ' + dest.name : ''} · 💰${cv.goods || 0}`;
     projectWorldLabel(k + 'L', cv.x, y + 4.0, cv.z,
-      `<span style="color:${ownerCol(cv.k)}">🐫 ${cv.name}</span> (${cnt}) · ⚡${cv.power}<br><span style="font-size:9.5px">${sub}</span>`,
-      hostile || cv.atk ? '#fc8181' : ownerCol(cv.k));
+      `<span style="color:${mk ? ST_COL : ownerCol(cv.k)}">🐫 ${cv.name}</span> (${cnt}) · ⚡${cv.power}<br><span style="font-size:9.5px">${sub}</span>`,
+      hostile || cv.atk ? '#fc8181' : mk ? ST_COL : ownerCol(cv.k));
   }
   // 1.37: haydut sığınakları (kazıklı çit, çadır, kamp ateşi) — yer olduğu için sis altında da görünür
   for (const h of worldState.hideouts || []) {
@@ -818,14 +848,16 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
   for (const u of ulist) {
     if (u.fled) continue; // 1.3: savaş alanından kaçan asker sahneden çıkar
     const key = 'u' + u.id; seen.add(key);
+    const pLk = u.player >= 0 ? plLook(u.player) : null;
+    if (pLk && u.arena) { if (siegeState.arena && siegeState.arena.sub === 'talim') pLk.wk = 'w1'; pLk.k = pLk.k || 'k1'; } // 1.76.0: arena tahta kalkanı ödünç verir
     const root = getView(key, () => {
-      const r = makeSoldier(u.team, u.player >= 0, u.owner, u.troopKey, u.id, u.player >= 0 ? (PL(u.player).wsel || 'w1') : '', u.player < 0 && u.team === 0 ? walkKingdom : 0);
+      const r = makeSoldier(u.team, u.player >= 0, u.owner, u.troopKey, u.id, pLk ? pLk.wk : '', u.player < 0 && u.team === 0 ? walkKingdom : 0, pLk);
       if (u.player >= 0 && u.id !== myId) r.add(nameSprite(names[u.player] || 'Müttefik'));
       else if (u.boss) { r.add(nameSprite('👑 ' + (u.bossName || bossName || 'Komutan'))); r.scale.setScalar(1.08); }
       else if (u.cmp) r.add(nameSprite(cmpTag(u))); // 1.57.0: yoldaşın adı başının üstünde
       const tg = innTag(u); if (tg) { const s = nameSprite(tg); s.position.y = u.sit ? 1.95 : 2.25; s.scale.multiplyScalar(0.75); r.add(s); } // 1.50.0
       return r;
-    });
+    }, pLk ? pLk.w + pLk.k + pLk.a + pLk.b + pLk.wk : undefined);
     if (siegeState.walk) { root.visible = innIn(u) === innView && !(innView && u.id !== myId && Math.hypot(u.x - camera.position.x, u.z - camera.position.z) < 0.8); if (!root.visible) continue; } // 1.50.0: içerisi ve dışarısı birbirini görmez
     const v = root.userData;
     if (u.carry && !v.sack) { v.sack = mesh(SPH(0.3), mat.thatch, 0, 1.52, -0.3); v.sack.scale.set(1.15, 0.8, 1.35); root.add(v.sack); } // 1.36.10: hamalın sırtındaki çuval

@@ -93,7 +93,7 @@ function gatherInput() {
     }
   }
   const fx = Math.sin(camYaw), fz = Math.cos(camYaw), rx = -Math.cos(camYaw), rz = Math.sin(camYaw);
-  input.mx = fx * jy + rx * jx; input.mz = fz * jy + rz * jx; input.aim = camYaw; input.block = blockHeld || keys.has('KeyQ');
+  input.mx = fx * jy + rx * jx; input.mz = fz * jy + rz * jx; input.aim = camYaw; input.block = blockHeld || keys.has('KeyQ'); blkMouse(); input.bd = input.block ? blkDir : 0;
   input.ay = aimYaw + trY; input.ap = aimPitch + trP; input.hold = atkHeld; // 1.36.1: yorulan kolun titremesi nişana biner
   if (deployT > 0) { input.mx = input.mz = 0; input.block = false; input.hold = false; } // 1.2: dizilişte herkes yerinde
 }
@@ -169,7 +169,7 @@ function refreshCmdUI() {
 let wdAsk = 0;
 function requestWithdraw() {
   if (deployT > 0 || gameState !== 'battle') return;
-  if (innView) { venueDo('inn', 'out'); return; } // 1.50.0: handayken ÇEKİL yalnız handan çıkarır
+  if (innView) { innLeave(); return; } // 1.50.0: handayken ÇEKİL yalnız handan çıkarır
   if (siegeState.walk) { if (mode === 'client') send({ t: 'wd' }); else startWithdraw(); return; }
   if (performance.now() - wdAsk > 3000) { wdAsk = performance.now(); showToast('🏃 Savaştan çekilmek için 3 sn içinde tekrar bas. (Moral −5, askerlerin kaçarken vurulabilir)'); return; }
   wdAsk = 0;
@@ -267,6 +267,10 @@ function renderBattleMap() {
     ctx.strokeStyle = 'rgba(216,178,90,.6)'; ctx.lineWidth = 3; ln(-SG.CW, SG.WZ, SG.CW, SG.WZ); for (const q of D.ws) ln(...q);
     ctx.lineWidth = 2; if (SG.city) for (const q of D.iw) ln(...q);
   } else if (siegeState.active) { ctx.strokeStyle = 'rgba(216,178,90,.6)'; ctx.lineWidth = 3; const [, y] = toM(0, 18 * (siegeState.sw || 1)); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  if (walkShow && walkTagsOn()) for (const v of walkVenues) { // 1.75.0: girilebilen yapılar
+    const [mx, my] = toM(v.ex, v.ez * (siegeState.sw || 1)); mmMark(ctx, mx, my);
+    ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const p = toM(v.x, v.z * (siegeState.sw || 1)); ctx.fillStyle = '#fff'; ctx.fillText(v.ic, p[0], p[1]);
+  }
   const ms = mySlot();
   const COL = { inf: '#63b3ed', rng: '#68d391', cav: '#f6e05e' };
   for (const u of myBattleUnits()) {
@@ -336,6 +340,7 @@ addEventListener('keydown', e => {
     if (e.code === 'KeyX') doToggleWeapon(); // 1.47.14: yay / yakın silah X'e geçti
     if (e.code === 'KeyR') doAttack(6);
     if (e.code === 'KeyV') setCamFar(!camFar);
+    if (e.code === 'KeyH' && walkTagsOn()) setWalkShow(!walkShow); // 1.75.0
     const CMDK = { Digit1: 'charge', Digit2: 'follow', Digit3: 'line', Digit4: 'hold', Digit5: 'wall', Digit6: 'flank', Digit7: 'retreat', Digit8: 'loose', Digit9: 'holdfire', Digit0: 'withdraw' };
     if (CMDK[e.code]) setSquadCommand(CMDK[e.code]);
     if (e.code === 'KeyG') setSquadGroup({ all: 'inf', inf: 'rng', rng: 'cav', cav: 'all' }[myGroup]);
@@ -464,7 +469,7 @@ function requestFollow(k, id, name) {
 // ---------- 1.5: KONUŞMA PENCERESİ (lord / kral) ----------
 let talkUI = null, talkWant = 0, talkWantC = 0, talkWantH = 0, talkSeen = 0, talkT = 0, talkSig = '';
 function openTalk(kd, id) {
-  talkUI = { kd, id }; talkSig = '';
+  talkUI = { kd, id }; talkSig = ''; if (kd === 'L' || kd === 'K' || kd === 'S') bardNow(7); // 1.74.0
   const tm = PL(mySlot()).tmsg; talkSeen = tm ? tm.n : 0;
   renderTalk();
   if (!talkUI) return;
@@ -600,8 +605,8 @@ function pickWorldParty(cx, cy) {
     if (d < bd) { bd = d; best = { k, id, name }; }
   };
   for (const L of worldState.lords) if (!L.dead && !L.inS && seesMap(L.x, L.z)) test(L.x, L.z, 'L', L.id, L.n);
-  for (const b of worldState.bandits) if (!b.dead && !b.hid && seesMap(b.x, b.z)) test(b.x, b.z, 'b', b.id, b.name);
-  for (const c of worldState.caravans || []) if (!c.dead && seesMap(c.x, c.z)) test(c.x, c.z, 'cv', c.id, c.name); // 1.37
+  for (const b of worldState.bandits) if (!b.dead && !b.hid && (seesMap(b.x, b.z) || stMark('b', b))) test(b.x, b.z, 'b', b.id, b.name);
+  for (const c of worldState.caravans || []) if (!c.dead && (seesMap(c.x, c.z) || stMark('cv', c))) test(c.x, c.z, 'cv', c.id, c.name); // 1.37
   for (const h of worldState.hideouts || []) if (h.discovered && !h.cleared) test(h.x, h.z, 'ho', h.id, h.name); // 1.38: yalnız keşfedilmiş kamp
   return best;
 }
@@ -833,9 +838,7 @@ const atkUp = e => {
 bAtk.addEventListener('pointerup', atkUp);
 bAtk.addEventListener('pointercancel', atkUp);
 
-const bBlk = $('bBlk');
-bBlk.addEventListener('pointerdown', e => { e.stopPropagation(); bBlk.setPointerCapture(e.pointerId); blockHeld = true; bBlk.classList.add('on'); });
-for (const t of ['pointerup', 'pointercancel']) bBlk.addEventListener(t, () => { blockHeld = false; bBlk.classList.remove('on'); });
+// Blok tuşu: 20a-yonlu-blok.js
 $('bMnt').addEventListener('pointerdown', e => { e.stopPropagation(); doMount(); });
 $('bWpn').addEventListener('pointerdown', e => { e.stopPropagation(); doToggleWeapon(); });
 $('bBash').addEventListener('pointerdown', e => { e.stopPropagation(); doAttack(6); });

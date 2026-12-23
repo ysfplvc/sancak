@@ -142,6 +142,8 @@ function handleIncomingNetMessage(d) {
       [P1.tx, P1.tz] = dryPt(clamp(d.x, -WORLD_HALF, WORLD_HALF), clamp(d.z, -WORLD_HALF, WORLD_HALF));
     } else if (d.t === 'sdl') {
       stGuest(d.k); // 1.68.0: misafir Yoldaş'ın satırını ilerletir
+    } else if (d.t === 'bard') {
+      if (BARD_TUTORIAL.some(c => c.id === d.k)) bardNow(d.k); // 1.74.0
     } else if (d.t === 'wait') {
       setWait(1, !worldState.wait);
     } else if (d.t === 'fol') {
@@ -165,7 +167,7 @@ function handleIncomingNetMessage(d) {
     } else if (d.t === 'enc') {
       if (worldState.pending && worldState.pending.dec === 1) resolveEncounter(d.c);
     } else if (d.t === 'i') {
-      Object.assign(inputs[1], { mx: d.mx, mz: d.mz, aim: d.aim, block: d.b, hold: !!d.h, ay: d.ay, ap: d.ap, seq: d.q || 0 });
+      Object.assign(inputs[1], { mx: d.mx, mz: d.mz, aim: d.aim, block: d.b, bd: clamp(d.bd | 0, 0, 4), hold: !!d.h, ay: d.ay, ap: d.ap, seq: d.q || 0 });
     } else if (d.t === 'a') {
       inputs[1].atkReq = d.d; inputs[1].hold = !!d.h;
     } else if (d.t === 'x') {

@@ -1,10 +1,7 @@
 // ---------- 0.8.1: SAVAŞ ÖNCESİ KARAR (Saldır / Vazgeç / Kaç / Geride asker bırak / Askerlerini gönder) ----------
 function encSlots(pd) { return pd.together ? [0, 1] : [pd.dec]; }
-// 1.60.0: KARŞILAŞMA SOHBETİ — çete korkarsa haraç teklif eder, ya da sen çeteye haraç verirsin; düşman lordla müzakere ya da savaşmama bedeli
+// 1.60.0: KARŞILAŞMA SOHBETİ — düşman lordla müzakere ya da savaşmama bedeli (haydutla konuşma: 12g)
 const encRatio = pd => (pd.myPow || 1) / Math.max(1, pd.ePow || 1);
-const tribTake = pd => Math.round(20 + (pd.ePow || 0) * 0.25);        // korkan çetenin verdiği haraç
-const tribPay = pd => Math.round(30 + (pd.ePow || 0) * 0.5);          // çeteye ödenen haraç
-const banditScared = pd => pd.kind === 'field' && encRatio(pd) >= scareAt(pd.dec || 0); // 1.68.0: korkulan komutana daha kolay haraç verirler
 function lordBribe(pd) { const L = worldState.lords.find(l => l.id === pd.id); return Math.round((60 + (pd.ePow || 0) * 0.6) * (L ? perCostMul(L) : 1)); }
 function negChance(pd) {
   const L = worldState.lords.find(l => l.id === pd.id); if (!L) return 0;
@@ -33,6 +30,7 @@ function offerEncounter(kind, target, together, d0, d1) {
   pd.chance = Math.round(fleeChance(slots, target) * 100);
   // Her birlik kendi askerlerinin %30'unu bırakır (en az 1, en az 1 asker kalır)
   pd.leave = slots.reduce((a, s) => { const n = partyCount(W.parties[s]); return a + (n >= 2 ? Math.max(1, Math.ceil(n * 0.3)) : 0); }, 0);
+  if (kind === 'field') banditOpen(pd, target); // 1.77.0: haydutla konuşma
   W.pending = pd;
   for (const p of W.parties) { p.tx = p.x; p.tz = p.z; }
 }
@@ -67,18 +65,7 @@ function resolveEncounter(choice) {
   }
   // 1.60.0: haraç ve müzakere
   const goAway = (sec, txt) => { calm(sec); pushAway(); ev(['encres', txt, slots]); };
-  if (choice === 'trib_take' && banditScared(pd)) {
-    const T = tribTake(pd), each = Math.floor(T / slots.length);
-    for (const s of slots) PL(s).gold += each;
-    goAway(30, `🪙 ${pd.name} kesesini bıraktı: "Al, al! Yeter ki canımıza dokunma!"\nHaraç: +${T}🪙. Çete uzaklaştı.`);
-    return;
-  }
-  if (choice === 'trib_pay' && pd.kind === 'field') {
-    const C = tribPay(pd), ps = PL(pd.dec); if (ps.gold < C) return (W.pending = pd);
-    ps.gold -= C; for (const s of slots) PL(s).morale = Math.max(10, PL(s).morale - 3);
-    goAway(30, `💰 Haraç ödendi (−${C}🪙). ${pd.name}: "Akıllı adamsın. Yolun açık olsun… bu seferlik."\nAskerlerin bunu pek sevmedi: moral −3.`);
-    return;
-  }
+  if (pd.kind === 'field' && String(choice).startsWith('bt_')) return banditTalk(pd, target, choice, slots, goAway); // 1.77.0
   if (choice === 'neg' && pd.kind === 'lord' && !pd.neg) {
     const L = target;
     if (Math.random() * 100 < negChance(pd)) {
@@ -806,7 +793,7 @@ function finalizeBattleRewards(win, retreat) {
     if (win) {
       if (lootSlots.includes(s)) {
         ps.gold += share;
-        if (lootFood) { const want = Math.floor(lootFood / lootSlots.length); food = addFood(s, want); foodLost = want - food; }
+        if (lootFood) { const want = Math.floor(lootFood / lootSlots.length); food = addFood(s, want, FOODS[Math.floor(Math.random() * FOODS.length)].k); foodLost = want - food; }
         item = rollLoot(enc ? enc.kind : 'field', enc ? enc.epow : 100);
         if (item) sold = !giveItem(s, item);
       }

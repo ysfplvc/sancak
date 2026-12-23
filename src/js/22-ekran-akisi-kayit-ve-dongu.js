@@ -118,7 +118,7 @@ function applySave(sv) {
   resetWorldCampaign();
   const W = sv.w;
   campId = sv.base || sv.id; campUids = [...(sv.uids || ['', ''])]; // 1.33: elle kayıttan açılsa da otomatik kayıt kendi yerine yazılır
-  let pl = W.pl.map(x => ({ ...newPlayerState(), ...x, goods: { tahil: 0, demir: 0, kumas: 0, ...(x.goods || {}) } }));
+  let pl = W.pl.map(x => ({ ...newPlayerState(), ...eqMigrate({ ...x }), goods: { tahil: 0, demir: 0, kumas: 0, ...(x.goods || {}) } }));
   let parties = W.parties.map(p => ({ ...p }));
   let nm = [...(sv.names || names)];
   // Kaydı diğer oyuncu açıyorsa (ev sahibi önceki seferin misafiriyse) taraflar yer değiştirir
@@ -140,6 +140,7 @@ function applySave(sv) {
   for (const p of pl) p.call = null; // sefer çağrıları kayıtla taşınmaz (lordlar evinde başlar)
   worldState.parties = parties.map((p, i) => { const [x, z] = relayout ? [freshParties[i].x, freshParties[i].z] : dryPt(p.x * sc, p.z * sc); return { ...p, x, z, tx: x, tz: z, cap: 30, txp: p.txp || {} }; });
   worldState.quest = { ...newQuest(), ...(W.quest || {}), hold: 0 };
+  if (W.quest && W.quest.tr === undefined && W.quest.step >= 4) worldState.quest.tr = 1; // 1.76.0: çeteye çoktan çıkmış eski kayıt talime geri dönmez
   worldState.won = W.won || 0;
   worldState.lost = W.lost || 0;
   if (!old && !relayout) {
@@ -465,7 +466,7 @@ function tick(dt) {
       for (const e of evQueue) { fx(e); if (mode === 'host') netEv.push(e); }
       evQueue = [];
     } else if (inBattle()) {
-      Object.assign(inputs[0], { mx: input.mx, mz: input.mz, aim: input.aim, block: input.block, ay: input.ay, ap: input.ap, hold: atkHeld && deployT <= 0 }); // 1.17: tuşun o anki durumu
+      Object.assign(inputs[0], { mx: input.mx, mz: input.mz, aim: input.aim, block: input.block, bd: input.bd, ay: input.ay, ap: input.ap, hold: atkHeld && deployT <= 0 }); // 1.17: tuşun o anki durumu
       if (deployT > 0) stepDeploy(dt); else stepBattle(dt);
       for (const e of evQueue) { fx(e); if (mode === 'host') netEv.push(e); }
       evQueue = [];
@@ -481,7 +482,7 @@ function tick(dt) {
     sendAcc += dt;
     if (sendAcc > 0.033 && inBattle()) {
       sendAcc = 0;
-      send({ t: 'i', mx: r2(input.mx), mz: r2(input.mz), aim: r2(input.aim), b: input.block, h: atkHeld && deployT <= 0 ? 1 : 0, ay: r2(input.ay), ap: r2(input.ap), q: ++inputSeq });
+      send({ t: 'i', mx: r2(input.mx), mz: r2(input.mz), aim: r2(input.aim), b: input.block, bd: input.bd || 0, h: atkHeld && deployT <= 0 ? 1 : 0, ay: r2(input.ay), ap: r2(input.ap), q: ++inputSeq });
     }
   }
 }

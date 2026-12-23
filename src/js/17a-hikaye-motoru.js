@@ -2,14 +2,16 @@
 // Kayıt: worldState.quest = { step: son biten adım (0-19), cnt: sayaç, tones: {s4:'onurlu'…}, bard: {b1:1…}, hint, dl: açık konuşma, rdy: açılmayı bekleyen konuşma, … }
 // Bir adımın konuşması (dl) bitince o adımın hedefi başlar; hedef tamamlanınca sıradaki adımın konuşması açılır.
 // Hepsi ev sahibinde yürür; misafir aynı konuşmayı görür ve Yoldaş'ın satırlarını kendisi ilerletir.
-const newQuest = () => ({ step: 0, cnt: 0, in: 0, tones: {}, bard: {}, hint: '', dl: null, rdy: null, hold: 0, skip: 0 });
+const newQuest = () => ({ step: 0, cnt: 0, in: 0, tr: 0, tones: {}, bard: {}, hint: '', dl: null, rdy: null, hold: 0, skip: 0 });
 const stepOf = n => STORY_STEPS[n - 1];
 const stSlots = () => mode === 'solo' ? [0] : [0, 1];
 const stFriend = () => names[1]; // tek kişilikte Kutay, iki kişilikte misafir oyuncu
 const stMen = () => stSlots().reduce((a, s) => a + partyCount(worldState.parties[s]), 0);
-const stCalm = () => { const q = worldState.quest; return !q.skip && q.step < 4; }; // birlik kurulana dek çeteler peşine düşmez
+const stCalm = () => { const q = worldState.quest; return !q.skip && (q.step < 4 || (q.step === 4 && !q.tr)); }; // birlik kurulana dek çeteler peşine düşmez
 const isNemesis = L => !!L && L.id === KARA_BEY && !!worldState.quest && worldState.quest.step >= 12; // Dük Palas: krallığından bağımsız kişisel husumet
 const hostileLord = (L, slot) => isNemesis(L) || hostileToPlayer(L.k, slot);
+// 1.74.0: hikâye konuşmasında simge yok (altın simgesi yazıya döner)
+const noIc = t => String(t || '').replace(/ ?🪙/gu, ' altın').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').replace(/ {2,}/g, ' ').replace(/^ +| +$/gm, '');
 const storyFill = t => String(t || '').replaceAll('{hanedan}', dynName()).replaceAll('{unvan}', plTitle(0));
 // --- Giriş (4 sayfa) ve sonlar ---
 let introPage = -1, introFire = null, introSeen = 0;
@@ -27,16 +29,20 @@ function setIntroFire(on) {
   const sm = new THREE.MeshBasicMaterial({ color: 0x2b2724, transparent: true, opacity: 0.55, depthWrite: false });
   for (const [x, z] of [[-1.6, -1.0], [1.7, -0.6], [0.1, 1.6]]) {
     for (let i = 0; i < 3; i++) { const f = mesh(CONE(0.5, 1.5, 6), i ? fm : ym, x + (i - 1) * 0.55, 2.3, z + (i % 2) * 0.4); f.userData.fire = i + x; g.add(f); }
-    for (let i = 0; i < 6; i++) { const k = mesh(SPH(0.6), sm, x, 3, z); k.userData.smoke = i / 6 + x * 0.13; g.add(k); }
+    for (let i = 0; i < 6; i++) { const k = mesh(SPH(0.6), sm, x, 3, z); k.userData.smoke = i / 6 + x * 0.13; k.userData.sx = x; g.add(k); }
   }
   worldDecorGroup.add(g); introFire = g;
 }
+// 1.74.0: Yeşilova, Kara Sancak kampı basılana dek (8. adım) yanık kalır: gönüllü yok, üstünde duman tüter
+const stBurnt = () => { const q = worldState.quest; return !!q && !q.skip && q.step < 8; };
 function animIntroFire(t) {
   if (!introFire) return;
+  for (const o of introFire.children) if (o.userData.fire !== undefined) o.visible = introPage >= 0;
   for (const o of introFire.children) {
     if (o.userData.smoke !== undefined) {
       const k = ((t * 0.16 + o.userData.smoke) % 1 + 1) % 1;
-      o.position.y = 2.6 + k * 8; o.scale.setScalar(0.5 + k * 2.2);
+      const w = introPage < 0; // haritada duman köy etiketinin üstüne çıkar, uzaktan görünür
+      o.position.y = 2.6 + k * (w ? 26 : 8); o.scale.setScalar(0.5 + k * (w ? 4 : 2.2)); if (w) o.position.x = o.userData.sx + k * 5;
     } else { const f = 0.8 + Math.sin(t * 11 + o.userData.fire * 4) * 0.25; o.scale.set(f, f * 1.2, f); }
   }
 }
@@ -55,7 +61,7 @@ function introShow(i) {
 }
 function closeStory() {
   if (introPage >= 0) { introSeen = 1; if (mode !== 'client') worldState.quest.in = 1; }
-  introPage = -1; setIntroFire(false);
+  introPage = -1;
   document.body.classList.remove('intro');
   $('storyModal').classList.add('hidden'); $('storyModal').classList.remove('intro');
   $('storyDots').classList.add('hidden'); $('btnStorySkip').classList.add('hidden');
@@ -85,21 +91,27 @@ $('btnBardGuide').onclick = () => { bardClose(); openGuide(); };
 const ownSeat = () => SETTLEMENTS.some(s => s.type !== 'village' && (s.fief || s.owner === 0));
 const BARD_WHEN = {
   1: q => q.step >= 1 || q.skip,
-  2: () => stMen() >= 5,
-  3: q => q.step >= 4 || stSlots().some(s => PL(s).bw > 0),
-  4: q => q.step >= 5 || stSlots().some(s => (PL(s).bw || 0) > 1),
-  5: () => ownSeat() || stSlots().some(s => PL(s).merc || PL(s).sworn),
-  6: () => gameState === 'battle' && siegeState.walk,
-  7: q => q.step >= 10 || stSlots().some(s => PL(s).sworn),
+  // 1.74.0: 2 (ilk yerleşke), 3 (ilk karşılaşma), 6 (ilk gezinti), 4 (ilk demirci), 5 (ilk kuşatma), 7 (ilk lord, kral ya da casus) eylemden hemen önce bardNow ile açılır
+  5: () => ownSeat(),
   8: q => q.step >= 16 || !!worldState.realm
 };
 let bardT = 6;
+function bardNow(id) { // eylemin hemen öncesinde; misafir ev sahibinden ister
+  const q = worldState.quest; if (!q || editMode || (q.bard || {})['b' + id]) return;
+  if (mode === 'client') return send({ t: 'bard', k: id });
+  (q.bard = q.bard || {})['b' + id] = 1; bardT = Math.max(bardT, 10); ev(['story', 'b' + id]);
+}
 function bardTick(dt) {
   const q = worldState.quest;
+  if (q.in && !q.dl && $('tutModal').classList.contains('hidden')) {
+    if (worldState.pending) return bardNow(3);
+    if (worldState.parties.some(p => p.inS) && (q.step >= 2 || q.skip || stMen() > 0)) bardNow(2); // asker toplamadan önce
+    if (gameState === 'battle' && siegeState.walk && !innView && !innGo && !innBusy) bardNow(6); // gezintiye girer girmez
+  }
   if (q.dl || q.rdy || !q.in || document.querySelector('.screen:not(.hidden)') || !$('settlementPanel').classList.contains('hidden')) { bardT = Math.max(bardT, 3); return; }
   if ((bardT -= dt) > 0) return;
   bardT = 1; q.bard = q.bard || {};
-  for (const c of BARD_TUTORIAL) if (!q.bard['b' + c.id] && BARD_WHEN[c.id](q)) { q.bard['b' + c.id] = 1; bardT = 30; ev(['story', 'b' + c.id]); return; }
+  for (const c of BARD_TUTORIAL) if (!q.bard['b' + c.id] && BARD_WHEN[c.id] && BARD_WHEN[c.id](q)) { q.bard['b' + c.id] = 1; bardT = 30; ev(['story', 'b' + c.id]); return; }
 }
 // --- Konuşmanın açılması ---
 function stReady(n, x) {
@@ -114,7 +126,7 @@ let stLast = 0;
 function stTick() {
   const q = worldState.quest, W = worldState, dt = Math.min(0.5, Math.max(0, clock - stLast)); stLast = clock;
   if (gameState !== 'world' && !(gameState === 'battle' && siegeState.walk)) return;
-  bardTick(dt);
+  bardTick(dt); if (gameState === 'world') stepKaraEnd(); // 1.77.0
   if (q.skip || q.dl) return;
   if (!q.in) { if (introPage < 0 && gameState === 'world' && $('storyModal').classList.contains('hidden')) introShow(0); return; }
   if (q.rdy) {
@@ -146,6 +158,7 @@ const stTown = sid => sid === 0 || (stShut() && (SETTLEMENTS.find(s => s.id === 
 // Mekâna girince (han, demirci, lonca). btn: han penceresindeki hikâye düğmesi
 function stVenue(slot, id, btn) {
   const q = worldState.quest, sid = (worldState.activeEncounter || {}).targetId;
+  if (id === 'smithy') bardNow(4);
   if (id === 'tavern' && stTown(sid) && q.step === 1) stReady(2);
   else if (id === 'tavern' && stTown(sid) && q.step === 3 && stMen() >= 10) stReady(4);
   else if (id === 'smithy' && stTown(sid) && q.step === 5) stReady(6);
@@ -156,19 +169,19 @@ function stVenue(slot, id, btn) {
 // Han penceresinde takılıp kalmamak için çıkan düğmeler
 function stTavernRow(row, bt) {
   const q = worldState.quest; if (q.skip) return '';
-  if (q.step === 8) return row('🎯 Köşede oturan avcı başı', 'Ak Yeminliler\'den bir ödül avcısı. Mektuptaki armayı ona sorabilirsin.', bt('📜 Konuş', 'story', 'tavern!'));
-  if (q.step === 11 && q.spy && lordGone(lordById(7))) return row('🕯️ Dük Niketas bekliyor', 'Kılık değiştirmiş, arka odada seni bekliyor.', bt('📜 Konuş', 'story', 'tavern!'));
+  if (q.step === 8) return row('🎯 Köşede oturan avcı başı', 'Ak Yeminliler\'den bir ödül avcısı. Mektuptaki armayı ona sorabilirsin.', bt('Konuş', 'story', 'tavern!'));
+  if (q.step === 11 && q.spy && lordGone(lordById(7))) return row('🕯️ Dük Niketas bekliyor', 'Kılık değiştirmiş, arka odada seni bekliyor.', bt('Konuş', 'story', 'tavern!'));
   return '';
 }
 // Haritadaki konuşma penceresine eklenen hikâye düğmesi (kervanbaşı, avcı, Dük Niketas, kral)
 function stTalkLab(kd, id, slot) {
   const q = worldState.quest; if (!q || q.skip || q.dl || q.rdy) return '';
-  if (kd === 'C' && q.step === 6) return '📜 Kara sancaklıları sor';
-  if (kd === 'H' && q.step === 8) return '📜 Mektuptaki armayı sor';
-  if (kd === 'L' && id === 7 && q.step === 11 && q.spy) return '📜 Mektupları göster';
+  if (kd === 'C' && q.step === 6) return 'Kara sancaklıları sor';
+  if (kd === 'H' && q.step === 8) return 'Mektuptaki armayı sor';
+  if (kd === 'L' && id === 7 && q.step === 11 && q.spy) return 'Mektupları göster';
   if (kd === 'K' && q.step === 13 && !worldState.realm && !hostileToPlayer(id, slot)) {
     const s = PL(slot).sworn;
-    if (s ? s === id : clanRen() >= VASSAL_RENOWN && kingOpinion(slot, id) >= 0) return s ? '📜 Krala bağlılığını anlat' : '👑 Diz çök ve yemin et (lord ol, köy tımarı al)';
+    if (s ? s === id : clanRen() >= VASSAL_RENOWN && kingOpinion(slot, id) >= 0) return s ? 'Krala bağlılığını anlat' : 'Diz çök ve yemin et (lord ol, köy tımarı al)';
   }
   return '';
 }
@@ -190,13 +203,14 @@ function stBattle(win, enc, slots) {
   if (enc.kind === 'field') {
     const b = worldState.bandits.find(x => x.id === enc.targetId); if (!b || b.hunt) return;
     if (q.step === 4) stReady(5);
-    else if (q.step === 7 && b.tplIdx === 3) stReady(8);
+    else if (q.step === 7 && b.id === 5) stReady(8);
   } else if (enc.kind === 'lord' && enc.targetId === KARA_BEY && q.step === 12) stReady(13);
   else if ((enc.kind === 'lord' || enc.kind === 'siege') && q.step === 9 && (worldState.realm || slots.some(s => PL(s).merc || PL(s).sworn))) q.cnt = (q.cnt || 0) + 1;
 }
 // --- Seçimlerin etkileri ve ödüller ---
 const TONES = { onurlu: ['⚜️', 'Onurlu'], sert: ['🔥', 'Sert'], kurnaz: ['🦊', 'Kurnaz'] };
-const ST_REW = { 8: { g: 150, x: 60, r: 10 }, 13: { g: 200, x: 80, r: 15, it: 'w2' }, 15: { g: 150, r: 10 }, 16: { g: 250, x: 100, it: 'h2' }, 18: { g: 300, r: 15, it: 'a3' } };
+// 1.74.0: yalnız birinin verdiği işin ödülü var (13 Dük Niketas, 16 kral); gerisinde kazanç savaş ganimetidir
+const ST_REW = { 13: { g: 200, x: 80, r: 15, it: 'w2' }, 16: { g: 250, x: 100, it: 'h2' } };
 const stRewTxt = n => { const w = ST_REW[n]; return w ? `🎁 Ödül: ${w.g}🪙${w.x ? ` · ${w.x} XP` : ''}${w.r ? ` · ${w.r} ün` : ''}${w.it ? ` · ${ITEMS[w.it].n}` : ''}` : ''; };
 function stEffTxt(e, x) {
   const o = [], S = id => (SETTLEMENTS.find(s => s.id === id) || {}).n || (SETTLEMENTS.find(s => s.id === id) || {}).name || 'yerleşke', K = KINGDOMS[x.k] ? KINGDOMS[x.k].n : 'krallık', sg = v => (v > 0 ? '+' : '−') + Math.abs(v);
@@ -262,7 +276,7 @@ function stGuest(k) { // misafir yalnız Yoldaş'ın satırını ilerletir
 const stFriendLine = dl => { const l = (stepOf(dl.s).dialog || [])[dl.i]; return !!l && l.who === 'npc' && /^Yoldaş/.test(l.name) && mode !== 'solo'; };
 // --- Konuşma penceresi (iki tarafta da aynı) ---
 function stNpc(dl) { // [ad, portre]
-  const S = stepOf(dl.s), x = dl.x || {}, pl = s => ({ k: 'pl' + s + JSON.stringify(plA[s]) + plG[s], pl: s + 1 });
+  const S = stepOf(dl.s), x = dl.x || {}, pl = s => ({ k: 'pl' + s + lookSig(s) + JSON.stringify(plA[s]) + plG[s], pl: s + 1 });
   const L = x.lid !== undefined && lordById(x.lid);
   switch (dl.s) {
     case 1: return [stFriend(), mode === 'solo' ? { k: 'n' + STORY_CMP, t: 'civn' + STORY_CMP, seed: STORY_CMP * 7 + 3 } : pl(1)];
@@ -295,19 +309,18 @@ function dlgRender() {
     who = me ? names[0] : nn; txt = line.text;
     // Beyliği Kutay'dan başkasına verdiysen çocukluk arkadaşlığı satırı ona uymaz
     if (dl.s === 18 && me && mode === 'solo' && nn !== names[1]) txt = txt.replace('Yıllar önce iki gençken yalnız biz kalmıştık; şimdi', 'Yanan bir köyden yola çıktık; şimdi');
-    if (me) pic = { k: 'pl0' + JSON.stringify(plA[0]) + plG[0], pl: 1 };
-    sub = `${dl.i + 1} / ${S.dialog.length}`;
+    if (me) pic = { k: 'pl0' + lookSig(0) + JSON.stringify(plA[0]) + plG[0], pl: 1 };
   } else if (dl.ph === 'w') { txt = S.windowText; pic = null; sub = stRewTxt(dl.s); }
-  else if (dl.ph === 'c') { who = names[0]; txt = host ? 'Ne cevap vereceksin?' : `${names[0]} ne cevap vereceğini düşünüyor…`; pic = { k: 'pl0' + JSON.stringify(plA[0]) + plG[0], pl: 1 }; }
+  else if (dl.ph === 'c') { who = names[0]; txt = host ? 'Ne cevap vereceksin?' : `${names[0]} ne cevap vereceğini düşünüyor…`; pic = { k: 'pl0' + lookSig(0) + JSON.stringify(plA[0]) + plG[0], pl: 1 }; }
   else if (dl.ph === 'r') { const c = S.choices[dl.i]; who = nn; txt = c.reply; sub = `${TONES[c.tone][0]} ${TONES[c.tone][1]}: ${stEffTxt(c.effect, dl.x || {})}`; if (c.effect.questHint) sub += `\n💡 ${c.effect.questHint}`; }
   else { who = nn; txt = '🎯 ' + S.questOffer; sub = stRewTxt(dl.s); }
   m.classList.remove('hidden');
   $('dlgCard').className = 'card wide npc-dlg dlg-card' + (me || dl.ph === 'c' ? ' dlg-me' : '') + (pic ? '' : ' dlg-win');
   $('dlgTitle').textContent = storyFill(S.title); $('dlgWho').textContent = who; $('dlgName').textContent = who;
-  $('dlgText').textContent = storyFill(txt); $('dlgSub').textContent = sub;
+  $('dlgText').textContent = noIc(storyFill(txt)); $('dlgSub').textContent = noIc(sub);
   if (pic) talkPortrait('dlgPic', pic);
   const box = $('dlgBtns'); box.innerHTML = '';
-  const add = (lab, fn, cls = 'btn', dis = false) => { const b = document.createElement('button'); b.className = cls; b.textContent = lab; b.disabled = dis; b.onclick = () => { fn(); dlgRender(); }; box.appendChild(b); };
+  const add = (lab, fn, cls = 'btn', dis = false) => { const b = document.createElement('button'); b.className = cls; b.textContent = noIc(lab); b.disabled = dis; b.onclick = () => { fn(); dlgRender(); }; box.appendChild(b); };
   if (!host) {
     if (dl.ph === 't' && stFriendLine(dl)) add('Devam', () => { const k = dlKey(worldState.quest.dl); send({ t: 'sdl', k }); }, 'btn primary');
     else { const d = document.createElement('div'); d.className = 'dlg-wait'; d.textContent = `⏳ Konuşmayı ${names[0]} sürdürüyor…`; box.appendChild(d); }
@@ -329,6 +342,7 @@ function storyUI() {
     stTick();
     q.hold = gameState === 'world' && (!$('storyModal').classList.contains('hidden') || !$('tutModal').classList.contains('hidden')) ? 1 : 0;
   } else if (!q.in && !q.step && !introSeen && introPage < 0 && gameState === 'world') introShow(0); // misafir de girişi kendi hızında okur
+  if (introPage < 0) setIntroFire(gameState === 'world' && stBurnt());
   dlgRender();
   const el = $('storyGoal'), t = q.skip || gameState !== 'world' || q.dl || introPage >= 0 ? '' : mode === 'client' && q.hold ? `⏳ ${names[0]} okuyor, dünya durdu…` : stObjective();
   el.classList.toggle('hidden', !t); if (t) setTxt('storyGoal', (t[0] === '⏳' ? '' : '🎯 ') + t);
@@ -343,7 +357,15 @@ function stObjective() {
   const q = worldState.quest, n = q.step; if (!n || q.skip || worldState.won) return '';
   const o = stepOf(n).objective + ([1, 3, 5].includes(n) && stShut() ? ' (Kayıbalık sana kapalı: başka bir şehir de olur.)' : ''), seats = SETTLEMENTS.filter(s => s.type !== 'village');
   if (n === 2 || n === 3) return `${o} (${stMen()}/10)`;
-  if (n === 9) return `${o} (${Math.min(3, q.cnt || 0)}/3)`;
+  if (n === 4 && !q.tr) return (stShut() ? 'Bir şehrin ya da kalenin arenasına git' : 'Kayıbalık şehrine gir, yerleşkeyi gez ve arenaya git') + ': Arena Ustası’ndan kılıç ve kalkan dersi al.';
+  if (n === 4) { const b = stNear(); return b ? `Kayıbalık yakınındaki bir çapulcu çetesini yen. En yakını ${stWhere(b)}.` : o; }
+  if (n === 6) { const c = stNear(); return c ? `Bir ticaret kervanına yetiş, kervanbaşıyla konuş. En yakını ${stWhere(c)}.` : o; }
+  if (n === 7) { const b = stNear(); return b ? `Kara Sancak kampını bas: ${stWhere(b)}.` : o; }
+  if (n === 8) { // 1.73.1: en yakın avcıların yeri; han seçeneği de yazılı
+    const b = stNear(); if (!b) return 'Bir hana gir, hancıyla konuş ve köşede oturan avcı başına mektuptaki armayı sor.';
+    return `En yakın ödül avcıları ${b.name}: ${stWhere(b)}. Mektuptaki armayı onlara sor ya da bir handa hancıyla konuş.`;
+  }
+  if (n === 9) return `${o} (${Math.min(3, q.cnt || 0)}/3)` + (clanRen() < MERC_RENOWN && !stSlots().some(s => PL(s).merc || PL(s).sworn) ? ` Önce ${MERC_RENOWN} ün gerekir (şimdi ${clanRen()}): haydut yenerek kazan.` : '');
   if (n === 11 && q.spy) { const L = lordById(7); return lordGone(L) ? 'Dük Niketas gizleniyor: herhangi bir handa onu sor.' : `Dük Niketas ile konuş ve mektupları göster. Son haber: ${lordWhere(L)}.`; }
   if (n === 12) return `${o} Son haber: ${lordWhere(lordById(KARA_BEY))}.`;
   if (n === 13) return `${o} (ün ${clanRen()}/${VASSAL_RENOWN}, kralın bakışı eksi olmamalı)`;
@@ -352,11 +374,38 @@ function stObjective() {
   if (n === 18) return `${stepOf(19).objective} (${seats.filter(s => s.owner === 0).length}/${seats.length})`;
   return o;
 }
+// 1.74.0: görev birlikleri (çapulcu, kervan, Kara Sancak kampı, ödül avcıları, haydut kontratı) görüş dışındayken de haritada görünür, turkuaz işaretlidir
+const ST_COL = '#40e0d0', ST_B4 = [1, 2, 10, 20]; // Kayıbalık çevresindeki çapulcu çeteleri (BANDIT_LAYOUT)
+const stDist = o => { const p = worldState.parties[mySlot()]; return Math.hypot(o.x - p.x, o.z - p.z); };
+let stCvT = -9, stCvL = []; // en yakın üç dost kervan (saniyede bir yenilenir)
+function stCvs() {
+  if (Math.abs(clock - stCvT) > 1) {
+    stCvT = clock;
+    stCvL = (worldState.caravans || []).filter(c => !c.dead && !(c.owner >= 0) && !hostileToPlayer(c.k, mySlot())).sort((a, b) => stDist(a) - stDist(b)).slice(0, 3).map(c => c.id);
+  }
+  return stCvL;
+}
+function stMark(kind, o) {
+  const q = worldState.quest, n = q && !q.skip ? q.step : 0;
+  if (kind === 'cv') return n === 6 && !(o.owner >= 0) && stCvs().includes(o.id);
+  const t = (PL(mySlot()) || {}).task;
+  return (n === 4 && q.tr && ST_B4.includes(o.id)) || (n === 7 && o.id === 5) || (n === 8 && !!o.hunt) || (!!t && t.ty === 'bandit' && t.tgt === o.id);
+}
+function stNear() { // hikâye hedefi olan en yakın birlik
+  const n = worldState.quest.step, L = n === 6 ? (worldState.caravans || []).filter(c => !c.dead && stMark('cv', c))
+    : worldState.bandits.filter(b => !b.dead && (n === 4 ? ST_B4.includes(b.id) : n === 7 ? b.id === 5 : n === 8 && b.hunt));
+  return L.sort((a, b) => stDist(a) - stDist(b))[0] || null;
+}
+function stWhere(o) { // "Kayıbalık yakınında, 200 m doğunda"
+  const p = worldState.parties[mySlot()], d = stDist(o), y = ['kuzeyinde', 'kuzeydoğunda', 'doğunda', 'güneydoğunda', 'güneyinde', 'güneybatında', 'batında', 'kuzeybatında'][Math.round(Math.atan2(o.x - p.x, p.z - o.z) / (Math.PI / 4) + 8) % 8];
+  return `${lordWhere(o)}, ${d < 30 ? 'hemen yanında' : `${Math.round(d / 10) * 10} m ${y}`}`;
+}
 function stTarget() { // görev ekranındaki "haritada göster"
   const q = worldState.quest, n = q.step, S = id => SETTLEMENTS.find(s => s.id === id), L = id => { const l = lordById(id); return l && !l.dead ? l : null; };
   if (q.skip) return null;
-  if ([1, 3, 5].includes(n)) return S(0);
+  if ([1, 3, 5].includes(n) || (n === 4 && !q.tr)) return S(0);
   if (n === 7) { const b = worldState.bandits.find(x => x.id === 5), f = BANDIT_LAYOUT.find(a => a[0] === 5); return b && !b.dead ? b : { x: f[1], z: f[2] }; }
+  if ([4, 6, 8].includes(n)) return stNear();
   if (n === 11 && q.spy) return L(7);
   if (n === 12) return L(KARA_BEY);
   return null;

@@ -13,6 +13,7 @@ function updateStatBar(me) {
   setTxt('hudTier', clanTier());
   if (p) {
     setTxt('hudTroops', partyCount(p) + '/' + (p.cap || partyCap(sl)));
+    { const n = promoN(sl); setTxt('partyBadge', n); $('partyBadge').classList.toggle('hidden', !n); } // 1.74.0
     setTxt('hudPow', calcRosterPower(p.roster, moraleOf(sl)) + armyPow(sl));
     const days = Math.floor(me.food / foodNeed(p));
     setTxt('hudFood', me.test ? '∞' : (me.food || 0)); setTxt('hudFoodD', '(' + days + 'g)'); // 1.58.0: erzak sayısı artık güncellenir
@@ -39,6 +40,13 @@ function updateStatBar(me) {
   }
 }
 let modalT = 0;
+// 1.74.0: şimdi terfi ettirilebilecek asker sayısı (tecrübesi ve altını yeten)
+function promoN(sl) {
+  const p = worldState.parties[sl], ps = PL(sl); let g = ps.gold, n = 0;
+  const L = ALL_TROOP_KEYS.filter(k => (p.roster[k] || 0) > 0 && TROOP_TYPES[k].upgXp > 0 && (TROOP_TYPES[k].next || TROOP_TYPES[k].alt)).map(k => [k, priceOf(sl, TROOP_TYPES[k].upgGold)]).sort((a, b) => a[1] - b[1]);
+  for (const [k, c] of L) { const m = Math.min(p.roster[k], Math.floor(((p.txp || {})[k] || 0) / TROOP_TYPES[k].upgXp), c > 0 ? Math.floor(g / c) : 99); n += m; g -= m * c; }
+  return n;
+}
 // Görevler: rozet etkin görev sayısını gösterir, yeni bir şey olunca kırmızı yanıp söner
 let questSeenKey = '', questKey = '';
 function questItems() {

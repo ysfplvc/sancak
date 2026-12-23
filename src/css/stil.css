@@ -611,6 +611,23 @@ body.inn #touch #bSit{bottom:calc(62px + env(safe-area-inset-bottom));min-width:
 .npc-say #talkInfo{grid-template-columns:repeat(2,1fr);margin:0 0 8px}
 .npc-say #talkInfo .ti b{font-size:14px}
 .ven-dlg .npc-pic{max-width:170px}
+.ven-dlg{padding-bottom:0}
+@media (max-height:520px){.ven-dlg .npc-pic{max-width:112px}.ven-dlg .npc-tag span{display:none}}
+.ven-bye{position:sticky;bottom:0;margin:10px 0 0;border-radius:10px 10px 0 0;z-index:2;box-shadow:0 -8px 14px rgba(20,17,13,.85)} /* 1.74.0: tek kaydırma, Ayrıl hep altta */
+/* 1.75.0: pazar satırları, bina isimleri ve yapıları gösteren düğme */
+#spTrade.tp.one{grid-template-columns:1fr}
+.mk-row{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11.5px}
+.mk-row>span:last-child{display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end}
+#walkTags{position:fixed;inset:0;pointer-events:none;z-index:12;overflow:hidden}
+.wlabel.wt small{color:#40e0d0;font-weight:700}
+.wlabel.wt.big{font-size:14px;padding:5px 11px;border-color:var(--gold);color:var(--gold)}
+#bYer{position:absolute;display:none;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;font-size:18px;cursor:pointer;pointer-events:auto;touch-action:none;user-select:none;z-index:14;
+  background:rgba(24,20,16,.78);border:1.5px solid var(--line);top:calc(var(--thh,40px) + 50px + env(safe-area-inset-top));right:calc(130px + env(safe-area-inset-right))}
+#bYer.on{border-color:#40e0d0;box-shadow:0 0 0 2px rgba(64,224,208,.45)}
+#hud.walkMode #bYer{display:flex}
+#hud.walkMode.arena #bYer,body.inn #bYer{display:none!important}
+body.ctl-dual.ph-fight #bYer,body.ctl-follow.ph-fight #bYer{right:auto;left:calc(110px + env(safe-area-inset-left));top:calc(92px + env(safe-area-inset-top))}
+body.inn #bmap{display:none!important} /* 1.74.0: handa mini harita yok */
 @media (max-height:520px){.npc-say #talkInfo{grid-template-columns:repeat(4,1fr);gap:4px}.npc-say #talkInfo .ti{padding:3px 2px;font-size:10px}}
 
 /* 1.68.0: hikâyenin hedef şeridi (dünya haritasında, üst çubuğun altında) */
@@ -635,3 +652,25 @@ body.inn #touch #bSit{bottom:calc(62px + env(safe-area-inset-bottom));min-width:
 .npc-opts .tone-sert{background:linear-gradient(90deg,#7a1f1f,#8f3318);border-color:#e08a3c}
 .npc-opts .tone-kurnaz{background:linear-gradient(90deg,#2b3a4a,#1f5a61);border-color:#5fb8c0}
 @media (max-height:520px){.dlg-card{padding:8px}.dlg-title{font-size:13px;margin-bottom:4px}.dlg-card .npc-say{min-height:0;padding:7px 10px}.dlg-card .npc-pic{max-width:110px}.npc-opts .btn[class*="tone-"]{font-size:12px}}
+/* 1.76.0: yönlü blok işaretleri ve talim dersi kutusu */
+#bBlk{flex-direction:column}
+#bBlk small{display:block;font-size:8px;line-height:1.15;opacity:.75;font-weight:600;margin-top:1px;text-align:center}
+#bBlk:not([data-d=""]) small{display:none}
+#bBlk:not([data-d=""]):after{content:attr(data-d);color:#ffd36b;font-size:16px;line-height:1}
+#blkCue{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
+#blkCue i{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:27px;color:transparent;text-shadow:none}
+#blkCue .d1{top:-74px}#blkCue .d2{left:74px}#blkCue .d3{left:-74px}#blkCue .d4{top:74px}
+#blkCue i.in{color:#ff5a4a;text-shadow:0 0 6px #000,0 0 2px #000}
+#blkCue i.my{color:#ffd36b;text-shadow:0 0 6px #000,0 0 2px #000}
+#blkCue i.in.my{color:#7ee08a}
+#blkCue b{position:absolute;top:92px;left:0;transform:translateX(-50%);white-space:nowrap;font-size:13px;opacity:0;text-shadow:0 1px 4px #000}
+#blkCue b.show{opacity:1}#blkCue b.ok{color:#7ee08a}#blkCue b.no{color:#ff9a6a}
+#lesBox{position:fixed;left:50%;top:calc(46px + env(safe-area-inset-top));transform:translateX(-50%);z-index:20;display:none;flex-direction:column;gap:3px;width:max-content;max-width:min(380px,46vw);padding:8px 14px;border-radius:12px;background:rgba(15,12,8,.82);border:1px solid rgba(64,224,208,.6);text-align:center;font-size:12.5px;line-height:1.35;pointer-events:none}
+#lesBox.show{display:flex}
+#lesBox>b{font-size:15px;color:#40e0d0}#lesBox>b i{font-style:normal;font-size:11px;opacity:.7;margin-left:8px;color:#e8e2d0}
+#lesBox em{font-style:normal;color:#ffd36b;font-weight:600}
+/* 1.77.0: haydutla konuşma — kısa sorular yan yana, telefonda bütün seçenekler ekrana sığar */
+#encBtns:has(.bt-q){display:flex;flex-direction:row;flex-wrap:wrap}
+#encBtns:has(.bt-q)>.btn{flex:1 1 100%;margin:0}
+#encBtns:has(.bt-q)>.bt-q{flex:1 1 40%}
+@media (max-height:520px){#encModal .npc-pic{max-width:112px}}

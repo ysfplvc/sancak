@@ -1,9 +1,9 @@
 // ---------- 0.8.1: KARAR PENCERESİ, MENÜ VE KRALLIKLAR EKRANI ----------
 let encKey = '', encResult = null, kingT = 0;
-const L_TAUNT = ['Kesene bak, canına bakma! Ya altın ya kan!', 'Yolun sonu burası, yabancı.', 'Bu yoldan geçen bedelini öder.'];
 function chooseEnc(c) {
   if (mode === 'client') send({ t: 'enc', c });
   else resolveEncounter(c);
+  if (c.startsWith('bt_')) return; // 1.77.0: konuşma sürüyor, pencere açık kalır
   encKey = '';
   $('encModal').classList.add('hidden');
 }
@@ -27,7 +27,7 @@ function renderEncounter() {
   const pd = worldState.pending;
   if (!pd || gameState !== 'world') { if (encKey) { encKey = ''; modal.classList.add('hidden'); } return; }
   const ms = mySlot();
-  const key = [pd.kind, pd.id, pd.dec, ms, pd.chance, pd.leave, pd.neg, pd.bribe, pd.say, PL(ms).gold].join('_');
+  const key = [pd.kind, pd.id, pd.dec, ms, pd.chance, pd.leave, pd.neg, pd.bribe, pd.say, pd.ph, pd.q, pd.C, PL(ms).gold].join('_');
   if (key === encKey) return;
   encKey = key;
   const slots = encSlots(pd);
@@ -36,17 +36,17 @@ function renderEncounter() {
     const L = pd.kind === 'lord' && worldState.lords.find(l => l.id === pd.id), cv = pd.kind === 'caravan';
     $('encPic').classList.remove('hidden');
     $('encFace').textContent = L ? '🛡️' : cv ? '🐫' : '💀'; $('encWho').textContent = pd.name;
-    $('encRole').textContent = L ? `Lord · ${KINGDOMS[L.k].n}` : cv ? 'Kervanbaşı' : pd.kind === 'hideout' ? 'Sığınak reisi' : 'Haydut başı';
+    $('encRole').textContent = L ? `Lord · ${KINGDOMS[L.k].n}` : cv ? 'Kervanbaşı' : pd.kind === 'hideout' ? 'Sığınak reisi' : pd.hunt ? 'Avcı başı' : pd.ka ? 'Kara Sancak reisi' : 'Haydut başı';
     modal.classList.remove('hidden');
-    talkPortrait('encPic', L ? lordSpec(L) : cv ? { k: 'cvx', t: 'civ', seed: 7 } : { k: 'b' + (pd.id % 6), t: pd.ePow > 400 ? 'inf3' : 'inf2', team: 1, seed: pd.id * 3 + 1 });
+    talkPortrait('encPic', L ? lordSpec(L) : cv ? { k: 'cvx', t: 'civ', seed: 7 } : pd.ka ? { k: 'ksb', t: 'inf4', team: 1, seed: 17, dk: 1 } : { k: 'b' + (pd.id % 6), t: pd.ePow > 400 ? 'inf3' : 'inf2', team: 1, seed: pd.id * 3 + 1 });
   }
-  let txt = `“${pd.kind === 'lord' ? (pd.att ? 'Pusu mu bu?! Mızrakları kaldırın!' : 'Sonunda yakaladık seni!') : pd.kind === 'caravan' ? 'Muhafızlar, kervanı koruyun!' : pd.att ? 'Kim var orada?!' : L_TAUNT[(pd.id || 0) % L_TAUNT.length]}”\n${pd.eCount} asker · ⚡${pd.ePow}  —  sizin gücünüz ⚡${pd.myPow}\n`
+  const bv = pd.kind === 'field' && pd.ph ? banditView(pd, PL(ms).gold) : null; // 1.77.0: haydutla konuşma
+  let txt = bv ? bv[0] : `“${pd.kind === 'lord' ? (pd.att ? 'Pusu mu bu?! Mızrakları kaldırın!' : 'Sonunda yakaladık seni!') : pd.kind === 'caravan' ? 'Muhafızlar, kervanı koruyun!' : 'Kim var orada?!'}”\n${pd.eCount} asker · ⚡${pd.ePow}  —  sizin gücünüz ⚡${pd.myPow}\n`
     + (pd.att ? 'Seni henüz fark etmediler ya da kaçıyorlar.' : 'Seni kovalıyorlar ve yetiştiler.');
   { // 1.60.0: karşılaşma sohbeti
     const L = pd.kind === 'lord' && worldState.lords.find(l => l.id === pd.id);
-    if (banditScared(pd)) txt += `\n\n💀 Haydut başı ordunu görünce yutkundu: "Dur, dur! Kan dökmeyelim. Al şu keseyi, yolumuza gidelim."`;
-    else if (L) txt += `\n\n🛡️ ${L.n} (${perTag(L)}): "${perOf(L) === 'onurlu' ? 'Sancağını tanıyorum. Konuşacak mıyız, yoksa kılıçlar mı konuşacak?' : perOf(L) === 'acgozlu' ? 'Savaşın bedeli ağırdır. Belki başka bir yolu vardır…' : 'Karşımda durmaya cesaretin var demek.'}"`;
-    if (pd.say) txt += '\n\n' + pd.say;
+    if (L) txt += `\n\n🛡️ ${L.n} (${perTag(L)}): "${perOf(L) === 'onurlu' ? 'Sancağını tanıyorum. Konuşacak mıyız, yoksa kılıçlar mı konuşacak?' : perOf(L) === 'acgozlu' ? 'Savaşın bedeli ağırdır. Belki başka bir yolu vardır…' : 'Karşımda durmaya cesaretin var demek.'}"`;
+    if (pd.say && !bv) txt += '\n\n' + pd.say;
   }
   const dcv = (worldState.caravans || []).find(c => c.owner === ms && c.atk && (c.atk === 1 || (c.atk.kind === pd.kind && c.atk.id === pd.id)));
   if (dcv) txt += `\n🐫 ${dcv.name} saldırı altında! Vazgeçer ya da kaçarsan kervan soyulur.`; // 1.41
@@ -58,20 +58,19 @@ function renderEncounter() {
       const b = document.createElement('button'); b.className = cls; b.textContent = label; b.disabled = dis;
       b.onclick = () => chooseEnc(c); box.appendChild(b);
     };
-    const canBattle = slots.includes(0);
-    if (canBattle) add(pd.att ? '⚔️ Saldır' : '⚔️ Savaş', 'battle', 'btn primary');
-    add('🎲 Askerlerini gönder (otomatik savaş)', 'auto', canBattle ? 'btn' : 'btn primary');
+    const canBattle = slots.includes(0), talk = bv && pd.ph !== 'fight'; // haraç işi bağlanmadan savaş seçenekleri açılmaz
+    if (talk) for (const [l, c, cls, dis] of bv[1]) add(l, c, cls, dis);
+    if (canBattle && !talk) add(pd.att ? '⚔️ Saldır' : '⚔️ Savaş', 'battle', 'btn primary');
+    if (!talk) add('🎲 Askerlerini gönder (otomatik savaş)', 'auto', canBattle ? 'btn' : 'btn primary');
     { // 1.60.0: haraç ve müzakere
       const g = PL(ms).gold;
-      if (banditScared(pd)) add(`🪙 Haracı al (+${tribTake(pd)}🪙), bırak gitsinler`, 'trib_take', 'btn info');
-      else if (pd.kind === 'field') { const C = tribPay(pd); add(`💰 "Al bunu, yolumuzdan çekilin." Haraç öde (${C}🪙)`, 'trib_pay', 'btn', g < C); }
       if (pd.kind === 'lord') {
         add(pd.neg ? '🗣️ Müzakere reddedildi' : `🗣️ "Bugün kan dökmek zorunda değiliz." Müzakere et (şans %${negChance(pd)})`, 'neg', 'btn info', !!pd.neg);
         const C = lordBribe(pd); add(pd.bribe ? '💰 Altın reddedildi' : `💰 Savaşmamak için ${C}🪙 teklif et`, 'bribe', 'btn', !!pd.bribe || g < C);
       }
     }
-    if (pd.att) add('↩️ Vazgeç', 'retreat');
-    else {
+    if (pd.att) { if (!talk || pd.ph === 'open') add('↩️ Vazgeç', 'retreat'); }
+    else if (!talk) {
       add(`🏃 Kaç (şans %${pd.chance})`, 'flee');
       add(pd.leave ? `🩸 Geride asker bırak (−${pd.leave} asker, kesin kaçış)` : '🩸 Geride bırakacak asker yok', 'leave', 'btn', !pd.leave);
     }
@@ -332,7 +331,8 @@ function updateTopHud() {
     const mu = walkOn && siegeState.arena ? myUnitNow() : null, af = !!(mu && mu.arena);
     if (af !== arenaUI) {
       arenaUI = af; $('hud').classList.toggle('arena', af); $('touch').classList.toggle('arena', af);
-      if (af) showToast('🤺 Arena: tahta talim silahıyla dövüş, kimse ölmez. Çıkmak için 🏃 ÇEKİL (arena önüne döner)', 4500);
+      if (af) { const v = walkVenues.find(q => q.id === 'arena'); if (v) { camYaw = Math.atan2(v.x - mu.x, v.z * siegeState.sw - mu.z); camPitch = 0.12; } } // 1.76.0: kamera rakibe dönük başlar
+      if (af && !($('lesBox') && $('lesBox').classList.contains('show'))) showToast('🤺 Arena: tahta talim silahıyla dövüş, kimse ölmez. Çıkmak için 🏃 ÇEKİL (arena önüne döner)', 4500);
     }
   }
   if (bfOn) {
@@ -374,7 +374,7 @@ function layoutPerf() {
   el.classList.toggle('cmp', !!bf); // savaşta yer dar: "Firebase ·" yazısı gizlenir, ms ve FPS kalır
   if (!bf) { el.style.left = el.style.top = ''; return; } // dünya haritası: sol üst köşe (CSS)
   const w = el.offsetWidth, h = el.offsetHeight, m = 6;
-  const obs = ['topbar', 'siegeBar', 'minimapWrap', 'bCam', 'bCtl', 'bmap'].map(rect).filter(Boolean);
+  const obs = ['topbar', 'siegeBar', 'minimapWrap', 'bCam', 'bCtl', 'bmap', 'bYer'].map(rect).filter(Boolean);
   const hit = (x, y) => x + w > innerWidth - 4 || obs.some(r => x < r.right + 4 && x + w > r.left - 4 && y < r.bottom + 2 && y + h > r.top - 2);
   const row = ['bCam', 'bCtl'].map(rect).filter(Boolean), mp = rect('bmap');
   const cand = [[bf.right + m, bf.top + (bf.height - h) / 2]]; // 1) arazi kutusunun sağı
@@ -582,20 +582,21 @@ function frame(now) {
     }
 
     const mine = ulist.find(u => u.id === myId);
+    blkCueUI(ulist, mine, dt);
     if (mine) {
       $('hpfill').style.width = Math.max(0, mine.hp / mine.max * 100) + '%';
-      const wsl = PL(mySlot()).wsel, wpnTxt = mine.arena ? (wsl === 'sp' ? '🪵 Talim sopası' : '🪵 Talim kılıcı') : mine.onBal ? '🎯 Balista' : mine.rangedMode ? (((PL(mySlot()).eq || {}).b === 'b4') ? '🎯 Ağır Arbalet' : '🏹 Yay') : wsl === 'w2' ? '⚔️ Çift elli kılıç' : wsl === 'sp' ? (mine.mounted ? '🏇 Kargı' : '🔱 Mızrak') : '🗡️ Kılıç'; // 1.10
+      const wsl = wselOf(mySlot()), myEq = PL(mySlot()).eq || {}, wpnTxt = mine.arena ? (wsl === 'sp' ? '🪵 Talim sopası' : '🪵 Talim kılıcı') : mine.onBal ? '🎯 Balista' : mine.rangedMode ? (((PL(mySlot()).eq || {}).b === 'b4') ? '🎯 Ağır Arbalet' : '🏹 Yay') : wsl === 'w1' && myEq.k ? '🗡️ Kılıç ve kalkan' : wsl === 'w2' ? '⚔️ Çift elli kılıç' : wsl === 'sp' ? (mine.mounted ? '🏇 Kargı' : '🔱 Mızrak') : '🗡️ Kılıç'; // 1.10
       const sta = mine.sta ?? 100;
       $('stafill').style.width = Math.max(0, sta) + '%';
       $('stafill').classList.toggle('low', sta < STA_ATK);
       $('meinfo').textContent = mine.dead
         ? 'Yaralandın, savaşı izliyorsun'
         : mine.arena ? `${wpnTxt} · ${mine.kd || mine.kdT > 0 ? 'Bayıldın!' : 'Hasar bayıltır, ölüm yok'}`
-        : `${wpnTxt} · ${mine.mounted ? 'Atlı' : 'Yaya'} · 🏹 ${mine.ammo ?? 0} ok`;
+        : `${wpnTxt} · ${mine.mounted ? 'Atlı' : 'Yaya'}` + (myEq.b ? ` · 🏹 ${mine.ammo ?? 0} ok` : '');
       $('bMnt').textContent = mine.mounted ? 'İN' : 'AT';
       $('bWpn').textContent = mine.rangedMode ? 'KILIÇ' : 'YAY';
       $('bWpn').style.opacity = !mine.rangedMode && !(mine.ammo > 0) ? 0.4 : 1;
-      $('bBash').style.opacity = mine.mounted || mine.rangedMode ? 0.35 : 1;
+      $('bBash').style.opacity = mine.mounted || mine.rangedMode || wsl !== 'w1' || !(myEq.k || mine.arena) ? 0.35 : 1; // 1.76.0: kalkansız itilmez
     }
     { // 1.36.4: Eylem düğmesi, masaüstü ipucu, burç tepesi yerleşimi
       const ac = mine && !mine.dead && siegeState.active ? siegeActCtx(mine) : null, ba = $('bAct'), ah = $('actHint');
@@ -616,7 +617,7 @@ function frame(now) {
     if (dep) {
       $('deployPlan').textContent = PLAN_TXT[ePlan] ? '🔭 Keşif: ' + PLAN_TXT[ePlan] : '';
     }
-    renderBattleMap();
+    renderBattleMap(); walkTags();
     stepRain(dt);
   } else {
     // Menü arka plan kamerası

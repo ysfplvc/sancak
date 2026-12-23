@@ -2453,7 +2453,7 @@ function netCh(d) {
 // 1.59.0: haritadaki birlik — gerçek oranlı at (gövde, boyun, baş, yele, kuyruk, eyer, örtü) ve üstünde zırhlı süvari
 // (miğfer, pelerin, dizginleri tutan kollar, üzengideki bacaklar), elinde sancak. Gövde malzeme başına tek parça;
 // dört bacak ayrı döner (yürürken adım atar, dururken durur). ci: at donu.
-function makeMapPawn(bannerMat, fMat, ci = 0) {
+function makeMapPawn(bannerMat, fMat, ci = 0, arm = 1) { // arm 0 (1.76.0): zırhsız süvari: düz kıyafet, başı açık
   const g = new THREE.Group(), hm = mat.horse[Math.abs(ci | 0) % mat.horse.length];
   const R = k => k === 'hide' ? hm : k === 'cloth' ? bannerMat : mat[k];
   const P = partList();
@@ -2479,24 +2479,27 @@ function makeMapPawn(bannerMat, fMat, ci = 0) {
     P.add('mane', BOX(0.13, 0.12, 0.24), 0.33 * sx, 1.42, 0.36);                          // çizme
     P.add('cloth', CYL(0.075, 0.06, 0.42, 8), 0.33 * sx, 2.36, 0.12, 0.55, 0, 0.12 * sx); // kol
     P.add('skin', SPH(0.065), 0.25 * sx, 2.19, 0.32);                                     // el
-    P.add('metal', SPH(0.11), 0.3 * sx, 2.55, -0.04, 0, 0, 0, 1, 0.7, 1);               // omuzluk
+    P.add(arm ? 'metal' : 'cloth', SPH(0.11), 0.3 * sx, 2.55, -0.04, 0, 0, 0, 1, 0.7, 1); // omuzluk
   }
   P.add('leather', BOX(0.5, 0.04, 0.04), 0, 2.19, 0.6, 0.25, 0, 0);                     // dizgin
   P.add('cloth', CYL(0.23, 0.3, 0.64, 10), 0, 2.28, -0.05);                               // gövde (kaftan)
-  P.add('metal', CYL(0.235, 0.26, 0.36, 10), 0, 2.41, -0.05);                             // zincir zırh
+  if (arm) P.add('metal', CYL(0.235, 0.26, 0.36, 10), 0, 2.41, -0.05);                    // zincir zırh
   P.add('leather', CYL(0.31, 0.31, 0.07, 10), 0, 2.06, -0.05);                            // kemer
-  P.add('cloth', BOX(0.52, 0.72, 0.05), 0, 2.22, -0.33, -0.22, 0, 0);                     // pelerin
+  if (arm) P.add('cloth', BOX(0.52, 0.72, 0.05), 0, 2.22, -0.33, -0.22, 0, 0);                     // pelerin
   P.add('skin', CYL(0.075, 0.085, 0.14, 8), 0, 2.66, -0.04);                              // boyun
   P.add('skin', SPH(0.15), 0, 2.82, -0.02, 0, 0, 0, 0.95, 1.05, 1);                      // baş
   P.add('mane', BOX(0.2, 0.1, 0.06), 0, 2.71, 0.1);                                       // sakal
+  if (!arm) P.add('mane', SPH(0.155), 0, 2.86, -0.055, 0, 0, 0, 1.02, 0.98, 1);           // saç
+  else {
   P.add('metal', CONE(0.175, 0.3, 10), 0, 3.03, -0.02);                                   // sivri miğfer
   P.add('metal', CYL(0.17, 0.17, 0.08, 10), 0, 2.9, -0.02);
   P.add('metal', BOX(0.03, 0.14, 0.03), 0, 2.82, 0.15);                                   // burunluk
+  }
   // Sancak direği sol elde
   P.add('wood', CYL(0.04, 0.045, 3.1, 5), -0.3, 2.85, 0.3);
   P.add('metal', CONE(0.06, 0.2, 5), -0.3, 4.5, 0.3);
   delete P.add;
-  addParts(g, 'mpawn', P, R);
+  addParts(g, arm ? 'mpawn' : 'mpawn0', P, R);
   let flag;
   if (fMat) { flag = new THREE.Mesh(geo('pawnFlag', () => new THREE.PlaneGeometry(1.4, 0.9)), fMat); flag.position.set(-0.3, 3.92, -0.42); flag.rotation.y = Math.PI / 2; }
   else flag = mesh(BOX(0.08, 0.95, 1.2), bannerMat, -0.3, 3.85, -0.42);

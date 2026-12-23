@@ -36,7 +36,10 @@ const WSK = [
   { k: 'kg', n: 'Kargı', ic: '🏇', base: 1.2, d: 'Atlıyken mızrak: daha uzun menzil, hıza göre ağır hücum darbesi.' },
   { k: 'ok', n: 'Okçuluk', ic: '🏹', base: 0.8, d: 'Yay çekme ve atış hızı, ok hasarı.' }
 ];
-const WSEL = { w1: 'Kılıç + kalkan', w2: 'Çift elli kılıç', sp: 'Mızrak / kargı' };
+const WSEL = { w1: 'Kılıç (+ kalkan)', w2: 'Çift elli kılıç', sp: 'Mızrak / kargı' };
+// 1.76.0: çift elli kılıç ve mızrak başta yoktur, demirciden bir kez alınır
+const WBUY = { w2: { n: 'Çift Elli Kılıç', d: 'Kalkansız ve yavaş ama %35 daha ağır vurur.', p: 220 }, sp: { n: 'Mızrak / Kargı', d: 'Uzun menzil; atlıya karşı ve at üstünde hücumda çok güçlü.', p: 140 } };
+const wselOf = slot => { const ps = PL(slot); return WSEL[ps.wsel] && (ps.wsel === 'w1' || (ps.own || {})[ps.wsel]) ? ps.wsel : 'w1'; };
 const wsOf = slot => { const p = PL(slot); return p.ws || (p.ws = { t1: 0, t2: 0, mz: 0, kg: 0, ok: 0 }); };
 const wsKind = u => u.rangedMode ? 'ok' : u.wk === 'w2' ? 't2' : u.wk === 'sp' ? (u.mounted ? 'kg' : 'mz') : 't1';
 const wsSpd = (k, v) => WSK.find(x => x.k === k).base * (1 + v * (k === 'ok' ? 0.006 : 0.004));
@@ -56,7 +59,7 @@ const newPlayerState = () => ({
   test: 0, ws: { t1: 0, t2: 0, mz: 0, kg: 0, ok: 0 }, wsel: 'w1', // 1.10: test modu, silah yetenekleri, seçili silah
   sworn: 0, captive: 0, renown: 0,
   merc: 0, mercT: 0, // 0.8: paralı askerlik (krallık no, kalan sn)
-  eq: { w: '', a: '', h: '', b: '' }, inv: [], // 0.8: ganimet teçhizatı
+  eq: { w: '', k: '', a: '', h: '', b: '' }, own: {}, inv: [], // 0.8: ganimet teçhizatı; 1.76.0: k kalkan, own alınan silah türleri (başta basit kılıç, düz kıyafet, standart at)
   last: { loot: 0, xp: 0, mor: 0, out: '' },
   inf: 0, wacc: 0, net: 0, army: null, ql: [], // 1.8: nüfuz, maaş birikimi, günlük net, ordu, biten görevler
   goods: { tahil: 0, demir: 0, kumas: 0 },
@@ -64,7 +67,7 @@ const newPlayerState = () => ({
 });
 
 const TRADE_GOODS = [
-  { k: 'tahil', n: 'Tahıl', ic: '🌾', base: 12 },
+  { k: 'tahil', n: 'Tahıl Çuvalı', ic: '🌾', base: 12 },
   { k: 'demir', n: 'Demir', ic: '⛏️', base: 50 },
   { k: 'kumas', n: 'Kumaş', ic: '🧵', base: 120 }
 ];
@@ -331,6 +334,8 @@ const ITEMS = {
   w1: { s: 'w', n: 'Demir Kılıç', v: 0.08, p: 120 }, w2: { s: 'w', n: 'Çelik Kılıç', v: 0.16, p: 260 }, w3: { s: 'w', n: 'Usta İşi Kılıç', v: 0.26, p: 480 },
   a1: { s: 'a', n: 'Gambeson', ar: 2, hp: 10, p: 100 }, a2: { s: 'a', n: 'Zincir Zırh', ar: 5, hp: 20, p: 240 }, a3: { s: 'a', n: 'Pul Zırh', ar: 9, hp: 30, p: 450 },
   h1: { s: 'h', n: 'Bozkır Atı', sp: 0.05, ch: 0.05, p: 110 }, h2: { s: 'h', n: 'Savaş Atı', sp: 0.09, ch: 0.1, p: 260 }, h3: { s: 'h', n: 'Asil Küheylan', sp: 0.14, ch: 0.18, p: 480 },
+  k1: { s: 'k', n: 'Tahta Kalkan', bl: 0.05, p: 70 }, k2: { s: 'k', n: 'Demir Çemberli Kalkan', bl: 0.15, p: 190 }, k3: { s: 'k', n: 'Armalı Kalkan', bl: 0.28, p: 420 }, // 1.76.0
+  b0: { s: 'b', n: 'Av Yayı', v: 0, p: 60 },
   b1: { s: 'b', n: 'Kompozit Yay', v: 0.1, p: 140 }, b2: { s: 'b', n: 'Uzun Yay', v: 0.2, p: 280 }, b3: { s: 'b', n: 'Hanedan Yayı', v: 0.3, p: 500 },
   b4: { s: 'b', n: 'Ağır Arbalet', v: 0.48, xb: 1, hxb: 1, p: 620 } // 1.36.9: germe yok, tek basışta atar; 1,9 sn kurulur; zırh ve kalkan deler
 };
@@ -338,26 +343,41 @@ const XB_RELOAD = 1.9;
 const isXbK = k => k === 'rng3' || k === 'hxb';
 const plXb = u => u.player >= 0 && !!eqv(u.player, 'b', 'hxb'); // oyuncu ağır arbalet kuşanmış mı
 const INV_MAX = 8;
-const SLOT_NAMES = { w: '⚔️ Silah', a: '🛡️ Zırh', h: '🐎 At', b: '🏹 Yay' };
+const SLOT_NAMES = { w: '⚔️ Silah', k: '🛡️ Kalkan', a: '🥋 Zırh', h: '🐎 At', b: '🏹 Yay' };
+const EQ_SLOTS = ['w', 'k', 'a', 'h', 'b'];
+const EQ_BASE = { w: 'Basit Kılıç', a: 'Düz kıyafet', h: 'Standart at' }; // 1.76.0: yuva boşken kullanılan; kalkan ve yay boşsa yoktur
+// 1.76.0: komutanın görünüşü kuşandığına göre: silah, kalkan, zırh, yay ve seçili silah türü
+const plLook = slot => { try { const e = PL(slot).eq || {}; return { w: e.w || '', k: e.k || '', a: e.a || '', b: e.b || '', wk: wselOf(slot) }; } catch (x) { return { w: '', k: '', a: '', b: '', wk: 'w1' }; } };
+const lookSig = slot => { const L = plLook(slot); return [L.w, L.k, L.a, L.b, L.wk].join('.'); };
+const HORSE_EQ = { h1: [2, 165], h2: [4, 190], h3: [5, 215] }; // atın görünüşü (4+ zırhlı) ve canı; eşyasız: zırhsız at
+// 1.76.0'dan eski kayıt: kalkanı ve yayı zaten vardı, öyle kalır
+function eqMigrate(x) {
+  if (!x.eq || x.eq.k === undefined) x.eq = { w: '', a: '', h: '', ...(x.eq || {}), k: 'k1', b: (x.eq || {}).b || 'b0' };
+  if (!x.own) x.own = { w2: 1, sp: 1 };
+  return x;
+}
 const itemDesc = it => it.s === 'w' ? `Yakın dövüş hasarı +%${Math.round(it.v * 100)}`
+  : it.s === 'k' ? `Okları ve vuruşları tutar · blokta dayanıklılık kaybı −%${Math.round(it.bl * 100)}`
+  : it.s === 'b' && !it.v ? 'Basit yay: ek hasarı yok'
   : it.s === 'a' ? `Zırh +${it.ar}, can +${it.hp}`
   : it.s === 'h' ? `At hızı +%${Math.round(it.sp * 100)}, çarpma +%${Math.round(it.ch * 100)}`
   : `Ok hasarı +%${Math.round(it.v * 100)}` + (it.hxb ? ` · zırh ve kalkan deler · kurma ${XB_RELOAD} sn` : '');
 const eqv = (slot, s, f) => { // 1.36.10: demirci geliştirmesi (+1..+3) eşyanın değerine eklenir
   const ps = PL(slot) || {}, id = (ps.eq || {})[s], it = ITEMS[id]; if (!it) return 0;
   const b = it[f] || 0, lv = (ps.upg || {})[id] || 0;
-  return !lv || !b || f === 'xb' || f === 'hxb' || f === 'p' ? b : f === 'ar' ? b + lv : f === 'hp' ? b + 5 * lv : +(b + 0.04 * lv).toFixed(3);
+  return !lv || it[f] === undefined || f === 'xb' || f === 'hxb' || f === 'p' ? b : f === 'ar' ? b + lv : f === 'hp' ? b + 5 * lv : +(b + 0.04 * lv).toFixed(3);
 };
 function rollLoot(kind, pow) {
   if (kind === 'field') { // 1.58.0: çeteden bazen düşük seviyeli silah ya da zırh
-    if (Math.random() > 0.3) return '';
-    return (Math.random() < 0.5 ? 'w' : 'a') + (pow >= 300 && Math.random() < 0.2 ? 2 : 1);
+    if (Math.random() > 0.4) return ''; // 1.76.0: kalkan ve yay da çıkar
+    const t2 = pow >= 300 && Math.random() < 0.2, s = 'wakb'[Math.floor(Math.random() * 4)];
+    return s + (t2 ? 2 : s === 'b' && Math.random() < 0.6 ? 0 : 1);
   }
   const ch = kind === 'siege' ? 1 : (kind === 'lord' ? 0.75 : Math.min(0.7, 0.3 + pow / 800));
   if (Math.random() > ch) return '';
   const r = Math.random();
   const tier = pow < 220 ? 1 : (pow < 450 ? (r < 0.6 ? 1 : 2) : (r < 0.55 ? 2 : 3));
-  const id = 'wahb'[Math.floor(Math.random() * 4)] + tier;
+  const id = 'wahbk'[Math.floor(Math.random() * 5)] + tier;
   return id === 'b3' && Math.random() < 0.35 ? 'b4' : id; // 1.36.9: en iyi ganimetlerde ağır arbalet
 }
 function giveItem(slot, id) {

@@ -383,8 +383,8 @@ function talkCaravan(slot, id, a, say) {
     if (ps.gold < cost) return say(`Erzak için ${cost}🪙 gerekir.`);
     const n = Math.min(15, cv.food, foodRoom(slot));
     if (n <= 0) return say('📦 Yükün dolu, erzağa yer yok.');
-    ps.gold -= cost; ps.food += n; cv.food -= n;
-    return say(`Kervanbaşı ${n} erzak sattı (−${cost}🪙). Yolun açık olsun!`);
+    ps.gold -= cost; addFood(slot, n, 'th'); cv.food -= n;
+    return say(`Kervanbaşı ${n} tahıl sattı (−${cost}🪙). Yolun açık olsun!`);
   }
   if (a === 'attack') {
     if (cv.k === 0) return say('Kendi sancağının kervanını yağmalayamazsın.');

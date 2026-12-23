@@ -4,6 +4,7 @@
 <body>
 <div id="game"></div>
 <div id="worldLabels"></div>
+<div id="walkTags"></div>
 <div id="toast"></div>
 <div id="crosshair" class="hidden"></div>
 
@@ -16,7 +17,7 @@
   <div class="sb-panel sb-left">
     <button class="mbtn" id="btnChar" title="Karakter (C)">👤<span class="kb">C</span></button>
     <button class="mbtn" id="btnInv" title="Envanter (I)">🎒<span class="kb">I</span></button>
-    <button class="mbtn" id="btnOpenParty" title="Parti (P)">🛡️<span class="kb">P</span></button>
+    <button class="mbtn" id="btnOpenParty" title="Parti (P)">🛡️<span class="kb">P</span><span id="partyBadge" class="qbadge hidden"></span></button>
     <button class="mbtn" id="btnClan" title="Klan (L)">🏰<span class="kb">L</span></button>
     <button class="mbtn" id="btnKingdoms" title="Krallık (K)">👑<span class="kb">K</span></button>
     <button class="mbtn" id="btnQuest" title="Görevler (J)">📜<span class="kb">J</span><span id="questBadge" class="qbadge">1</span></button>
@@ -161,6 +162,7 @@
     </div>
   </div>
   <canvas id="bmap" width="240" height="240"></canvas>
+  <div id="bYer" title="Yapıları göster (H)">📍</div>
   <div id="deployBox" class="hidden">
     <div class="dp-head"><span style="font-family:Cinzel,serif;font-weight:800;color:var(--gold);font-size:14px">⚑ SAVAŞ PLANI</span><button class="dp-tog" id="btnDeployTog" title="Bilgiyi aç / kapat">▾</button></div>
     <div class="dp-body" style="font-size:11px;opacity:.9;margin:3px 0 6px">Ekranı sürükle: meydanı gez. Üstten grup seç, araziye ya da haritaya dokun: grup oraya dizilir (TÜMÜ: piyade önde, okçu arkada, atlı kanatta). Sonra emir seç: HÜCUM, KANAT, DUVAR… Tepeler savaşta avantaj verir. İki parmakla ya da sağ tuşla sürükle: kamerayı döndür. Hazır olunca SALDIR.</div>
@@ -170,7 +172,7 @@
   <div id="me"><div id="hpbar"><div id="hpfill"></div></div><div id="stabar"><div id="stafill"></div></div><div id="meinfo"></div></div>
   <div id="feed"></div>
   <div id="specBox">👁️ SEYİRCİ · savaşı yukarıdan izliyorsun · ekranı sürükleyerek çevir</div>
-  <div id="help" class="hidden">WASD hareket · Fare bak · Sol tık saldır/ok at · Sağ tık blok · R (ya da blokta sol tık) kalkanla it · E Eylem (merdiven, kapı, mekân) · X Yay/yakın silah · F At · G grup · V kamera yakın/uzak · 1-9 emir · 0 savaştan çekil · haritaya tık: git ve tut</div>
+  <div id="help" class="hidden">WASD hareket · Fare bak · Sol tık saldır/ok at · Sağ tık blok (fare: yön) · R (ya da blokta sol tık) kalkanla it · E Eylem (merdiven, kapı, mekân) · X Yay/yakın silah · F At · G grup · V kamera yakın/uzak · 1-9 emir · 0 savaştan çekil · haritaya tık: git ve tut</div>
 </div>
 
 <!-- MOBİL DOKUNMATİK KONTROLLER -->
@@ -179,7 +181,7 @@
   <div id="lookZone"></div>
   <div id="joy"><div id="knob"></div></div>
   <div class="tbtn" id="bAtk">SALDIR<small>tut · kaydır: bak</small></div>
-  <div class="tbtn" id="bBlk">BLOK</div>
+  <div class="tbtn" id="bBlk" data-d="">BLOK<small>kaydır: yön</small></div>
   <div class="tbtn" id="bMnt">AT</div>
   <div class="tbtn" id="bWpn">YAY</div>
   <div class="tbtn" id="bBash">İT</div>
@@ -279,7 +281,7 @@
 </div>
 
 <!-- 1.68.0: OZAN KORKUT'UN BÖLÜMLERİ -->
-<div class="screen hidden" id="tutModal" style="z-index:43">
+<div class="screen hidden" id="tutModal" style="z-index:48">
   <div class="card wide npc-dlg">
     <div class="npc-top">
       <div class="npc-pic" id="tutPic"><div class="npc-tag"><b>OZAN KORKUT</b><span>gezgin ozan</span></div></div>

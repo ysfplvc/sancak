@@ -241,8 +241,8 @@ function openVenue(id) {
         <div class="npc-pic" id="venPic"><div class="npc-face" id="venFace"></div><div class="npc-tag"><b id="venWho"></b><span id="venTitle"></span></div></div>
         <div class="npc-say"><div class="npc-who" id="venSayWho"></div><div id="venSay" style="font-style:italic"></div><p class="sub" id="venSub" style="margin:8px 0 0;text-align:left"></p></div>
       </div>
-      <div id="venBody" style="display:flex;flex-direction:column;gap:2px;max-height:42vh;overflow-y:auto;margin-top:8px"></div>
-      <button class="btn primary" id="btnVenClose" style="margin-top:10px">🚶 Ayrıl</button></div>`;
+      <div id="venBody" style="display:flex;flex-direction:column;gap:2px;margin-top:8px"></div>
+      <button class="btn primary ven-bye" id="btnVenClose">🚶 Ayrıl</button></div>`;
     document.body.appendChild(m);
     $('btnVenClose').onclick = closeVenue;
   }
@@ -263,12 +263,12 @@ function venuePortrait() {
   talkPortrait('venPic', { k: 'v_' + venueOpen, t: P.t, seed: P.seed });
 }
 function closeVenue() { npcClose(); venueOpen = ''; clearInterval(venueTimer); const m = $('venueModal'); if (m) m.classList.add('hidden'); }
-const SMITH_STOCK = { t: ['w2', 'w3', 'a2', 'a3', 'h2', 'b2', 'b4'], c: ['w2', 'a2', 'h1', 'b2'] };
+const SMITH_STOCK = { t: ['w1', 'w2', 'w3', 'k1', 'k2', 'k3', 'a1', 'a2', 'a3', 'h1', 'h2', 'b0', 'b2', 'b4'], c: ['w1', 'w2', 'k1', 'k2', 'a1', 'a2', 'h1', 'b0', 'b2'] }; // 1.76.0: kalkan ve başlangıç teçhizatı da satılır
 const upgCost = (sl, lv) => Math.round(priceOf(sl, 140 + 110 * lv) * (1 - (PL(sl).smithDisc || 0))); // 1.68.0: demircinin sözü (bir kez)
-const FOOD_PACK = 10, foodBuyP = sl => priceOf(sl, 22), foodSellP = sl => Math.max(8, Math.round(foodBuyP(sl) * 0.55));
+const DRINK_COST = 30; // 1.75.0: handakilere içki (günde bir): ilişki +2, moral +3
 const feastCost = p => Math.max(35, partyCount(p) * 3);
 // 1.45: arena altını şimdilik kapalı (sınırsız tekrarla altın kasılıyordu); arena güncellemesinde yeniden düzenlenecek. Anahtarlar doğrulama için kalır.
-const ARENA_PRIZE = { solo1: 0, solo3: 0, coopTeam: 0, coopPvp: 0, tour1: 0, tour2: 0, tour3: 0 }; // 1.54.0: turnuva turları (ödül turnuvada)
+const ARENA_PRIZE = { solo1: 0, solo3: 0, coopTeam: 0, coopPvp: 0, tour1: 0, tour2: 0, tour3: 0, talim: 0 }; // 1.54.0: turnuva turları (ödül turnuvada)
 const prizeTxt = k => ARENA_PRIZE[k] ? `Ödül: ${ARENA_PRIZE[k]}🪙 + ` : "Ödül: ";
 function renderVenue() {
   const m = $('venueModal'); if (!m || !venueOpen) return;
@@ -280,19 +280,24 @@ function renderVenue() {
   if (v.id === 'smithy') {
     sub += ' · Kuşandığın teçhizatı usta işçilikle geliştir ya da yeni teçhizat al.';
     h += `<div class="sec-h">Kuşanılan teçhizatı geliştir (en çok +3)</div>`;
-    for (const s of ['w', 'a', 'h', 'b']) {
+    for (const s of EQ_SLOTS) {
       const id = eq[s], it = ITEMS[id], lv = up[id] || 0, c = upgCost(sl, lv);
-      const bonus = s === 'a' ? `seviye başına zırh +1, can +5` : s === 'h' ? `seviye başına hız ve çarpma +%4` : `seviye başına hasar +%4`;
-      h += row(`${SLOT_NAMES[s]}: ${it ? it.n + (lv ? ' +' + lv : '') : 'boş'}`, it ? `${itemDesc(it)} · ${bonus}` : 'Önce bu yuvaya bir teçhizat kuşan.',
-        !it ? bt('Boş', '', '', '', true) : lv >= 3 ? bt('Tam ustalık', '', '', '', true) : bt(`Geliştir +${lv + 1} (${c}🪙)`, 'upg', s, 'btn xs primary', false));
+      const bonus = s === 'k' ? `seviye başına blok yorgunluğu −%4` : s === 'a' ? `seviye başına zırh +1, can +5` : s === 'h' ? `seviye başına hız ve çarpma +%4` : `seviye başına hasar +%4`;
+      h += row(`${SLOT_NAMES[s]}: ${it ? it.n + (lv ? ' +' + lv : '') : EQ_BASE[s] || 'yok'}`, it ? `${itemDesc(it)} · ${bonus}` : EQ_BASE[s] ? 'Başlangıç eşyası geliştirilmez; aşağıdan daha iyisini al.' : 'Önce bu yuvaya bir teçhizat kuşan.',
+        !it ? bt('—', '', '', '', true) : lv >= 3 ? bt('Tam ustalık', '', '', '', true) : bt(`Geliştir +${lv + 1} (${c}🪙)`, 'upg', s, 'btn xs primary', false));
     }
     h += `<div class="sec-h">Usta işi teçhizat</div>`;
     for (const id of SMITH_STOCK[city ? 't' : 'c']) { const it = ITEMS[id]; h += row(it.n, itemDesc(it), bt(`Satın al (${priceOf(sl, it.p)}🪙)`, 'buy', id, 'btn xs')); }
+    h += `<div class="sec-h">Silah türü (bir kez alınır, Komutan sayfasından seçilir)</div>`;
+    for (const k in WBUY) { const w = WBUY[k], c = priceOf(sl, w.p); h += row(w.n, w.d, (ps.own || {})[k] ? bt('Sende var', '', '', '', true) : bt(`Satın al (${c}🪙)`, 'wbuy', k, 'btn xs', ps.gold < c)); }
   } else if (v.id === 'market') {
     const enc = worldState.activeEncounter || {}, st = SETTLEMENTS.find(x => x.id === enc.targetId);
     sub += ` · Erzak: ${ps.food} · Birlik: ${partyCount(p)}/${partyCap(sl)}`;
-    h += row(`🍖 Sefer erzağı (+${FOOD_PACK})`, 'Ordunun iaşesi; erzak bitince moral düşer.', bt(`Al (${foodBuyP(sl)}🪙)`, 'food', 1));
-    h += row(`📦 Fazla erzağı sat (−${FOOD_PACK})`, 'Kilerdeki fazlayı tüccarlara sat.', bt(`Sat (+${foodSellP(sl)}🪙)`, 'sell', 1, 'btn xs', ps.food < FOOD_PACK));
+    if (st) { // 1.75.0: beş yiyecek (yerleşke ekranındaki pazarla aynı fiyatlar)
+      const f = foodsOf(ps), rm = foodRoom(sl);
+      h += `<div class="sec-h">Yiyecek</div><div class="tp-note" style="margin:0 0 4px">${foodVarTxt(ps)}.</div>`;
+      for (const F of FOODS) h += row(`${F.ic} ${F.n} (${f[F.k]})`, '', `<span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">` + [5, 20].map(n => { const c = foodPrice(sl, st, F, n); return bt(`+${n} (${c}🪙)`, 'fb', `${F.k}:${n}`, 'btn xs primary', rm < n || ps.gold < c); }).join('') + bt(`−5 (+${foodSell(st, F, 5)}🪙)`, 'fs', F.k + ':5', 'btn xs', f[F.k] < 5) + '</span>');
+    }
     h += row('🐎 At tüccarı (+1 Acemi Atlı)', 'Pazardaki at tüccarından binekli nefer kirala.', bt(`Kirala (${priceOf(sl, 65)}🪙)`, 'cav', 1, 'btn xs'));
     if (st && st.type === 'city' && canEnter(sl, st) && !st.bs) {
       const g = plGoods(ps), used = goodsTotal(ps), cap = goodsCap(sl);
@@ -313,6 +318,8 @@ function renderVenue() {
     const wars = [];
     for (let a = 1; a < KINGDOMS.length; a++) for (let b = a + 1; b < KINGDOMS.length; b++) if (atWar(a, b)) wars.push(`${KINGDOMS[a].n} ↔ ${KINGDOMS[b].n}`);
     h += stTavernRow(row, bt);
+    { const st = SETTLEMENTS.find(x => x.id === (worldState.activeEncounter || {}).targetId), dn = ps.drk === (worldState.day || 0) + 1; // 1.75.0
+      if (st) h += row('🍻 Handakilere içki ısmarla', `Günde bir: ${st.name} ile ilişki +2 (şimdi ${st.rel || 0}), moral +3.`, dn ? bt('Bugün ısmarladın', '', '', '', true) : bt(`Ismarla (${priceOf(sl, DRINK_COST)}🪙)`, 'drink', 1)); }
     h += row('🍗 Askerlere han ziyafeti', 'Birlik morali +15.', bt(`Ziyafet (${feastCost(p)}🪙)`, 'feast', 1, 'btn xs primary', ps.morale >= 100));
     h += row('🗡️ Kıdemli paralı askerler (2 Kıdemli Piyade)', 'Handa iş bekleyen deneyimli savaşçılar.', bt(`Kirala (${priceOf(sl, 190)}🪙)`, 'merc', 1, 'btn xs'));
     h += cmpTavernHtml(sl, (worldState.activeEncounter || {}).targetId ?? -1); // 1.48.0: handaki NPC'ler ve yoldaşlar
@@ -327,7 +334,7 @@ function renderVenue() {
   } else if (v.id === 'arena') {
     const pp = walkPlayersIn(), coop = mode !== 'solo' && !!(pp[0] && pp[1]) && isCoopConnected();
     sub = 'Tahta talim silahlarıyla dövüş. Canı biten bayılır, kalkıp arenadan çıkar; kimse ölmez. Kazanan silah ustalığı alır. Gerçek teçhizatın yerinde kalır.';
-    h += tourRow(sl, row, bt); // 1.54.0: turnuva
+    { const nd = stNeedLes(), r = row('🪵 Silah talimi (kılıç ve kalkan dersi)', (nd ? '<b class="g">Görev:</b> ' : '') + 'Arena Ustası vuruş yönlerini, bloğu ve yönlü bloğu gösterir; sonunda kısa bir düello. Kılıç ve kalkan arenadan.', bt('Derse başla', 'arena', 'talim')); h += nd ? r + tourRow(sl, row, bt) : tourRow(sl, row, bt) + r; } // 1.54.0: turnuva; 1.76.0: talim
     h += row('🤺 Düello (1’e 1)', `Arena şampiyonuna karşı. ${prizeTxt("solo1")}silah ustalığı`, bt('Başla', 'arena', 'solo1'));
     h += row('🛡️ Grup talimi (sen + 2 muhafız, 3 gladyatöre karşı)', `${prizeTxt("solo3")}silah ustalığı`, bt('Başla', 'arena', 'solo3'));
     h += row(`🤝 Co-op düello: ${names[0]} ↔ ${names[1] || 'Müttefik'}`, `İki oyuncu karşı karşıya. ${ARENA_PRIZE.coopPvp ? "Kazanana " + ARENA_PRIZE.coopPvp + "🪙" : "Kazanan silah ustalığı alır"}`, bt(coop ? 'Düelloyu başlat' : '2P co-op gerekir', 'arena', 'coopPvp', 'btn xs info', !coop));
@@ -379,8 +386,15 @@ function venueAct(slot, act, arg) {
     if (!invRoom(slot)) return say('📦 Yük dolu: yeni eşyaya yer yok.');
     if (!pay(priceOf(slot, it.p))) return;
     giveItem(slot, arg); say(`⚒️ ${it.n} alındı (çantada).`);
-  } else if (act === 'food') { if (foodRoom(slot) < FOOD_PACK) return say('📦 Yük dolu: erzağa yer yok.'); if (!pay(foodBuyP(slot))) return; ps.food += FOOD_PACK; say(`🍖 +${FOOD_PACK} erzak alındı.`); }
-  else if (act === 'sell') { if (ps.food < FOOD_PACK) return say('🍖 Yeterli erzak yok.'); ps.food -= FOOD_PACK; const g = foodSellP(slot); ps.gold += g; say(`🪙 +${g} altın.`); }
+  } else if (act === 'wbuy') { // 1.76.0
+    const w = WBUY[arg]; ps.own = ps.own || {}; if (!w || ps.own[arg] || !pay(priceOf(slot, w.p))) return;
+    ps.own[arg] = 1; say(`⚒️ ${w.n} alındı. Komutan sayfasından “Yakın dövüş silahın” bölümünde seç.`);
+  } else if (act === 'fb' || act === 'fs') { const [k, n] = String(arg || '').split(':'); tradeFood(slot, s, k, +n || 5, act === 'fb', say); }
+  else if (act === 'drink') { // 1.75.0
+    if (ps.drk === (worldState.day || 0) + 1) return say('🍻 Bugün zaten ısmarladın; yarın yine gel.');
+    if (!pay(priceOf(slot, DRINK_COST))) return;
+    ps.drk = (worldState.day || 0) + 1; addSRel(s, 2); ps.morale = Math.min(100, ps.morale + 3); say(`🍻 Handakilere içki ısmarladın: ${s.name} ile ilişki +2, moral +3.`);
+  }
   else if (act === 'cav') {
     if (partyCount(p) >= partyCap(slot)) return say('👥 Birlik dolu.');
     if (!pay(priceOf(slot, 65))) return; p.roster.cav1 = (p.roster.cav1 || 0) + 1; say('🐎 1 Acemi Atlı birliğe katıldı.');
@@ -409,6 +423,7 @@ function startArenaMatch(sub, slot) {
   const put = (u, team, side, off) => {
     const [x, z] = at(side, off);
     Object.assign(u, { arena: 1, aOut: 0, team, x, z: z * sw, plz: z, yOffset: 0, sit: 0, onWall: 0, wz: 0, roof: 0, stair: 0, istair: 0, vx: 0, vz: 0, atk: 0, block: 0, stagger: 0, kdT: 0, rangedMode: 0, drawing: 0, drw: 0, sta: 100, hp: u.max, tgt: null });
+    if (u.player >= 0) { u.gk = [u.wk, u.shield, u.spear]; if (sub === 'talim') { u.wk = 'w1'; u.spear = 0; } u.shield = u.wk === 'w1' ? 1 : 0; } // 1.76.0: arena tahta kalkanı ödünç verir
     u.yaw = u.aim = face(x);
   };
   const npc = (team, side, off, key, hm = 1) => {
@@ -418,7 +433,8 @@ function startArenaMatch(sub, slot) {
   };
   for (const u of who) { if (u.mounted) toggleMount(u); A.home.push([u.id, u.team]); }
   let msg;
-  if (sub === 'coopPvp') { put(pp[0], 0, 1, 0); put(pp[1], 1, -1, 0); msg = `⚔️ Arena düellosu: ${names[0]} ↔ ${names[1]}!`; }
+  if (sub === 'talim') { put(who[0], 0, 0.35, 0); const t = npc(1, -0.35, 0, 'inf3'); t.max = t.hp = 400; lesStart(A, slot, t); msg = `🪵 Silah talimi: Arena Ustası ${names[slot]} ile çalışıyor.`; }
+  else if (sub === 'coopPvp') { put(pp[0], 0, 1, 0); put(pp[1], 1, -1, 0); msg = `⚔️ Arena düellosu: ${names[0]} ↔ ${names[1]}!`; }
   else if (sub === 'coopTeam') {
     put(pp[0], 0, 1, -1.2); put(pp[1], 0, 1, 1.2);
     ['inf4', 'inf4', 'inf4', 'inf3'].forEach((k, i) => npc(1, -1, (i - 1.5) * 1.3, k, 1.15));
@@ -436,12 +452,14 @@ function stepArena(dt) {
   const A = siegeState.arena; if (!A) return;
   A.t += dt;
   if (units.some(u => u.aGone)) units = units.filter(u => !u.aGone); // kapıdan çıkan yenik arena dövüşçüleri sahneden ayrılır
+  if (A.les && !A.fin && A.les.i < LES_DUEL) { A.t = 0; if (units.some(u => u.player === A.les.slot && u.arena && !u.dead)) return; }
   const live = k => units.some(u => u.arena && !u.dead && !u.aOut && u.team === k);
   if (A.fin) { if (A.t - A.fin.t >= ARENA_END_WAIT) endArenaMatch(A.fin.win); return; } // 1.47.14: sonuç yazısı okunsun diye bekler, sonra dışarı alır
   const a0 = live(0), a1 = live(1);
   if (a0 && a1 && A.t < 150) return;
   const win = a0 && !a1 ? 0 : !a0 && a1 ? 1 : -1, res = [null, null];
   for (const [id] of A.home) { const u = units.find(q => q.id === id); if (u && u.player >= 0) res[u.player] = win < 0 ? 'd' : (A.sub === 'coopPvp' ? u.team === win : win === 0) ? 'w' : 'l'; }
+  if (A.les) res[A.les.slot] = 't' + (res[A.les.slot] === 'w' ? 'w' : 'l');
   A.fin = { win, t: A.t }; ev(['ab', res]);
 }
 // 1.47.14: arena sonucu ekranın ortasında büyük yazı (her oyuncu kendi sonucunu görür)
@@ -450,7 +468,8 @@ function arenaBanner(r) {
   if (!r) return;
   let el = $('arenaBan');
   if (!el) { el = document.createElement('div'); el.id = 'arenaBan'; document.body.appendChild(el); }
-  const T = { w: ['🏆 KAZANDIN!', 'Arena seni alkışlıyor. Silah ustalığın arttı.', '#f6d365'], l: ['⚔️ KAYBETTİN', 'Yine de biraz ustalık kazandın.', '#fc8181'], d: ['⚖️ BERABERE', 'Süre doldu.', '#e2e8f0'] }[r];
+  const T = { w: ['🏆 KAZANDIN!', 'Arena seni alkışlıyor. Silah ustalığın arttı.', '#f6d365'], l: ['⚔️ KAYBETTİN', 'Yine de biraz ustalık kazandın.', '#fc8181'], d: ['⚖️ BERABERE', 'Süre doldu.', '#e2e8f0'],
+    tw: ['🪵 TALİM TAMAM', 'Ustayı da yendin!', '#f6d365'], tl: ['🪵 TALİM TAMAM', 'Usta bu kez kazandı ama ders bitti.', '#f6d365'] }[r];
   el.innerHTML = '<b style="color:' + T[2] + '">' + T[0] + '</b><span>' + T[1] + '</span>';
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), ARENA_END_WAIT * 1000 + 600);
@@ -478,15 +497,19 @@ function stepArenaOut(u, dt) {
 function endArenaMatch(win) {
   const S = siegeState, A = S.arena, v = walkVenues.find(q => q.id === 'arena'); S.arena = null;
   units = units.filter(u => !(u.arena && u.player < 0));
+  const les = A.les ? lesEnd(A) : false;
   const pl = [];
   for (const [id, tm] of A.home) {
     const u = units.find(q => q.id === id); if (!u) continue;
     const wonIt = A.sub === 'coopPvp' ? u.team === win : win === 0;
+    if (u.gk) { [u.wk, u.shield, u.spear] = u.gk; u.gk = null; }
     Object.assign(u, { team: tm, arena: 0, aOut: 0, aS: 0, dead: 0, hp: u.max, sta: 100, atk: 0, block: 0, stagger: 0, kdT: 0, vx: 0, vz: 0, qAtk: 0 });
     if (v) { u.x = v.ex + v.gs * 0.3; const z = v.ez + (u.player ? 0.8 : -0.8); u.z = z * S.sw; u.plz = z; u.yaw = u.aim = Math.atan2(-v.gs, 0); } // arena girişinin hemen önü, arenaya bakar
     pl.push([u, wonIt]);
   }
   if (A.sub.startsWith('tour')) for (const [u, w] of pl) if (u.player >= 0) tourResult(u.player, win >= 0 && w); // 1.54.0: çekilme ve beraberlik de eler
+  if (les) saveCampaign();
+  if (A.les && win === -2) { ev(['k', les ? '🪵 Talim bitti.' : '🏃 Talimi yarıda bıraktın; istediğinde yeniden başlayabilirsin.']); return; }
   if (win === -2) { ev(['k', '🏃 Arenadan çekildin; ödül yok, silah ve kıyafetlerin yerinde.']); return; }
   if (win < 0) { ev(['k', '⚔️ Arena dövüşü berabere bitti.']); return; }
   for (const [u, w] of pl) {

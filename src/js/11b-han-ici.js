@@ -38,8 +38,9 @@ function innPut(u, x, z, yaw) {
 function innAct(slot, arg) {
   const S = siegeState, v = innVenue(), u = units.find(q => q.player === slot && !q.dead);
   if (!v || !u || u.arena) return;
-  if (arg === 'in') {
-    if (innIn(u) || u.mounted || Math.hypot(u.x - v.ex, u.z * S.sw - v.ez) > 4) return;
+  if (arg === 'in' || arg === 'go') { // go: yerleşke ekranından (gezintinin başında, uzaklık aranmaz)
+    if (innIn(u) || u.mounted || (arg === 'in' ? Math.hypot(u.x - v.ex, u.z * S.sw - v.ez) > 4 : S.innGo && S.innGo[slot])) return;
+    if (arg === 'go') (S.innGo = S.innGo || {})[slot] = 1;
     innPut(u, slot ? 0.8 : 0, 2.6, Math.PI); u.sit = 0; innFill(); return;
   }
   if (!innIn(u)) return;
@@ -165,11 +166,19 @@ function innDoAct() {
   const u = myUnitNow(); if (!siegeState.active || !siegeState.walk || !u) return false;
   if (innIn(u)) {
     const c = innCtx(u); if (!c) return true;
-    if (c.k === 'host') openVenue('tavern'); else if (c.k === 'merc') openVenue('innmerc'); else if (c.k === 'npc') npcTalk(c.i); else venueDo('inn', c.a);
+    if (c.k === 'host') openVenue('tavern'); else if (c.k === 'merc') openVenue('innmerc'); else if (c.k === 'npc') npcTalk(c.i); else if (c.a === 'out') innLeave(); else venueDo('inn', c.a);
     return true;
   }
   const v = walkVenueAt(u); if (!v || v.id !== 'tavern') return false;
   innEnter(); return true;
+}
+// 1.75.0: yerleşke ekranındaki Han düğmesi: ekran kararır, gezinti kurulur, oyuncu doğrudan han içine geçer
+let innGo = 0;
+function innGoFrom(s) {
+  if (innGo || innBusy) return;
+  innGo = performance.now(); innFade(true, '🍺 Hana gidiliyor…');
+  setTimeout(() => sendSettleAction(s.id, 'inn'), 300);
+  setTimeout(() => { if (innGo) { innGo = 0; if (!innBusy) innFade(false); } }, 6000); // kapı açılmadıysa perde kalkar
 }
 let innBusy = 0, innLoading = null;
 function innLoad() {
@@ -182,14 +191,22 @@ function innFade(on, txt = '') {
   if (on) el.textContent = txt;
   el.classList.toggle('on', on);
 }
-async function innEnter() {
+async function innEnter(how = 'in') {
   if (innBusy) return; innBusy = 1;
   innFade(true, '🍺 Hana giriliyor…');
   await Promise.all([innLoad(), new Promise(r => setTimeout(r, 260))]);
   if (!siegeState.walk || gameState !== 'battle') { innFade(false); innBusy = 0; return; }
   if (!MODELS.Tavern_Interior) { innFade(false); innBusy = 0; showToast('🍺 Han içi yüklenemedi; hancı seni kapıda karşıladı.'); openVenue('tavern'); return; } // çevrim dışı: eski pencere
-  venueDo('inn', 'in'); setTimeout(() => { if (siegeState.walk && gameState === 'battle') venueDo('story', 'tavern'); }, 1300); // 1.68.0: handaki hikâye konuşması
+  venueDo('inn', how); // 1.74.0: hikâye konuşması girişte değil, hancıyla konuşunca açılır (openVenue)
   setTimeout(() => { innBusy = 0; innFade(false); }, 4000); // giriş gerçekleşmezse perde yine de açılır (gerçekleşince innSync açar)
+}
+
+// 1.74.0: çıkışta ekran kararır, kamera dışarıya yerleşince açılır (titreme görünmez)
+function innLeave() {
+  if (innBusy) return; innBusy = 1;
+  innFade(true, '🚪 Dışarı çıkılıyor…');
+  setTimeout(() => venueDo('inn', 'out'), 270);
+  setTimeout(() => { if (innBusy) { innBusy = 0; innFade(false); } }, 3000);
 }
 
 // --- Görüntü ---
@@ -217,13 +234,14 @@ function innSetView(on) {
 function innSync() {
   const S = siegeState, me = S.active && S.walk ? myUnitNow() : null, v = innVenue();
   if (me && v && !innView && !MODELS.Tavern_Interior && !innLoading && Math.hypot(me.x - v.ex, me.z * S.sw - v.ez) < 14) innLoad(); // yaklaşınca önden yükle
+  if (innGo && me && v) { innGo = 0; innEnter('go'); } // 1.75.0
   const on = innIn(me) && !!v && !!MODELS.Tavern_Interior;
   if (innIn(me) && !MODELS.Tavern_Interior && !innLoading) innLoad();
   if (on) innBuild();
   if (on !== innView) {
     innSetView(on);
     if (on) { camYaw = Math.PI; camPitch = 0.14; innFade(false); innBusy = 0; showToast('🍺 Hancıya, askerlere ya da masadakilere yaklaşıp Eylem\'e bas. Boş yerin yanında Otur düğmesi çıkar. Çıkış: kapı.', 5500); }
-    else if (me && v) camYaw = Math.atan2(v.ex - v.x, (v.ez - v.z) * S.sw);
+    else { if (me && v) camYaw = Math.atan2(v.ex - v.x, (v.ez - v.z) * S.sw); setTimeout(() => { innBusy = 0; innFade(false); }, 320); }
   }
   if (!on) return;
   siegeDecorGroup.visible = battleEnvGroup.visible = cloudGroup.visible = rainLines.visible = false;

@@ -403,6 +403,7 @@ function startWithdraw() {
 
 function aiUpdate(u, dt) {
   if (u.walkG) return walkGuard(u, dt);
+  if (u.les) return lesTrainer(u, dt); // 1.76.0: talim dersi
   if (u.aOut) { u.vx *= 0.8; u.vz *= 0.8; u.atk = 0; u.block = 0; u.tgt = null; return; } // 1.36.10: arenada yenilen kenarda kalır
   if (u.rout) return routUpdate(u, dt);
   if (u.bal) { u.vx = u.vz = 0; u.atk = 0; u.block = 0; u.rangedMode = 0; return; } // 1.36.9: balista nişancısı yerinden ayrılmaz (balistayı stepSiegeWeapons kullanır)

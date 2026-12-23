@@ -349,6 +349,7 @@ function resetWorldCampaign() {
     s.gar = { ...(s.garrison || {}) };
     refillSettlementPool(s);
   }
+  { const v = SETTLEMENTS.find(x => x.id === 7); v.raid = 60; v.stock = 0; v.pool = []; } // 1.74.0: Yeşilova yandı
   linkVillages();
   updateCastleColors();
 
@@ -403,7 +404,7 @@ function stepWorld(dt) {
     const pd = worldState.pending;
     if (pd.dec === 1 && !isCoopConnected()) pd.dec = 0;
     pd.t = (pd.t || 0) + dt;
-    if (pd.t > 45) resolveEncounter(pd.att ? 'retreat' : (pd.together || pd.dec === 0 ? 'battle' : 'auto'));
+    if (pd.t > 45) resolveEncounter(pd.ph === 'give' ? 'bt_take' : pd.att ? 'retreat' : (pd.together || pd.dec === 0 ? 'battle' : 'auto'));
     return;
   }
   // 1.28: yaralılar iyileşip birliğe döner (yerleşkede iki kat hızlı)
@@ -437,6 +438,7 @@ function stepWorld(dt) {
   const garTick = worldState.garT >= 15;
   if (garTick) worldState.garT = 0;
   for (const s of SETTLEMENTS) {
+    if (s.id === 7 && stBurnt()) s.raid = 60; // 1.74.0: Yeşilova hikâyenin başında yanık
     if (s.raid > 0) {
       s.raid -= dt; s.stock = 0; s.pool = [];
       if (s.raid <= 0) { s.raid = 0; s.regenCd = s.regenTime * regenMul(s) * seasonRegenT(); }
@@ -482,7 +484,7 @@ function stepWorld(dt) {
       const needed = Math.max(1, Math.ceil(partyCount(p) / 7));
       if (ps.food >= needed) {
         ps.food -= needed;
-        if (ps.morale < 80) ps.morale = Math.min(80, ps.morale + 1);
+        const V = foodVar(ps), cap = FOOD_CAP[V]; if (ps.morale < cap) ps.morale = Math.min(cap, ps.morale + (V >= 4 ? 2 : 1)); // 1.75.0: yemek çeşidi morali yükseltir
       } else {
         ps.food = 0;
         ps.morale = Math.max(10, ps.morale - 6);
@@ -611,9 +613,9 @@ function stepWorld(dt) {
       b.respawn -= dt;
       if (b.respawn <= 0) {
         const fresh = spawnBanditGroup(b.id, b.ox, b.oz, b.tplIdx);
-        Object.assign(b, fresh);
+        const nw = b.fresh; Object.assign(b, fresh, { fresh: 0, trP: 0, trN: 0 });
         b.fear = 90; // yenildikleri oyunculardan bir süre uzak dururlar
-        ev(['k', b.hunt ? `🎯 ${b.name} yeniden yola çıktı.` : `💀 ${b.name} bölgede yeniden görüldü!`]);
+        ev(['k', b.hunt ? `🎯 ${b.name} yeniden yola çıktı.` : nw ? `💀 Diyarda yeni bir çete türedi: ${b.name}.` : `💀 ${b.name} bölgede yeniden görüldü!`]);
       }
       continue;
     }
@@ -651,7 +653,7 @@ function stepWorld(dt) {
       if (b.power >= eff * brave) b.aiState = 'CHASE';
       else if (b.power < eff * 0.85 || b.fear > 0) {
         // Birleş: yakındaki bir çeteyle birlikte yetecek güce ulaşıyorsa güç birliği yapar
-        const mate = !b.fear && worldState.bandits.find(o => o !== b && !o.dead && !o.hunt && Math.hypot(o.x - b.x, o.z - b.z) < 30 && b.power + o.power >= eff * 0.95);
+        const mate = !b.fear && !isKara(b) && worldState.bandits.find(o => o !== b && !o.dead && !o.hunt && !isKara(o) && Math.hypot(o.x - b.x, o.z - b.z) < 30 && b.power + o.power >= eff * 0.95);
         if (mate) {
           for (const k of ALL_TROOP_KEYS) b.roster[k] = (b.roster[k] || 0) + (mate.roster[k] || 0);
           mate.dead = 1; mate.respawn = 45;
@@ -787,7 +789,7 @@ function stepHunter(b, dt) {
   if (T && Math.hypot(T.x - b.x, T.z - b.z) < 3.5) {
     const r = autoResolve(b.power, T.power), seen = nearAnyPlayer(b.x, b.z);
     if (r.aWins) { shrinkRoster(b.roster, r.winLoss); T.dead = 1; T.respawn = 60; if (seen) wnews(`🎯 ${b.name}, ${T.name} çetesini dağıttı.`); }
-    else { shrinkRoster(T.roster, r.winLoss); b.dead = 1; b.respawn = 180; if (seen) wnews(`💀 ${T.name}, ${b.name} kelle avcılarını dağıttı.`); }
+    else { shrinkRoster(T.roster, r.winLoss); b.dead = 1; b.respawn = 180; if (seen) wnews(`💀 ${T.name}, ${b.name} ödül avcılarını dağıttı.`); }
     b.tgt = -1; b.rest = 90; b.power = calcRosterPower(b.roster, 70); T.power = calcRosterPower(T.roster, 70);
   }
 }

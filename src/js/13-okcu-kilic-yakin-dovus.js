@@ -129,7 +129,7 @@ function stepProjectiles(dt) {
         // 1.1: kalkanlı piyade önden gelen okların çoğunu blok yapmadan da tutar
         // 1.2: kalkan duvarındaki asker (yan yana kalkanlar) önden gelen okların neredeyse hepsini tutar
         // 1.36.9: ağır arbalet oku kalkanı çoğu kez deler; balista cıriti kalkanı parçalar (hasarın %75'i geçer, asker savrulur)
-        let shB = (u.block && front < (u.inWall ? 1.5 : 1.2) && !(a.hxb && Math.random() < 0.4)) || (u.shield && !u.rangedMode && !u.mounted && !u.atk && front < (u.inWall ? 1.4 : 1.0) && Math.random() < (u.inWall ? 0.95 : 0.7) * (a.hxb ? 0.45 : 1));
+        let shB = (u.block && (u.shield || u.player < 0) && front < (u.inWall ? 1.5 : 1.2) && !(a.hxb && Math.random() < 0.4)) || (u.shield && !u.rangedMode && !u.mounted && !u.atk && front < (u.inWall ? 1.4 : 1.0) && Math.random() < (u.inWall ? 0.95 : 0.7) * (a.hxb ? 0.45 : 1));
         if (shB && a.bolt) { shB = false; a.shP = 1; ev(['c', r2(u.x), r2(u.z), r2(a.y)]); }
         if (shB) {
           ev(['c', r2(u.x), r2(u.z), r2(a.y)]);
@@ -309,12 +309,15 @@ function strike(u) {
   const t = best;
   const toAtt = Math.atan2(u.x - t.x, u.z - t.z);
   const side = hitSide(t, u.x, u.z);
-  let guardBroken = false;
+  let guardBroken = false, blk = 0;
   // Blok yalnız önden gelen vuruşu tutar; yandan ya da arkadan gelen geçer
   if (t.block && !t.atk && side === 0 && Math.abs(angDiff(toAtt, t.aim)) < 1.25) {
     if (t.player >= 0) {
       // 1.1: her tutulan vuruş dayanıklılık yer; biterse savunma çöker
-      t.sta = (t.sta ?? 100) - (12 + (u.baseDmg || 24) * 0.3);
+      // 1.76.0: doğru yöndeki blok yarı yarıya az, ters yöndeki yarı yarıya fazla yorar; kalkansız (kılıçla) blok daha ağırdır, iyi kalkan hafifletir
+      blk = blkOk(u.atk, t.bd | 0);
+      t.sta = (t.sta ?? 100) - (12 + (u.baseDmg || 24) * 0.3) * BLK_K[blk] * (t.shield ? 1 - (t.arena ? 0 : eqv(t.player, 'k', 'bl')) : 1.35);
+      ev(['bk', t.player, blk]);
       if (t.sta <= 0) {
         t.sta = 0; t.block = 0; t.stagger = Math.max(t.stagger, 0.9); guardBroken = true;
         ev(['brk', r2(t.x), r2(t.z)]);
@@ -323,9 +326,10 @@ function strike(u) {
     }
     if (!guardBroken) {
       ev(['c', r2(t.x), r2(t.z), (t.yOffset || 0) + (t.mounted ? 2.3 : 1.5), u.id, u.atk]); // 1.19: saldıranın kılıcı seker
-      u.stagger = u.player >= 0 ? 0.22 : 0.45; u.atk = 0; return;
+      u.stagger = u.player >= 0 ? 0.22 : 0.45; if (t.arena) lesBlock(u, t, blk); u.atk = 0; return;
     }
   }
+  if (u.arena) lesHit(u, t);
   const dirMul = [1, 1.18, 1.0, 1.0, 0.9, 1, 1, 1.1, 1.1][u.atk] || 1.0;
   let dmg = Math.max(8, (u.baseDmg || 24) * dirMul - (t.armor || 0) * 0.65) * (0.88 + Math.random() * 0.24) * moraleDmgMul;
   if (u.mounted) dmg += speedOf(u) * (u.player >= 0 ? 2.2 * (1 + 0.08 * PL(u.player).tr.bin) * (1 + eqv(u.player, 'h', 'ch')) : 1.1);
@@ -429,10 +433,11 @@ function playerUpdate(u, inp, dt) {
   if (u.arena) { inp.wpnReq = false; u.rangedMode = 0; u.drawing = 0; } // arenada yalnız yakın dövüş
   if (inp.wpnReq) {
     inp.wpnReq = false;
-    if (!u.rangedMode && u.ammo <= 0) { if (u.player === 0 && mode !== 'client') showToast('🏹 Okun kalmadı'); }
+    if (!u.rangedMode && !(PL(u.player).eq || {}).b) { if (u.player === 0 && mode !== 'client') showToast('🏹 Yayın yok: demirciden al ya da yağmada bul'); }
+    else if (!u.rangedMode && u.ammo <= 0) { if (u.player === 0 && mode !== 'client') showToast('🏹 Okun kalmadı'); }
     else {
       u.rangedMode = u.rangedMode ? 0 : 1;
-      if (u.player === 0 && mode !== 'client') showToast(u.rangedMode ? '🏹 Yay Kuşanıldı' : '⚔️ Kılıç & Kalkan Kuşanıldı');
+      if (u.player === 0 && mode !== 'client') showToast(u.rangedMode ? '🏹 Yay Kuşanıldı' : u.shield ? '⚔️ Kılıç & Kalkan Kuşanıldı' : '⚔️ Yakın dövüş silahı kuşanıldı');
     }
   }
   if (inp.atkReq) { u.qAtk = inp.atkReq; u.qT = 0.45; inp.atkReq = 0; } // 1.10.1: saldırı tamponu
@@ -465,6 +470,7 @@ function playerUpdate(u, inp, dt) {
   u.sta = Math.min(100, (u.sta ?? 100) + (u.atk ? 0 : (inp.block ? 6 : STA_REGEN)) * dt);
   if (PL(u.player).test) u.sta = 100;
   u.block = inp.block && !u.rangedMode && !u.atk && u.stagger <= 0 && u.sta > 0 && (!siegeState.walk || (u.arena && !u.aOut)) ? 1 : 0;
+  u.bd = u.block ? inp.bd | 0 : 0;
   if (u.mounted) { const h = hb(u.horse); if (h) rideHorse(u, h, inp.mx, inp.mz, 9.8 * (1 + 0.03 * PL(u.player).tr.bin) * (1 + eqv(u.player, 'h', 'sp')), dt); return; }
   const moraleSpd = moraleSpdOf(moraleOf(u.owner));
   const sp = (u.stagger > 0 ? 1.1 : u.block ? 2.0 : u.atk ? 3.3 : 4.2) * moraleSpd; // 1.19: vururken yavaşlayıp takılmaz
