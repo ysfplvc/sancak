@@ -404,6 +404,7 @@ function frame(now) {
   rdx *= Math.exp(-dt * 12);
   rdy *= Math.exp(-dt * 12);
 
+  stepCursor(); // 1.78.0
   gatherInput();
   runTick();
   if (mode === 'client') { interpClient(dt); applyPrediction(dt); }

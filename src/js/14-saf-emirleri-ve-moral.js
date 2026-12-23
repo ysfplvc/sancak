@@ -358,7 +358,7 @@ function routUpdate(u, dt) {
   if (siegeState.active && u.brg) { // 1.36.4: kuşatma kulesinin tepesinde bozulan asker merdiven ağzına gidip iner (arka kenara sıkışmaz)
     const S = siegeState, hz = S.towZ - 0.4;
     if (Math.hypot(u.x - S.towX, u.z * S.sw - hz) > 1.0) siegeMove(u, S.towX, hz, dt, 3.4); // birkaç kişi aynı anda ağza yığılsa da iner
-    else { u.brg = 0; u.lad = -1; u.climb = 0.999; u.cdir = -1; }
+    else { const l = towLad(u, -1); if (l) { u.brg = 0; u.lad = l; u.climb = 0.999; u.cdir = -1; } }
     return;
   }
   const sgn = u.team === 0 ? -1 : 1, edge = siegeState.active ? 40.5 : BATTLE_BOUND - 3;

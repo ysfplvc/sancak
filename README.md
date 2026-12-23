@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.77.0**
+**Version: 1.78.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,13 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.78.0
+- **Siege field rebuilt in Blender:** siege tower, ram, catapult, ladders, mantlets, trenches, gabions, tents, campfire and stone piles are new models that carry the attacker's colour
+- **Two ladders in the siege tower:** soldiers use both, wait their turn and no longer climb through each other
+- **Tower shelter:** stones thrown from the wall no longer hit people inside the covered tower
+- The tower bridge now lands in a broken gap of the battlement instead of passing through the stone
+- **Mouse cursor:** it appears by itself whenever a menu opens on desktop, and the game takes it back when the menu closes
 
 ### 1.77.0
 - **Talk to bandits:** meeting a band now starts a conversation. If you attacked, you demand tribute; if they caught you, they demand it. Pay, haggle, ask who they work for, or refuse. Fight options open only after the tribute talk fails

@@ -708,6 +708,19 @@ cvs.addEventListener('contextmenu', e => { if (gameState === 'world' || birdDepl
 document.body.classList.toggle('is-touch', !!isTouch);
 $('btnCamFocus').onclick = () => { worldYaw = 0; worldTilt = 1.05; worldZoom = 1; camAt = null; }; // 1.8: kamerayı birliğine odakla
 
+// 1.78.0: fare oyuna kilitliyken bir pencere açılırsa imleç geri gelir (Esc'ye gerek kalmaz); pencereler kapanınca yeniden gizlenir
+let lockBack = false;
+function stepCursor() {
+  if (isTouch) return;
+  const lk = document.pointerLockElement === cvs;
+  if (!lk && !lockBack) return;
+  const open = !!document.querySelector('.screen:not(.hidden)');
+  if (lk && open) { lockBack = true; atkHeld = false; blockHeld = false; document.exitPointerLock(); }
+  else if (!lk && !open) {
+    lockBack = false;
+    if (gameState === 'battle' && !birdDeploy() && document.hasFocus()) try { const p = cvs.requestPointerLock?.(); if (p && p.catch) p.catch(() => { }); } catch (e) { } // olmazsa sahneye bir tık yeter
+  } else if (lk) lockBack = false;
+}
 addEventListener('mousemove', e => {
   if (document.pointerLockElement !== cvs) return;
   camYaw -= e.movementX * 0.0025 * lookK;

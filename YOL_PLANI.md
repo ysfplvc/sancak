@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 23 Aralık 2026 · Şu anki sürüm: 1.77.0 (yayında) · Sıradaki: yeni geliştirme notları*
+*Son güncelleme: 23 Aralık 2026 · Şu anki sürüm: 1.78.0 (yayında) · Sıradaki: at örneği, sonra asker örneği*
 
 ## Temel kararlar
 
@@ -40,6 +40,16 @@
 - İki gerçek telefonla co-op denenmedi.
 - Arena altın ödülü kapalı (1.45); maçlar 1.47.13'ten beri yeniden başlıyor, yalnız silah ustalığı veriyor.
 - Köylerde gezinti yok.
+
+## ✅ Kuşatma meydanı ve imleç — 1.78.0 (yayında)
+- ✅ İmleç (`stepCursor`): oyun içinde bir menü açılınca fare kilidi bırakılır, menü kapanınca geri alınır. Ayrı bir Chrome'da eski ve yeni sürümle denendi.
+- ✅ Kuşatma modelleri (`blender/kusatma.py` → `assets/Siege_Kit.glb`, 1,7 MB): kule, koçbaşı, mancınık, merdiven, siper, hendek, çadırlar, ocak, taş yığını. Model yüklenmezse eski çizimler kullanılır.
+- ✅ Kulede iki merdiven (`towLad`, `ladHold`): merdiven başına en çok 2 kişi, sırayla.
+- ✅ Kulenin içindekilere taş işlemez (`inTower`, `towerCovers`).
+- ✅ Köprünün indiği yerde mazgal kırılır (`sgTowGap`, `towBreak`).
+- Yük (askersiz sahne, bilgisayarda): üçgen +%6–8, çizim çağrısı benzer.
+- Denenmedi: gerçek telefon ve iki oyunculu mod.
+- ⬜ Sırada: at için tek örnek, eskisiyle yan yana. Beğenilirse asker ve karakter için tek örnek (yüz seçimi, zırh, sancaklı kalkan ve hareketler korunur).
 
 ## 🎯 Sıradaki işler (öncelik sırası)
 1. **Telefonda deneme:** 1.49.0 yayında; telefonda ısınma, hız, açılış süresi, sur üstü parıldama, büyüyen kale ve yeni müzik denensin.

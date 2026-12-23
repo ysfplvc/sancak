@@ -28,7 +28,7 @@ const WORLD_MODEL_KEYS = [
 // 1.47.11: haydut sığınakları (bölgeye göre mağara, orman kampı ya da kazıklı çit)
 const HIDEOUT_MODEL_KEYS = ['Bandit_Hideout_Cave', 'Bandit_Hideout_Forest', 'Bandit_Hideout_Palisade'];
 // 1.47.11: şehir/kale gezintisinin yapıları ve eşyaları (avlu evleri, iç kule, demirci, han, arena, pazar tezgâhları, kuyu, fıçı, sandık, araba)
-const WALK_MODEL_KEYS = ['Castle_Keep', 'Castle_Burclar', 'Castle_Keep_Grand', 'City_Stable_Large', 'City_Stable_Open', 'City_Training_Yard_Large', 'House_Stone_Leanto', 'House_Stone_Dormer', 'Prop_Agaclar', // 1.72.0, 1.73.0
+const WALK_MODEL_KEYS = ['Castle_Keep', 'Castle_Burclar', 'Castle_Keep_Grand', 'City_Stable_Large', 'City_Stable_Open', 'City_Training_Yard_Large', 'House_Stone_Leanto', 'House_Stone_Dormer', 'Prop_Agaclar', 'Siege_Kit', // 1.72.0, 1.73.0, 1.78.0
   'City_Arena_4x', 'City_Barracks', 'City_Guildhall', 'City_Stable', 'City_Training_Yard', 'City_Blacksmith', 'City_Tavern', 'House_Single', 'House_L_2Story', 'House_Row_3x',
   'Prop_Barrel_Cluster', 'Prop_Bench_Table', 'Prop_Cart', 'Prop_Crate_Cluster', 'Prop_Firewood_Rack', 'Prop_Hitching_Post', 'Prop_Market_Stall_A', 'Prop_Market_Stall_B',
   'Prop_Market_Stall_C', 'Prop_Market_Stall_D', 'Prop_Notice_Board', 'Prop_Torch_Stand', 'Prop_Well', 'Weapon_Defense_Ballista', 'Weapon_Oil_Cauldron',
@@ -49,6 +49,7 @@ await Promise.all([loadModel('tasev', 'assets/tasev.glb'), ...[...WORLD_MODEL_KE
 // 1.72.0: burçlar ve demir parmaklık tek dosyada (dokular bir kez iner); her nesne kendi adıyla ayrı model olur
 if (MODELS.Castle_Burclar) for (const o of MODELS.Castle_Burclar.children.slice()) MODELS[o.name] = o;
 if (MODELS.Prop_Agaclar) for (const o of MODELS.Prop_Agaclar.children.slice()) MODELS[o.name] = o; // 1.73.0: ağaç türleri
+if (MODELS.Siege_Kit) for (const o of MODELS.Siege_Kit.children.slice()) MODELS[o.name] = o; // 1.78.0: kuşatma araçları, siperler ve ordugâh
 // modelden kopya: geometri ve malzeme paylaşılır (ek GPU belleği yok)
 function modelClone(key, x, y, z, ry = 0, s = 1) {
   const m = MODELS[key]; if (!m) return null;

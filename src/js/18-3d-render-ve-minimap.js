@@ -767,11 +767,13 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
   if (siegeState.active) {
     const S = siegeState;
     siegeDecorGroup.scale.z = S.sw || 1; // savunmada sahne aynalanır
+    mat.sgAcc.color.copy(mat.team[S.at ? 1 : 0].color); // 1.78.0
     if (siegeGateMesh) siegeGateMesh.visible = !S.gateBroken;
     if (siegeRamMesh) { siegeRamMesh.visible = S.meth === 'ram'; siegeRamMesh.position.set(0, 0, S.ramZ); }
     if (siegeLadders) siegeLadders.visible = S.meth === 'lad';
     if (siegeTower) {
       siegeTower.visible = S.meth === 'tow'; if (towGapMerlon) towGapMerlon.visible = S.meth !== 'tow'; siegeTower.position.set(S.towX ?? -14, 0, S.towZ || 0);
+      { const tw = S.meth === 'tow'; for (const m of SG_GAPS) m.visible = !tw || !S.towOn; if (towBreak) towBreak.visible = tw && !!S.towOn; } // 1.78.0: köprü inerken mazgalı kırar
       const br = siegeTower.userData.br, want = S.towOn ? 0 : -Math.PI / 2; br.rotation.x += (want - br.rotation.x) * Math.min(1, dt * 3);
     }
     if (siegeCat) siegeCat.visible = S.meth === 'cat';
