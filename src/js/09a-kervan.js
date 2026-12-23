@@ -210,7 +210,7 @@ function makeCaravanPawn(k) {
     mesh(CYL(0.45, 0.45, 0.14, 10), mat.dark, 0.72, 0.45, -1.0)
   );
   cart.children[2].rotation.z = cart.children[3].rotation.z = Math.PI / 2;
-  g.add(guard, cart); g.userData.gp = guard; // 1.59.0: muhafızın atı adım atar
+  g.add(guard, cart); g.userData.gp = guard; g.userData.skel = guard.userData.skel; // 1.59.0: muhafızın atı adım atar
   return g;
 }
 // Dünya adımı: true dönerse bir karar penceresi açıldı (dünya o kare durur)

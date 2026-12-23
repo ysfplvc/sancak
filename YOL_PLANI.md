@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 23 Aralık 2026 · Şu anki sürüm: 1.78.0 (yayında) · Sıradaki: at örneği, sonra asker örneği*
+*Son güncelleme: 23 Aralık 2026 · Şu anki sürüm: 1.79.0 (yayında) · Sıradaki: asker ve karakter için tek örnek*
 
 ## Temel kararlar
 
@@ -40,6 +40,14 @@
 - İki gerçek telefonla co-op denenmedi.
 - Arena altın ödülü kapalı (1.45); maçlar 1.47.13'ten beri yeniden başlıyor, yalnız silah ustalığı veriyor.
 - Köylerde gezinti yok.
+
+## ✅ Test kaydı ve yeni atlar — 1.79.0 (yayında)
+- ✅ Test kaydı (`22a-hazir-kayit.js`, herkese açık): "Tek Kişilik Kayıtlar" penceresinde ayrı satır. Tonyuk (şehir) + Karataş (kale), 10 muhafız, 6 arbaletçi, 4 ağır arbaletçi, 10 şövalye, 20.000 altın; Safarid ile savaşta, hikâye kapalı. Her açılışta baştan kurulur; "Sürdür" son hâlden açar. Kayıt yeri ayrı (`READY_KEY`). Oyun başkalarına açılınca kaldırılabilir.
+- ✅ Yeni at (`blender/at.py` → `assets/At.glb`, `06a-yeni-at.js`): savaşta, haritada ve ahırda. Tek parça, 12 kemik; yakın 5480, uzak 1478 üçgen (eski 1456 üçgen, 18 çizim). Model yüklenmezse eski at çizilir.
+- ✅ Zırhlı at: kademe 3 alın ve göğüs zırhı, 4 boyun ve sağrı da (tunç kenar), 5 altın kenar ve tuylu sorguç. Tam zırhlı yakın 6790 üçgen.
+- Yük (50 at, bilgisayarda): eski 2,1 ms, yeni zırhlı 1,3 ms. Telefonda sade at 18 metreden sonra, bilgisayarda 30 metreden sonra çizilir.
+- Denenmedi: gerçek telefon ve iki oyunculu mod.
+- ⬜ Sırada: asker ve karakter için tek örnek (yüz seçimi, zırh, sancaklı kalkan ve hareketler korunur).
 
 ## ✅ Kuşatma meydanı ve imleç — 1.78.0 (yayında)
 - ✅ İmleç (`stepCursor`): oyun içinde bir menü açılınca fare kilidi bırakılır, menü kapanınca geri alınır. Ayrı bir Chrome'da eski ve yeni sürümle denendi.

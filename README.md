@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.78.0**
+**Version: 1.79.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,11 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.79.0
+- **New horses everywhere:** battles, world map and stables use one skinned Blender model with a realistic head, neck, head and tail movement, and a simpler version for distance
+- **Horse armour in three levels:** face and chest plates, then neck and rump plates, then gold trim with a plume
+- **Test save:** a row in the saved campaigns window starts a realm with one city, one castle and 30 elite soldiers. It saves separately and never touches the player's own campaign
 
 ### 1.78.0
 - **Siege field rebuilt in Blender:** siege tower, ram, catapult, ladders, mantlets, trenches, gabions, tents, campfire and stone piles are new models that carry the attacker's colour

@@ -804,6 +804,7 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
     const d = root.userData, sp = Math.abs(h.speed || 0);
     if (h.dead) {
       // 1.1: ölen at yan yatar
+      if (d.at2) at2Lod(d);
       d.fall = Math.min(1, (d.fall || 0) + dt * 2.2);
       root.rotation.z = smooth(d.fall) * Math.PI / 2; root.position.y -= smooth(d.fall) * 0.5;
       d.legs.forEach(l => l.rotation.x = 0.3);
@@ -825,6 +826,7 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
       l.rotation.x = Math.sin(a) * amp;
       d.knees[i].rotation.x = (i < 2 ? 1 : -0.7) * Math.max(0, Math.cos(a)) * Math.min(1.1, amp * 1.8);
     });
+    if (d.at2) at2Anim(d, h, dt, sp, gal);
     if (d.lsp !== undefined && d.lsp - sp > 3.5 && !d.rear) d.rear = 0.001;
     d.lsp = sp;
     let pitch = Math.sin(d.ph * 1) * 0.055 * gal, lift = Math.abs(Math.sin(d.ph)) * Math.min(0.12, sp * 0.012);

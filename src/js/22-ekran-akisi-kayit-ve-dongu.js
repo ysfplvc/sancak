@@ -53,7 +53,7 @@ function enterBattleUI() {
   $('btnDeployGo').disabled = false; $('btnDeployGo').textContent = '⚔️ SALDIR';
 }
 
-function startCampaign(save) {
+function startCampaign(save, prep) { // prep: yeni seferin dünyasını hazırlayan işlev (1.79.0)
   audio();
   names[0] = myName();
   const pr = charProfile();
@@ -74,6 +74,7 @@ function startCampaign(save) {
     campId = newCampId();
     campUids = [fbUser ? fbUser.uid : '', ''];
     if (mode === 'solo') PL(0).cmp = [{ i: STORY_CMP, d: 0 }]; // 1.68.0: Kutay
+    if (prep) prep();
   }
   for (const sl of [0, 1]) if (PL(sl).ch.fn) names[sl] = fullName(PL(sl).ch);
   if (mode === 'solo') names[1] = npcDef(STORY_CMP).n;
@@ -219,7 +220,7 @@ function applySave(sv) {
 async function saveCampaign() {
   if (mode === 'client' || !campId || (gameState !== 'world' && gameState !== 'end')) return;
   const sv = buildSave();
-  if (mode === 'solo') { try { localStorage.setItem('sancak-save-solo', JSON.stringify(sv)); } catch (e) { } return; }
+  if (mode === 'solo') { try { localStorage.setItem(soloKey(0), JSON.stringify(sv)); } catch (e) { } return; }
   if (!fb || !fbUser) return;
   try {
     const members = {}; for (const u of campUids) if (u) members[u] = true;
@@ -229,7 +230,8 @@ async function saveCampaign() {
 }
 // 1.33: yuvalar — 0 otomatik, 1 ve 2 elle. Tek kişilikte bu cihazda, co-op'ta bulutta (seferin kimliğine bağlı)
 const SLOT_N = ['🔄 Otomatik kayıt', '💾 Kayıt 1', '💾 Kayıt 2'];
-const soloKey = n => n ? 'sancak-save-solo-' + n : 'sancak-save-solo';
+const READY_KEY = 'sancak-save-hazir'; let readyOn = 0; // 1.79.0: test kaydı açıkken otomatik kayıt ayrı yere gider (22a)
+const soloKey = n => n ? 'sancak-save-solo-' + n : readyOn ? READY_KEY : 'sancak-save-solo';
 const slotInfo = sv => sv ? `${sv.title || ''} · ${dateText(sv.w && sv.w.day || 0)} · ${new Date(sv.updated || 0).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : 'Boş';
 function soloSlot(n) { try { return JSON.parse(localStorage.getItem(soloKey(n)) || 'null'); } catch (e) { return null; } }
 for (const n of [0, 1, 2]) { const s = soloSlot(n); if (s && !s.hk) localStorage.removeItem(soloKey(n)); } // 1.68.0: yeni hikâyeden önceki kayıtlar silinir (hk: hikâye kaydı)
@@ -272,6 +274,7 @@ async function openSlots(kind) {
     row.appendChild(b);
     box.appendChild(row);
   }
+  if (kind === 'load') readyRow(box); // 1.79.0
   $('slotModal').classList.remove('hidden');
 }
 $('slotClose').onclick = () => $('slotModal').classList.add('hidden');

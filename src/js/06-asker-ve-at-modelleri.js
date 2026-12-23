@@ -325,7 +325,8 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
 }
 
 function makeHorse(ci, team, ownerSlot = 0, tier = 1) {
-  // 1.9: yuvarlak gövde, kas hatları, kulaklar, toynaklar; parçalar malzemeye göre birleşir
+  if (AT.ok) return makeHorse2(ci, team === 0 ? (ownerSlot === 1 ? mat.ally2 : mat.team[0]) : mat.team[1], tier); // 1.79.0
+  // 1.9: yuvarlak gövde, kas hatları, kulaklar, toynaklar; parçalar malzemeye göre birleşir (yeni model yüklenmezse)
   const root = new THREE.Group(), hm = mat.horse[ci % mat.horse.length];
   const clothMat = team === 0 ? (ownerSlot === 1 ? mat.ally2 : mat.team[0]) : mat.team[1];
   const R = k => k === 'hide' ? hm : k === 'cloth' ? clothMat : mat[k];
