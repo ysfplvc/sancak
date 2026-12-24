@@ -64,7 +64,7 @@ These config values aren't secret; the data is protected by the database rules: 
 - Appointing a bey is free: lords who joined your kingdom, or companions of any profession (each has its own effects). Invented vassal lords are gone; ones in old saves stay as lords.
 - A companion bey can be dismissed and returns to your side (a noble resents it, relation −10). A resident lord's land comes back only by expelling him: he takes his army, garrison and money (relation −50, −5 with your other lords).
 - Independent lords: expelled, offended or landless lords, and lords of a fallen kingdom, wander on their own and later join a kingdom; you can invite them.
-- Donate gold or soldiers to a lord: they go into his purse and army and improve relations (at most +8 a day).
+- Donate to a lord with 🎁 Bağış yap: 100 gold once a day (relation +2) and soldiers twice a day (relation +0 to +3 by number). They go into his purse and army, and he thanks you in his own manner.
 - Arms are visible in talk portraits; hired mercenaries wear dark leather.
 
 ### 1.80.0

@@ -524,10 +524,14 @@ function renderTalk() {
     info = [['Krallık', `<span style="color:${ownerCol(L.k)}">${KINGDOMS[L.k].n}</span>`], ['Asker', L.count !== undefined ? L.count : partyCount(L)], ['Güç', '⚡' + L.power],
       ['İlişki', `<span style="color:${r < 0 ? '#fc8181' : r > 0 ? '#68d391' : 'inherit'}">${r > 0 ? '+' : ''}${r}</span>`]];
     text = '“' + (isNemesis(L) ? 'Demek Yeşilova\'dan bir kişi sağ çıkmış. Bu hatayı bugün düzeltirim!' : hostile ? 'Yolumdan çekil, yoksa kılıçlarımız konuşur!' : r >= 30 ? 'Hoş geldin dostum. Ne var ne yok?' : r < 0 ? 'Seni pek sevmem ama dinliyorum. Söyle.' : 'Selam komutan. Ne istiyorsun?') + '”';
-    if (!hostile) {
+    const gl = donGoldLeft(ms, L), tl = donTroopLeft(ms, L); // 1.81.0: bağış
+    if (!hostile && talkUI.don) {
+      btn.push([gl > 0 ? `🪙 Altın bağışla (${DON_GOLD}🪙 · ilişki +${DON_GOLD_REL})` : '🪙 Altın bağışla (bugün verdin)', 'dg', gl <= 0 || ps.gold < DON_GOLD]);
+      btn.push([tl > 0 ? `👥 Asker bağışla (bugün ${tl} hakkın var)` : '👥 Asker bağışla (bugünkü hakkın bitti)', '@don', tl <= 0 || partyCount(p) <= 1]);
+      btn.push(['↩️ Geri', '@back', false]);
+    } else if (!hostile) {
       btn.push(['💬 Sohbet et', 'chat', cd('L' + L.id)]);
-      for (const g of [100, 300, 1000]) btn.push([`🎁 ${g}🪙 ver`, 'dg:' + g, ps.gold < g]); // 1.81.0: bağış kesesine girer
-      btn.push(['🎁 Asker bağışla', '@don', partyCount(p) <= 1]);
+      btn.push([gl > 0 || tl > 0 ? '🎁 Bağış yap' : '🎁 Bağış yap (bugünkü hakkın bitti)', '@bag', gl <= 0 && tl <= 0]);
       if (!ps.spouse && L.k >= 0 && L.npc === undefined) btn.push(marryLab(ms, 'L', L.id));
       if (!own && L.k > 0) btn.push([ps.task ? '📜 Görev iste (elinde görev var)' : '📜 Görev iste', 'task', !!ps.task || r < -20]);
       if (own || liege) btn.push([`🛡️ Asker iste${own ? '' : ' (ilişki 20+, ilişki −8)'}`, 'troops', cd('T' + L.id) || (!own && r < 20)]);
@@ -543,7 +547,7 @@ function renderTalk() {
       btn.push([`😠 Tehdit et: yolumdan çekil (⚡${Math.round(L.power * 1.15)} güç gerekir)`, 'threat', false]);
       btn.push(['⚔️ Saldır', 'attack', false, 'btn danger']);
     }
-    btn.push(...winBtns(ms, L)); // 1.49.0: lordu krallığına çek
+    btn.push(...(talkUI.don ? [] : winBtns(ms, L))); // 1.49.0: lordu krallığına çek
   } else if (talkUI.kd === 'C') { // 1.37: kervanbaşı — ticaret ya da pusu
     const cv = (worldState.caravans || []).find(c => c.id === talkUI.id);
     if (!cv || cv.dead) return closeTalk();
@@ -579,7 +583,7 @@ function renderTalk() {
     }
   }
   if (talkUI.kd === 'L') { const L = worldState.lords.find(l => l.id === talkUI.id); if (L && L.inS && p.inS !== L.inS) for (let i = btn.length - 1; i >= 0; i--) if (btn[i][1] === 'attack') btn.splice(i, 1); }
-  { const sl = stTalkLab(talkUI.kd, talkUI.id, ms); if (sl) btn.unshift([sl, 'story', false, 'btn primary']); } // 1.68.0: hikâye
+  { const sl = stTalkLab(talkUI.kd, talkUI.id, ms); if (sl && !talkUI.don) btn.unshift([sl, 'story', false, 'btn primary']); } // 1.68.0: hikâye
   const full = text + (tm ? (text ? '\n\n' : '') + tm : '');
   const sig = title + full + JSON.stringify(btn) + JSON.stringify(info);
   if (sig === talkSig) return;
@@ -594,11 +598,12 @@ function renderTalk() {
     const b = document.createElement('button'); b.className = cls || 'btn'; b.textContent = l; b.disabled = !!dis;
     b.onclick = () => {
       const tk = a !== 'attack' || isNemesis(lordById(talkUI.kd === 'L' ? talkUI.id : -1)) ? 0 : talkUI.kd === 'L' ? (worldState.lords.find(l => l.id === talkUI.id) || {}).k : talkUI.kd === 'C' ? ((worldState.caravans || []).find(c => c.id === talkUI.id) || {}).k : 0;
+      if (a === '@bag' || a === '@back') { talkUI.don = a === '@bag'; const tm = PL(mySlot()).tmsg; talkSeen = tm ? tm.n : 0; return renderTalk(); }
+      if (a === 'dg') talkUI.don = false; // teşekkürü ana menüde okunur
       if (a === '@don') { const L = lordById(talkUI.id); closeTalk(); return gwOpen({ m: 'don', L }); } // 1.81.0
       const TL = a === 'dism' || a === 'expel' ? lordById(talkUI.id) : null;
       const q = TL ? (a === 'dism' ? dismissQ(TL) : expelQ(TL)) : tk > 0 && (hasAlly(tk) || hasPact(tk)) ? pactWarn(tk) : ask[a];
       if (q && !confirm(q)) return; sendTalk(a); if (a === 'attack' || a === 'march' || a === 'dism' || a === 'expel') closeTalk(); };
-    if (String(a).startsWith('dg:')) { let r = box.querySelector('.don3'); if (!r) { r = document.createElement('div'); r.className = 'don3'; box.appendChild(r); } b.title = 'Altın bağışla'; r.appendChild(b); continue; } // 1.81.0: üç bağış yan yana
     box.appendChild(b);
   }
   if (noBye) return; // esir kararı verilmeden pencere kapanmaz

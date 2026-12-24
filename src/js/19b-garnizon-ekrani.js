@@ -8,17 +8,23 @@ function gwOpen(o) {
   if (!m) {
     m = document.createElement('div'); m.id = 'garModal'; m.className = 'screen hidden'; m.style.zIndex = '47';
     m.innerHTML = `<div class="card wide gw"><div class="gw-h"><b id="gwT"></b><small id="gwS"></small><span id="gwF"></span><button class="btn sm" id="gwX">✕</button></div><div class="gw-t" id="gwTop"></div><div class="gw-l" id="gwL"></div></div>`;
-    document.body.appendChild(m); $('gwX').onclick = gwClose;
-    $('gwL').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) gwAct(b.dataset.a, b.dataset.q); });
+    document.body.appendChild(m); $('gwX').onclick = () => { const L = gwUI && gwUI.m === 'don' && gwUI.L; gwClose(); if (L) { openTalk('L', L.id); } };
+    m.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) gwAct(b.dataset.a, b.dataset.q); });
     $('gwF').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { gwF = b.dataset.f; gwSig = ''; gwRender(); } });
   }
+  if (o.m === 'don') o.sel = {}; // bağış için seçilen askerler
   gwUI = o; gwF = ''; gwSig = ''; m.classList.remove('hidden'); gwRender(); clearInterval(gwTm); gwTm = setInterval(gwRender, 400);
 }
 function gwClose() { gwUI = null; clearInterval(gwTm); const m = $('garModal'); if (m) m.classList.add('hidden'); }
 function gwAct(a, q) {
   if (!gwUI || (q && !confirm(q))) return;
-  if (gwUI.m === 'don') { const { L } = gwUI; if (mode === 'client') send({ t: 'talk', kd: 'L', id: L.id, a }); else handleTalk(0, 'L', L.id, a); }
-  else { sendSettleAction(gwUI.s.id, a); if (gwUI.m === 'bey') return gwClose(); }
+  if (gwUI.m === 'don') { // seçim yalnız ekranda tutulur; "Bağışla" deyince hepsi birden gider
+    const { L, sel } = gwUI, R = worldState.parties[mySlot()].roster, [m, k, x] = a.split(':');
+    if (m === 'give') { const l = Object.keys(sel).filter(q => sel[q] > 0).map(q => q + '=' + sel[q]).join(); if (!l) return; gwClose(); openTalk('L', L.id); return sendTalk('ds:' + l); }
+    const n = parseInt(x) | 0, room = partyCount(worldState.parties[mySlot()]) - 1 - rosterTotal(sel);
+    sel[k] = clamp((sel[k] || 0) + Math.min(n, room), 0, R[k] || 0); gwSig = ''; return gwRender();
+  }
+  sendSettleAction(gwUI.s.id, a); if (gwUI.m === 'bey') return gwClose();
   setTimeout(() => { gwSig = ''; gwRender(); }, mode === 'client' ? 150 : 0);
 }
 function gwRender() {
@@ -27,23 +33,24 @@ function gwRender() {
   if (don) { w.L = worldState.lords.find(l => l.id === w.L.id); if (!w.L || w.L.dead) return gwClose(); }
   if (gameState !== 'world' || worldState.pending) return gwClose();
   if (w.m === 'bey') return gwBey(w.s, ms);
-  const s = w.s, L = w.L, take = !don && canTakeGar(ms, s), B = don ? L : beyOf(s);
+  const s = w.s, L = w.L, take = don || canTakeGar(ms, s), B = don ? L : beyOf(s);
   if (!don && !canGiveGar(ms, s)) return gwClose();
-  const R = p.roster, G = don ? {} : s.gar || {}, X = don ? {} : s.gtx || {}, cap = partyCap(ms), n = partyCount(p), gn = don ? (L.count !== undefined ? L.count : partyCount(L)) : rosterTotal(G);
-  const sig = JSON.stringify([R, G, X, cap, ps.gold, gwF, gn, don ? [lrel(ms, L.id), donLeft(ms, L)] : take]); if (sig === gwSig) return; gwSig = sig;
+  if (don) { if (donTroopLeft(ms, L) <= 0) return gwClose(); for (const k in w.sel) w.sel[k] = Math.min(w.sel[k], p.roster[k] || 0); }
+  const G = don ? w.sel : s.gar || {}, X = don ? {} : s.gtx || {}, sn = don ? rosterTotal(G) : 0, R = don ? Object.fromEntries(ALL_TROOP_KEYS.map(k => [k, (p.roster[k] || 0) - (G[k] || 0)])) : p.roster, cap = don ? 1e9 : partyCap(ms), n = partyCount(p) - sn, gn = don ? (L.count !== undefined ? L.count : partyCount(L)) : rosterTotal(G);
+  const sig = JSON.stringify([R, G, X, cap, ps.gold, gwF, gn, don ? [lrel(ms, L.id), donTroopLeft(ms, L), L.power] : take]); if (sig === gwSig) return; gwSig = sig;
   $('gwT').textContent = don ? `${L.n} · Asker bağışı` : `${s.name} · Garnizon`;
-  $('gwS').textContent = take ? '' : don ? `ilişki ${lrel(ms, L.id)} · bugün en çok +${Math.max(0, donLeft(ms, L))} kazanılır` : B ? `Bey: ${B.n} · yalnız asker bırakabilirsin` : 'Yalnız asker bırakabilirsin';
+  $('gwS').textContent = don ? `bugün ${donTroopLeft(ms, L)} hak · 3+ asker +1, 6+ +2, 10+ +3` : take ? '' : B ? `Bey: ${B.n} · yalnız asker bırakabilirsin` : 'Yalnız asker bırakabilirsin';
   $('gwF').innerHTML = [['', 'Hepsi'], ...Object.keys(BR_N).map(b => [b, `${BR_IC[b]} ${BR_N[b]}`])].map(([b, t]) => `<button class="btn sm${gwF === b ? ' primary' : ''}" data-f="${b}">${t}</button>`).join('');
-  $('gwTop').innerHTML = `<span>👥 Birliğin <b>${n}/${cap}</b> · ⚡<b>${calcRosterPower(R, moraleOf(ms))}</b></span><span class="o">${take ? '◀ birliğe al · garnizona bırak ▶' : don ? 'bağışla ▶' : 'bırak ▶'}</span><span>${don ? `🛡️ Ordusu <b>${gn}</b> asker · ⚡<b>${L.power}</b>` : `🏰 Garnizon <b>${gn}</b> asker · ⚡<b>${garPowShown(s)}</b> · maaş <b>${garWage(s).toFixed(1)}</b>🪙/gün`}</span>`;
-  const act = don ? (k, q) => `ds:${k}:${q}` : (k, q) => `gm:${k}:${q}`, off = c => c ? ' disabled' : '';
+  $('gwTop').innerHTML = `<span>👥 Birliğin <b>${n}/${partyCap(ms)}</b> · ⚡<b>${calcRosterPower(R, moraleOf(ms))}</b></span>${don ? `<button class="btn sm primary gw-give" data-a="give"${sn ? '' : ' disabled'}>${sn ? `🎁 ${sn} asker bağışla · ilişki +${donTroopRel(sn)}` : 'Asker seç ▶'}</button>` : `<span class="o">${take ? '◀ birliğe al · garnizona bırak ▶' : 'bırak ▶'}</span>`}<span>${don ? `🛡️ Ordusu <b>${gn}</b> asker · ⚡<b>${L.power}</b>` : `🏰 Garnizon <b>${gn}</b> asker · ⚡<b>${garPowShown(s)}</b> · maaş <b>${garWage(s).toFixed(1)}</b>🪙/gün`}</span>`;
+  const act = (k, q) => `gm:${k}:${q}`, off = c => c ? ' disabled' : '';
   const rows = ALL_TROOP_KEYS.filter(k => ((R[k] || 0) > 0 || (G[k] || 0) > 0) && (!gwF || TROOP_TYPES[k].branch === gwF)).sort((a, b) => TROOP_TYPES[a].branch === TROOP_TYPES[b].branch ? TROOP_TYPES[b].tier - TROOP_TYPES[a].tier : ['inf', 'rng', 'cav'].indexOf(TROOP_TYPES[a].branch) - ['inf', 'rng', 'cav'].indexOf(TROOP_TYPES[b].branch));
   $('gwL').innerHTML = rows.map(k => {
     const T = TROOP_TYPES[k], a = R[k] || 0, g = G[k] || 0, x = Math.floor(X[k] || 0), rdy = take && g > 0 && T.next && x >= T.upgXp, c = T.next ? priceOf(ms, T.upgGold) : 0;
     const up = rdy ? [[T.next, 'gu'], [T.alt, 'ga']].filter(q => q[0]).map(q => `<button class="btn xs primary" data-a="${q[1]}:${k}"${off(ps.gold < c)}>⬆️ ${troopShort(q[0])} · ${c}🪙</button>`).join('') : '';
     const inf = !don && take && g > 0 && drillable(k) && !rdy ? ` · talim ${x}/${T.upgXp}` : '';
-    return `<div class="gw-r${don ? ' don' : ''}"><div class="n"><b>${T.wpn === 'spear' ? '🔱' : BR_IC[T.branch]} ${troopShort(k)}</b><small>${T.tier}. seviye${inf}</small>${up}</div><div class="c">${a}<small>birlikte</small></div>
-      ${don ? '' : `<button class="btn gw-b" data-a="${act(k, -1)}"${off(!take || g < 1 || n >= cap)}>◀</button>`}<button class="btn gw-b" data-a="${act(k, 1)}"${off(a < 1 || n <= 1)}>▶</button>
-      ${don ? '' : `<div class="c">${g}<small>garnizonda</small></div>`}<div class="a">${take ? `<button class="btn xs" data-a="${act(k, -99)}"${off(g < 1 || n >= cap)}>Hepsini al</button>` : ''}<button class="btn xs" data-a="${act(k, 99)}"${off(a < 1 || n <= 1)}>${don ? 'Hepsini bağışla' : 'Hepsini bırak'}</button></div></div>`;
+    return `<div class="gw-r"><div class="n"><b>${T.wpn === 'spear' ? '🔱' : BR_IC[T.branch]} ${troopShort(k)}</b><small>${T.tier}. seviye${inf}</small>${up}</div><div class="c">${a}<small>birlikte</small></div>
+      <button class="btn gw-b" data-a="${act(k, -1)}"${off(!take || g < 1 || n >= cap)}>◀</button><button class="btn gw-b" data-a="${act(k, 1)}"${off(a < 1 || n <= 1)}>▶</button>
+      <div class="c">${g}<small>${don ? 'bağışta' : 'garnizonda'}</small></div><div class="a">${take ? `<button class="btn xs" data-a="${act(k, -99)}"${off(g < 1 || n >= cap)}>${don ? 'Geri al' : 'Hepsini al'}</button>` : ''}<button class="btn xs" data-a="${act(k, 99)}"${off(a < 1 || n <= 1)}>${don ? 'Hepsini seç' : 'Hepsini bırak'}</button></div></div>`;
   }).join('') || `<div class="list-row">${gwF ? 'Bu türden asker yok.' : 'Ne birliğinde ne garnizonda asker var.'}</div>`;
 }
 // Bey atama: krallığına katılan lordlar ve yanındaki yoldaşlar

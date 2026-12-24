@@ -356,8 +356,8 @@ function handleTalk(slot, kd, id, a) {
   const hostile = hostileLord(L, slot), own = L.k === 0, liege = !isNemesis(L) && L.k > 0 && (ps.sworn === L.k || ps.merc === L.k);
   const myPow = calcRosterPower(p.roster, moraleOf(slot));
   if (a === 'win1' || a === 'win2') return lordWin(slot, L, a === 'win2', say); // 1.49.0
-  if (String(a).startsWith('dg:') && !hostile) return donateGold(slot, L, +a.slice(3), say); // 1.81.0: bağış
-  if (String(a).startsWith('ds:') && !hostile) { const [, k, n] = a.split(':'); donateTroop(slot, L, k, parseInt(n) | 0); return; }
+  if (a === 'dg' && !hostile) return donateGold(slot, L, say); // 1.81.0: bağış
+  if (String(a).startsWith('ds:') && !hostile) return donateTroops(slot, L, a.slice(3), say);
   if (a === 'dism' && own) { const e = dismissBey(L); if (e) say(e); return; }
   if (a === 'expel' && own) { const e = expelLord(slot, L); if (e) say(e); return; }
   if (a === 'chat') {

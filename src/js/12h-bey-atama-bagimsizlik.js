@@ -115,31 +115,52 @@ function indepDay() {
 }
 const realmMet = L => activeSlots().some(sl => (PL(sl).lr || {})[L.id] !== undefined);
 // ---- Bağış: altın ya da asker gerçekten lordun kesesine ve ordusuna girer ----
-const DON_G = { onurlu: 0.8, hirsli: 1.6, acgozlu: 3.5 }, DON_T = { onurlu: 2.2, hirsli: 2.6, acgozlu: 1.3 }, DON_DAY = 8; // 100 altınlık değer başına ilişki, günlük üst sınır
-function donRel(slot, L, val, tbl) {
-  const ps = PL(slot), d = worldState.day || 0, all = ps.dn || (ps.dn = {}), q = all[L.id] && all[L.id].d === d ? all[L.id] : (all[L.id] = { d, r: 0, f: 0 });
-  for (const id in all) if (all[id].d < d) delete all[id];
-  const want = q.f + val / 100 * (tbl[perOf(L)] || 1.5), up = Math.min(DON_DAY - q.r, Math.floor(want)); q.f = Math.min(1, want - up);
-  if (up > 0) { q.r += up; addRel(slot, L.id, up); } return Math.max(0, up);
+// Her lorda günde: 1 kez altın (100🪙, ilişki +2) ve 2 kez asker (sayısına göre ilişki +0…+3)
+const DON_GOLD = 100, DON_GOLD_REL = 2, DON_TROOP_MAX = 2;
+const donTroopRel = n => n >= 10 ? 3 : n >= 6 ? 2 : n >= 3 ? 1 : 0;
+const donDay = (slot, L) => { const q = (PL(slot).dn || {})[L.id]; return q && q.d === (worldState.day || 0) ? q : { d: worldState.day || 0, g: 0, t: 0 }; };
+const donGoldLeft = (slot, L) => 1 - (donDay(slot, L).g || 0), donTroopLeft = (slot, L) => DON_TROOP_MAX - (donDay(slot, L).t || 0);
+function donMark(slot, L, key, up) { // günlük sayaç ve ilişki (rakamlar kesindir; yoldaş çarpanı işlemez)
+  const ps = PL(slot), q = donDay(slot, L), all = { ...(ps.dn || {}) }; for (const id in all) if (all[id].d !== q.d) delete all[id];
+  all[L.id] = { ...q, [key]: (q[key] || 0) + 1 }; ps.dn = all;
+  ps.lr = ps.lr || {}; ps.lr[L.id] = clamp(lrel(slot, L.id) + up, -100, 100);
 }
-const donLeft = (slot, L) => { const q = (PL(slot).dn || {})[L.id]; return DON_DAY - (q && q.d === (worldState.day || 0) ? q.r : 0); };
-function donateGold(slot, L, n, say) {
-  const ps = PL(slot); if (![100, 300, 1000].includes(n)) return;
-  if (ps.gold < n) return say('Hazinede yeterli altın yok.');
-  ps.gold -= n; lordEco(L).g += n; const up = donRel(slot, L, n, DON_G);
-  const t = { onurlu: 'Bu altın askerlerimin hakkı. Sağ ol.', hirsli: 'Bununla ordumu büyütürüm.', acgozlu: 'Ooo, ne güzel bir kese! Sen iyi bir dostsun!' }[perOf(L)] || 'Sağ ol.';
-  say(`${L.n}: "${t}" (${n}🪙 kesesine girdi${up ? `, ilişki +${up}` : donLeft(slot, L) <= 0 ? '; bugünkü ilişki kazancın doldu' : ''})`);
+// Lordun teşekkürü: kişiliğine göre
+const THX_GOLD = {
+  onurlu: ['Bu altın askerlerimin hakkı; son kuruşuna kadar onlara gidecek. Sağ ol, bu iyiliğini unutmam.', 'Zor günümde el uzattın. Şerefim üzerine, sana borçlu kaldım.', 'Cömertliğin kılıcın kadar keskin. Teşekkür ederim, dostum.'],
+  hirsli: ['Bu altınla orduma yeni kılıçlar katacağım. Teşekkür ederim; doğru kişiye yatırım yaptın.', 'Büyük işler altın ister. Sağ ol, bu desteğin karşılığını göreceksin.', 'Sancağım büyüdükçe seni de hatırlayacağım. Teşekkürler.'],
+  acgozlu: ['Ooo, ne güzel şıkırdıyor! Çok teşekkür ederim, sen gerçek bir dostsun!', 'Kesem ağırlaştı, yüzüm güldü. Sağ ol; kapım sana hep açık.', 'Altının rengini de seni de pek severim. Teşekkürler, yine beklerim!']
+};
+const THX_TROOP = {
+  onurlu: ['Bu yiğitlere kendi askerim gibi bakacağım. Teşekkür ederim, güvenini boşa çıkarmam.', 'Askerini emanet etmek büyük iştir. Sağ ol, dostum; onları şerefle yöneteceğim.'],
+  hirsli: ['İşte buna destek derim! Teşekkürler; bu askerlerle düşmanlarım iki kez düşünecek.', 'Saflarım sıklaştı. Sağ ol, bu yardımını zaferlerimde anacağım.'],
+  acgozlu: ['Hem de bedavaya asker! Teşekkür ederim, cömert dostum.', 'Asker toplama masrafından kurtardın beni. Sağ ol, sağ ol!']
+};
+const THX_FEW = ['Az da olsa her kılıç değerlidir. Sağ ol.', 'Küçük bir yardım, ama düşünmen yeter. Teşekkür ederim.'];
+const pickThx = a => a[Math.floor(Math.random() * a.length)], relTxt = up => up ? `ilişki +${up}` : 'ilişki değişmedi';
+function donateGold(slot, L, say) {
+  const ps = PL(slot);
+  if (donGoldLeft(slot, L) <= 0) return say(`${L.n}: "Bugün yeterince verdin; daha fazlasını kabul edemem."`);
+  if (ps.gold < DON_GOLD) return say('Hazinede yeterli altın yok.');
+  ps.gold -= DON_GOLD; lordEco(L).g += DON_GOLD; donMark(slot, L, 'g', DON_GOLD_REL);
+  say(`${L.n}: "${pickThx(THX_GOLD[perOf(L)] || THX_GOLD.onurlu)}"\n(${DON_GOLD}🪙 kesesine girdi, ${relTxt(DON_GOLD_REL)})`);
 }
 function moveTroop(a, ax, b, bx, k, n) { // n asker a'dan b'ye; talim deneyiminden payını da götürür
   const have = a[k] || 0; n = Math.min(n, have); if (n <= 0) return 0;
   const m = Math.round((ax[k] || 0) * n / have); a[k] = have - n; b[k] = (b[k] || 0) + n; ax[k] = (ax[k] || 0) - m; if (m) bx[k] = (bx[k] || 0) + m;
   if (!a[k]) delete ax[k]; return n;
 }
-function donateTroop(slot, L, k, n) {
-  const p = worldState.parties[slot]; if (!TROOP_TYPES[k] || !(n > 0)) return 0;
-  n = Math.min(n, partyCount(p) - 1); p.txp = p.txp || {};
-  const m = moveTroop(p.roster, p.txp, L.roster, {}, k, n); if (!m) return 0;
-  L.power = calcRosterPower(L.roster, 75); donRel(slot, L, m * troopVal(k), DON_T); return m;
+function donateTroops(slot, L, list, say) { // list: 'inf1=3,rng2=1'
+  const p = worldState.parties[slot]; p.txp = p.txp || {};
+  if (donTroopLeft(slot, L) <= 0) return say(`${L.n}: "Bugün bana yeterince asker verdin; kendi birliğini de düşün."`);
+  let sum = 0;
+  for (const x of String(list).split(',')) {
+    const [k, v] = x.split('='), n = Math.min(parseInt(v) | 0, partyCount(p) - 1); // yanında en az bir asker kalır
+    if (Object.hasOwn(TROOP_TYPES, k) && n > 0) sum += moveTroop(p.roster, p.txp, L.roster, {}, k, n);
+  }
+  if (!sum) return;
+  const up = donTroopRel(sum); L.power = calcRosterPower(L.roster, 75); donMark(slot, L, 't', up);
+  say(`${L.n}: "${pickThx(up ? THX_TROOP[perOf(L)] || THX_TROOP.onurlu : THX_FEW)}"\n(${sum} asker ordusuna katıldı, ${relTxt(up)})`);
 }
 // ---- Garnizon ekranının işlemleri (ev sahibinde) ----
 const nearSeat = (slot, s) => { const p = worldState.parties[slot]; return !!p && (p.inS === s.id + 1 || Math.hypot(p.x - s.x, p.z - s.z) < 14); };
@@ -153,7 +174,7 @@ function garAct(slot, s, action, notify) { // gm:tür:n (n>0 garnizona, n<0 birl
     let n = parseInt(x) | 0;
     if (n > 0) {
       if (!canGiveGar(slot, s)) return; n = Math.min(n, partyCount(p) - 1); if (n <= 0) return notify('Yanında en az bir asker kalmalı.');
-      const mv = moveTroop(p.roster, p.txp, s.gar, s.gtx, k, n), B = beyOf(s); if (mv && !canTakeGar(slot, s) && B) donRel(slot, B, mv * troopVal(k) * 0.7, DON_T);
+      moveTroop(p.roster, p.txp, s.gar, s.gtx, k, n);
     } else if (n < 0) {
       if (!canTakeGar(slot, s)) return notify('Bu garnizondan asker alamazsın.');
       n = Math.min(-n, partyCap(slot) - partyCount(p)); if (n <= 0) return notify('Birliğin dolu.'); moveTroop(s.gar, s.gtx, p.roster, p.txp, k, n);

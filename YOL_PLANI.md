@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 24 Aralık 2026 · Şu anki sürüm: 1.81.0 (hazır, yayın onayı bekliyor; yayındaki 1.80.0) · Sıradaki: telefonda ve iki oyunculu deneme*
+*Son güncelleme: 24 Aralık 2026 · Şu anki sürüm: 1.81.0 (yayında) · Sıradaki: telefonda ve iki oyunculu deneme*
 
 ## Temel kararlar
 
@@ -41,13 +41,13 @@
 - Arena altın ödülü kapalı (1.45); maçlar 1.47.13'ten beri yeniden başlıyor, yalnız silah ustalığı veriyor.
 - Köylerde gezinti yok.
 
-## ✅ Garnizon, beyler ve lord ekonomisi — 1.81.0 (yayın onayı bekliyor)
+## ✅ Garnizon, beyler ve lord ekonomisi — 1.81.0 (yayında)
 
 - ✅ Garnizon ekranı: her asker türü tek tek eklenir ve alınır. Garnizonlar kendiliğinden dolmaz; yarım maaş alır, yavaşça tecrübe kazanır, terfi paralıdır.
 - ✅ Beyi olan yerin geliri %80 beye, %20 hükümdara. Köy geliri 10 → 20. Gelir ve gider klan ekranında kalem kalem.
 - ✅ Lordlar ordularını gelir ve ganimetle, köylerden parayla asker alarak kurar.
 - ✅ Bey atama bedava: katılmış lordlar ve yoldaşlar. Yoldaş bey görevden alınır; yerleşik lord ancak krallıktan atılır.
-- ✅ Bağımsız lordlar, altın ve asker bağışı.
+- ✅ Bağımsız lordlar. Bağış yap: günde 1 kez 100 altın (+2), 2 kez asker (0–3); lord teşekkür eder.
 - 🟡 İki gerçek cihazla ortak oyun denenmedi (misafir tarafı bilgisayarda taklit edilerek denendi).
 
 ---
