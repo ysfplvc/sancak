@@ -183,7 +183,7 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
   // 1.8: ordudaki lordlar: her biri sahaya birkaç asker çıkarır, kalanı yedekte bekler
   {
     const als = [];
-    for (const sl of allyJoined ? [0, 1] : [lead]) for (const L of armyLords(sl)) als.push([sl, L]);
+    for (const sl of allyJoined ? [0, 1] : [lead]) for (const L of fieldLords(sl)) als.push([sl, L]);
     if (opt.allyLords) for (const L of opt.allyLords) if (!als.some(([, o]) => o.id === L.id)) als.push([lead, L]);
     const per = als.length ? Math.max(6, Math.floor(24 / als.length)) : 0;
     als.forEach(([sl, L], i) => {

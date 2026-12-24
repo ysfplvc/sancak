@@ -126,8 +126,9 @@ function autoBattle(pd, target, slots) {
   // 1.1: otomatik savaşta da birlik üstünlükleri sayılır (mızrak > atlı > okçu)
   const myR = createEmptyRoster();
   for (const s of slots) for (const k of ALL_TROOP_KEYS) myR[k] += W.parties[s].roster[k] || 0;
+  const CU = slots.flatMap(s => cuNear(s)); // 1.83.0: yakındaki yoldaş birlikleri de gider
   const aid = hunterAid(pd.kind, target, slots[0]); // 1.68.0: dost avcılar otomatik savaşta güçlerinin yarısıyla katılır
-  const myPow = slots.reduce((a, s) => a + calcRosterPower(W.parties[s].roster, moraleOf(s)), 0) * 0.9 * counterMul(myR, eR) + (aid ? aid.power * 0.5 : 0);
+  const myPow = slots.reduce((a, s) => a + calcRosterPower(W.parties[s].roster, moraleOf(s)), 0) * 0.9 * counterMul(myR, eR) + (aid ? aid.power * 0.5 : 0) + CU.reduce((a, L) => a + L.power * 0.9, 0);
   const res = autoResolve(myPow, (target.power || calcRosterPower(eR, 70)) * counterMul(eR, myR));
   const win = res.aWins;
   const before = {};
@@ -137,6 +138,7 @@ function autoBattle(pd, target, slots) {
     shrinkRoster(p.roster, win ? res.winLoss : res.loseLoss);
     pruneTxp(p);
   }
+  for (const L of CU) { shrinkRoster(L.roster, beyLoss(L, win ? res.winLoss : res.loseLoss)); L.power = cuPow(L); if (!win && partyCount(L) < 3) killLord(L); }
   const surv = { ...eR };
   shrinkRoster(surv, win ? res.loseLoss : res.winLoss);
   W.activeEncounter.autoSurv = surv;
@@ -351,7 +353,7 @@ function handleTalk(slot, kd, id, a) {
   if (kd === 'E') return talkEvent(slot, id, a, say); // 1.54.0: olay ulağı
   if (kd === 'S') return talkSpy(slot, id, a, say); // 1.55.0: casus
   const L = lordById(id);
-  if (!L || L.dead) return;
+  if (!L || L.dead || L.cu) return; // 1.83.0: yoldaş birliğinin emirleri 12i'de
   if (Math.hypot(p.x - L.x, p.z - L.z) > 16) return say(`${L.n} çok uzakta; yanına git.`);
   const hostile = hostileLord(L, slot), own = L.k === 0, liege = !isNemesis(L) && L.k > 0 && (ps.sworn === L.k || ps.merc === L.k);
   const myPow = calcRosterPower(p.roster, moraleOf(slot));
@@ -504,7 +506,7 @@ const FOUND_RENOWN = 70, FOUND_COST = 500, TRIBUTE = 400;
 // 1.25: oyuncuların hanedanı: adı ve sancak rengi (ev sahibinin seçtiği)
 const dynName = () => (worldState.dyn && worldState.dyn.n) || 'Sancak';
 function syncRealmName() { KINGDOMS[0].n = dynName() + (worldState.realm ? ' Krallığı' : ' Hanesi'); }
-const realmLords = () => worldState.lords.filter(l => l.k === 0);
+const realmLords = () => worldState.lords.filter(l => l.k === 0 && !l.cu); // 1.83.0: yoldaş birliği lord sayılmaz
 function foundRealm(slot, how, k) {
   worldState.realm = 1; syncRealmName();
   wnews(how === 'rebel'
@@ -660,6 +662,11 @@ function finalizeBattleRewards(win, retreat) {
     const r = createEmptyRoster();
     for (const u of units) if (u.al === id && (!u.dead || u.fled) && r[u.troopKey] !== undefined) r[u.troopKey]++;
     for (const w of waves) if (w.al === id) for (const k in w.r) if (r[k] !== undefined) r[k] += w.r[k];
+    if (L.cu) { // 1.83.0: yoldaş birliği
+      if (cuFx(npcDef(L.npc), 'hekim')) for (const k in L.roster) if (r[k] !== undefined && L.roster[k] > r[k]) for (let q = L.roster[k] - r[k]; q > 0; q--) if (Math.random() < cuFx(npcDef(L.npc), 'hekim')) r[k]++;
+      const kk = (bxp.ak || {})['L' + id] || {}; L.bx = (L.bx || 0) + 10 * Object.values(kk).reduce((a, q) => a + q, 0);
+      L.roster = r; L.power = cuPow(L); if (!win && partyCount(L) < 3) killLord(L); continue;
+    }
     L.roster = r; L.power = calcRosterPower(r, 75);
     if (win) for (const s of slots) addRel(s, id, 3);
     if (!L.army && partyCount(L) < 3) killLord(L);

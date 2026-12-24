@@ -306,7 +306,7 @@ function stepCaravans(dt) {
     }
     // Düşman lordlar kervana saldırabilir
     for (const L of W.lords) {
-      if (L.dead || L.inS || L.army || (isPl ? !hostileToPlayer(L.k, cv.owner) : !atWar(L.k, cv.k))) continue;
+      if (L.dead || L.inS || L.army || L.cu || (isPl ? !hostileToPlayer(L.k, cv.owner) : !atWar(L.k, cv.k))) continue;
       if (Math.hypot(L.x - cv.x, L.z - cv.z) < 4.2 && cv.calm <= 0) {
         if (isPl) {
           cv.atk = { kind: 'lord', id: L.id, t: 20 };

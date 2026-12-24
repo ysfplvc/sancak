@@ -44,7 +44,7 @@ function initBeys() {
 function seatLandless(k) {
   for (const s of kingdomSeats(k)) {
     if (s.fief || beyOf(s) || kingSeat(k) === s) continue;
-    const L = worldState.lords.filter(l => l.k === k && !l.pr && !landsOf(l).length).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0];
+    const L = worldState.lords.filter(l => l.k === k && !l.pr && !l.cu && !landsOf(l).length).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0];
     if (!L) return;
     s.bey = L.id; L.home = s.id;
   }
@@ -59,6 +59,7 @@ const BEY_FX = {
 };
 const FX0 = { inc: 0, rel: 0, xp: 1, heal: 0, def: 0 };
 function beyFx(L) {
+  if (L && L.cu) { const d = npcDef(L.npc); return { ...FX0, xp: 1 + cuFx(d, 'asker'), heal: cuFx(d, 'hekim') }; } // 1.83.0: yoldaş birliği
   const d = L && L.npc !== undefined ? npcDef(L.npc) : null, F = d && BEY_FX[d.pr]; if (!F) return FX0;
   const v = (k, z) => F[k] ? F[k][d.lv - 1] : z;
   return { inc: v('inc', 0), rel: v('rel', 0), xp: v('xp', 1), heal: v('heal', 0), def: v('def', 0) };
@@ -196,7 +197,7 @@ function economyDay() {
     } else if (s.owner > 0 && !s.fief) { W.ktr[s.owner] += g - garWage(s); if (W.ktr[s.owner] < 0) { W.ktr[s.owner] = 0; if (rosterTotal(s.gar) > 6) drop1(s.gar); } }
     drillGar(s, B);
   }
-  for (const L of W.lords) if (!L.dead && !L.pr) lordDay(L);
+  for (const L of W.lords) if (!L.dead && !L.pr) (L.cu ? cuDay : lordDay)(L);
   for (const k of AI_KS) crownDay(k);
   for (const sl of [0, 1]) {
     const ps = PL(sl); if (mode === 'solo' && sl) continue;

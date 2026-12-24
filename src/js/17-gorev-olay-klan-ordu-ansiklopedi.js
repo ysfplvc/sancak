@@ -147,9 +147,7 @@ function renderClan() {
   h += `<span>🔷 Nüfuz</span><b>${(ps.inf || 0).toFixed(1)} (+${infDay.toFixed(1)}/gün)</b></div>
     <div style="font-size:11px;opacity:.7;margin-top:6px">Bir sefer günü 15 saniyedir. Altın yetmezse maaş borcu birikir; 3 gün içinde ödenmezse moral düşer ve askerler birlikten ayrılır. Nüfuz yemin etmişken ya da krallık kurmuşken zaferlerden ve tımarlardan gelir.</div></div>`;
   // 1.48.0: yoldaşlar
-  h += `<div class="sec-h">🧭 Yoldaşlar (${cmpCnt(ms)}/${CMP_MAX})</div>`;
-  h += cmpList(ms).length ? cmpList(ms).map(c => { const d = npcDef(c.i); return d ? `<div class="list-row"><b>${d.P.ic} ${d.n}</b> <small>· ${d.P.n} ${'★'.repeat(d.lv)}</small><br><small style="opacity:.85">${cmpEffTxt(d)} ${c.i === STORY_CMP ? 'Çocukluk arkadaşın: ücret istemez, yoldaş sınırına girmez.' : `Günlük ücret ${CMP_WAGE[d.lv]}🪙.`}</small></div>` : ''; }).join('')
-    : '<div class="list-row"><small style="opacity:.85">Yanında yoldaş yok. Şehir ve kale hanlarında iş arayan askerler, tüccarlar, hekimler, mühendisler ve soylular bulunur.</small></div>';
+  h += cmpClanHtml(ms); // 1.83.0: konuş, teçhizat, birlik (12i)
   h += lawHtml(ms); // 1.55.0: krallık yasaları
   h += `<div class="list-row"><span>${SEASON_IC[seasonIdx()]} Mevsim</span><small>${SEASON_FX[seasonIdx()]}</small></div>`; // 1.57.0
   h += achHtml(ms); // 1.57.0: başarımlar
@@ -202,7 +200,7 @@ function renderEncy() {
   let h = '';
   if (encyTab === 'R') h = guideHtml(row); // 1.68.0: rehber
   else if (encyTab === 'L') {
-    const ls = W.lords.slice().sort((a, b) => a.k - b.k || a.n.localeCompare(b.n, 'tr'));
+    const ls = W.lords.filter(l => !l.cu).sort((a, b) => a.k - b.k || a.n.localeCompare(b.n, 'tr'));
     for (const L of ls) {
       const kin = KINGDOMS[L.k] ? KINGDOMS[L.k].n : '';
       const home = SETTLEMENTS.find(x => x.id === L.home), inS = L.inS && SETTLEMENTS.find(x => x.id === L.inS - 1);
@@ -229,7 +227,7 @@ function renderEncy() {
       NPC_DEFS.forEach((_, i) => {
         const d = npcDef(i); if (!d || d.pr !== pr || (i === STORY_CMP && mode !== 'solo')) return;
         const by = cmpHiredBy(i), lord = cmpIsLord(i), inn = SETTLEMENTS.find(x => x.id === npcTavernOf(i));
-        const where = lord ? 'Lord oldu (Sancak beyi)' : by !== undefined ? `${names[by]} yoldaşı` : inn ? `${inn.name} hanında` : 'Yolda';
+        const where = lord ? 'Lord oldu (Sancak beyi)' : by !== undefined ? `${names[by]} yoldaşı${cmpUnit(i) ? ', kendi birliğinin başında' : ''}` : inn ? `${inn.name} hanında` : 'Yolda';
         h += row(`${P.ic} ${d.n}`, `${'★'.repeat(d.lv)}${'☆'.repeat(3 - d.lv)} · ${where}`,
           `Meslek: ${P.n} · ustalık ${d.lv}/3<br>${cmpEffTxt(d)}<br>Nerede: ${where}${by === undefined && !lord ? ' (10 günde bir başka hana geçer)' : ''}<br>Ücret: ${i === STORY_CMP ? 'istemez' : CMP_WAGE[d.lv] + '🪙/gün'}<br><i>“${d.bio}”</i>`);
       });
@@ -248,7 +246,7 @@ function renderEncy() {
     for (let k = 0; k < KINGDOMS.length; k++) {
       const K = KINGDOMS[k];
       const seats = SETTLEMENTS.filter(x => x.type !== 'village' && x.owner === k), vil = SETTLEMENTS.filter(x => x.type === 'village' && x.owner === k);
-      const lords = W.lords.filter(l => l.k === k && !l.dead);
+      const lords = W.lords.filter(l => l.k === k && !l.dead && !l.cu);
       const pow = lords.reduce((a, l) => a + l.power, 0);
       const wars = KINGDOMS.map((o, j) => j !== k && atWar(k, j) ? o.n : '').filter(Boolean);
       const fav = k ? kFavor(ms, k) : 0;

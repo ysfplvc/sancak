@@ -721,7 +721,7 @@ function renderWorldMap(elapsed) {
   }
 
   for (const p of worldState.parties) {
-    if (p.slot === 1 && mode === 'solo' && !cmpList(0).some(c => c.i === STORY_CMP)) continue; // 1.68.0: Kutay bey olunca yanında gezmez
+    if (p.slot === 1 && mode === 'solo') continue; // 1.82.0: tek kişilikte ikinci birlik yok
     if (p.inS) continue; // 1.4: yerleşkede konaklayan birlik haritada görünmez
     const k = 'wp' + p.slot;
     seen.add(k);
@@ -745,7 +745,7 @@ function renderWorldMap(elapsed) {
     if (L.dead || L.inS || !seesMap(L.x, L.z)) continue;
     const k = 'wl' + L.id;
     seen.add(k);
-    const pawn = getView(k, () => { const g = makeMapPawn(mat.roofK[L.k] || mat.roofRed, flagMat(L.k), L.id); g.scale.setScalar(1.25); return g; }, 'k' + L.k); // 1.81.0: krallık değiştirince rengi de değişir
+    const pawn = getView(k, () => { const g = L.cu ? makeMapPawn(L.cu === 2 ? mat.ally2 : mat.team[0], flagMat(0), L.id) : makeMapPawn(mat.roofK[L.k] || mat.roofRed, flagMat(L.k), L.id); g.scale.setScalar(L.cu ? 1 : 1.25); return g; }, 'k' + L.k + (L.cu ? 'c' + L.cu : '')); // 1.81.0: krallık değiştirince rengi de değişir
     const y = HWs(L.x, L.z);
     pawn.position.set(L.x, y + pawnGait(pawn, L.x, L.z), L.z);
     pawn.rotation.y = L.yaw || 0;
@@ -754,6 +754,7 @@ function renderWorldMap(elapsed) {
     const st = L.st === 'chase' ? (hostile ? '<span style="color:#fc8181">⚔️ Kovalıyor</span>' : '⚔️ Takipte') : (LST[L.st] || '');
     const cnt = L.count !== undefined ? L.count : partyCount(L);
     seen.add(k + 'L');
+    if (L.cu) { projectWorldLabel(k + 'L', L.x, y + 4.2, L.z, `<span style="color:${L.cu === 2 ? allyCol : KINGDOMS[0].c}">${npcDef(L.npc).P.ic} ${L.n}</span> (${cnt}) · ⚡${L.power}${mode === 'solo' && L.co === 'with' ? '' : `<br><span style="font-size:9.5px">${mode === 'solo' ? '' : names[L.cu - 1] + ' yoldaşı · '}${CU_ORD[L.co] ? CU_ORD[L.co][0] + ' ' + CU_ORD[L.co][2] : ''}</span>`}`, L.cu === 2 ? allyCol : KINGDOMS[0].c); continue; } // 1.83.0
     projectWorldLabel(k + 'L', L.x, y + 5.2, L.z,
       `<span style="color:${ownerCol(L.k)}">🛡️ ${L.n}</span> (${cnt}) · ⚡${L.power}<br><span style="font-size:9.5px">${KINGDOMS[L.k].n}${hostile ? ' · <span style="color:#fc8181">Düşman</span>' : ''}${st ? ' · ' + st : ''}</span>`,
       hostile ? '#fc8181' : ownerCol(L.k));
@@ -940,11 +941,11 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
   for (const u of ulist) {
     if (u.fled) continue; // 1.3: savaş alanından kaçan asker sahneden çıkar
     const key = 'u' + u.id; seen.add(key);
-    const pLk = u.player >= 0 ? plLook(u.player) : null;
+    const pLk = u.player >= 0 ? plLook(u.player) : u.cmp ? cmpLook(u.cmp - 1) : null; // 1.82.0: yoldaş üstündekilerle görünür
     if (pLk && u.arena) { if (siegeState.arena && siegeState.arena.sub === 'talim') pLk.wk = 'w1'; pLk.k = pLk.k || 'k1'; } // 1.76.0: arena tahta kalkanı ödünç verir
     const root = getView(key, () => {
       AS.kara = u.inn && u.troopKey === 'inf3' ? 2 : 0; // 1.81.0: handaki paralı asker koyu deri giyer
-      const r = makeSoldier(u.team, u.player >= 0, u.owner, u.troopKey, u.id, pLk ? pLk.wk : '', u.player < 0 && u.team === 0 ? walkKingdom : 0, pLk); AS.kara = 0;
+      const r = makeSoldier(u.team, !!pLk, u.owner, u.troopKey, u.cmp ? cmpSeed(u.cmp - 1) : u.id, pLk ? pLk.wk : '', !pLk && u.team === 0 ? walkKingdom : 0, pLk); AS.kara = 0;
       if (u.player >= 0 && u.id !== myId) r.add(nameSprite(names[u.player] || 'Müttefik'));
       else if (u.boss) { r.add(nameSprite('👑 ' + (u.bossName || bossName || 'Komutan'))); r.scale.setScalar(1.08); }
       else if (u.cmp) r.add(nameSprite(cmpTag(u))); // 1.57.0: yoldaşın adı başının üstünde

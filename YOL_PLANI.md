@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 24 Aralık 2026 · Şu anki sürüm: 1.81.0 (yayında) · Sıradaki: telefonda ve iki oyunculu deneme*
+*Son güncelleme: 25 Aralık 2026 · Şu anki sürüm: 1.84.0 (hazır, yayın onayı bekliyor; yayında 1.81.0) · Sıradaki: telefonda ve iki oyunculu deneme*
 
 ## Temel kararlar
 
@@ -40,6 +40,15 @@
 - İki gerçek telefonla co-op denenmedi.
 - Arena altın ödülü kapalı (1.45); maçlar 1.47.13'ten beri yeniden başlıyor, yalnız silah ustalığı veriyor.
 - Köylerde gezinti yok.
+
+## ✅ Yoldaşlar: teçhizat ve kendi birlikleri — 1.82.0–1.84.0 (yayın onayı bekliyor)
+
+- ✅ 1.82.0: Kutay haritada ayrı gezmez, baştan birliğin içindedir (Savaşçı). Yoldaşa silah, kalkan, zırh, at ve yay verilir; savaşta görünür ve işler. Handaki yoldaşlar kendi mütevazı eşyasıyla gelir (`11f-yoldas-techizat.js`).
+- ✅ 1.83.0: Klan 2. kademede 1 yoldaş birlik kurar, her kademede 1 tane daha (15 / 20 / 25 / 30 asker). Emirler: yanımda gel, asker topla, haydut avla, burada bekle. Kendi kesesi var; yenilince 3 gün sonra döner (`12i-yoldas-birligi.js`).
+- ✅ 1.84.0: Birlikler co-op'ta da çalışır; sınır her oyuncu için ayrı.
+- 🟡 İki gerçek cihazla denenmedi (misafir tarafı bilgisayarda taklit edilerek denendi).
+
+---
 
 ## ✅ Garnizon, beyler ve lord ekonomisi — 1.81.0 (yayında)
 

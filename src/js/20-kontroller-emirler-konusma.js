@@ -405,7 +405,7 @@ function worldTap(cx, cy) {
   talkWant = 0; talkWantC = 0; talkWantH = 0;
   if (pk && pk.k === 'L') {
     const L = worldState.lords.find(l => l.id === pk.id), me = worldState.parties[mySlot()];
-    if (L && me && Math.hypot(L.x - me.x, L.z - me.z) < 14) return openTalk('L', L.id);
+    if (L && me && (L.cu === mySlot() + 1 || Math.hypot(L.x - me.x, L.z - me.z) < 14)) return openTalk('L', L.id); // 1.83.0: kendi yoldaşına uzaktan da emir verilir
     talkWant = pk.id;
   }
   // 1.37: kervana dokununca yakınsa kervanbaşıyla konuşma açılır, uzaksa peşinden gider
@@ -518,6 +518,7 @@ function renderTalk() {
   } else if (talkUI.kd === 'L') {
     const L = worldState.lords.find(l => l.id === talkUI.id);
     if (!L || L.dead) return closeTalk();
+    if (L.cu) { const v = cuTalkView(ms, L); ({ title, role, text, info } = v); btn.push(...v.btn); } else {
     const hostile = hostileLord(L, ms), own = L.k === 0, liege = !isNemesis(L) && L.k > 0 && (ps.sworn === L.k || ps.merc === L.k);
     const r = lrel(ms, L.id), myPow = calcRosterPower(p.roster, moraleOf(ms)), cd = key => talkCd(ms, key) > 0;
     title = `🛡️ ${L.n}`; { const ld = landsOf(L).map(s => s.name).join(', '); role = `${L.k < 0 ? 'Bağımsız lord' : `Lord · ${KINGDOMS[L.k].n}`}${ld ? ` · ${ld} beyi` : L.k < 0 ? '' : ' · toprağı yok'} · ${perTag(L)}`; }
@@ -548,6 +549,7 @@ function renderTalk() {
       btn.push(['⚔️ Saldır', 'attack', false, 'btn danger']);
     }
     btn.push(...(talkUI.don ? [] : winBtns(ms, L))); // 1.49.0: lordu krallığına çek
+    }
   } else if (talkUI.kd === 'C') { // 1.37: kervanbaşı — ticaret ya da pusu
     const cv = (worldState.caravans || []).find(c => c.id === talkUI.id);
     if (!cv || cv.dead) return closeTalk();
@@ -598,6 +600,7 @@ function renderTalk() {
     const b = document.createElement('button'); b.className = cls || 'btn'; b.textContent = l; b.disabled = !!dis;
     b.onclick = () => {
       const tk = a !== 'attack' || isNemesis(lordById(talkUI.kd === 'L' ? talkUI.id : -1)) ? 0 : talkUI.kd === 'L' ? (worldState.lords.find(l => l.id === talkUI.id) || {}).k : talkUI.kd === 'C' ? ((worldState.caravans || []).find(c => c.id === talkUI.id) || {}).k : 0;
+      if (a === '@cu' || a === '@cg' || a.startsWith('@co:')) return cuTalkDo(a); // 1.83.0
       if (a === '@bag' || a === '@back') { talkUI.don = a === '@bag'; const tm = PL(mySlot()).tmsg; talkSeen = tm ? tm.n : 0; return renderTalk(); }
       if (a === 'dg') talkUI.don = false; // teşekkürü ana menüde okunur
       if (a === '@don') { const L = lordById(talkUI.id); closeTalk(); return gwOpen({ m: 'don', L }); } // 1.81.0

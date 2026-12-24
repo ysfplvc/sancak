@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.81.0**
+**Version: 1.84.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,20 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.84.0
+- **Companion parties in co-op:** each player has a separate limit. The guest gives orders, soldiers, gold and gear to their own companions; the other player's companions are only greeted.
+
+### 1.83.0
+- **Companions lead their own parties:** from clan tier 2 one companion, and one more with every tier (15 / 20 / 25 / 30 soldiers). Start one by talking to the companion or from the clan screen.
+- Orders: come with me, gather soldiers (buys village volunteers from the party's own purse), hunt bandits, wait here. A party avoids stronger enemy armies, and a party close to you joins your battles, also automatic ones.
+- The party pays its soldiers and its leader; when the purse is empty you pay. Professions work inside the companion's own party, and their support to your party stops meanwhile.
+- After a defeat the soldiers scatter and the companion returns after 3 days with all gear. Disbanding brings soldiers and gold back. A companion made bey takes the party along.
+
+### 1.82.0
+- **Kutay stays in your party** from the start as a warrior: tougher and stronger than other companions, but he has only a plain sword and clothes until you equip him. He no longer walks on the map as a separate party.
+- **Companion gear:** weapon, shield, armour, horse and bow slots. Tap an item in your bag to give it, tap theirs to take it back. Gear is visible and works in battle: with a horse they ride, with a bow they shoot. In sieges they fight on foot.
+- Companions from inns bring modest gear of their own. When one leaves, everything you gave returns to your bag.
 
 ### 1.81.0
 - Garrison screen: add or take soldiers of any type one by one or all at once, with infantry / archer / cavalry filters, powers and wages. You take soldiers only from your own places without a bey; other friendly garrisons only receive them.

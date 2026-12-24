@@ -52,6 +52,7 @@ function stepLords(dt) {
     if (L.dead) {
       if (L.pr) continue; // 1.53.0: esir lord yeni ordu kuramaz
       L.respawn -= dt;
+      if (L.cu) { if (L.respawn <= 0) cuBack(L, `🧭 ${L.n} toparlandı, yeniden yanında.`); continue; } // 1.83.0
       if (L.respawn <= 0) {
         if (L.k < 0) { // 1.81.0: bağımsız lord bir köyde yeniden toparlanır
           const v = SETTLEMENTS.filter(s => s.type === 'village')[(L.id * 13 + (W.day || 0)) % SETTLEMENTS.filter(s => s.type === 'village').length];
@@ -66,6 +67,7 @@ function stepLords(dt) {
       }
       continue;
     }
+    if (L.cu) { stepCu(L, dt); continue; } // 1.83.0: yoldaş birliği
     if (L.k < 0) { stepIndep(L, dt); continue; } // 1.81.0: bağımsız lord
     let home = SETTLEMENTS.find(s => s.id === L.home && s.owner === L.k);
     if (!home) { home = landsOf(L)[0] || nearestSeat(L.k, L.x, L.z); L.home = home ? home.id : -1; }
@@ -150,7 +152,7 @@ function stepLords(dt) {
     const A = W.lords[i]; if (A.dead) continue;
     for (let j = i + 1; j < W.lords.length; j++) {
       const B = W.lords[j];
-      if (B.dead || !atWar(A.k, B.k) || A.inS || B.inS || A.army || B.army) continue;
+      if (B.dead || !lordFoe(A, B) || A.inS || B.inS || A.army || B.army || cuShield(A) || cuShield(B)) continue;
       if (Math.hypot(A.x - B.x, A.z - B.z) < 4) lordBattle(A, B);
     }
   }
@@ -160,7 +162,7 @@ const playerBesieging = s => !!s.bld || worldState.parties.some(p => p.stv === s
 function lordDecide(L, home) {
   const W = worldState, P = W.parties;
   // 1) Yakındaki düşman oyuncu birlikleri: güçlüyse kovala, zayıfsa çekil
-  const near = L.calm > 0 ? [] : [0, 1].filter(sl => PL(sl).captive <= 0 && !P[sl].inS && hostileLord(L, sl) && (isNemesis(L) || lrel(sl, L.id) < 30) && Math.hypot(P[sl].x - L.x, P[sl].z - L.z) < 38);
+  const near = L.calm > 0 ? [] : activeSlots().filter(sl => PL(sl).captive <= 0 && !P[sl].inS && hostileLord(L, sl) && (isNemesis(L) || lrel(sl, L.id) < 30) && Math.hypot(P[sl].x - L.x, P[sl].z - L.z) < 38);
   if (near.length) {
     near.sort((a, b) => Math.hypot(P[a].x - L.x, P[a].z - L.z) - Math.hypot(P[b].x - L.x, P[b].z - L.z));
     const sl = near[0];
@@ -178,7 +180,7 @@ function lordDecide(L, home) {
   if (L.st === 'siege' || L.st === 'raid' || L.st === 'march' || L.st === 'flee' || L.st === 'rec') return;
   // 2) Yakındaki zayıf düşman lordunu avla
   for (const o of W.lords) {
-    if (o.dead || o.army || o.inS || !atWar(L.k, o.k)) continue;
+    if (o.dead || o.army || o.inS || !lordFoe(L, o) || cuShield(o)) continue;
     if (Math.hypot(o.x - L.x, o.z - L.z) < 40 && L.power > o.power * 1.25) { L.st = 'chase'; L.tgt = o.id; L.tgtL = 1; return; }
   }
   if (L.st === 'chase') L.st = 'idle';
@@ -253,8 +255,8 @@ function lordBattle(A, B) {
   shrinkRoster(w.roster, beyLoss(w, res.winLoss));
   shrinkRoster(l.roster, beyLoss(l, res.loseLoss));
   lordSpoils(w, l, nl - partyCount(l), nw - partyCount(w)); // 1.81.0: ganimet ve deneyim
-  if (nearAnyPlayer(w.x, w.z)) wnews(`⚔️ ${w.n} (${KINGDOMS[w.k].n}) sahada ${l.n} (${KINGDOMS[l.k].n}) ordusunu bozguna uğrattı.`);
-  if (partyCount(l) < 4) killLord(l);
+  if (nearAnyPlayer(w.x, w.z) || w.cu || l.cu) wnews(`⚔️ ${w.n} (${KINGDOMS[w.k].n}) sahada ${l.n} (${KINGDOMS[l.k].n}) ordusunu bozguna uğrattı.`);
+  if (partyCount(l) < 4 || l.cu) killLord(l);
   else { const h = nearestSeat(l.k, l.x, l.z); if (h) { l.st = 'flee'; l.tgt = h.id; } }
   w.st = 'idle';
 }
@@ -556,17 +558,8 @@ function stepWorld(dt) {
   }
   stepVassal(dt);
 
-  // Solo modda 2. Müttefik Birliği yapay zekâ hareketi
-  if (mode === 'solo' || !isCoopConnected()) {
-    if (botMode === 'FOLLOW') {
-      p1.tx = p0.x - 5.0;
-      p1.tz = p0.z + 4.2;
-    } else {
-      botPatrolAng += dt * 0.35;
-      p1.tx = Math.cos(botPatrolAng) * 42;
-      p1.tz = Math.sin(botPatrolAng) * 42;
-    }
-  }
+  // 1.82.0: tek kişilikte ikinci birlik yoktur (Kutay birliğinin içinde); kaydı oyuncunun yerinde durur
+  if (mode === 'solo') Object.assign(p1, { x: p0.x, z: p0.z, tx: p0.x, tz: p0.z, inS: 0 });
 
   navBudget = 3; // 1.21: kare başına en çok üç yol hesabı
   for (const p of worldState.parties) {
@@ -590,7 +583,7 @@ function stepWorld(dt) {
   const pow0 = calcRosterPower(p0.roster, moraleOf(0));
   const pow1 = calcRosterPower(p1.roster, moraleOf(1));
   // 1.4: yerleşkede konaklayan birlik haritada saldırıya açık değildir
-  const cap0 = PL(0).captive > 0 || !!p0.inS, cap1 = PL(1).captive > 0 || !!p1.inS;
+  const cap0 = PL(0).captive > 0 || !!p0.inS, cap1 = mode === 'solo' || PL(1).captive > 0 || !!p1.inS;
   const playersTogether = !cap0 && !cap1 && coDist() <= CO_NEAR;
 
   // Krallıklar ve lord orduları

@@ -12,6 +12,7 @@ const CMP_PROF = {
   muhendis: { n: 'Mühendis', ic: '🛠️', v: [0.25, 0.4, 0.6], d: p => `Kuşatma araçları (merdiven, koçbaşı, kule, mancınık) %${p} daha hızlı yapılır.` },
   soylu: { n: 'Soylu', ic: '👑', v: [0.15, 0.25, 0.4], d: p => `Zaferlerden kazanılan ün ve lordlarla iyi ilişki kazancı %${p} artar.` }
 };
+const CMP_SAV = { ...CMP_PROF.asker, n: 'Savaşçı' }; // 1.82.0: Kutay — öteki yoldaşlardan dayanıklı ve sert vurur
 const CMP_HIRE = [0, 180, 360, 600], CMP_WAGE = [0, 2, 3, 5];
 // [ad, meslek, ustalık, cinsiyet, selam, geçmişi, katılınca]
 const NPC_DEFS = [
@@ -33,15 +34,10 @@ const NPC_DEFS = [
   ['Kutay', 'asker', 1, 'm', 'Buradayım. O geceden beri nereye gidersen oradayım.', 'Yeşilova\'da birlikte büyüdük. O gece köyden yalnız ikimiz çıkabildik.', 'Birlikte başladık, birlikte bitireceğiz.']
 ];
 // 1.57.0: YOLDAŞLAR SAVAŞTA — komutanın yanında dövüşürler. Silahları mesleğe ve ustalığa göre; düşen yoldaş ölmez, yaralanır ve savaştan sonra yine yanındadır.
-const CMP_TROOP = { asker: ['inf3', 'inf4', 'inf5'], tuccar: ['inf1', 'inf2', 'inf2'], hekim: ['inf1', 'inf2', 'inf2'], muhendis: ['inf2', 'inf3', 'inf3'], soylu: ['inf2', 'inf3', 'inf4'] };
+// 1.82.0: canı, hasarı ve silahı üstündekilere göre (11f); 1.83.0: yakındaki birliğin yoldaşı da sahaya iner
 function spawnCompanions(slot) {
   const me = units.find(u => u.player === slot); if (!me) return;
-  cmpList(slot).forEach((c, k) => {
-    const d = npcDef(c.i); if (!d) return;
-    const tk = d.pr === 'asker' && d.g === 'f' ? 'rng2' : CMP_TROOP[d.pr][d.lv - 1], T = TROOP_TYPES[tk];
-    const u = newUnit(0, me.x + (k - 1) * 1.7, me.z - 2, { owner: slot, troopKey: tk, hp: Math.round(T.hp * (1.4 + 0.2 * d.lv)), dmg: Math.round(T.dmg * (1.05 + 0.08 * d.lv)), armor: T.armor + d.lv, formIdx: 90 + k });
-    u.cmp = c.i + 1; (bxp.cs || (bxp.cs = {}))[u.cmp] = slot; // 1.60.0: savaşa katılan yoldaş (rapor)
-  });
+  [...cmpList(slot).map(c => c.i), ...cuNear(slot).map(L => L.npc)].forEach((i, k) => { if (npcDef(i)) spawnCmp(slot, me, i, k, isSiegeMode); });
 }
 const cmpTag = u => { const d = npcDef(u.cmp - 1); return d ? d.P.ic + ' ' + d.n : '🤝 Yoldaş'; };
 // Yoldaşın emri: komutanının 11 m yakınına gelen düşmana dalar, yoksa yanında yürür; komutan düşünce serbestçe dövüşür
@@ -51,10 +47,10 @@ function cmpOrder(u, commander) {
   if (t && !t.dead && Math.hypot(t.x - commander.x, t.z - commander.z) < 11 && Math.hypot(t.x - u.x, t.z - u.z) < 16) return { c: 'charge', s: 1 };
   return { c: 'follow', s: 1 };
 }
-const npcDef = i => { const d = NPC_DEFS[i]; return d && { i, n: d[0], pr: d[1], lv: d[2], g: d[3], hi: d[4], bio: d[5], join: d[6], P: CMP_PROF[d[1]] }; };
-const cmpList = slot => { const ps = PL(slot); return (ps && Array.isArray(ps.cmp)) ? ps.cmp : []; };
-const cmpCnt = slot => cmpList(slot).filter(c => c.i !== STORY_CMP).length;
-const cmpHiredBy = i => [0, 1].find(sl => cmpList(sl).some(c => c.i === i));
+const npcDef = i => { const d = NPC_DEFS[i]; return d && { i, n: d[0], pr: d[1], lv: d[2], g: d[3], hi: d[4], bio: d[5], join: d[6], P: i === STORY_CMP ? CMP_SAV : CMP_PROF[d[1]] }; };
+const cmpList = slot => cmpAll(slot).filter(c => !c.u); // yanında olanlar; 1.83.0: kendi birliğini yöneten (c.u) burada sayılmaz
+const cmpCnt = slot => cmpAll(slot).filter(c => c.i !== STORY_CMP).length;
+const cmpHiredBy = i => [0, 1].find(sl => cmpAll(sl).some(c => c.i === i));
 // meslekteki en usta yoldaşın etkisi (aynı meslekten ikinci yoldaş etkiyi büyütmez)
 function cmpB(slot, pr) {
   if (slot !== 0 && slot !== 1) return 0;
@@ -92,13 +88,13 @@ function cmpAct(slot, act, arg, say, pay, s) {
     say(`${d.P.ic} ${d.n} sancağına katıldı!`);
     wnews(`${d.P.ic} ${d.n} (${d.P.n}), ${names[slot]} komutanın yanına katıldı.`);
   } else if (act === 'fire' && i !== STORY_CMP) {
-    const k = ps.cmp.findIndex(c => c.i === i); if (k < 0) return;
-    ps.cmp.splice(k, 1); say(`👋 ${d.n} yanından ayrıldı.`);
+    const k = ps.cmp.findIndex(c => c.i === i); if (k < 0) return; if (ps.cmp[k].u) return say(`${d.n} birliğinin başında. Önce birliğini dağıt.`);
+    ps.cmp.splice(k, 1); const g = cmpReturnGear(slot, i); say(`👋 ${d.n} yanından ayrıldı.${g ? ` Verdiğin ${g} eşya çantana döndü.` : ''}`);
   }
 }
 // Tavernanın paneline eklenen bölüm (renderVenue içinden)
 function cmpTavernHtml(sl, sid) {
-  const here = npcsAt(sid), mine = cmpList(sl), row = (t, n, b) => `<div class="list-row"><div class="rh"><span><b>${t}</b>${n ? `<br><small style="opacity:.85">${n}</small>` : ''}</span>${b}</div></div>`;
+  const here = npcsAt(sid), mine = cmpAll(sl), row = (t, n, b) => `<div class="list-row"><div class="rh"><span><b>${t}</b>${n ? `<br><small style="opacity:.85">${n}</small>` : ''}</span>${b}</div></div>`;
   let h = `<div class="sec-h">🗣️ Handakiler</div>`;
   if (!here.length) h += `<div class="list-row"><small style="opacity:.85">Bugün handa iş arayan kimse yok. Başka hanlara uğra ya da birkaç gün sonra yeniden gel.</small></div>`;
   for (const i of here) { const d = npcDef(i); h += row(`${d.P.ic} ${d.n}`, `${d.P.n} · ${'★'.repeat(d.lv)}${'☆'.repeat(3 - d.lv)}`, `<button class="btn xs primary" onclick="npcTalk(${i})">Konuş</button>`); }
@@ -115,7 +111,7 @@ let npcOpenI = -1, npcPage = 'hi';
 // 1.52.0: aynı çizici bütün konuşmalarda (lord, kral, kervanbaşı, haydut, demirci, pazarcı, hancı, paralı asker) kullanılır.
 // Tek bir küçük çizici vardır; tuval hangi pencere açıksa onun kutusuna taşınır. spec: { k: önbellek adı, t: birlik türü, kc: krallık rengi, team, seed }
 let npR = null, npScene = null, npCam = null, npModel = null, npFor = '', npRaf = 0, npLast = 0, npBox = null;
-const lordSpec = L => ({ k: 'L' + L.id + '_' + L.k, t: L.id === KARA_BEY ? 'cav4' : 'cav3', kc: L.k > 0 ? L.k : 0, team: L.k > 0 ? 1 : 0, seed: L.id * 5 + 1, mrc: L.k < 0 ? 1 : 0 }); // 1.81.0: bağımsız lord koyu deri giyer
+const lordSpec = L => L.npc !== undefined ? cmpSpec(L.npc) : ({ k: 'L' + L.id + '_' + L.k, t: L.id === KARA_BEY ? 'cav4' : 'cav3', kc: L.k > 0 ? L.k : 0, team: L.k > 0 ? 1 : 0, seed: L.id * 5 + 1, mrc: L.k < 0 ? 1 : 0 }); // 1.81.0: bağımsız lord koyu deri giyer
 const kingSpec = k => ({ k: 'K' + k, t: 'cav3', kc: k, team: 1, seed: k * 11, crown: 1 }); // yüzü görünsün diye açık miğfer + altın taç
 // 1.81.0: portrede kollar gövdenin yanında, dirsekler hafif bükük durur (yeni dar gövdede eski açı kolları gövdenin içine sokuyordu)
 function kolSarkit(v) {
@@ -137,8 +133,8 @@ function talkPortrait(boxId, spec) {
       const rim = new THREE.DirectionalLight(0x9fb8ff, 0.8); rim.position.set(-2, 2.2, -1.5); npScene.add(rim);
       const fill = new THREE.DirectionalLight(0xfff0dc, 1.1); fill.position.set(-0.4, 0.8, 3); npScene.add(fill);
       npCam = new THREE.PerspectiveCamera(26, 240 / 300, 0.1, 20);
-      if (AS.ok) { npCam.position.set(0.3, 1.62, 2.15); npCam.lookAt(0, 1.47, 0); } else { npCam.position.set(0.4, 1.62, 3.15); npCam.lookAt(0, 1.52, 0); }
     }
+    if (spec.full) { npCam.position.set(1.9, 1.35, 4.75); npCam.lookAt(0, 0.99, 0); } else if (AS.ok) { npCam.position.set(0.3, 1.62, 2.15); npCam.lookAt(0, 1.47, 0); } else { npCam.position.set(0.4, 1.62, 3.15); npCam.lookAt(0, 1.52, 0); }
     const box = $(boxId); if (!box) return;
     box.classList.remove('npc-noimg');
     if (npR.domElement.parentNode !== box) box.prepend(npR.domElement);
@@ -146,10 +142,11 @@ function talkPortrait(boxId, spec) {
     if (npFor !== spec.k) {
       if (npModel) npScene.remove(npModel);
       AS.kara = spec.dk ? 1 : spec.mrc ? 2 : 0;
-      npModel = spec.pl ? makeSoldier(0, true, spec.pl - 1, 'inf5', 0, 'w1', 0) : makeSoldier(spec.team || 0, false, 0, spec.t, spec.seed || 0, 'w1', spec.kc || 0);
+      npModel = spec.cmp !== undefined ? makeSoldier(0, true, 0, cmpStats(spec.cmp).tk, spec.seed, 'w1', 0, cmpLook(spec.cmp)) : spec.pl ? makeSoldier(0, true, spec.pl - 1, 'inf5', 0, 'w1', 0) : makeSoldier(spec.team || 0, false, 0, spec.t, spec.seed || 0, 'w1', spec.kc || 0);
       AS.kara = 0;
       const v = npModel.userData; if (v.lod) asShow(v, false);
       for (const g of [v.swordGroup, v.sh, v.bowGroup, v.hammer, v.trainG, v.trainSh]) if (g) g.visible = false;
+      if (spec.full) { v.swordGroup.visible = true; v.sh.visible = v.hasSh; v.bowGroup.visible = !!cmpEq(spec.cmp).b; stowGear(v, true, false, true); } // 1.82.0: teçhizat penceresinde silahlar belde ve sırtta
       if (spec.dk) npModel.traverse(o => { if (o.material === mat.team[1] || o.material === mat.teamDark[1]) o.material = mat.bandit; }); // 1.77.0: Kara Sancak kara giyer
       kolSarkit(v);
       if (spec.crown && v.head) { // taç: miğferin çevresinde altın halka ve dişler
@@ -175,7 +172,7 @@ function talkPortrait(boxId, spec) {
     npRaf = requestAnimationFrame(loop);
   } catch (e) { const box = $(boxId); if (box) box.classList.add('npc-noimg'); }
 }
-const npcPortrait = i => talkPortrait('npcPic', { k: 'n' + i, t: 'civn' + i, seed: i * 7 + 3 });
+const npcPortrait = i => talkPortrait('npcPic', cmpOwner(i) !== undefined ? cmpSpec(i) : { k: 'n' + i, t: 'civn' + i, seed: i * 7 + 3 });
 function npcTalk(i) {
   let m = $('npcModal');
   if (!m) {
@@ -186,7 +183,7 @@ function npcTalk(i) {
       </div><div id="npcOpts" class="npc-opts"></div></div>`;
     document.body.appendChild(m);
   }
-  npcOpenI = i; npcPage = cmpList(mySlot()).some(c => c.i === i) ? 'mine' : 'hi'; m.classList.remove('hidden'); renderNpc(); npcPortrait(i);
+  npcOpenI = i; npcPage = cmpAll(mySlot()).some(c => c.i === i) ? 'mine' : 'hi'; m.classList.remove('hidden'); renderNpc(); npcPortrait(i);
 }
 window.npcTalk = npcTalk;
 function npcClose() { npcOpenI = -1; const m = $('npcModal'); if (m) m.classList.add('hidden'); if (venueOpen && !$('venueModal').classList.contains('hidden')) venuePortrait(); }
@@ -194,7 +191,9 @@ function npcPick(p) {
   const sl = mySlot();
   if (p === 'bye') return npcClose();
   if (p === 'hire') { npcPage = 'wait'; venueDo('hire', String(npcOpenI)); setTimeout(renderNpc, 150); setTimeout(renderNpc, 900); return; }
-  if (p === 'fire2') { venueDo('fire', String(npcOpenI)); npcPage = 'gone'; }
+  if (p === 'gear') return cgOpen(npcOpenI);
+  if (p === 'unit') { const i = npcOpenI; if (cmpUnit(i)) { npcClose(); return cuOpen(i); } return cuNew(i); } // 1.83.0
+  if (p === 'fire2') { const act = 'cf_' + npcOpenI; if (mode === 'client') send({ t: 'partyAct', act }); else handlePartyManage(0, act); npcPage = 'gone'; }
   else npcPage = p;
   renderNpc();
 }
@@ -202,17 +201,17 @@ window.npcPick = npcPick;
 function renderNpc() {
   const m = $('npcModal'); if (!m || npcOpenI < 0) return;
   const d = npcDef(npcOpenI); if (!d) return npcClose();
-  const sl = mySlot(), ps = PL(sl), mine = cmpList(sl).some(c => c.i === d.i), full = cmpCnt(sl) >= CMP_MAX, cost = cmpHireCost(sl, d), wage = CMP_WAGE[d.lv];
+  const sl = mySlot(), ps = PL(sl), mine = cmpAll(sl).some(c => c.i === d.i), full = cmpCnt(sl) >= CMP_MAX, cost = cmpHireCost(sl, d), wage = CMP_WAGE[d.lv];
   if (npcPage === 'wait' && mine) npcPage = 'joined';
   const L = {
     hi: d.hi, bio: d.bio, bio2: d.bio + ' ' + d.join, job: `${cmpEffTxt(d)} Ustalığım: ${'★'.repeat(d.lv)}${'☆'.repeat(3 - d.lv)}.`,
     offer: `Sancağına katılırım. Şimdi ${cost}🪙 peşin, sonra her gün ${wage}🪙 ücret. Anlaştık mı?`,
     wait: 'Peki… (kese uzatılıyor)', joined: d.join, mine: d.i === STORY_CMP ? d.hi : 'Emrindeyim, komutan. Ne buyurursun?',
-    how: `${cmpEffTxt(d)} Yolumuz uzun ama gönlüm rahat.`, fire: 'Yollarımızı ayırmak mı istiyorsun? Emin misin?', gone: 'Hakkını helal et. Beni yine hanlarda bulursun.'
+    how: cmpUnit(d.i) ? `Birliğimin başındayım; kendi birliğimde ${cuFxTxt(d)}.` : `${cmpEffTxt(d)} Yolumuz uzun ama gönlüm rahat.`, fire: 'Yollarımızı ayırmak mı istiyorsun? Emin misin?', gone: 'Hakkını helal et. Beni yine hanlarda bulursun.'
   };
   const btn = (lab, p, cls = 'btn') => `<button class="${cls}" onclick="npcPick('${p}')">${lab}</button>`;
   let o = '';
-  if (npcPage === 'mine' || npcPage === 'how' || npcPage === 'bio2') o = btn('Nasıl gidiyor?', 'how') + (d.i === STORY_CMP ? btn('O geceyi hatırlıyor musun?', 'bio2') : btn('Yollarımız ayrılsın', 'fire')) + btn('Devam edelim', 'bye', 'btn primary');
+  if (npcPage === 'mine' || npcPage === 'how' || npcPage === 'bio2') o = btn('🎒 Teçhizatını ver', 'gear', 'btn info cu-2') + (!cmpUnit(d.i) ? btn('🚩 Kendi birliğini kur', 'unit', cuFormErr(sl, d.i) ? 'btn cu-2' : 'btn info cu-2') : cmpUnit(d.i).dead ? '' : btn('🚩 Birliğini yönet', 'unit', 'btn info cu-2')) + btn('Nasıl gidiyor?', 'how') + (d.i === STORY_CMP ? btn('O geceyi hatırlıyor musun?', 'bio2') : cmpUnit(d.i) ? '' : btn('Yollarımız ayrılsın', 'fire')) + btn('Devam edelim', 'bye', 'btn primary');
   else if (npcPage === 'fire') o = btn('Evet, ayrılalım', 'fire2', 'btn danger') + btn('Hayır, kal', 'mine', 'btn primary');
   else if (npcPage === 'gone' || npcPage === 'joined') o = btn('Kapat', 'bye', 'btn primary');
   else if (npcPage === 'wait') o = btn('Kapat', 'bye');

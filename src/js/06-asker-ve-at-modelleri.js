@@ -24,6 +24,7 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   // miğferler: keçe başlık / burunluklu / konik + zincir başlık / kapalı miğfer. Parçalar malzemeye göre birleşir.
   const tInfo = TROOP_TYPES[troopKey] || TROOP_TYPES.inf1;
   // 1.76.0: komutanın üstünde yalnız kuşandığı görünür (zırh, silah, kalkan, sadak)
+  const cmpL = isPlayer && look && look.npc !== undefined ? npcDef(look.npc) : null; // 1.82.0: teçhizatlı yoldaş
   const LK = isPlayer ? look || (portraitBare ? { w: '', k: '', a: '', b: '' } : plLook(ownerSlot)) : null;
   const tier = isPlayer ? { a1: 2, a2: 3, a3: 5 }[LK.a] || 1 : tInfo.tier;
   const wt = isPlayer ? { w1: 2, w2: 3, w3: 5 }[LK.w] || 1 : tier, stt = isPlayer ? { k2: 3, k3: 5 }[LK.k] || 2 : tier; // silah ve kalkan seviyesi
@@ -33,10 +34,10 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   const civ = !isPlayer && troopKey.startsWith('civ'); // 1.36: vatandaş (silahsız, zırhsız, renkli giysi)
   const hasSh = civ ? false : isPlayer ? !!LK.k && wk !== 'w2' : branch === 'inf'; // 1.80.0: mızrakçı da kalkanlı
   const two = isPlayer && wk === 'w2';
-  const fem = isPlayer ? plG[ownerSlot] === 'f' : troopKey === 'civf' || (troopKey.startsWith('civn') && npcDef(+troopKey.slice(4))?.g === 'f'); // 1.25: kadın komutan: sakal ve bıyık yok, örgülü saç
-  const ap = isPlayer ? plA[ownerSlot] || cleanAp() : null, FC = ap ? FACES[ap.f] : null;
+  const fem = cmpL ? cmpL.g === 'f' : isPlayer ? plG[ownerSlot] === 'f' : troopKey === 'civf' || (troopKey.startsWith('civn') && npcDef(+troopKey.slice(4))?.g === 'f'); // 1.25: kadın komutan: sakal ve bıyık yok, örgülü saç
+  const ap = isPlayer && !cmpL ? plA[ownerSlot] || cleanAp() : null, FC = ap ? FACES[ap.f] : null;
   const fv = seed % 4, beard = fem ? 0 : ap ? (ap.b ? 2 : 0) : Math.floor(seed / 4) % 3, hat = civ && !fem && seed % 3 === 0;
-  const VK = isPlayer ? 'P' + (fem ? 'f' : 'm') + ap.f + ap.h + ap.b + 't' + tier + (LK.b ? 'q' : '') + (portraitBare ? 'x' : '') : troopKey + '_' + fv + beard + (hat ? 'h' : '');
+  const VK = cmpL ? 'Q' + look.npc + 't' + tier + (LK.b ? 'q' : '') : isPlayer ? 'P' + (fem ? 'f' : 'm') + ap.f + ap.h + ap.b + 't' + tier + (LK.b ? 'q' : '') + (portraitBare ? 'x' : '') : troopKey + '_' + fv + beard + (hat ? 'h' : '');
   const tm = civ ? CIV_TM[seed % CIV_TM.length] : kc ? clothOf(kc)[0] : team === 0 ? (ownerSlot === 1 ? mat.ally2 : mat.team[0]) : mat.team[1];
   const td = civ ? CIV_TD[(seed >> 2) % CIV_TD.length] : kc ? clothOf(kc)[1] : team === 0 ? (ownerSlot === 1 ? mat.ally2Dark : mat.teamDark[0]) : mat.teamDark[1];
   const R = k => k === 'tm' ? tm : k === 'td' ? td : k === 'hair' ? (ap ? HAIR3[ap.h] : mat.hair[fv]) : k === 'skin' && FC ? SKIN5[FC.sk] : mat[k];
@@ -251,7 +252,7 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   sh.add(trainSh);
   foreL.add(sh);
 
-  const xbM = isXbK(troopKey) || (isPlayer && !!eqv(ownerSlot, 'b', 'hxb')); // 1.45: ağır arbalet kuşanan komutanın elinde de arbalet görünür
+  const xbM = isXbK(troopKey) || (cmpL ? !!(ITEMS[LK.b] || {}).hxb : isPlayer && !!eqv(ownerSlot, 'b', 'hxb')); // 1.45: ağır arbalet kuşanan komutanın elinde de arbalet görünür
   const bowGroup = new THREE.Group(); bowGroup.position.set(0, -0.32, 0); // 1.17: yay elin içinde; yönü her karede ayarlanır
   {
     const P = partList();
@@ -284,7 +285,7 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   let lod = null;
   if (yn) {
     const kr = AS.kara === 2 ? mat.leather.color : AS.kara ? mat.bandit.color : null; // 2: paralı asker, koyu deri (1.81.0)
-    lod = asBody(root, skel, asLook({ key: troopKey, seed, tier, civ, fem, hat, ap, quiver: branch === 'rng' || (isPlayer && !!LK.b), noble: troopKey.startsWith('civn') && npcDef(+troopKey.slice(4))?.pr === 'soylu', smith: troopKey === 'civs' || troopKey === 'civb', bare: isPlayer && !!portraitBare, tm: (kr || tm.color).clone(), td: (kr || td.color).clone() }));
+    lod = asBody(root, skel, asLook({ key: troopKey, npc: !!cmpL, seed, tier, civ, fem, hat, ap, quiver: branch === 'rng' || (isPlayer && !!LK.b), noble: troopKey.startsWith('civn') && npcDef(+troopKey.slice(4))?.pr === 'soylu', smith: troopKey === 'civs' || troopKey === 'civb', bare: isPlayer && !!portraitBare, tm: (kr || tm.color).clone(), td: (kr || td.color).clone() }));
   }
   else for (const mk in S) {
     const gk = 'sk' + VK + '|' + mk;

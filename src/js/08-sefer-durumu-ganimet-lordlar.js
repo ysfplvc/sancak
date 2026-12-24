@@ -1,7 +1,5 @@
 // ---------- DÜNYA HARİTASI, GÜÇ DENGELİ HAYDUT YAPAY ZEKÂSI & SEFER SİSTEMİ ----------
-let botMode = 'FOLLOW';
 let timeScale = 1; // 0.8: harita zamanını hızlandırma (1x / 2x / 4x)
-let botPatrolAng = 0;
 let worldZoom = 1.0;
 var editMode = false; // 1.47: yerleşim düzenleme modu (kuş bakışı, savaş sisi yok)
 
@@ -285,7 +283,7 @@ const mercWage = p => Math.round((3 + partyCount(p) * 0.3) * 2); // 1.58.0: pasi
 // İki oyuncu tek klanı paylaşır; klanın ünü en ünlü üyesinin ünüdür. Kademe kapasite verir ve kapıları açar.
 const TIER_REN = [0, 10, 40, 70, 120, 200];
 const TIER_N = ['Serseri bölük', 'Bölük', 'Hane', 'Soylu hane', 'Büyük hane', 'Hanedan'];
-const TIER_UNLOCK = ['', 'Paralı askerlik', 'Yemin ve köy tımarı', 'Kale tımarı ve krallık ilanı', '', ''];
+const TIER_UNLOCK = ['', 'Paralı askerlik', 'Yemin ve köy tımarı · 1 yoldaş birliği', 'Kale tımarı ve krallık ilanı · 2 yoldaş birliği', '3 yoldaş birliği', '4 yoldaş birliği'];
 const clanRen = () => mode === 'solo' ? PL(0).renown : Math.max(PL(0).renown, PL(1).renown);
 const clanTier = () => { const r = clanRen(); let t = 0; while (t < 5 && r >= TIER_REN[t + 1]) t++; return t; };
 const clanName = () => dynName() + (worldState.realm ? ' Hanedanı' : ' Hanesi');
@@ -301,13 +299,13 @@ const mapSpeed = p => partyBaseSpd(p) * loadSpdMul(p.slot) * moraleSpdOf(moraleO
 const armyK = slot => PL(slot).sworn || (worldState.realm ? 0 : -1);
 const armyOk = slot => armyK(slot) >= 0 && !(mode === 'solo' && slot === 1);
 function armyLords(slot) { const a = PL(slot).army; return a ? a.l.map(id => lordById(id)).filter(L => L && !L.dead) : []; }
-const armyPow = slot => armyLords(slot).reduce((t, L) => t + (L.power || 0), 0);
+const armyPow = slot => fieldLords(slot).reduce((t, L) => t + (L.power || 0), 0);
 const inAnyArmy = id => [0, 1].some(sl => PL(sl).army && PL(sl).army.l.includes(id));
 function callCost(slot, L) { const p = worldState.parties[slot]; return Math.round(4 + (L.power || 0) / 50 + Math.hypot(L.x - p.x, L.z - p.z) / 60); }
 function callableLords(slot) {
   const k = armyK(slot), p = worldState.parties[slot];
   if (k < 0) return [];
-  return worldState.lords.filter(L => !L.dead && L.k === k && !isNemesis(L) && !inAnyArmy(L.id) && L.st !== 'siege' && L.st !== 'raid' && Math.hypot(L.x - p.x, L.z - p.z) < 630)
+  return worldState.lords.filter(L => !L.dead && L.k === k && !L.cu && !isNemesis(L) && !inAnyArmy(L.id) && L.st !== 'siege' && L.st !== 'raid' && Math.hypot(L.x - p.x, L.z - p.z) < 630)
     .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
 }
 const COH_COST = 10, COH_GAIN = 25;
@@ -737,5 +735,5 @@ function peaceTerms(k) {
   }
   return out;
 }
-function killLord(L) { L.dead = 1; L.xp = L.bx = 0; L.respawn = 120; L.st = 'idle'; L.inS = 0; for (const s of SETTLEMENTS) if (s.bs === L.id) s.bs = 0; }
+function killLord(L) { if (L.cu) return cuDown(L); /* 1.83.0 */ L.dead = 1; L.xp = L.bx = 0; L.respawn = 120; L.st = 'idle'; L.inS = 0; for (const s of SETTLEMENTS) if (s.bs === L.id) s.bs = 0; }
 
