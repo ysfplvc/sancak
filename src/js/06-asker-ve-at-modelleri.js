@@ -19,20 +19,6 @@ function clothOf(k) {
   a.color.set(FLAG_BG[k]); b.color.set(FLAG_BG[k]).multiplyScalar(0.6);
   return (kingdomCloth[k] = [a, b]);
 }
-// 1.76.0: kalkanın yüzündeki sancak: bayrak resmi kalkan biçiminde kesilir (r: yuvarlak kalkanın yarıçapı, 0: üçgen kalkan)
-const flagFace = r => geo('shFlag' + r, () => {
-  let g;
-  if (r) g = new THREE.CircleGeometry(r * 0.93, 24);
-  else {
-    const s = new THREE.Shape(), k = 0.97;
-    s.moveTo(-0.29 * k, 0.31); s.lineTo(0.29 * k, 0.31); s.lineTo(0.29 * k, 0.02);
-    s.quadraticCurveTo(0.27 * k, -0.35, 0, -0.505); s.quadraticCurveTo(-0.27 * k, -0.35, -0.29 * k, 0.02); s.closePath();
-    g = new THREE.ShapeGeometry(s, 8); g.scale(1.08, 1.08, 1);
-  }
-  const p = g.attributes.position, uv = g.attributes.uv, h = r ? r * 2 : 0.74, y0 = r ? 0 : -0.01;
-  for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 + p.getX(i) / (h * 1.6), 0.5 + (p.getY(i) - y0) / h);
-  return g;
-});
 function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0, wk = 'w1', kc = 0, look = null) {
   // 1.9: yuvarlak hatlı gövde, yüz (göz, burun, sakal), seviyeye göre zırh: keten → gambeson → zincir → plaka;
   // miğferler: keçe başlık / burunluklu / konik + zincir başlık / kapalı miğfer. Parçalar malzemeye göre birleşir.
@@ -45,7 +31,7 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   const branch = isPlayer ? 'inf' : tInfo.branch;
   const isSpear = isPlayer ? wk === 'sp' : tInfo.wpn === 'spear';
   const civ = !isPlayer && troopKey.startsWith('civ'); // 1.36: vatandaş (silahsız, zırhsız, renkli giysi)
-  const hasSh = civ ? false : isPlayer ? !!LK.k && wk !== 'w2' && wk !== 'sp' : (branch === 'inf' && !isSpear);
+  const hasSh = civ ? false : isPlayer ? !!LK.k && wk !== 'w2' : branch === 'inf'; // 1.80.0: mızrakçı da kalkanlı
   const two = isPlayer && wk === 'w2';
   const fem = isPlayer ? plG[ownerSlot] === 'f' : troopKey === 'civf' || (troopKey.startsWith('civn') && npcDef(+troopKey.slice(4))?.g === 'f'); // 1.25: kadın komutan: sakal ve bıyık yok, örgülü saç
   const ap = isPlayer ? plA[ownerSlot] || cleanAp() : null, FC = ap ? FACES[ap.f] : null;
@@ -58,11 +44,12 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   const hm = tier >= 5 ? 'gold' : tier >= 2 ? 'metal' : 'leather';
   const trim = tier >= 4 ? 'gold' : 'metal';
 
+  const yn = !!AS.ok, SX = yn ? AS_LEN.sx : 0.36; // 1.80.0: yeni insanlar (06b)
   const root = new THREE.Group();
   // 1.11: iskelet — kalça, diz, bel, boyun, omuz, dirsek ve bilek kemikleri. Parçalar kemiğe bağlanır,
   // malzeme başına tek SkinnedMesh çizilir (eklem arttı ama çizim sayısı azaldı).
-  const BP = [[0, 0, 0, -1], [0.12, 0.86, 0, 0], [0, -0.47, 0, 1], [-0.12, 0.86, 0, 0], [0, -0.47, 0, 3], [0, 0.98, 0, 0], [0, 0.65, 0, 5],
-    [-0.36, 0.54, 0, 5], [0, -0.32, 0, 7], [0, -0.32, 0, 8], [0.36, 0.54, 0, 5], [0, -0.32, 0, 10], [0, -0.32, 0, 11]];
+  const BP = yn ? AS_BP : [[0, 0, 0, -1], [0.12, 0.86, 0, 0], [0, -0.47, 0, 1], [-0.12, 0.86, 0, 0], [0, -0.47, 0, 3], [0, 0.98, 0, 0], [0, 0.65, 0, 5],
+    [-SX, 0.54, 0, 5], [0, -0.32, 0, 7], [0, -0.32, 0, 8], [SX, 0.54, 0, 5], [0, -0.32, 0, 10], [0, -0.32, 0, 11]];
   const bones = BP.map(() => new THREE.Bone());
   BP.forEach(([x, y, z, p], i) => { bones[i].position.set(x, y, z); if (p >= 0) bones[p].add(bones[i]); });
   const [body, legL, shinL, legR, shinR, upper, head, armR, foreR, wristR, armL, foreL, wristL] = bones;
@@ -216,7 +203,7 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   // Sağ Kol & Kılıç / Mızrak
   armR.rotation.order = 'YXZ';
   armPart(7, 8, 9, -1);
-  const swordGroup = new THREE.Group();
+  const swordGroup = new THREE.Group(), bLen = two ? 1.32 : branch === 'rng' && !isPlayer ? 0.62 : 0.86 + wt * 0.03; // namlu boyu; 1.80.0: okçunun yan kılıcı kısa
   {
     const P = partList();
     if (isSpear) {
@@ -224,7 +211,7 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
       P.add('metal', CYL(0.032, 0.03, 0.12, 6), 0, -2.55, 0);
       P.add('metal', CONE(0.065, 0.36, 4), 0, -2.79, 0, Math.PI, 0, 0, 1, 1, 0.35);
     } else {
-      const bl = two ? 1.32 : 0.86 + wt * 0.03; // 1.10: çift elli kılıç uzun namlu, uzun kabza
+      const bl = bLen; // 1.10: çift elli kılıç uzun namlu, uzun kabza
       P.add('leather', CYL(0.026, 0.026, two ? 0.32 : 0.2, 6), 0, two ? -0.62 : -0.66, 0);
       P.add(wtrim, SPH(0.042), 0, two ? -0.45 : -0.55, 0);
       P.add(wtrim, BOX(two ? 0.4 : 0.28, 0.04, 0.06), 0, -0.78, 0);
@@ -232,16 +219,17 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
       P.add('metal', CONE(0.033, 0.13, 4), 0, -0.8 - bl - 0.065, 0, Math.PI, 0, 0, 1, 1, 0.3);
     }
     delete P.add;
-    addParts(swordGroup, 'wpn' + (isSpear ? 's' : two ? '2' : 'w') + wt, P, R);
+    addParts(swordGroup, 'wpn' + (isSpear ? 's' : two ? '2' : bLen < 0.7 ? 'k' : 'w') + wt, P, R);
   }
   // 1.36.11: arena talim silahı — silahla aynı boyda ve duruşta tahta kılıç / sopa; yalnız arenada görünür (gerçek silah arenada gizlenir)
   const trainG = new THREE.Group(); trainG.visible = false;
   if (isSpear) trainG.add(mesh(CYL(0.032, 0.032, 2.7, 6), mat.plank, 0, -1.2, 0));
   else {
-    const tbl = two ? 1.32 : 0.86 + wt * 0.03;
+    const tbl = bLen;
     trainG.add(mesh(CYL(0.026, 0.026, two ? 0.32 : 0.2, 6), mat.leather, 0, two ? -0.62 : -0.66, 0), mesh(BOX(two ? 0.34 : 0.22, 0.04, 0.06), mat.wood, 0, -0.78, 0), mesh(BOX(0.085, tbl, 0.034), mat.plank, 0, -0.8 - tbl / 2, 0));
   }
   swordGroup.add(trainG);
+  if (yn && !isSpear) swordGroup.scale.set(0.74, 1, 0.85); // 1.80.0: gerçek ölçülü ele göre ince kılıç
   swordGroup.position.y = 0.64; wristR.add(swordGroup);
   let hammer = null;
   if (troopKey === 'civs') { // 1.36.10: demirci çekici (sap + baş)
@@ -255,30 +243,11 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   armPart(10, 11, 12, 1);
   const sh = new THREE.Group(); sh.position.set(0.05, -0.1, 0.17);
   {
-    const P = partList(), fk = isPlayer || (team === 0 && !kc) ? 0 : kc || -1; // 1.76.0: senin, yoldaşlarının ve askerlerinin (gezintide nöbetçinin krallığının) sancağı
-    let fr = 0;
-    if (stt >= 4) {
-      // 4+: armalı üçgen (heater) kalkan
-      P.add('tm', HEATER(), 0, -0.02, 0, 0, 0, 0, 1.08, 1.08, 1);
-      if (fk < 0) {
-        P.add('td', BOX(0.13, 0.62, 0.012), 0, 0.0, 0.032);
-        P.add('td', BOX(0.58, 0.11, 0.012), 0, 0.17, 0.033);
-        P.add('gold', SPH(0.06), 0, 0.03, 0.04, 0, 0, 0, 1, 1, 0.6);
-      }
-    } else {
-      const r = 0.38 + stt * 0.025; fr = r;
-      P.add('tm', CYL(r, r, 0.05, 16), 0, 0, 0, Math.PI / 2);
-      P.add('wood', CYL(r + 0.02, r + 0.02, 0.03, 16), 0, 0, -0.02, Math.PI / 2); // 1.36.9: arkası ahşap
-      if (stt >= 3) P.add('metal', geo(`rim${r}`, () => new THREE.CylinderGeometry(r + 0.035, r + 0.035, 0.075, 16, 1, true)), 0, 0, -0.005, Math.PI / 2); // demir kenar şeridi
-      if (stt >= 2 && fk < 0) { P.add('td', BOX(r * 1.8, 0.08, 0.012), 0, 0, 0.031); P.add('td', BOX(0.08, r * 1.8, 0.012), 0, 0, 0.032); }
-      if (fk < 0) P.add('metal', SPH(0.08), 0, 0, 0.04, 0, 0, 0, 1, 1, 0.6);
-    }
-    delete P.add;
-    addParts(sh, 'sh' + Math.min(stt, 4) + (stt >= 4 ? '' : stt) + (fk < 0 ? '' : 'f'), P, R);
-    if (fk >= 0) { const ff = new THREE.Mesh(flagFace(fr), flagMat(fk)); ff.position.set(0, fr ? 0 : -0.02, fr ? 0.032 : 0.033); sh.add(ff); }
+    const fk = isPlayer || (team === 0 && !kc) ? 0 : kc || -1; // 1.76.0: senin, yoldaşlarının ve askerlerinin (gezintide nöbetçinin krallığının) sancağı
+    makeShield(sh, isSpear ? 'd' : stt >= 4 ? 'u' : 'y', stt, fk, R); // 1.80.0: 06c
   }
   const trainSh = new THREE.Group(); trainSh.visible = false; // 1.36.11: tahta talim kalkanı
-  { const d = mesh(CYL(0.4, 0.4, 0.06, 14), mat.plank); d.rotation.x = Math.PI / 2; const bs = mesh(SPH(0.075), mat.wood, 0, 0, 0.05); bs.scale.z = 0.6; const bar = mesh(BOX(0.7, 0.07, 0.02), mat.wood, 0, 0, 0.035); trainSh.add(d, bs, bar); }
+  { const d = mesh(CYL(0.3, 0.3, 0.05, 14), mat.plank); d.rotation.x = Math.PI / 2; const bs = mesh(SPH(0.075), mat.wood, 0, 0, 0.05); bs.scale.z = 0.6; const bar = mesh(BOX(0.52, 0.06, 0.02), mat.wood, 0, 0, 0.03); trainSh.add(d, bs, bar); }
   sh.add(trainSh);
   foreL.add(sh);
 
@@ -287,13 +256,13 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   {
     const P = partList();
     if (xbM) { // 1.36.8: ağır arbalet — dipçikli kundak, çelik yay kolu, kurma üzengisi, takılı ok ve tetik
-      P.add('wood', BOX(0.09, 0.1, 0.96), 0, 0, 0.08);                                         // kundak
-      P.add('wood', BOX(0.07, 0.15, 0.28), 0, -0.04, -0.44, 0.18, 0, 0);                       // omuz dipçiği
-      P.add('steelDark', BOX(0.98, 0.055, 0.065), 0, 0.025, 0.46);                             // çelik yay kolu
-      P.add('metal', BOX(0.18, 0.03, 0.16), 0, 0.025, 0.62);                                   // kurma üzengisi
-      P.add('feather', BOX(0.94, 0.014, 0.014), 0, 0.035, 0.26);                               // gerili kiriş
-      P.add('metal', BOX(0.03, 0.03, 0.44), 0, 0.065, 0.34);                                   // takılı ok
-      P.add('gold', CYL(0.035, 0.035, 0.09, 6), 0, -0.02, 0.14, 0, 0, Math.PI / 2);            // tetik mandalı
+      P.add('wood', BOX(0.055, 0.07, 0.80), 0, 0, -0.02);                                        // kundak
+      P.add('wood', BOX(0.05, 0.12, 0.20), 0, -0.03, -0.42, 0.18, 0, 0);                       // omuz dipçiği
+      for (const s of [1, -1]) P.add('steelDark', BOX(0.38, 0.045, 0.04), 0.18 * s, 0.02, 0.315, 0, 0.26 * s, 0);                             // çelik yay kolu
+      P.add('metal', BOX(0.12, 0.02, 0.10), 0, 0.02, 0.42);                                   // kurma üzengisi
+      for (const s of [1, -1]) P.add('feather', BOX(0.39, 0.008, 0.008), 0.18 * s, 0.04, 0.10, 0, -0.44 * s, 0);                              // gerili kiriş
+      P.add('metal', BOX(0.018, 0.018, 0.36), 0, 0.05, 0.20);                                  // takılı ok
+      P.add('steelDark', BOX(0.016, 0.02, 0.16), 0, -0.055, -0.22, -0.2, 0, 0);            // tetik mandalı
     } else {
       P.add('wood', CYL(0.026, 0.02, 0.68, 6), 0, 0.31, -0.04, -0.28, 0, 0);
       P.add('wood', CYL(0.02, 0.026, 0.68, 6), 0, -0.31, -0.04, 0.28, 0, 0);
@@ -311,16 +280,21 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   foreL.add(bowGroup);
 
   root.updateMatrixWorld(true);
-  const skel = new THREE.Skeleton(bones);
-  for (const mk in S) {
+  const skel = yn ? asSkel(bones) : new THREE.Skeleton(bones);
+  let lod = null;
+  if (yn) {
+    const kr = AS.kara ? mat.bandit.color : null;
+    lod = asBody(root, skel, asLook({ key: troopKey, seed, tier, civ, fem, hat, ap, quiver: branch === 'rng' || (isPlayer && !!LK.b), noble: troopKey.startsWith('civn') && npcDef(+troopKey.slice(4))?.pr === 'soylu', smith: troopKey === 'civs' || troopKey === 'civb', bare: isPlayer && !!portraitBare, tm: (kr || tm.color).clone(), td: (kr || td.color).clone() }));
+  }
+  else for (const mk in S) {
     const gk = 'sk' + VK + '|' + mk;
     const m = new THREE.SkinnedMesh(SGEO[gk] || (SGEO[gk] = skinGeo(S[mk])), R(mk));
     m.castShadow = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.6);
     root.add(m); m.bind(skel);
   }
 
-  const bTip = isSpear ? -2.9 : -0.8 - (two ? 1.32 : 0.86 + wt * 0.03) - 0.1, bMid = isSpear ? -2.2 : -0.95;
-  root.userData = { body, upper, head, legL, legR, shinL, shinR, armR, armL, foreR, foreL, wristR, wristL, swordGroup, sh, trainG, trainSh, bowGroup, hasSh, civ, smith: troopKey === 'civs', hammer, spear: isSpear, two, skel, bTip, bMid, walk: 0, spd: 0, lx: null, lz: 0 };
+  const bTip = isSpear ? -2.9 : -0.8 - bLen - 0.1, bMid = isSpear ? -2.2 : -0.95;
+  root.userData = { body, upper, head, legL, legR, shinL, shinR, armR, armL, foreR, foreL, wristR, wristL, swordGroup, sh, trainG, trainSh, bowGroup, hasSh, civ, smith: troopKey === 'civs', hammer, spear: isSpear, two, skel, lod, shX: SX, ...(yn ? { yn: 1, L1: AS_LEN.kol, L2: AS_LEN.onkol, abd: 0.13, hipD: 0.083, shY: 0.415, shZ: -0.012 } : {}), bTip, bMid, walk: 0, spd: 0, lx: null, lz: 0 };
   return root;
 }
 

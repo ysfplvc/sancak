@@ -803,7 +803,7 @@ function renderPartyModal() {
   treeGrid.innerHTML = '';
   const branches = [
     { title: '🛡️ PİYADE AĞACI (5 Seviye)', keys: ['inf1', 'inf2', 'inf3', 'inf4', 'inf5'] },
-    { title: '🔱 MIZRAK DALI (Yaya Er\'den)', keys: ['spr3', 'spr4', 'spr5'], note: 'Kalkansız, uzun menzil. Atlıya karşı ×1.6 vurur, hücum eden atı durdurur.' },
+    { title: '🔱 MIZRAK DALI (Yaya Er\'den)', keys: ['spr3', 'spr4', 'spr5'], note: 'Damla kalkan, uzun menzil. Atlıya karşı ×1.6 vurur, hücum eden atı durdurur.' },
     { title: '🏹 OKÇU AĞACI (3 Seviye)', keys: ['rng1', 'rng2', 'rng3'] },
     { title: '🎯 AĞIR ARBALET DALI (Kıdemli Okçu\'dan)', keys: ['hxb'], note: 'Kurması uzun, oku çok hızlı. Ağır zırhı ve kalkanı deler.' },
     { title: '🐎 ATLI AĞACI (5 Seviye)', keys: ['cav1', 'cav2', 'cav3', 'cav4', 'cav5'] }

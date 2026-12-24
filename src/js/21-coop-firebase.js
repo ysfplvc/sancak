@@ -176,6 +176,8 @@ function handleIncomingNetMessage(d) {
       inputs[1].mountReq = true;
     } else if (d.t === 'w') {
       inputs[1].wpnReq = true;
+    } else if (d.t === 'kal') { // 1.80.0: kalkan modu
+      inputs[1].shReq = true;
     } else if (d.t === 'ord') {
       if (d.o && d.o.inf && d.o.rng && d.o.cav) inputs[1].ord = d.o;
       inputs[1].holdFire = !!d.hf;
@@ -437,14 +439,14 @@ function drawPortrait(cv, g, ap, colKey) {
       const rim = new THREE.DirectionalLight(0x9fb8ff, 0.9); rim.position.set(-2, 2, -1.5); pScene.add(rim);
       const fill = new THREE.DirectionalLight(0xfff0dc, 1.5); fill.position.set(0.3, 0.6, 3); pScene.add(fill); // yüzün altını aydınlatır
       pCam = new THREE.PerspectiveCamera(24, cv.width / cv.height, 0.1, 20);
-      pCam.position.set(0.42, 1.76, 1.72); pCam.lookAt(0, 1.66, 0);
+      if (AS.ok) { pCam.position.set(0.32, 1.68, 1.28); pCam.lookAt(0, 1.6, 0); } else { pCam.position.set(0.42, 1.76, 1.72); pCam.lookAt(0, 1.66, 0); } // 1.80.0: yeni insanda baş biraz aşağıda
     }
     const C = DYN_COL[colKey] || DYN_COL.mavi, o1 = mat.team[0].color.getHex(), o2 = mat.teamDark[0].color.getHex(), og = plG[0], oa = plA[0];
     mat.team[0].color.setHex(C[1]); mat.teamDark[0].color.setHex(C[2]);
     plG[0] = g; plA[0] = cleanAp(ap); portraitBare = 1;
     if (pModel) pScene.remove(pModel);
     pModel = makeSoldier(0, true, 0, 'inf1', 1, 'w1');
-    const v = pModel.userData;
+    const v = pModel.userData; if (v.lod) asShow(v, false);
     v.armR.rotation.set(0.1, 0, 0.12); v.armL.rotation.set(0.1, 0, -0.12); v.swordGroup.visible = false; if (v.sh) v.sh.visible = false; if (v.bowGroup) v.bowGroup.visible = false;
     v.head.rotation.set(0.04, -0.12, 0);
     pModel.rotation.y = 0.2; pModel.updateMatrixWorld(true);

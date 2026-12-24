@@ -30,13 +30,13 @@ const TRAIT_MAX = 10;
 // ---------- 1.10: SİLAH YETENEKLERİ ----------
 // Kullandıkça artar (0-100). Her puan saldırı hızını %0,4 (okçulukta %0,6), hasarı %0,2 artırır.
 const WSK = [
-  { k: 't1', n: 'Tek elli kılıç', ic: '🗡️', base: 1.35, d: 'Kılıç ve kalkan: dengeli; kalkanla itebilirsin.' },
+  { k: 't1', n: 'Tek elli kılıç', ic: '🗡️', base: 1.35, d: 'Kalkanla dengeli ve korumalı; kalkanı indirince iki elle %20 daha ağır vurur.' },
   { k: 't2', n: 'Çift elli kılıç', ic: '⚔️', base: 1.1, d: 'Kalkansız ve yavaş ama %35 daha ağır vurur.' },
-  { k: 'mz', n: 'Mızrak', ic: '🔱', base: 1.2, d: 'Yayayken uzun menzil; atlıya karşı çok güçlü.' },
+  { k: 'mz', n: 'Mızrak', ic: '🔱', base: 1.2, d: 'Yayayken uzun menzil; atlıya karşı çok güçlü. İki elle biraz daha uzağa ve %15 daha ağır.' },
   { k: 'kg', n: 'Kargı', ic: '🏇', base: 1.2, d: 'Atlıyken mızrak: daha uzun menzil, hıza göre ağır hücum darbesi.' },
   { k: 'ok', n: 'Okçuluk', ic: '🏹', base: 0.8, d: 'Yay çekme ve atış hızı, ok hasarı.' }
 ];
-const WSEL = { w1: 'Kılıç (+ kalkan)', w2: 'Çift elli kılıç', sp: 'Mızrak / kargı' };
+const WSEL = { w1: 'Kılıç', w2: 'Çift elli kılıç (kalkansız)', sp: 'Mızrak / kargı' };
 // 1.76.0: çift elli kılıç ve mızrak başta yoktur, demirciden bir kez alınır
 const WBUY = { w2: { n: 'Çift Elli Kılıç', d: 'Kalkansız ve yavaş ama %35 daha ağır vurur.', p: 220 }, sp: { n: 'Mızrak / Kargı', d: 'Uzun menzil; atlıya karşı ve at üstünde hücumda çok güçlü.', p: 140 } };
 const wselOf = slot => { const ps = PL(slot); return WSEL[ps.wsel] && (ps.wsel === 'w1' || (ps.own || {})[ps.wsel]) ? ps.wsel : 'w1'; };
@@ -44,7 +44,22 @@ const wsOf = slot => { const p = PL(slot); return p.ws || (p.ws = { t1: 0, t2: 0
 const wsKind = u => u.rangedMode ? 'ok' : u.wk === 'w2' ? 't2' : u.wk === 'sp' ? (u.mounted ? 'kg' : 'mz') : 't1';
 const wsSpd = (k, v) => WSK.find(x => x.k === k).base * (1 + v * (k === 'ok' ? 0.006 : 0.004));
 // 1.10.1: yapay zekâ askerinin hızı seviyesine bağlı (acemi %86, muhafız %102); lordlar ve komutanlar %100
-const atkSpd = u => u.player >= 0 ? wsSpd(wsKind(u), wsOf(u.player)[wsKind(u)] || 0) : (u.boss ? 1 : 0.82 + (u.tier || 1) * 0.04);
+const atkSpd = u => u.player >= 0 ? wsSpd(wsKind(u), wsOf(u.player)[wsKind(u)] || 0) * (u.wk === 'w1' && ikiEl(u) ? IKI_HIZ : 1) : (u.boss ? 1 : 0.82 + (u.tier || 1) * 0.04);
+// 1.80.0: kalkan modu. eqSh: elde kalkan olabilir (kuşanılmış ve silah tek elle tutulabiliyor), shOff: oyuncu kalkanı sırtına astı.
+// Yaya ve kalkansız komutan kılıcı ya da mızrağı iki elle tutar: daha ağır vurur ama korumasızdır.
+const shSync = u => { u.shield = u.eqSh && !u.shOff ? 1 : 0; };
+const ikiEl = u => u.player >= 0 && !u.shield && !u.mounted && !u.rangedMode && u.wk !== 'w2';
+const IKI_HASAR = { w1: 1.2, sp: 1.15 }, IKI_HIZ = 0.93, IKI_MENZIL = 0.2; // hasar çarpanı, kılıcın hız çarpanı, mızrağın ek menzili
+function shToggle(u) {
+  const say = t => { if (u.player === 0 && mode !== 'client') showToast(t); };
+  if (u.wk === 'w2') return say('⚔️ Çift elli kılıçla kalkan taşınmaz. Silahını Komutan sayfasından değiştirebilirsin.');
+  if (!u.eqSh) return say('🛡️ Kalkanın yok: demirciden al ya da yağmada bul');
+  if (siegeState.arena && siegeState.arena.sub === 'talim') return say('🛡️ Bu ders kalkanla yapılır');
+  if (u.rangedMode) { u.rangedMode = 0; u.drawing = 0; u.drw = 0; u.shOff = 0; } else u.shOff = u.shOff ? 0 : 1; // yaydan doğrudan kalkana geçilir
+  u.block = 0; shSync(u);
+  const sp = u.wk === 'sp';
+  say(u.shield ? (sp ? '🛡️ Mızrak ve kalkan' : '🛡️ Kılıç ve kalkan') : u.mounted ? '🛡️ Kalkan sırtta' : sp ? '🔱 Mızrak iki elde: daha ağır, korumasız' : '⚔️ Kılıç iki elde: daha ağır, korumasız');
+}
 const wsDmg = u => 1 + (wsOf(u.player)[wsKind(u)] || 0) * 0.002;
 function gainWs(u, dmg) {
   const ws = wsOf(u.player), k = wsKind(u), old = ws[k] || 0;

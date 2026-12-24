@@ -174,7 +174,7 @@ function balOperate(u, inp, dt) {
   const S = siegeState, i = u.onBal - 1, B = S.bal && S.bal[i], P = balSpots()[i];
   if (!B || !P || B.user !== u.id) { u.onBal = 0; return false; }
   u.x = P.sx; u.z = P.slz * S.sw; u.vx = u.vz = 0; u.yOffset = P.y; u.block = 0; u.drawing = 0; u.drw = 0; u.rangedMode = 0; u.qAtk = 0;
-  inp.wpnReq = false;
+  inp.wpnReq = inp.shReq = false;
   B.yaw = turnTo(B.yaw, balClampYaw(balLocalYaw(inp.ay ?? inp.aim)), 6 * dt);
   B.pitch = clamp(inp.ap ?? 0, -0.55, 0.45);
   u.aim = u.yaw = balWorldYaw(B.yaw);

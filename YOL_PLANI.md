@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 23 Aralık 2026 · Şu anki sürüm: 1.79.0 (yayında) · Sıradaki: asker ve karakter için tek örnek*
+*Son güncelleme: 24 Aralık 2026 · Şu anki sürüm: 1.80.0 (yayında) · Sıradaki: telefonda ve iki oyunculu deneme*
 
 ## Temel kararlar
 
@@ -40,6 +40,20 @@
 - İki gerçek telefonla co-op denenmedi.
 - Arena altın ödülü kapalı (1.45); maçlar 1.47.13'ten beri yeniden başlıyor, yalnız silah ustalığı veriyor.
 - Köylerde gezinti yok.
+
+## ✅ Yeni insanlar ve silah duruşları — 1.80.0 (yayında)
+- ✅ Bütün insanlar yeni: 5 asker kademesi, okçu, arbaletçi, mızrakçı, süvari, komutan (kadın ve erkek), halk, demirci, hancı, soylular, konuşma portreleri ve karakter yaratma. Kademe 4–5 miğferleri açık, yüz görünür.
+- ✅ Parçalar ayrı: 9 erkek + 3 kadın yüzü, saçlar (6 tür), sakallar (4 tür), 8 başlık, 7 kıyafet, önlük, sadak, pelerin. `blender/kafa.py` (yüz, saç, sakal) ve `blender/kisi.py` (kıyafet, başlık, paketleme) → `assets/Kisi.bin` (3,1 MB). Oyunda `06b-yeni-insanlar.js` birleştirir; kimin ne giyeceği `asLook` içinde.
+- Değiştirmek için: yalnız ilgili parçanın işlevi düzenlenir, `blender -b --factory-startup -P blender/kisi.py -- <human_base_meshes_bundle.blend> assets/Kisi.bin` çalıştırılır (yaklaşık 25 sn). Kaynak kafa ağı: Blender Studio Human Base Meshes v1.4.1 (CC0, depoda yok).
+- ✅ Hareket kodu ortak; 13 kemik, gerçek vücut ölçüsü (1,80 m). Dosya yüklenmezse eski model çizilir. Silahlar eskisi (kılıç biraz inceltildi, arbalet küçültüldü, okçunun yan kılıcı kısa).
+- ✅ Denendi: savaş, kuşatma, atlı, okçu, ölüm, oturma, şehir pazarı, han içi, karakter yaratma, telefon boyutunda ekran; hata yok.
+- ✅ Kalkanlar (`06c-kalkanlar.js`, ölçüler `SHB` içinde): yuvarlak 60 cm, üçgen 46×62 cm, damla 46×92 cm; hafif bombeli, sancaklı.
+- ✅ Mızrakçılar damla kalkanlı ve kalkan gerçekten korur (ok, blok, atlı darbesi, kalkan duvarı). Komutan da mızrakla kalkan taşır. Güç puanları değişmedi; denge oynanarak izlenecek.
+- ✅ Silah duruşları: savaş tek el silah + kalkanla başlar. Kalkan düğmesi (`bSh`, klavyede Z) kalkanı sırta asar, kılıç ya da mızrak iki elle tutulur; yay düğmesi (X) yaya geçirir, yaydan kalkana doğrudan dönülür. İki elle: kılıç hasarı +%20 (hızı −%7), mızrak hasarı +%15 ve menzili +0,2 m; kalkan koruması ve itme yok. Kalkanı olmayan komutan kendiliğinden iki elle tutar. Atlıyken silah tek elde kalır. Çift elli kılıç hep kalkansızdır. Kod: `shToggle`, `ikiEl`, `IKI_HASAR` (08); duruşlar `IKI`, `swordArms` (18). Co-op'ta `kal` iletisi ve anlık görüntüde bir bit.
+- ✅ Yaya mızrak (`spearPose`): alttan ve omuz üstünden saplama, kalkan duvarı, diz çökme. Okçu (`bowArms`): yan duruş, kirişi çeneye çekme, sadaktan ok alma; arbalette kurma. Duran askerin ayağı yere tam basar.
+- Yük (69 askerli savaş, bilgisayarda): eski 1043 çizim ve 14–17 ms, yeni 451 çizim ve yaklaşık 10 ms.
+- Denenmedi: gerçek telefon ve iki oyunculu mod.
+- Önceki gerçekçi deneme (`Insan.glb`) beğenilmedi, kaldırıldı.
 
 ## ✅ Test kaydı ve yeni atlar — 1.79.0 (yayında)
 - ✅ Test kaydı (`22a-hazir-kayit.js`, herkese açık): "Tek Kişilik Kayıtlar" penceresinde ayrı satır. Tonyuk (şehir) + Karataş (kale), 10 muhafız, 6 arbaletçi, 4 ağır arbaletçi, 10 şövalye, 20.000 altın; Safarid ile savaşta, hikâye kapalı. Her açılışta baştan kurulur; "Sürdür" son hâlden açar. Kayıt yeri ayrı (`READY_KEY`). Oyun başkalarına açılınca kaldırılabilir.

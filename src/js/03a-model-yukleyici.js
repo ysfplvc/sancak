@@ -17,6 +17,12 @@ async function loadModel(key, url, ms = 8000) {
   } catch (e) { console.warn('model yüklenemedi:', key, e); }
   ldStep();
 }
+// 1.80.0: insan parçaları (06b okur)
+let KISI_BIN = null;
+async function loadKisi() {
+  try { KISI_BIN = await Promise.race([fetch('assets/Kisi.bin').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }), new Promise((_, no) => setTimeout(() => no(new Error('zaman aşımı')), 12000))]); } catch (e) { console.warn('insan modelleri yüklenemedi', e); }
+  ldStep();
+}
 // 1.46.1: şehirlerin "_Sloped" (eğimli zemin) modelleri yüklenmez: haritada her yerleşkenin zemini düz. Gerekirse WORLD_MODEL_KEYS'e eklenir.
 // 1.46: dünya haritası yerleşke modelleri (5 krallık stilinde köy, şehir, kale + 5 meslek köyü). Hepsi aynı anda yüklenir.
 const WORLD_KINGDOM_NAMES = { 1: 'Kayra', 2: 'Safarid', 3: 'Arion', 4: 'Severia', 5: 'Valen' };
@@ -44,8 +50,8 @@ const LAYOUT_MODEL_KEYS = (() => {
     return [...new Set(((o && o.list) || []).map(e => e.st).filter(k => typeof k === 'string' && /^(City|Castle|Village)_[A-Za-z_]+$/.test(k) && !WORLD_MODEL_KEYS.includes(k)))];
   } catch (err) { return []; }
 })();
-ldTot = 2 + WORLD_MODEL_KEYS.length + HIDEOUT_MODEL_KEYS.length + WALK_MODEL_KEYS.length + LAYOUT_MODEL_KEYS.length;
-await Promise.all([loadModel('tasev', 'assets/tasev.glb'), loadModel('At', 'assets/At.glb', 12000), ...[...WORLD_MODEL_KEYS, ...HIDEOUT_MODEL_KEYS, ...WALK_MODEL_KEYS, ...LAYOUT_MODEL_KEYS].map(k => loadModel(k, 'assets/' + k + '.glb', 12000))]);
+ldTot = 3 + WORLD_MODEL_KEYS.length + HIDEOUT_MODEL_KEYS.length + WALK_MODEL_KEYS.length + LAYOUT_MODEL_KEYS.length;
+await Promise.all([loadKisi(), loadModel('tasev', 'assets/tasev.glb'), loadModel('At', 'assets/At.glb', 12000), ...[...WORLD_MODEL_KEYS, ...HIDEOUT_MODEL_KEYS, ...WALK_MODEL_KEYS, ...LAYOUT_MODEL_KEYS].map(k => loadModel(k, 'assets/' + k + '.glb', 12000))]);
 // 1.72.0: burçlar ve demir parmaklık tek dosyada (dokular bir kez iner); her nesne kendi adıyla ayrı model olur
 if (MODELS.Castle_Burclar) for (const o of MODELS.Castle_Burclar.children.slice()) MODELS[o.name] = o;
 if (MODELS.Prop_Agaclar) for (const o of MODELS.Prop_Agaclar.children.slice()) MODELS[o.name] = o; // 1.73.0: ağaç türleri

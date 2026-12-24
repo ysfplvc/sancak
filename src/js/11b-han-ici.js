@@ -113,7 +113,7 @@ function innNpcStep(u, dt) {
 }
 // oturan oyuncu: yürümeye başlayınca kalkar
 function innSitStep(u, inp, dt) {
-  inp.atkReq = 0; inp.mountReq = inp.actReq = inp.wpnReq = false; u.block = 0; u.atk = 0; u.vx = u.vz = 0;
+  inp.atkReq = 0; inp.mountReq = inp.actReq = inp.wpnReq = inp.shReq = false; u.block = 0; u.atk = 0; u.vx = u.vz = 0;
   u.standT = Math.hypot(inp.mx, inp.mz) > 0.45 ? (u.standT || 0) + dt : 0;
   if (u.standT > 0.12) innStand(u);
 }
@@ -272,7 +272,7 @@ function innSitPose(v, u, yaw) {
   const t = v.tm + u.id * 2.3, ph = (t / 9) % 1, dr = ph > 0.72 ? Math.sin((ph - 0.72) / 0.28 * Math.PI) : 0, br = Math.sin(v.tm * 1.9 + u.id) * 0.018;
   if (!v.mug) { v.mug = mesh(CYL(0.05, 0.045, 0.12, 8), mat.wood, 0, -0.07, 0.07); v.mug.rotation.x = Math.PI / 2; v.wristR.add(v.mug); }
   v.mug.visible = true; v.sh.visible = v.swordGroup.visible = v.bowGroup.visible = false; // silahlar kenara bırakılır
-  v.body.position.set(0, -0.32, 0); v.body.rotation.set(0, 0, 0);
+  v.body.position.set(0, -0.32 - (v.hipD || 0), 0); v.body.rotation.set(0, 0, 0);
   v.legL.rotation.set(-1.48, 0, 0.1); v.legR.rotation.set(-1.48, 0, -0.1); v.shinL.rotation.x = 1.42; v.shinR.rotation.x = 1.5;
   v.upper.rotation.set(0.1 - 0.1 * dr + br, 0, 0);
   v.armR.rotation.set(-0.6 - 0.45 * dr, -0.25 * dr, 0); v.foreR.rotation.set(-0.95 - 1.05 * dr, 0, 0); v.wristR.rotation.set(0.1 + 0.2 * dr, 0, 0);

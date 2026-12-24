@@ -272,7 +272,7 @@ function speedOf(u) { if (u.mounted) { const h = hb(u.horse); return h ? h.speed
 
 function strike(u) {
   if (u.atk === 6) return shieldBash(u);
-  const reach = u.mounted ? (u.spear ? 3.7 : 3.0) : (u.spear ? 2.75 : 2.35), cone = u.atk === 4 || u.spear ? 0.7 : 1.18;
+  const reach = u.mounted ? (u.spear ? 3.7 : 3.0) : (u.spear ? 2.75 + (ikiEl(u) ? IKI_MENZIL : 0) : 2.35), cone = u.atk === 4 || u.spear ? 0.7 : 1.18;
   const moraleDmgMul = u.team === 0 ? moraleDmg(moraleOf(u.owner)) : 1.0;
 
   const S = siegeState;
@@ -334,7 +334,7 @@ function strike(u) {
   let dmg = Math.max(8, (u.baseDmg || 24) * dirMul - (t.armor || 0) * 0.65) * (0.88 + Math.random() * 0.24) * moraleDmgMul;
   if (u.mounted) dmg += speedOf(u) * (u.player >= 0 ? 2.2 * (1 + 0.08 * PL(u.player).tr.bin) * (1 + eqv(u.player, 'h', 'ch')) : 1.1);
   if (u.player >= 0) {
-    dmg *= (u.tired ? 0.6 : 1.15) * wsDmg(u);
+    dmg *= (u.tired ? 0.6 : 1.15) * wsDmg(u) * (ikiEl(u) ? IKI_HASAR[u.wk] || 1 : 1);
     dmg *= 1 + Math.min(0.35, (u.holdT || 0) * 0.5); // 1.17: basılı tutularak güçlendirilmiş vuruş
     if (!u.mounted) { // 1.19: hız bonusu — hedefe doğru koşarak vurmak güçlendirir; çok dipten vurulan kılıç zayıf iner
       const dx = t.x - u.x, dz = t.z - u.z, d = Math.hypot(dx, dz) || 1, cl = ((u.vx || 0) * dx + (u.vz || 0) * dz) / d;
@@ -344,7 +344,7 @@ function strike(u) {
     if (u.mounted && u.spear) dmg += speedOf(u) * 1.4; // 1.10: kargı hücumu
   }
   if (guardBroken) dmg *= 0.5;
-  if (u.mounted && !t.shield) dmg *= 1.3; // kalkansız yaya (okçu, mızrakçı) atlı darbesine açık
+  if (u.mounted && !t.shield) dmg *= 1.3; // kalkansız yaya (okçu) atlı darbesine açık
   dmg *= side === 2 ? BACK_MUL : (side === 1 ? SIDE_MUL : 1);
   if (u.spear && t.mounted) {
     dmg *= SPEAR_VS_CAV;
@@ -429,7 +429,7 @@ function playerUpdate(u, inp, dt) {
   if (inp.mountReq) { inp.mountReq = false; if (!u.onBal && !u.arena) toggleMount(u); }
   if (inp.actReq) { inp.actReq = false; if (siegeState.active) siegeAct(u); } // 1.36.4: Eylem
   if (u.onBal && balOperate(u, inp, dt)) return; // 1.36.9: balistadaki oyuncu
-  if (siegeState.walk && (!u.arena || u.aOut)) { inp.wpnReq = false; inp.atkReq = 0; u.qAtk = 0; u.rangedMode = 0; u.drawing = 0; } // 1.36: gezintide silah yok (1.36.10: arenada var)
+  if (siegeState.walk && (!u.arena || u.aOut)) { inp.wpnReq = inp.shReq = false; inp.atkReq = 0; u.qAtk = 0; u.rangedMode = 0; u.drawing = 0; } // 1.36: gezintide silah yok (1.36.10: arenada var)
   if (u.arena) { inp.wpnReq = false; u.rangedMode = 0; u.drawing = 0; } // arenada yalnız yakın dövüş
   if (inp.wpnReq) {
     inp.wpnReq = false;
@@ -437,9 +437,10 @@ function playerUpdate(u, inp, dt) {
     else if (!u.rangedMode && u.ammo <= 0) { if (u.player === 0 && mode !== 'client') showToast('🏹 Okun kalmadı'); }
     else {
       u.rangedMode = u.rangedMode ? 0 : 1;
-      if (u.player === 0 && mode !== 'client') showToast(u.rangedMode ? '🏹 Yay Kuşanıldı' : u.shield ? '⚔️ Kılıç & Kalkan Kuşanıldı' : '⚔️ Yakın dövüş silahı kuşanıldı');
+      if (u.player === 0 && mode !== 'client') showToast(u.rangedMode ? '🏹 Yay Kuşanıldı' : (u.spear ? '🔱 Mızrak' : '⚔️ Kılıç') + (u.shield ? ' ve kalkan kuşanıldı' : ' kuşanıldı'));
     }
   }
+  if (inp.shReq && !u.atk) { inp.shReq = false; if (!u.dead && !u.climb) shToggle(u); } // 1.80.0: kalkan modu; vuruş bitince değişir
   if (inp.atkReq) { u.qAtk = inp.atkReq; u.qT = 0.45; inp.atkReq = 0; } // 1.10.1: saldırı tamponu
   if (u.qAtk) {
     u.qT -= dt;
@@ -447,7 +448,7 @@ function playerUpdate(u, inp, dt) {
     else if (!u.atk && u.stagger <= 0) {
       let d = u.qAtk; u.qAtk = 0;
       // Blok tutarken saldırı = kalkanla itme
-      if (inp.block && !u.rangedMode && !u.mounted && d !== 6) d = 6;
+      if (inp.block && u.shield && !u.rangedMode && !u.mounted && d !== 6) d = 6; // 1.80.0: kalkansızken blok bırakılmadan da vurulur
       if (d === 5) d = smartDir(u); // 1.22: dokununca vuruş türü düşmana ve bakışa göre seçilir
       startAtk(u, d);
     }

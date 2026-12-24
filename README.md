@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.79.0**
+**Version: 1.80.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,15 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.80.0
+- **New people everywhere:** soldiers, commanders, townsfolk, innkeeper, smith and nobles use one mid-poly style with real human proportions. Nine male and three female faces combine with separate hair, beards, helmets and clothes
+- **Five clothing tiers:** wool tunic, padded coat, mail, plate and gilded plate with a cape and plume. Helmets are open, so faces stay visible
+- **Shields at real size:** round, heater and kite shields are smaller, slightly curved and carry the banner
+- **Weapon stances:** battles start with a one-handed weapon and shield. The Shield button (Z on desktop) slings the shield on your back and grips the sword or spear with both hands: heavier hits, no protection. The Bow button (X) switches to the bow. Works for both players in co-op
+- **Spearmen carry kite shields:** they block arrows and hits like other shielded infantry, join the shield wall, thrust over or under the shield and kneel against cavalry
+- **New archery motion:** archers turn sideways, draw to the jaw, then take the next arrow from the quiver and nock it. Crossbowmen shoulder the crossbow and span it after each shot
+- **Lighter to draw:** each person's body is a single mesh with a simpler version for distance. Based on the CC0 Human Base Meshes by Blender Studio
 
 ### 1.79.0
 - **New horses everywhere:** battles, world map and stables use one skinned Blender model with a realistic head, neck, head and tail movement, and a simpler version for distance

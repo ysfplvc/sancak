@@ -423,7 +423,7 @@ function startArenaMatch(sub, slot) {
   const put = (u, team, side, off) => {
     const [x, z] = at(side, off);
     Object.assign(u, { arena: 1, aOut: 0, team, x, z: z * sw, plz: z, yOffset: 0, sit: 0, onWall: 0, wz: 0, roof: 0, stair: 0, istair: 0, vx: 0, vz: 0, atk: 0, block: 0, stagger: 0, kdT: 0, rangedMode: 0, drawing: 0, drw: 0, sta: 100, hp: u.max, tgt: null });
-    if (u.player >= 0) { u.gk = [u.wk, u.shield, u.spear]; if (sub === 'talim') { u.wk = 'w1'; u.spear = 0; } u.shield = u.wk === 'w1' ? 1 : 0; } // 1.76.0: arena tahta kalkanı ödünç verir
+    if (u.player >= 0) { u.gk = [u.wk, u.eqSh, u.spear]; if (sub === 'talim') { u.wk = 'w1'; u.spear = 0; } u.eqSh = u.wk !== 'w2' ? 1 : 0; u.shOff = 0; shSync(u); } // 1.76.0: arena tahta kalkanı ödünç verir
     u.yaw = u.aim = face(x);
   };
   const npc = (team, side, off, key, hm = 1) => {
@@ -502,7 +502,7 @@ function endArenaMatch(win) {
   for (const [id, tm] of A.home) {
     const u = units.find(q => q.id === id); if (!u) continue;
     const wonIt = A.sub === 'coopPvp' ? u.team === win : win === 0;
-    if (u.gk) { [u.wk, u.shield, u.spear] = u.gk; u.gk = null; }
+    if (u.gk) { [u.wk, u.eqSh, u.spear] = u.gk; u.gk = null; u.shOff = 0; shSync(u); }
     Object.assign(u, { team: tm, arena: 0, aOut: 0, aS: 0, dead: 0, hp: u.max, sta: 100, atk: 0, block: 0, stagger: 0, kdT: 0, vx: 0, vz: 0, qAtk: 0 });
     if (v) { u.x = v.ex + v.gs * 0.3; const z = v.ez + (u.player ? 0.8 : -0.8); u.z = z * S.sw; u.plz = z; u.yaw = u.aim = Math.atan2(-v.gs, 0); } // arena girişinin hemen önü, arenaya bakar
     pl.push([u, wonIt]);

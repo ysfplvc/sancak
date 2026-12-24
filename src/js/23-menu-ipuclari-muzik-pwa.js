@@ -586,7 +586,7 @@ function frame(now) {
     blkCueUI(ulist, mine, dt);
     if (mine) {
       $('hpfill').style.width = Math.max(0, mine.hp / mine.max * 100) + '%';
-      const wsl = wselOf(mySlot()), myEq = PL(mySlot()).eq || {}, wpnTxt = mine.arena ? (wsl === 'sp' ? '🪵 Talim sopası' : '🪵 Talim kılıcı') : mine.onBal ? '🎯 Balista' : mine.rangedMode ? (((PL(mySlot()).eq || {}).b === 'b4') ? '🎯 Ağır Arbalet' : '🏹 Yay') : wsl === 'w1' && myEq.k ? '🗡️ Kılıç ve kalkan' : wsl === 'w2' ? '⚔️ Çift elli kılıç' : wsl === 'sp' ? (mine.mounted ? '🏇 Kargı' : '🔱 Mızrak') : '🗡️ Kılıç'; // 1.10
+      const wsl = mine.arena && siegeState.arena && siegeState.arena.sub === 'talim' ? 'w1' : wselOf(mySlot()), myEq = PL(mySlot()).eq || {}, shHas = wsl !== 'w2' && !!(myEq.k || mine.arena), shUp = shHas && !mine.shOff, wpnTxt = mine.arena ? (wsl === 'sp' ? '🪵 Talim sopası' : '🪵 Talim kılıcı') : mine.onBal ? '🎯 Balista' : mine.rangedMode ? (((PL(mySlot()).eq || {}).b === 'b4') ? '🎯 Ağır Arbalet' : '🏹 Yay') : (wsl === 'w2' ? '⚔️ Çift elli kılıç' : (wsl === 'sp' ? (mine.mounted ? '🏇 Kargı' : '🔱 Mızrak') : '🗡️ Kılıç') + (shUp ? ' ve kalkan' : mine.mounted ? '' : ' (iki elle)')); // 1.10
       const sta = mine.sta ?? 100;
       $('stafill').style.width = Math.max(0, sta) + '%';
       $('stafill').classList.toggle('low', sta < STA_ATK);
@@ -595,9 +595,10 @@ function frame(now) {
         : mine.arena ? `${wpnTxt} · ${mine.kd || mine.kdT > 0 ? 'Bayıldın!' : 'Hasar bayıltır, ölüm yok'}`
         : `${wpnTxt} · ${mine.mounted ? 'Atlı' : 'Yaya'}` + (myEq.b ? ` · 🏹 ${mine.ammo ?? 0} ok` : '');
       $('bMnt').textContent = mine.mounted ? 'İN' : 'AT';
-      $('bWpn').textContent = mine.rangedMode ? 'KILIÇ' : 'YAY';
+      $('bWpn').textContent = mine.rangedMode ? (wsl === 'sp' ? 'MIZRAK' : 'KILIÇ') : 'YAY';
+      { const b = $('bSh'), l = shUp && !mine.rangedMode ? 'İKİ EL' : 'KALKAN'; if (b.textContent !== l) b.textContent = l; b.style.opacity = shHas && !(mine.arena && siegeState.arena && siegeState.arena.sub === 'talim') ? 1 : 0.35; } // 1.80.0: basınca geçilecek duruşu yazar
       $('bWpn').style.opacity = !mine.rangedMode && !(mine.ammo > 0) ? 0.4 : 1;
-      $('bBash').style.opacity = mine.mounted || mine.rangedMode || wsl !== 'w1' || !(myEq.k || mine.arena) ? 0.35 : 1; // 1.76.0: kalkansız itilmez
+      $('bBash').style.opacity = mine.mounted || mine.rangedMode || !shUp ? 0.35 : 1; // 1.76.0: kalkansız itilmez
     }
     { // 1.36.4: Eylem düğmesi, masaüstü ipucu, burç tepesi yerleşimi
       const ac = mine && !mine.dead && siegeState.active ? siegeActCtx(mine) : null, ba = $('bAct'), ah = $('actHint');

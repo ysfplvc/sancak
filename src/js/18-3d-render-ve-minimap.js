@@ -9,8 +9,6 @@ const SWK = {
   2: [[-1.45, -1.3, -1.0, 0.3, -0.7, 0, -0.04], [-1.3, 1.05, -0.2, 0, 0.6, 0.16, 0.28]],             // sağdan yatay
   3: [[-1.7, 1.1, -1.5, -0.3, 0.6, 0, -0.04], [-1.35, -1.05, -0.2, 0, -0.55, 0.14, 0.28]],           // soldan ters
   4: [[0.25, -0.12, -1.85, 0, -0.45, -0.05, -0.08], [-1.5, 0.06, -0.06, 0, 0.3, 0.25, 0.42]],        // saplama
-  s1: [[0.1, -0.15, -2.4, 0.9, -0.4, -0.05, -0.08], [-1.85, 0.05, -0.55, 0.85, 0.3, 0.22, 0.4]],     // mızrak: üstten
-  s2: [[0.35, -0.1, -1.9, 0, -0.45, -0.05, -0.08], [-1.4, 0.05, -0.1, 0, 0.3, 0.25, 0.45]],          // mızrak: alttan
   l: [[-0.95, 0.1, -0.55, 0, -0.25, 0, 0], [-1.45, 0.05, -0.12, 0, 0.25, 0.12, 0]],                  // atlı kargı
   7: [[-2.55, 0.6, -1.75, -0.1, 0.85, -0.12, 0], [-0.75, 0.3, -0.35, -0.3, 1.0, 0.36, 0]],              // atlı: sol yandan yukarıdan aşağı
   8: [[-2.6, -0.4, -1.3, 0.2, -0.55, -0.12, 0], [-0.55, -0.3, -0.25, -0.3, -0.65, 0.36, 0]]          // atlı: sağ yandan yukarıdan aşağı
@@ -41,56 +39,126 @@ function ikArm(arm, fore, S, T, pole, L1 = 0.32, L2 = 0.32) {
   fore.quaternion.setFromUnitVectors(_DN, Fw);
 }
 const BOW_SL = new THREE.Vector3(0.36, 0.54, 0), BOW_SR = new THREE.Vector3(-0.36, 0.54, 0);
-const BI_G = new THREE.Vector3(0.3, 0.12, 0.3), BI_R = new THREE.Vector3(-0.42, 0.02, 0.1), BI_Z = new THREE.Vector3(0.15, -0.55, 0.82).normalize(), BI_Y = new THREE.Vector3(0.7, 0.6, 0.1).normalize();
-const POLE_L = new THREE.Vector3(0.2, -1, -0.3), POLE_R = new THREE.Vector3(-0.6, 0.15, -1);
-// Yay duruşu: yan durur, sol kol hedefe uzanır, sağ el kirişi yanağa çeker. rdy: hazır olma (0 aşağıda, 1 nişanda)
+const POLE_L = new THREE.Vector3(0.2, -1, -0.3), _w = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(() => new THREE.Vector3()), _wq = [0, 1, 2, 3, 4, 5].map(() => new THREE.Quaternion()), _ZP = new THREE.Vector3(0, 0, 1);
+// omuzların üst gövdedeki yeri (yeni ve eski insan modelinde farklı)
+function shoulders(v) { const y = v.shY ?? 0.54, z = v.shZ || 0; BOW_SL.set(v.shX || 0.36, y, z); BOW_SR.set(-BOW_SL.x, y, z); return y; }
+// hedefe uzanan el: P'den d yönünde en çok 'max' ilerler ama omuzdan kol boyunu aşmaz
+function reachAlong(P, d, S, R, max) { const x = P.x - S.x, y = P.y - S.y, z = P.z - S.z, b = x * d.x + y * d.y + z * d.z, q = b * b - (x * x + y * y + z * z - R * R); return q > 0 ? Math.min(max, -b + Math.sqrt(q)) : max * 0.8; }
+// 1.80.0: yay ve arbalet. Okçu yayı önünde, ok kirişte bekler; gererken yan döner, sol kol yayı iter, sağ el kirişi çenenin köşesine çeker.
+// Bırakınca sağ el geri açılır, omuzdaki sadaktan yeni ok alır ve kirişe takar (v.nk 0 → 1). rdy: 0 yay aşağıda, 1 nişanda.
 function bowArms(v, u, dt, rdy, bYb, p, xb) {
-  const drw = xb ? 0 : clamp(u.drw || 0, 0, 1);
-  // bırakma: kiriş titrer, sağ el geriye savrulur
-  if ((v.pdrw || 0) > 0.3 && drw < 0.05) v.rel = 0;
+  const y0 = shoulders(v), drw = clamp(u.drw || 0, 0, 1), ds = v.ds || 0, cp = Math.cos(p * 0.55);
+  if ((v.pdrw || 0) > 0.3 && drw < 0.05) { v.rel = 0; v.nk = 0; }
   v.pdrw = drw;
-  let kick = 0, vib = 0;
-  if (v.rel !== undefined) { v.rel += dt; const t = v.rel; kick = t < 0.08 ? t / 0.08 : Math.exp(-(t - 0.08) * 7); vib = Math.sin(t * 70) * Math.exp(-t * 14); if (t > 0.6) v.rel = undefined; }
-  const cp = Math.cos(p * 0.55), dL = _ik[5].set(Math.sin(-bYb) * cp, Math.sin(p * 0.55) + 0.06, Math.cos(-bYb) * cp).normalize();
-  const G = _ik[6].copy(BOW_SL).addScaledVector(dL, xb ? 0.48 : 0.61).lerp(BI_G, 1 - rdy);
-  ikArm(v.armL, v.foreL, BOW_SL, G, POLE_L);
-  v.wristL.rotation.set(0, 0, 0);
+  let vib = 0;
+  if (v.rel !== undefined) { v.rel += dt; vib = Math.sin(v.rel * 70) * Math.exp(-v.rel * 14); if (v.rel > 0.6) v.rel = undefined; }
+  if (v.nk === undefined) v.nk = 1;
+  if (v.nk < 1) v.nk = Math.min(1, v.nk + dt / (drw > 0.02 ? 0.35 : xb ? 1.7 : 1.25));
+  const nk = v.nk, dL = _w[0].set(Math.sin(-bYb) * cp, Math.sin(p * 0.55) + 0.02, Math.cos(-bYb) * cp).normalize(), rt = _w[1].set(-dL.z, 0, dL.x).normalize();
+  const G = _w[2], Z = _w[3], Y = _w[4], A = _w[5], Rt = _w[6], pole = _w[7], L = (v.L1 || 0.32) + (v.L2 || 0.32), t1 = _w[8], t2 = _w[9];
+  let nz = -0.14, d = 0.7;
+  if (xb) { // dipçik sağ omuzda, sol el kundağın altında; kurarken arbalet aşağı döner, sağ el kirişi çeker
+    const kur = nk < 1 ? smooth(nk / 0.18) * (1 - smooth((nk - 0.8) / 0.2)) : 0;
+    A.set(-0.10, y0 + 0.10, 0.07); G.copy(A).addScaledVector(dL, reachAlong(A, dL, BOW_SL, L * 0.97, 0.47));
+    G.lerp(t1.set(0.17, y0 - 0.36, 0.30), 1 - rdy).lerp(t1.set(0.10, y0 - 0.44, 0.30), kur);
+    Z.copy(dL).lerp(t1.set(0.55, -0.35, 0.75).normalize(), 1 - rdy).lerp(t1.set(0.05, -0.95, 0.30).normalize(), kur).normalize();
+    Y.set(0, 1, 0).lerp(t1.set(0, 1, 0.3), 1 - rdy).lerp(t1.set(0, 0.3, 1), kur);
+    Rt.copy(G).addScaledVector(Z, -0.22);
+    if (kur > 0) { const c = smooth((nk - 0.22) / 0.4); Rt.lerp(t1.copy(G).addScaledVector(Z, lerp(0.20, -0.16, c)).add(t2.set(-0.03, 0, 0.05)), kur); }
+    pole.set(-0.7, -0.6, -0.3);
+  } else {
+    A.set(0, y0 + 0.185, 0.02).addScaledVector(dL, 0.05).addScaledVector(rt, 0.085); // çenenin sağ köşesi
+    d = reachAlong(A, dL, BOW_SL, L * 0.975, 0.76);
+    G.copy(A).addScaledVector(dL, lerp(0.44, d, smooth(ds * 1.5))); G.y -= 0.10 * (1 - smooth(ds * 1.5));
+    G.lerp(t1.set(0.22, y0 - 0.40, 0.30), 1 - rdy);
+    Z.copy(dL).lerp(t1.set(0.42, -0.42, 0.80).normalize(), 1 - rdy).normalize(); Y.set(0, 1, 0).lerp(t1.set(-0.55, 0.75, 0.35), 1 - rdy);
+    nz = lerp(-0.14, -d, drw) + vib * 0.03;
+  }
+  Y.addScaledVector(Z, -Y.dot(Z)).normalize();
+  ikArm(v.armL, v.foreL, BOW_SL, G, POLE_L, v.L1, v.L2); v.wristL.rotation.set(0, 0, 0);
   // yayın yönü: Z = atış yönü, Y = yukarı (üst gövde uzayında) → ön kol uzayına çevir
-  const Z = _ik[7].copy(dL).lerp(BI_Z, 1 - rdy).normalize(), Y = _ik[3].set(0, 1, 0).lerp(BI_Y, 1 - rdy);
-  Y.addScaledVector(Z, -Y.dot(Z)).normalize(); const X = _ik[4].crossVectors(Y, Z);
-  _iq.setFromRotationMatrix(_im.makeBasis(X, Y, Z));
-  _iq2.copy(v.armL.quaternion).multiply(v.foreL.quaternion).invert();
-  v.bowGroup.quaternion.copy(_iq2).multiply(_iq);
-  // kiriş ve ok
-  const nz = -0.14 - 0.75 * drw + vib * 0.03, B = v.bowGroup.userData;
+  const bq = _wq[0].setFromRotationMatrix(_im.makeBasis(t1.crossVectors(Y, Z), Y, Z));
+  v.bowGroup.quaternion.copy(_wq[1].copy(v.armL.quaternion).multiply(v.foreL.quaternion).invert()).multiply(bq);
+  const B = v.bowGroup.userData;
   if (B.strU) {
     for (const [m, ty] of [[B.strU, 0.64], [B.strL, -0.64]]) {
-      const dx = 0, dy = ty, dz = -0.134 - nz, L = Math.hypot(dy, dz);
-      m.position.set(0, 0, nz); m.scale.set(1, L, 1); m.quaternion.setFromUnitVectors(_ik[0].set(0, 1, 0), _ik[1].set(dx, dy / L, dz / L));
+      const dz = -0.134 - nz, h = Math.hypot(ty, dz);
+      m.position.set(0, 0, nz); m.scale.set(1, h, 1); m.quaternion.setFromUnitVectors(t1.set(0, 1, 0), t2.set(0, ty / h, dz / h));
     }
-    B.nArr.visible = drw > 0.02 || (u.player >= 0 && rdy > 0.8 && !u.atk);
-    B.nArr.position.set(0, 0, nz);
+    const a = smooth((nk - 0.14) / 0.30), b = smooth((nk - 0.55) / 0.37), rs = t1.copy(G).addScaledVector(Z, nz);
+    if (nk < 1) {
+      Rt.copy(A).addScaledVector(dL, -0.12 * easeOut(nk / 0.12)).addScaledVector(rt, 0.05); // bırakınca el geri açılır
+      Rt.lerp(t2.set(-0.19, y0 + 0.21, -0.17), a); Rt.add(t2.set(-0.15, 0.05, 0.12).multiplyScalar(Math.sin(a * Math.PI)));
+      Rt.lerp(rs, b); Rt.add(t2.set(-0.24, 0.02, 0.14).multiplyScalar(Math.sin(b * Math.PI)));
+    } else Rt.copy(rs);
+    const N = B.nArr; N.visible = nk > 0.46 && (u.player < 0 || u.ammo !== 0);
+    // elde taşınan ok: sadaktaki eğimden yayın yönüne döner
+    _wq[2].copy(bq).invert(); N.position.copy(Rt).sub(G).applyQuaternion(_wq[2]);
+    if (b < 1 && nk < 1) N.quaternion.copy(_wq[2]).multiply(_wq[3].setFromUnitVectors(_ZP, t2.set(0.34, -0.94, 0.05).lerp(Z, b).normalize())); else N.quaternion.identity();
+    pole.set(-0.8, -0.45, -0.5).lerp(t2.copy(dL).multiplyScalar(-1).add(_w[10].set(0, 0.12, 0)), smooth(ds * 1.6) * rdy);
+    if (nk < 1) pole.lerp(t2.set(-0.7, 0.7, 0.1), Math.sin(clamp(nk / 0.9, 0, 1) * Math.PI));
   }
-  // sağ el: kirişin tutulduğu yer (ok çentiği); arbalette dipçik
-  const Rt = _ik[0].copy(G).addScaledVector(Z, xb ? -0.42 : -0.14 - 0.75 * drw).add(_ik[1].set(xb ? 0 : -0.02, xb ? -0.06 : 0, 0));
-  Rt.addScaledVector(dL, -0.18 * kick); Rt.y += 0.05 * kick; Rt.lerp(BI_R, 1 - rdy);
-  ikArm(v.armR, v.foreR, BOW_SR, _ik[2].copy(Rt), POLE_R);
-  v.wristR.rotation.set(0, 0, 0);
+  ikArm(v.armR, v.foreR, BOW_SR, Rt, pole, v.L1, v.L2); v.wristR.rotation.set(0, 0, 0);
 }
-// 1.20: diz çöken mızrakçı — sağ el kalçada, mızrak ileri-yukarı (dibi yerde), sol el mızrağı önden tutar
+// 1.80.0: yaya mızrak: [el x, omuza göre el y, el z, mızrağın yönü x y z, bel dönüşü, bel eğimi, adım]. Kalkanlıysa tek elle, değilse sol el de sapta.
+const SPK = {
+  g: [-0.25, -0.35, 0.10, 0.05, 0.10, 1, -0.30, 0.06, 0],                                                                    // hazır: kalça yanında
+  1: [[-0.29, 0.20, -0.06, 0.09, -0.04, 1, -0.55, -0.06, -0.06], [-0.12, 0.15, 0.51, 0.02, -0.17, 1, 0.38, 0.26, 0.40]],      // omuz üstünden
+  2: [[-0.27, -0.33, -0.14, 0.07, 0.10, 1, -0.60, -0.04, -0.06], [-0.13, -0.10, 0.51, 0.02, 0.02, 1, 0.38, 0.20, 0.44]],      // alttan
+  w: [-0.27, 0.19, 0.02, 0.07, -0.08, 1, -0.28, 0.20, 0],                                                                    // kalkan duvarı: kalkanın üstünden
+  b: [-0.22, -0.16, 0.30, 0.80, 0.45, 0.30, -0.1, 0.05, 0],                                                                  // kalkansız blok: sapla karşılar
+  n: [-0.25, -0.60, 0.20, 0, 1, 0.03, 0, 0.02, 0]                                                                            // nöbet: mızrak dik
+};
+function spearPose(v, u, dt, K, md, S = SPK) {
+  const T = S[md], q = v.spP || (v.spP = [...T]);
+  if (!K) { const k = Math.min(1, dt * 11); for (let i = 0; i < 9; i++) q[i] += (T[i] - q[i]) * k; return q; }
+  const F = S === SPK ? SPK[u.atk <= 2 ? 1 : 2] : S[u.atk] || S[1], t = u.atkT || 0, S2 = ATK_STRIKE + 0.06;
+  return t < ATK_WIND ? lerpA(q, F[0], smooth(t / ATK_WIND)) : t < S2 ? pozAra(F, easeOut((t - ATK_WIND) / (S2 - ATK_WIND))) : lerpA(F[1], q, smooth((t - S2) / (ATK_END - S2)));
+}
+// iki kare arası; üçüncü kare varsa savuruş onun üstünden geçer (yatay vuruşlar gövdenin önünden dolanır)
+const pozAra = (F, k) => !F[2] ? lerpA(F[0], F[1], k) : k < 0.5 ? lerpA(F[0], F[2], k * 2) : lerpA(F[2], F[1], k * 2 - 1);
+// 1.80.0: iki elle kılıç (sayılar SPK düzeninde; yön kılıcın ucunu gösterir). b1–b4: bloğun yönü
+const IKI = {
+  g: [-0.06, -0.40, 0.34, 0.12, 0.80, 0.62, -0.18, 0.06, 0],
+  1: [[-0.04, 0.38, 0.08, 0.08, 0.55, -0.84, -0.15, -0.12, -0.06], [-0.02, -0.24, 0.48, 0.02, -0.42, 0.90, 0.10, 0.34, 0.32], [-0.03, 0.18, 0.44, 0.05, 0.75, 0.66, 0, 0.12, 0.14]],
+  2: [[-0.26, 0.06, 0.06, -0.55, 0.60, -0.55, -0.62, 0, -0.05], [0.16, -0.18, 0.40, 0.80, -0.18, 0.55, 0.55, 0.18, 0.30], [-0.06, -0.04, 0.48, -0.35, 0.16, 0.92, -0.05, 0.10, 0.16]],
+  3: [[0.20, 0.06, 0.12, 0.60, 0.58, -0.55, 0.60, 0, -0.05], [-0.26, -0.18, 0.36, -0.80, -0.18, 0.55, -0.50, 0.16, 0.30], [0.04, -0.04, 0.48, 0.35, 0.16, 0.92, 0.05, 0.10, 0.16]],
+  4: [[-0.16, -0.22, 0.10, 0.12, 0.12, 1, -0.50, -0.04, -0.06], [-0.02, -0.04, 0.54, 0.02, -0.03, 1, 0.32, 0.24, 0.42]],
+  b0: [-0.12, -0.14, 0.36, 0.55, 0.80, 0.15, -0.10, 0.06, 0], b1: [-0.16, 0.24, 0.32, 0.95, 0.22, 0.20, -0.05, 0, 0], b2: [-0.26, -0.20, 0.34, -0.12, 1, 0.18, -0.10, 0.06, 0],
+  b3: [0.16, -0.20, 0.34, 0.12, 1, 0.18, 0.05, 0.06, 0], b4: [-0.14, -0.40, 0.36, 0.80, -0.40, 0.42, -0.05, 0.12, 0]
+};
+// sağ el kabzada, sol el topuz yanında; namlunun ağzı savuruş yönüne bakar (e: 0 dikey, 1 yatay)
+function swordArms(v, P, ap, e, bn) {
+  const y0 = shoulders(v), py = lerp(-0.7, 0.1, clamp((P[1] - 0.1) / 0.2, 0, 1)), H = _w[0].set(P[0], y0 + P[1] + 0.06 * bn, P[2] - 0.12 * bn), D = _w[1].set(P[3], P[4] + ap + 0.7 * bn, P[5]).normalize().applyQuaternion(_wq[0].copy(v.upper.quaternion).invert());
+  ikArm(v.armR, v.foreR, BOW_SR, H, _w[2].set(-0.8, py, -0.3), v.L1, v.L2);
+  const X = _w[3].set(e, 1 - e, 0.001).applyQuaternion(_wq[0]); X.addScaledVector(D, -X.dot(D));
+  if (X.lengthSq() < 0.02) { X.set(1, 0, 0).applyQuaternion(_wq[0]); X.addScaledVector(D, -X.dot(D)); }
+  X.normalize(); const Y = _w[4].copy(D).negate(), Z = _w[5].crossVectors(X, Y);
+  _wq[2].setFromRotationMatrix(_im.makeBasis(X, Y, Z));
+  v.wristR.quaternion.copy(_wq[1].copy(v.armR.quaternion).multiply(v.foreR.quaternion).invert()).multiply(_wq[2]);
+  ikArm(v.armL, v.foreL, BOW_SL, _w[6].copy(H).addScaledVector(D, v.two ? -0.13 : -0.095), _w[7].set(0.8, py, -0.2), v.L1, v.L2);
+}
+function spearArms(v, P, ap, sal, two) {
+  const y0 = shoulders(v), H = _w[0].set(P[0], y0 + P[1], P[2] + sal), D = _w[1].set(P[3], P[4] + ap, P[5]).normalize().applyQuaternion(_wq[0].copy(v.upper.quaternion).invert());
+  ikArm(v.armR, v.foreR, BOW_SR, H, _w[2].set(-0.75, P[1] > 0 ? 0.1 : -0.35, -0.65), v.L1, v.L2);
+  v.wristR.quaternion.setFromUnitVectors(_DN, _w[3].copy(D).applyQuaternion(_wq[1].copy(v.armR.quaternion).multiply(v.foreR.quaternion).invert()));
+  if (two) ikArm(v.armL, v.foreL, BOW_SL, _w[4].copy(H).addScaledVector(D, 0.46), POLE_BL, v.L1, v.L2);
+}
+// 1.20: diz çöken mızrakçı — sağ el kalçada, mızrak ileri-yukarı (dibi yerde); kalkansızsa sol el mızrağı önden tutar
 const BR_D = new THREE.Vector3(0.05, 0.85, 0.6).normalize(), BR_R = new THREE.Vector3(-0.2, 0.02, 0.2), POLE_BR = new THREE.Vector3(-1, -0.2, -0.4), POLE_BL = new THREE.Vector3(0.6, -1, 0);
 const _brq = [0, 1, 2, 3, 4, 5].map(() => new THREE.Quaternion());
-function braceArms(v, k) {
+function braceArms(v, k, two) {
+  shoulders(v);
   _brq[0].copy(v.armR.quaternion); _brq[1].copy(v.foreR.quaternion); _brq[2].copy(v.wristR.quaternion); _brq[3].copy(v.armL.quaternion); _brq[4].copy(v.foreL.quaternion);
-  ikArm(v.armR, v.foreR, BOW_SR, BR_R, POLE_BR);
+  ikArm(v.armR, v.foreR, BOW_SR, BR_R, POLE_BR, v.L1, v.L2);
   // bilek: mızrak (bilek -Y yönü) BR_D'ye baksın
   _iq.copy(v.armR.quaternion).multiply(v.foreR.quaternion).invert();
   v.wristR.quaternion.setFromUnitVectors(_DN, _ik[5].copy(BR_D).applyQuaternion(_iq));
-  ikArm(v.armL, v.foreL, BOW_SL, _ik[6].copy(BR_R).addScaledVector(BR_D, 0.5).add(_ik[7].set(0.06, 0, 0)), POLE_BL);
+  if (two) ikArm(v.armL, v.foreL, BOW_SL, _ik[6].copy(BR_R).addScaledVector(BR_D, 0.5).add(_ik[7].set(0.06, 0, 0)), POLE_BL, v.L1, v.L2);
   if (k < 0.99) {
     v.armR.quaternion.slerpQuaternions(_brq[0], v.armR.quaternion, k); v.foreR.quaternion.slerpQuaternions(_brq[1], v.foreR.quaternion, k);
-    v.wristR.quaternion.slerpQuaternions(_brq[2], v.wristR.quaternion, k); v.armL.quaternion.slerpQuaternions(_brq[3], v.armL.quaternion, k);
-    v.foreL.quaternion.slerpQuaternions(_brq[4], v.foreL.quaternion, k);
+    v.wristR.quaternion.slerpQuaternions(_brq[2], v.wristR.quaternion, k);
+    if (two) { v.armL.quaternion.slerpQuaternions(_brq[3], v.armL.quaternion, k); v.foreL.quaternion.slerpQuaternions(_brq[4], v.foreL.quaternion, k); }
   }
 }
 // kaçan askerin attığı kalkan yere düşer ve bir süre orada kalır
@@ -132,13 +200,13 @@ function stowGear(v, swS, shS, bwS) {
     if (swS) {
       const h = v.spear ? gearSlot(v, 'hkB', v.upper, [0.05, 0.45, -0.34], [0, 0, Math.PI - 0.4])
         : v.two ? gearSlot(v, 'hkB', v.upper, [0, 0.25, -0.34], [0, 0, 0.6])
-        : gearSlot(v, 'hkH', v.body, [0.3, 1.1, 0.08], [0.55, 0, 0.12]);
+        : gearSlot(v, 'hkH', v.body, v.yn ? [0.205, 1.03, 0.0] : [0.3, 1.1, 0.08], [0.5, 0, 0.14]);
       h.add(G); G.position.set(0, v.spear ? 1.3 : v.two ? 0.92 : 0.66, 0); G.rotation.set(0, 0, 0);
     } else { v.wristR.add(G); G.position.set(0, 0.64, 0); G.rotation.set(0, 0, 0); }
   }
   if (!!v.stSh !== shS) {
     v.stSh = shS; const G = v.sh;
-    if (shS) { gearSlot(v, 'hkS', v.upper, [0, 0.28, -0.31], [0.08, Math.PI, 0]).add(G); G.position.set(0, 0, 0); G.rotation.set(0, 0, 0); }
+    if (shS) { gearSlot(v, 'hkS', v.upper, v.yn ? [0, v.spear ? 0.22 : 0.20, -0.25] : [0, 0.28, -0.31], [0.08, Math.PI, 0]).add(G); G.position.set(0, 0, 0); G.rotation.set(0, 0, 0); }
     else { v.foreL.add(G); G.position.set(0.05, -0.1, 0.17); }
   }
   if (!!v.stBw !== bwS) {
@@ -154,7 +222,7 @@ function poseSoldier(v, u, dt, yaw) {
   // 1.36: vatandaş silahsız; 1.36.6: dik merdivendeyken ve gezintideki komutanda silahlar kında/sırtta, yay kuşanınca kılıç belde ve kalkan sırtta
   const climbing = !!(u.climb || u.clb || u.tl) && !u.mounted && !u.dead;
   const stowAll = climbing || (u.player >= 0 && siegeState.walk && !u.dead && !u.arena), bare = v.civ || stowAll; // bare: eller boş (kollar serbest sallanır)
-  if (!u.dead) stowGear(v, stowAll || rngOn, stowAll || rngOn, stowAll || !rngOn); // ölünce silah olduğu yerde kalır
+  if (!u.dead) stowGear(v, stowAll || rngOn, stowAll || rngOn || !!u.shOff, stowAll || !rngOn); // ölünce silah olduğu yerde kalır
   v.bowGroup.visible = !v.civ && (rngOn || u.role === 'rng');
   v.swordGroup.visible = !v.civ;
   v.sh.visible = v.hasSh && !v.shDrop && !v.civ;
@@ -175,9 +243,10 @@ function poseSoldier(v, u, dt, yaw) {
   const run = mounted ? 0 : Math.min(1, v.spd / 4.5), still = mounted ? 0 : 1 - Math.min(1, v.spd / 1.6), gait = mounted ? 0 : Math.min(1, v.spd / 3);
 
   // Sağ kol ve gövde: hazır duruştan saldırı karelerine
-  const lance = v.spear && mounted;
+  const lance = v.spear && mounted, shOn = v.hasSh && !v.shDrop && !v.stSh, spr = v.spear && !mounted && !u.rout && !rngOn && !v.stSw,
+    iki = u.player >= 0 && !v.spear && !mounted && !rngOn && !v.stSw && !v.civ && !shOn; // spr: 1.80.0 yaya mızrakçı (spearPose), iki: komutanın iki elle kılıcı
   let pose = lance ? GUARD_L : v.spear ? GUARD_S : GUARD;
-  const K = !rngOn && u.atk && u.atk !== 6 ? (lance ? SWK.l : v.spear ? SWK[u.atk <= 2 ? 's1' : 's2'] : SWK[u.atk]) : null;
+  const K = !rngOn && u.atk && u.atk !== 6 ? (lance ? SWK.l : SWK[v.spear ? 4 : u.atk]) : null;
   if (K) {
     const t = u.atkT || 0, S2 = ATK_STRIKE + 0.06;
     if (t < ATK_WIND) pose = lerpA(pose, K[0], smooth(t / ATK_WIND));
@@ -202,17 +271,23 @@ function poseSoldier(v, u, dt, yaw) {
   }
 
   // Sol kol: kalkan önde; çift elli kılıçta iki el kabzada
-  let lx = -0.4, ly = 0.15, le = -0.75;
+  let lx = -0.45, ly = v.hasSh ? 0 : 0.15, le = -0.75;
   if (v.two) { lx = sx + 0.05; ly = sy - 0.42; le = el - 0.25; }
-  else if (v.spear && !mounted) { lx = -0.85; ly = -0.4; le = -0.7; }
   const wallUp = u.inWall && !K && u.atk !== 6 && !rngOn;
-  if (wallUp) { lx = -1.2; ly = -0.22; le = -0.5; bX += 0.2; sx = -1.0; sy = -0.35; el = -0.9; wr = -0.2; } // 1.14: kalkan duvarı — kalkan omuz hizasında, kılıç kalkanın üstünden
+  let sp = null; // 1.80.0
+  if (iki && u.atk !== 6) { sp = spearPose(v, u, dt, K, u.block ? 'b' + (u.bd || 0) : 'g', IKI); bY = sp[6]; bX = sp[7]; st = sp[8]; }
+  if (spr) {
+    const wg = !K && !u.block && !wallUp && u.atk !== 6 && siegeState.walk && u.walkG && !u.arena;
+    sp = spearPose(v, u, dt, K, wg ? 'n' : wallUp ? 'w' : u.block && !shOn ? 'b' : 'g'); bY = sp[6]; bX = sp[7]; st = sp[8];
+    lx = -0.48; ly = -0.08 - bY * 0.8; le = -0.85;
+  }
+  if (wallUp) { lx = -1.2; ly = -0.22; le = -0.5; if (!sp) bX += 0.2; sx = -1.0; sy = -0.35; el = -0.9; wr = -0.2; } // 1.14: kalkan duvarı — kalkan omuz hizasında, kılıç kalkanın üstünden
   else if (u.block) {
     lx = -1.0; ly = -0.6; le = -0.9; bX += 0.1; sx = -0.15; el = -1.3;
     // 1.76.0: bloğun yönü kalkanın (kalkansızsa kılıcın) duruşunda görünür; yumuşak geçer
     const t = { 1: [-1.75, -0.35, -0.75], 2: [-1.05, -1.05, -0.9], 3: [-1.05, 0.05, -0.8], 4: [-0.5, -0.45, -0.75] }[u.bd] || [-1.0, -0.6, -0.9], q = v.blP || (v.blP = [...t]), k = Math.min(1, dt * 14);
     for (let i = 0; i < 3; i++) q[i] += (t[i] - q[i]) * k;
-    if (v.hasSh || u.player < 0) { lx = q[0]; ly = q[1]; le = q[2]; }
+    if (shOn || u.player < 0) { lx = q[0]; ly = q[1]; le = q[2]; }
     else if (!v.two && !v.spear) { sx = q[0] - 0.15; sy = -0.75 - q[1]; el = -1.15; wr = 0.95; lx = -0.5; ly = 0.1; le = -0.9; } // kılıçla karşılama
   }
   if (u.atk === 6) {
@@ -233,10 +308,11 @@ function poseSoldier(v, u, dt, yaw) {
   if (rngOn) {
     // 1.17: komutan yay elindeyken hep nişanda; okçu yalnız gererken / atarken nişan alır, arada yayı indirir
     const ap = u.id === myId && u.player >= 0 ? aimPitch : (u.player >= 0 ? (u.ap || 0) : 0.1);
-    const want = u.player >= 0 || (u.drw || 0) > 0.02 || u.atk ? 1 : 0;
+    const want = u.player >= 0 || (u.drw || 0) > 0.02 || (v.ds || 0) > 0.25 || u.atk ? 1 : 0;
     v.rdy = (v.rdy ?? want) + (want - (v.rdy ?? want)) * Math.min(1, dt * 7);
     bP = clamp(ap, -0.4, 0.95) * v.rdy;
-    bYb = lerp(-0.1, xb ? -0.4 : -1.45, v.rdy);
+    v.ds = Math.max(u.drw || 0, (v.ds || 0) - dt * 2); // bıraktıktan sonra yay kolu bir an uzanık kalır
+    bYb = lerp(-0.1, xb ? -0.45 : lerp(-1.0, -1.42, smooth(v.ds * 1.5)), v.rdy);
     bY = bYb; bX = 0.03 - 0.45 * bP;
   }
 
@@ -263,11 +339,13 @@ function poseSoldier(v, u, dt, yaw) {
     lx = -0.55; ly = 0.12; le = -0.55; bX = 0.06 + 0.05 * (1 - up); bY = 0; st = 0;
   }
   // 1.20: tam sıfırlama — yay/diz çökme duruşundan çıkınca ön kol ve bilek yamuk kalmasın
-  v.armR.rotation.set(sx, sy, sz); v.foreR.rotation.set(el, 0, 0); v.wristR.rotation.set(wr, 0, 0);
-  v.armL.rotation.set(lx, ly, 0); v.foreL.rotation.set(le, 0, 0); v.wristL.rotation.set(0, 0, 0);
-  if (!v.stSh) { // kalkan yüzü hep öne bakar; 1.76.0: el kalkanın arkasında kalacak kadar öne alınır (yumruk sancağın içinden çıkmasın)
-    const f = -0.5 - lx - le, sn = Math.sin(f), cs = Math.cos(f), s = Math.max(0, 0.22 * sn - 0.17 * cs + 0.115);
-    v.sh.rotation.x = f; v.sh.position.set(0.05, -0.1 - sn * s, 0.17 + cs * s);
+  const ab = v.abd || 0; // 1.80.0: gerçek ölçülü gövdede kollar kalçaya girmesin diye hafif açık durur
+  v.armR.rotation.set(sx, sy, sz - ab); v.foreR.rotation.set(el, 0, ab * 0.7); v.wristR.rotation.set(wr, 0, 0);
+  v.armL.rotation.set(lx, ly, ab); v.foreL.rotation.set(le, 0, -ab * 0.7); v.wristL.rotation.set(0, 0, 0);
+  if (v.brS > 0.01 && shOn) { v.armL.rotation.set(lerp(lx, -0.95, v.brS), lerp(ly, 0, v.brS), ab); v.foreL.rotation.x = le = lerp(le, -0.55, v.brS); lx = lerp(lx, -0.95, v.brS); }
+  if (!v.stSh) { // kalkan yüzü hep öne bakar, ön kolun ortasında durur; 1.80.0: yumruk ve dirsek hep arkasında kalır
+    const f = -(wallUp ? 0.3 : 0.16) - lx - le, sn = Math.sin(f), cs = Math.cos(f), t0 = 0.23, s = Math.max((0.40 - t0) * sn, -t0 * sn) + 0.035;
+    v.sh.rotation.x = f; v.sh.position.set(0.02, -t0 - sn * s, cs * s);
   }
   const breath = Math.sin(v.tm * 1.9 + u.id) * 0.018;
   let lean = 0;
@@ -279,10 +357,16 @@ function poseSoldier(v, u, dt, yaw) {
   // 1.17: atlıda gövdenin nişana dönüşü yumuşak (arkaya bakınca bir anda öbür yana atlamaz)
   const aoT = mounted ? clamp(angDiff(u.aim, yaw), rngOn ? -2.2 : -1.3, rngOn ? 2.2 : 1.3) : 0;
   v.aOff = (v.aOff || 0) + (aoT - (v.aOff || 0)) * Math.min(1, dt * 9);
-  U.rotation.set(bX + breath, bY + v.aOff, hs * 0.32 + lean);
+  const kal = rngOn && !mounted ? (xb ? 0.15 : 0.65) * v.rdy * (1 - gait) : 0; // 1.80.0: nişan alan okçunun kalçası da yan döner, bel burulmaz
+  U.rotation.set(bX + breath, bY + v.aOff + kal, hs * 0.32 + lean);
   Hd.rotation.set(-bX * 0.45 - hb * 0.35, rngOn ? -bYb * 0.95 : -bY * 0.4, hs * 0.2);
   if (rngOn) bowArms(v, u, dt, v.rdy, bYb, bP, xb);
-  if (v.brS > 0.01 && !rngOn) braceArms(v, v.brS);
+  if (sp) { // mızrak omuz üstündeyken ve saplarken bakılan yüksekliğe döner
+    const ap = clamp(u.id === myId && u.player >= 0 ? aimPitch : (u.ap || 0), -0.5, 0.5), bn = v.bncT !== undefined && v.bncT < 0.4 ? Math.exp(-v.bncT * 9) : 0;
+    if (iki) { const t = u.atkT || 0; v.agz = (v.agz || 0) + ((K && (u.atk === 2 || u.atk === 3) && t > 0.2 && t < 0.9 ? 1 : 0) - (v.agz || 0)) * Math.min(1, dt * 14); swordArms(v, sp, K ? ap * 0.6 : 0, v.agz, bn); }
+    else spearArms(v, sp, K ? ap * 0.6 : 0, (K ? 0 : Math.sin(v.walk) * 0.05 * run) - 0.22 * bn, !shOn && u.atk !== 6);
+  }
+  if (v.brS > 0.01 && !rngOn) braceArms(v, v.brS, !shOn);
   if (u.rout && !mounted) { // 1.20: kaçarken arkasına bakar
     const lb = Math.max(0, Math.sin(v.tm * 1.4 + u.id) - 0.55) / 0.45;
     v.lkb = (v.lkb || 0) + (lb - (v.lkb || 0)) * Math.min(1, dt * 6);
@@ -293,7 +377,7 @@ function poseSoldier(v, u, dt, yaw) {
   if (mounted) {
     v.legL.rotation.set(-1.0, 0, 0.55); v.legR.rotation.set(-1.0, 0, -0.55);
     v.shinL.rotation.x = 1.25; v.shinR.rotation.x = 1.25;
-    B.position.set(0, 0, 0);
+    B.position.set(0, -(v.hipD || 0), 0);
     return;
   }
   // 1.12: adımlar hareket yönüne göre — ileri, geri ya da yana (yan adımda bacaklar açılıp kapanır)
@@ -309,15 +393,19 @@ function poseSoldier(v, u, dt, yaw) {
   const wnd = u.hp / (u.max || 1) < 0.35 && !u.rout ? Math.min(1, gait * 1.5) : 0;
   let limpY = 0, limpZ = 0;
   if (wnd) { kR *= 1 - 0.65 * wnd; tR *= 0.7; const p = Math.max(0, Math.sin(w)); limpY = 0.06 * p * wnd; limpZ = -0.09 * Math.sin(w) * wnd; }
-  if (v.brS > 0.01) { const q = v.brS; tL = lerp(tL, -1.3, q); kL = lerp(kL, 1.4, q); tR = lerp(tR, 0.25, q); kR = lerp(kR, 1.75, q); }
+  if (v.brS > 0.01) { const q = v.brS; tL = lerp(tL, v.yn ? -1.45 : -1.3, q); kL = lerp(kL, v.yn ? 1.5 : 1.4, q); tR = lerp(tR, v.yn ? 0.05 : 0.25, q); kR = lerp(kR, v.yn ? 1.65 : 1.75, q); }
   const zs = 0.62 * gait * sc;
   const bowSt = rngOn && v.rdy ? 0.17 * v.rdy * (1 - gait) : 0; // 1.20: nişan alan okçu ayaklarını açar
   v.legL.rotation.set(tL, 0, 0.05 * still + zs * Math.max(0, sw) + bowSt); v.legR.rotation.set(tR, 0, -0.05 * still + zs * Math.max(0, -sw) - bowSt);
   v.shinL.rotation.x = kL; v.shinR.rotation.x = kR;
-  const crouch = 0.045 * still + 0.05 * kick + (u.block ? 0.05 : 0) + (wallUp ? 0.1 : 0) + Math.max(0, Math.abs(hb) - 1) * 0.25;
+  let crouch = 0.045 * still + 0.05 * kick + (u.block ? 0.05 : 0) + (wallUp ? 0.1 : 0) + Math.max(0, Math.abs(hb) - 1) * 0.25;
   if (Math.abs(hb) > 1) { const q = Math.abs(hb) - 1; kL += q * 1.2; kR += q * 0.9; }
-  B.rotation.set(run * 0.08 + (u.rout ? 0.12 * run : 0), 0, limpZ);
-  B.position.set(0, Math.abs(Math.cos(w)) * 0.05 * run - crouch - limpY - 0.4 * (v.brS || 0) + fallY, st * 0.55 - hb * 0.12);
+  B.rotation.set(run * 0.08 + (u.rout ? 0.12 * run : 0), -kal, limpZ);
+  if (v.yn) { // 1.80.0: duran kişinin kalçası, basan ayağı (diz çökerken dizi) tam yere değecek kadar alçalır
+    const U1 = AS_LEN.uyluk, bs = (t, k) => U1 * Math.cos(t) + Math.max(0.06, 0.44 * Math.cos(t + k) + 0.07);
+    crouch = lerp(crouch, 0.943 - Math.max(bs(tL, kL), bs(tR, kR)), still);
+  } else crouch += 0.4 * (v.brS || 0);
+  B.position.set(0, Math.abs(Math.cos(w)) * 0.05 * run - crouch - limpY + fallY, st * 0.55 - hb * 0.12);
 }
 // 1.12: kılıç izi — vuruş anında namlunun ucu arkasında solan bir şerit bırakır (yalnız kameraya yakın askerler)
 const TRN = 9, trails = [], _tp = new THREE.Vector3();
@@ -382,7 +470,7 @@ function stickArrow(id, relY, dirA, onShield) {
   const m = new THREE.Mesh(stuckGeo, mat.arrow);
   const jit = () => (Math.random() - 0.5);
   if (onShield && v.sh.visible) {
-    m.position.set(jit() * 0.3, jit() * 0.3, 0.3); m.rotation.set(jit() * 0.4, Math.PI + jit() * 0.4, 0);
+    m.position.set(jit() * 0.24, jit() * 0.3, 0.32); m.rotation.set(jit() * 0.4, Math.PI + jit() * 0.4, 0);
     v.sh.add(m);
   } else {
     const toS = angDiff(dirA + Math.PI, root.rotation.y), r = 0.27;
@@ -864,7 +952,7 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
     }, pLk ? pLk.w + pLk.k + pLk.a + pLk.b + pLk.wk : undefined);
     if (siegeState.walk) { root.visible = innIn(u) === innView && !(innView && u.id !== myId && Math.hypot(u.x - camera.position.x, u.z - camera.position.z) < 0.8); if (!root.visible) continue; } // 1.50.0: içerisi ve dışarısı birbirini görmez
     const v = root.userData;
-    if (u.carry && !v.sack) { v.sack = mesh(SPH(0.3), mat.thatch, 0, 1.52, -0.3); v.sack.scale.set(1.15, 0.8, 1.35); root.add(v.sack); } // 1.36.10: hamalın sırtındaki çuval
+    if (u.carry && !v.sack) { v.sack = mesh(SPH(0.3), mat.thatch, 0, 1.52, -0.3); v.sack.scale.set(1.15, 0.8, 1.35); if (v.yn) { v.sack.scale.set(0.8, 0.95, 0.62); v.sack.position.set(0, 1.3, -0.26); } root.add(v.sack); } // 1.36.10: hamalın sırtındaki çuval
     let x = u.x, z = u.z, y = H(x, z) + (u.yOffset || 0), yaw = u.yaw;
     if (u.mounted) {
       const h = hmap.get(u.horse);
@@ -884,6 +972,7 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
       if (s > 0.3) { const a = angDiff(Math.atan2(mx, mz), yaw); v.mvA = v.mvA === undefined ? a : v.mvA + angDiff(a, v.mvA) * Math.min(1, dt * 10); } // 1.12: hareket yönü
     }
     v.lx = x; v.lz = z; v.walk += dt * (v.spd * 2.0 + Math.min(1, v.spd * 2) * 2.4);
+    if (v.lod) asLod(v);
     poseSoldier(v, u, dt, yaw); // 1.11: eklemli poz (atta yay her yöne döner)
     if (u.atk && u.atk !== 6 && !u.rangedMode && !u.dead) swordTrail(v, u, root);
   }

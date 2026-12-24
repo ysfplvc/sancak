@@ -53,7 +53,7 @@ function placeWallArchers(team) {
 
 // 1.2: her grubun kendi emri var (c: emir, p: tutulacak nokta, f: yüz yönü, l: gevşek düzen, sd: kanat yönü, s: emir sırası)
 const blankOrders = () => ({ inf: { c: 'charge', s: 0 }, rng: { c: 'charge', s: 0 }, cav: { c: 'charge', s: 0 } });
-const blankInput = () => ({ mx: 0, mz: 0, aim: 0, block: false, hold: false, atkReq: 0, mountReq: false, wpnReq: false, actReq: false, bd: 0, ord: blankOrders(), holdFire: false, rdy: false });
+const blankInput = () => ({ mx: 0, mz: 0, aim: 0, block: false, hold: false, atkReq: 0, mountReq: false, wpnReq: false, shReq: false, actReq: false, bd: 0, ord: blankOrders(), holdFire: false, rdy: false });
 let deployT = 0; // 1.2: savaş öncesi diziliş süresi (sn)
 // 1.3: düşman planı ve emirleri, savaş süresi, moral sayaçları, geri çekilme, sahadaki düşman komutanı
 let eOrd = null, ePlan = '', fightT = 0, morT = 0, teamStart = [0, 0], teamMor = [0, 0], wdT = 0, bossName = '';
@@ -70,7 +70,7 @@ function newUnit(team, x, z, o = {}) {
   const u = {
     id: nextId++, team, owner: o.owner ?? 0, troopKey, role, tier: o.tier || tInfo.tier,
     // 1.1: silah sınıfı, kalkan, ok sayısı ve dayanıklılık
-    spear: isSpear ? 1 : 0, shield: role === 'inf' && !isSpear ? 1 : 0,
+    spear: isSpear ? 1 : 0, shield: role === 'inf' ? 1 : 0, // 1.80.0: mızrakçı da kalkanlı
     ammo: role === 'rng' ? ARROWS_AI : 0, sta: 100,
     x, z, yOffset: o.yOffset || 0, yaw, aim: yaw, vx: 0, vz: 0,
     hp: o.hp || tInfo.hp, max: o.hp || tInfo.hp, baseDmg: o.dmg || tInfo.dmg, armor: o.armor ?? tInfo.armor, moveSpd: tInfo.speed * 0.84,
@@ -100,7 +100,7 @@ function addPlayer(slot, isSiege) {
   u.ammo = eq.b ? ARROWS_PLAYER : 0; // 1.76.0: yay yoksa ok da yok
   // 1.10: seçilen yakın dövüş silahı
   const wsel = wselOf(slot);
-  u.wk = wsel; u.shield = wsel === 'w1' && eq.k ? 1 : 0; u.spear = wsel === 'sp' ? 1 : 0;
+  u.wk = wsel; u.eqSh = wsel !== 'w2' && eq.k ? 1 : 0; u.shOff = 0; shSync(u); u.spear = wsel === 'sp' ? 1 : 0; // 1.80.0: savaş her zaman kalkanla başlar
   if (wsel === 'w2') u.baseDmg = Math.round(u.baseDmg * 1.35);
   if (!isSiege) {
     const [ht, hhp] = HORSE_EQ[eq.h] || [1, 140];

@@ -146,15 +146,9 @@ const CYL = (a, b, h, s = 8) => geo(`c${a},${b},${h},${s}`, () => new THREE.Cyli
 const SPH = r => geo(`s${r}`, () => new THREE.SphereGeometry(r, 10, 8));
 const ICO = r => geo(`i${r}`, () => new THREE.IcosahedronGeometry(r, 0)); // 1.36.6: kırık taş
 const CONE = (r, h, s = 10) => geo(`k${r},${h},${s}`, () => new THREE.ConeGeometry(r, h, s));
-// 1.9: yarım küre (miğfer), açık yarım silindir (zincir başlık), kalkan profili
+// 1.9: yarım küre (miğfer), açık yarım silindir (zincir başlık)
 const HEMI = r => geo(`hm${r}`, () => new THREE.SphereGeometry(r, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2));
 const HCYL = (a, b, h) => geo(`hc${a},${b},${h}`, () => new THREE.CylinderGeometry(a, b, h, 10, 1, true, Math.PI / 2, Math.PI));
-const HEATER = () => geo('heater', () => {
-  const sh = new THREE.Shape();
-  sh.moveTo(-0.29, 0.32); sh.lineTo(0.29, 0.32); sh.lineTo(0.29, 0.02);
-  sh.quadraticCurveTo(0.27, -0.36, 0, -0.52); sh.quadraticCurveTo(-0.27, -0.36, -0.29, 0.02); sh.closePath();
-  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: false, curveSegments: 6 }); g.translate(0, 0, -0.025); return g;
-});
 // 1.9: parçaları dönüş/ölçekle tek geometride birleştir (asker başına az çizim çağrısı)
 const _bm = new THREE.Matrix4(), _bq = new THREE.Quaternion(), _be = new THREE.Euler(), _bv = new THREE.Vector3(), _bs = new THREE.Vector3();
 function bakeGeo(list) {

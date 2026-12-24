@@ -102,6 +102,9 @@ let atkHeld = false; // 1.17: saldırı tuşu basılı mı (kılıç havada bekl
 function doAttack(dir) { audio(); if (mode === 'client') send({ t: 'a', d: dir, h: atkHeld ? 1 : 0 }); else { inputs[0].atkReq = dir; inputs[0].hold = atkHeld; } }
 function doMount() { if (mode === 'client') send({ t: 'm' }); else inputs[0].mountReq = true; }
 function doAct() { audio(); if (innDoAct()) return; const wv = walkVenueAt(myUnitNow()); if (wv) { openVenue(wv.id); return; } if (mode === 'client') send({ t: 'x' }); else inputs[0].actReq = true; } // 1.36.4: Eylem (merdiven, kule, koçbaşı)
+function doToggleShield() {
+  if (mode === 'client') { if (wselOf(mySlot()) !== 'w2' && !(PL(mySlot()).eq || {}).k && !siegeState.arena) showToast('🛡️ Kalkanın yok: demirciden al ya da yağmada bul'); send({ t: 'kal' }); }
+  else inputs[0].shReq = true; } // 1.80.0
 function doToggleWeapon() { if (mode === 'client') send({ t: 'w' }); else inputs[0].wpnReq = true; }
 
 function syncOrdersToNet() {
@@ -337,6 +340,7 @@ addEventListener('keydown', e => {
   if (inBattle()) {
     if (e.code === 'KeyF') { if (innView) doSit(); else doMount(); } // 1.50.0: handa F = otur / kalk
     if (e.code === 'KeyE' || e.code === 'KeyC') doAct(); // 1.47.14: Eylem masaüstünde E (C de çalışır)
+    if (e.code === 'KeyZ') doToggleShield(); // 1.80.0: kalkanlı / iki elle
     if (e.code === 'KeyX') doToggleWeapon(); // 1.47.14: yay / yakın silah X'e geçti
     if (e.code === 'KeyR') doAttack(6);
     if (e.code === 'KeyV') setCamFar(!camFar);
@@ -854,6 +858,7 @@ bAtk.addEventListener('pointercancel', atkUp);
 // Blok tuşu: 20a-yonlu-blok.js
 $('bMnt').addEventListener('pointerdown', e => { e.stopPropagation(); doMount(); });
 $('bWpn').addEventListener('pointerdown', e => { e.stopPropagation(); doToggleWeapon(); });
+$('bSh').addEventListener('pointerdown', e => { e.stopPropagation(); doToggleShield(); });
 $('bBash').addEventListener('pointerdown', e => { e.stopPropagation(); doAttack(6); });
 $('bAct').addEventListener('pointerdown', e => { e.stopPropagation(); doAct(); });
 

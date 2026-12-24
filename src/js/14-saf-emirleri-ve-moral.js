@@ -134,7 +134,7 @@ function stepDeploy(dt) { // 1.60.0: süre yok; savaş yalnız SALDIR ile başla
     if (u.mounted) { const h = hb(u.horse); if (h) { h.x = u.x; h.z = u.z; h.yaw = u.yaw; h.speed = 0; } }
   }
   const players = units.filter(u => u.player >= 0).map(u => u.player);
-  for (const p of players) Object.assign(inputs[p], { atkReq: 0, mountReq: false, wpnReq: false, actReq: false });
+  for (const p of players) Object.assign(inputs[p], { atkReq: 0, mountReq: false, wpnReq: false, shReq: false, actReq: false });
   // Tek kişilikte (ya da müttefik bağlı değilken) yalnız ev sahibinin "hazır"ı yeter
   const humans = players.filter(p => p === 0 || (mode === 'host' && isCoopConnected()));
   if (humans.length && humans.every(p => inputs[p].rdy)) deployT = 0;

@@ -129,7 +129,7 @@ function talkPortrait(boxId, spec) {
       const rim = new THREE.DirectionalLight(0x9fb8ff, 0.8); rim.position.set(-2, 2.2, -1.5); npScene.add(rim);
       const fill = new THREE.DirectionalLight(0xfff0dc, 1.1); fill.position.set(-0.4, 0.8, 3); npScene.add(fill);
       npCam = new THREE.PerspectiveCamera(26, 240 / 300, 0.1, 20);
-      npCam.position.set(0.4, 1.62, 3.15); npCam.lookAt(0, 1.52, 0);
+      if (AS.ok) { npCam.position.set(0.3, 1.62, 2.15); npCam.lookAt(0, 1.47, 0); } else { npCam.position.set(0.4, 1.62, 3.15); npCam.lookAt(0, 1.52, 0); }
     }
     const box = $(boxId); if (!box) return;
     box.classList.remove('npc-noimg');
@@ -137,8 +137,10 @@ function talkPortrait(boxId, spec) {
     npBox = box;
     if (npFor !== spec.k) {
       if (npModel) npScene.remove(npModel);
+      AS.kara = spec.dk ? 1 : 0;
       npModel = spec.pl ? makeSoldier(0, true, spec.pl - 1, 'inf5', 0, 'w1', 0) : makeSoldier(spec.team || 0, false, 0, spec.t, spec.seed || 0, 'w1', spec.kc || 0);
-      const v = npModel.userData;
+      AS.kara = 0;
+      const v = npModel.userData; if (v.lod) asShow(v, false);
       for (const g of [v.swordGroup, v.sh, v.bowGroup, v.hammer, v.trainG, v.trainSh]) if (g) g.visible = false;
       if (spec.dk) npModel.traverse(o => { if (o.material === mat.team[1] || o.material === mat.teamDark[1]) o.material = mat.bandit; }); // 1.77.0: Kara Sancak kara giyer
       if (v.armR) v.armR.rotation.set(0.1, 0, 0.1); if (v.armL) v.armL.rotation.set(0.1, 0, -0.1);
@@ -146,7 +148,7 @@ function talkPortrait(boxId, spec) {
         const gm = new THREE.MeshStandardMaterial({ color: 0xd9a92e, metalness: 0.85, roughness: 0.3 }), cr = new THREE.Group();
         const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.032, 8, 24), gm); ring.rotation.x = Math.PI / 2; cr.add(ring);
         for (let q = 0; q < 8; q++) { const a = q / 8 * Math.PI * 2, c = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.1, 6), gm); c.position.set(Math.sin(a) * 0.2, 0.06, Math.cos(a) * 0.2); cr.add(c); }
-        cr.position.y = 0.3; v.head.add(cr);
+        cr.position.y = 0.3; if (v.yn) { cr.scale.setScalar(0.62); cr.position.set(0, 0.165, 0.03); } v.head.add(cr);
       }
       npModel.rotation.y = 0.25; npScene.add(npModel); npFor = spec.k;
     }

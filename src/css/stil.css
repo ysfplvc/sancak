@@ -359,11 +359,11 @@ body.mm-off #minimap{display:none}
 #siegeBar.quiet #gateHpOuter{height:3px;opacity:.75;margin:0 auto;width:60%}
 /* 1.36: gezintide yalnız ÇEKİL düğmesi kalır */
 #hud.walkMode #topbar,#hud.walkMode #siegeBar,#hud.walkMode #help,#hud.walkMode #me,#hud.walkMode .grp-btn,#hud.walkMode .cmd-btn:not(.wd){display:none!important}
-#touch.walkMode #bAtk,#touch.walkMode #bBlk,#touch.walkMode #bMnt,#touch.walkMode #bWpn,#touch.walkMode #bBash{display:none!important}
+#touch.walkMode #bAtk,#touch.walkMode #bBlk,#touch.walkMode #bMnt,#touch.walkMode #bWpn,#touch.walkMode #bSh,#touch.walkMode #bBash{display:none!important}
 #hud.walkMode .cmd-btn.wd{flex:none!important;width:auto!important;min-width:120px;max-width:180px;margin:0 auto}
 /* 1.36.11: arena dövüşünde can kutusu ve dövüş düğmeleri açılır (AT ve YAY arenada işlemez, soluk kalır) */
 #hud.walkMode.arena #me{display:block!important}
-#touch.walkMode.arena #bAtk,#touch.walkMode.arena #bBlk,#touch.walkMode.arena #bBash{display:flex!important}
+#touch.walkMode.arena #bAtk,#touch.walkMode.arena #bBlk,#touch.walkMode.arena #bSh,#touch.walkMode.arena #bBash{display:flex!important}
 #touch.walkMode.arena #bMnt,#touch.walkMode.arena #bWpn{display:flex!important;opacity:.28!important;pointer-events:none}
 #gateHpOuter{height:8px;background:rgba(0,0,0,.6);border-radius:4px;overflow:hidden;margin-top:4px;border:1px solid var(--line)}
 #gateHpFill{height:100%;width:100%;background:linear-gradient(90deg,#c53030,#ecc94b);transition:width .15s}
@@ -452,7 +452,8 @@ body.ph-deploy #cmdWrap{top:calc(var(--thh,40px) + 12px + env(safe-area-inset-to
 /* 1.36.4: bağlama duyarlı Eylem düğmesi — hep İT'in solunda; yalnız yapılacak bir iş varken görünür */
 #bAct{width:auto;min-width:66px;height:46px;padding:0 12px;border-radius:23px;right:calc(208px + env(safe-area-inset-right));bottom:calc(98px + env(safe-area-inset-bottom));font-size:11px;white-space:nowrap;display:none;background:rgba(216,178,90,.72);color:#1b140b;border-color:#f0d58a}
 #bAct.show{display:flex}
-body.ph-fight #bAct{right:calc(198px + env(safe-area-inset-right));bottom:calc(180px + env(safe-area-inset-bottom))}
+body.ph-fight #bSh{right:calc(198px + env(safe-area-inset-right));bottom:calc(176px + env(safe-area-inset-bottom))}
+body.ph-fight #bAct{right:calc(260px + env(safe-area-inset-right));bottom:calc(180px + env(safe-area-inset-bottom))}
 #actHint{position:absolute;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(24,20,16,.8);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;color:var(--ink);display:none;pointer-events:none}
 #actHint.show{display:block}
 body.is-touch #actHint{display:none!important}
@@ -467,7 +468,8 @@ body.ctl-dual #lookZone{top:40px}
 body.ctl-dual.ph-fight #bWpn{top:calc(48px + env(safe-area-inset-top));bottom:auto;right:calc(16px + env(safe-area-inset-right));width:48px;height:48px}
 body.ctl-dual.ph-fight #bMnt{top:calc(48px + env(safe-area-inset-top));bottom:auto;right:calc(72px + env(safe-area-inset-right));width:48px;height:48px}
 body.ctl-dual.ph-fight #bBash{top:calc(49px + env(safe-area-inset-top));bottom:auto;right:calc(128px + env(safe-area-inset-right));width:46px;height:46px}
-body.ctl-dual.ph-fight #bAct{top:calc(49px + env(safe-area-inset-top));bottom:auto;right:calc(182px + env(safe-area-inset-right))}
+body.ctl-dual.ph-fight #bSh{top:calc(48px + env(safe-area-inset-top));bottom:auto;right:calc(182px + env(safe-area-inset-right));width:48px;height:48px;font-size:9px}
+body.ctl-dual.ph-fight #bAct{top:calc(49px + env(safe-area-inset-top));bottom:auto;right:calc(238px + env(safe-area-inset-right))}
 body.ctl-dual.ph-fight #bAtk{top:calc(106px + env(safe-area-inset-top));bottom:auto;width:84px;height:84px}
 body.ctl-dual.ph-fight #bBlk{top:calc(116px + env(safe-area-inset-top));bottom:auto;right:calc(108px + env(safe-area-inset-right))}
 body.ctl-dual.ph-fight #bmap,body.ctl-follow.ph-fight #bmap{right:auto;left:calc(10px + env(safe-area-inset-left));top:calc(92px + env(safe-area-inset-top));width:92px;height:92px}
@@ -553,6 +555,7 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 #bAtk small{display:block;font-size:9px;opacity:.75;font-weight:600;margin-top:2px}
 #bBlk{width:66px;height:66px;right:calc(124px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom))}
 #bMnt{width:54px;height:54px;right:calc(36px + env(safe-area-inset-right));bottom:calc(132px + env(safe-area-inset-bottom))}
+#bSh{width:54px;height:54px;right:calc(96px + env(safe-area-inset-right));bottom:calc(162px + env(safe-area-inset-bottom));font-size:10px;letter-spacing:-.2px}
 #bWpn{width:54px;height:54px;right:calc(102px + env(safe-area-inset-right));bottom:calc(102px + env(safe-area-inset-bottom));font-size:11px}
 
 /* Bildirim Toast */
