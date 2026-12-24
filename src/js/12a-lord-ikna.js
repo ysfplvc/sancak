@@ -2,7 +2,7 @@
 // Şart: kendi krallığın kurulu olmalı ve lordla ilişki 50+ (lord kralına küsse 30+; soylu yoldaş eşiği düşürür).
 // Bedel: altın + nüfuz. Lord ya yalnız (ordusuyla) gelir ya da toprağıyla (kale/şehir) gelir; toprağıyla gelirse eski krallığı öfkelenir.
 // Giden lordun yerine eski krallığında yeni bir lord çıkar (havuz boşalmaz).
-const WIN_COST = { solo: [500, 20], castle: [1500, 50], city: [2500, 80] };
+const WIN_COST = { free: [200, 5], solo: [500, 20], castle: [1500, 50], city: [2500, 80] };
 const REPL_NAMES = {
   1: ['Kutlu Bey', 'Tarkan Bey', 'Ilgar Bey', 'Bilge Bey', 'Ayaz Bey', 'Oktay Bey'],
   2: ['Emir Nureddin', 'Emir Celal', 'Emir Tuğrul', 'Emir Rükneddin', 'Emir Hüsam', 'Emir Kılıç'],
@@ -12,18 +12,17 @@ const REPL_NAMES = {
 };
 // lordun kendi toprağı: oturduğu, krallığına ait, kralın tahtı olmayan kale ya da şehir
 function lordLand(L) {
-  const h = SETTLEMENTS.find(s => s.id === L.home);
-  return h && h.type !== 'village' && h.owner === L.k && L.k > 0 && kingSeat(L.k) !== h ? h : null;
+  return L.k > 0 ? landsOf(L).find(h => kingSeat(L.k) !== h) || null : null; // 1.81.0: beyi olduğu yer
 }
 // lord kralına küs mü: toprağı yok ya da krallığı senin krallığından belirgin zayıf
-const lordSulky = L => !lordLand(L) || kingdomPower(L.k) < realmPower() * 0.8;
-const winNeed = (slot, L) => (lordSulky(L) ? 30 : 50) - Math.round(cmpB(slot, 'soylu') * 50) + perNeed(slot, L); // 1.55.0: kişilik
-const winCost = (L, land) => { const h = land && lordLand(L), c = WIN_COST[!land ? 'solo' : h && h.type === 'city' ? 'city' : 'castle']; return [Math.round(c[0] * perCostMul(L) / 10) * 10, c[1]]; };
+const lordSulky = L => L.k > 0 && !lordLand(L) || L.k > 0 && kingdomPower(L.k) < realmPower() * 0.8;
+const winNeed = (slot, L) => L.k < 0 ? (L.ex === 0 ? 20 : 5) - Math.round(cmpB(slot, 'soylu') * 25) : (lordSulky(L) ? 30 : 50) - Math.round(cmpB(slot, 'soylu') * 50) + perNeed(slot, L); // 1.55.0: kişilik
+const winCost = (L, land) => { const h = land && lordLand(L), c = WIN_COST[L.k < 0 ? 'free' : !land ? 'solo' : h && h.type === 'city' ? 'city' : 'castle']; return [Math.round(c[0] * perCostMul(L) / 10) * 10, c[1]]; };
 function winErr(slot, L, land) {
   const ps = PL(slot);
   if (!worldState.realm) return 'Önce kendi krallığını kurmalısın.';
   if (ps.sworn) return 'Bir krala yeminlisin; önce yemininden dön.';
-  if (!L || L.dead || L.k <= 0 || L.id === KARA_BEY) return 'Bu lord ikna edilemez.';
+  if (!L || L.dead || L.k === 0 || L.id === KARA_BEY) return 'Bu lord ikna edilemez.';
   if (L.army || L.st === 'siege' || L.st === 'march' || L.st === 'raid') return 'Lord şu an seferde; sonra konuşun.';
   const need = winNeed(slot, L);
   if (lrel(slot, L.id) < need) return `İlişki en az +${need} olmalı.`;
@@ -35,10 +34,10 @@ function winErr(slot, L, land) {
 }
 // konuşma penceresine eklenen düğmeler (renderTalk içinden)
 function winBtns(slot, L) {
-  if (!worldState.realm || L.k <= 0 || L.id === KARA_BEY) return [];
+  if (!worldState.realm || L.k === 0 || L.id === KARA_BEY) return [];
   const h = lordLand(L), out = [], e1 = winErr(slot, L, false), e2 = h ? winErr(slot, L, true) : '';
   const [g1, i1] = winCost(L, false);
-  out.push([`🤝 Krallığıma katıl, yalnız gel (${g1}🪙 + ${i1}🔷)${e1 ? ' · ' + e1 : ''}`, 'win1', !!e1, 'btn info']);
+  out.push([`🤝 Krallığıma katıl${L.k < 0 ? '' : ', yalnız gel'} (${g1}🪙 + ${i1}🔷)${e1 ? ' · ' + e1 : ''}`, 'win1', !!e1, 'btn info']);
   if (h) { const [g2, i2] = winCost(L, true); out.push([`🏰 Krallığıma ${h.name} ile katıl (${g2}🪙 + ${i2}🔷, ${KINGDOMS[L.k].n} öfkelenir)${e2 ? ' · ' + e2 : ''}`, 'win2', !!e2, 'btn info']); }
   return out;
 }
@@ -49,21 +48,21 @@ function lordWin(slot, L, land, say) {
   if (err) return say(`${L.n}: "${err}"`);
   const ps = PL(slot), old = L.k, [g, i] = winCost(L, land), h = land ? lordLand(L) : null, W = worldState;
   ps.gold -= g; ps.inf = r2((ps.inf || 0) - i);
-  L.k = 0; L.st = 'idle'; L.tgt = -1; L.tgtL = 0; L.ord = 0; L.cd = 60; L.calm = 0; L.think = 2;
+  L.k = 0; L.ex = undefined; L.wrn = 0; L.inS = 0; L.st = 'idle'; L.tgt = -1; L.tgtL = 0; L.ord = 0; L.cd = 60; L.calm = 0; L.think = 2;
   if (h) {
-    setOwner(h, 0); // aynı yerde oturan öteki lordlar eski krallığın en yakın yerine taşınır
+    const gar = h.gar, gtx = h.gtx; setOwner(h, 0); h.gar = gar; h.gtx = gtx; h.bey = L.id; // 1.81.0: kendi garnizonu ve beyliğiyle gelir; aynı yerde oturan öteki lordlar eski krallığın en yakın yerine taşınır
     for (const o of W.lords) if (o !== L && o.k === old && o.home === h.id) { const n = nearestSeat(old, o.x, o.z); o.home = n ? n.id : -1; }
     L.home = h.id;
   } else { const n = nearestSeat(0, L.x, L.z); L.home = n ? n.id : -1; }
   addRel(slot, L.id, 15);
-  addKRel(slot, old, h ? -30 : -10); addRel(slot, KING_ID(old), h ? -40 : -15);
+  if (old > 0) { addKRel(slot, old, h ? -30 : -10); addRel(slot, KING_ID(old), h ? -40 : -15); }
   wnews(h ? `🏰 ${L.n}, ${h.name} ile birlikte ${KINGDOMS[old].n} hükümdarını bıraktı ve ${KINGDOMS[0].n} sancağına geçti!`
-    : `🤝 ${L.n}, ${KINGDOMS[old].n} hükümdarını bıraktı ve ${KINGDOMS[0].n} sancağına katıldı.`, 1);
+    : `🤝 ${old < 0 ? `Bağımsız ${L.n}` : `${L.n}, ${KINGDOMS[old].n} hükümdarını bıraktı ve`} ${KINGDOMS[0].n} sancağına katıldı. Ona bir yer verebilirsin.`, 1);
   if (h && !W.kw[old] && kFavor(slot, old) < 10) { // toprak kaybı savaş sebebi
     warTrust(old, false); W.kw[old] = 1; if (W.truce) W.truce[old] = 0; W.wars[old] = 0; warRec(old).g = 'def';
     wnews(`📯 ${KINGDOMS[old].n}, ${h.name} kaybını kabul etmedi ve ${KINGDOMS[0].n} krallığına savaş açtı!`, 1);
   }
-  spawnRepl(old);
+  if (old > 0) spawnRepl(old);
   if (h) checkVictory();
   lastRenderedSettleKey = '';
   say(`${L.n}: "${h ? `${h.name} artık senin sancağının altında.` : 'Kılıcım artık senin krallığına hizmet edecek.'} Beni pişman etme, hükümdarım."`);
@@ -73,10 +72,8 @@ function spawnRepl(k) {
   const used = new Set(worldState.lords.map(l => l.n));
   const n = (REPL_NAMES[k] || []).find(x => !used.has(x)); if (!n) return;
   let id = 200; while (worldState.lords.some(l => l.id === id)) id++;
-  const L = spawnLord({ id, k, n }, 12); worldState.lords.push(L);
+  const L = lordEco(spawnLord({ id, k, n }, LORD_GUARD)); worldState.lords.push(L); seatLandless(k);
   if (!L.dead) wnews(`🛡️ ${KINGDOMS[k].n} hükümdarı boşalan yere ${n} adlı yeni bir lord atadı.`);
 }
-// --- soylu yoldaşı bey atama ---
-const nobleCmps = slot => cmpList(slot).filter(c => { const d = npcDef(c.i); return d && (d.pr === 'soylu' || c.i === STORY_CMP); }); // 1.68.0: Kutay da bey olabilir
 // lord olmuş yoldaşlar bir daha hanlarda görünmez (PL(slot).cmpL; kayıtla ve ağla kendiliğinden taşınır)
 const cmpIsLord = i => [0, 1].some(sl => { const ps = PL(sl); return !!ps && Array.isArray(ps.cmpL) && ps.cmpL.includes(i); });

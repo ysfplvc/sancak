@@ -283,7 +283,7 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   const skel = yn ? asSkel(bones) : new THREE.Skeleton(bones);
   let lod = null;
   if (yn) {
-    const kr = AS.kara ? mat.bandit.color : null;
+    const kr = AS.kara === 2 ? mat.leather.color : AS.kara ? mat.bandit.color : null; // 2: paralı asker, koyu deri (1.81.0)
     lod = asBody(root, skel, asLook({ key: troopKey, seed, tier, civ, fem, hat, ap, quiver: branch === 'rng' || (isPlayer && !!LK.b), noble: troopKey.startsWith('civn') && npcDef(+troopKey.slice(4))?.pr === 'soylu', smith: troopKey === 'civs' || troopKey === 'civb', bare: isPlayer && !!portraitBare, tm: (kr || tm.color).clone(), td: (kr || td.color).clone() }));
   }
   else for (const mk in S) {

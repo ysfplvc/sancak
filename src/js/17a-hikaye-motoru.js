@@ -237,7 +237,7 @@ function stEffect(e, x) {
   if (e.gold < 0) PL(0).gold += e.gold; else if (e.gold) for (const s of SL) PL(s).gold += Math.floor(e.gold / SL.length);
   if (e.relSettlement) addSRel(SETTLEMENTS.find(s => s.id === (x.sid ?? 0)), e.relSettlement);
   if (e.trust && x.k > 0) addTrust(x.k, e.trust);
-  if (e.garrisonBonus) { const L = lordById(x.lid), s = L && SETTLEMENTS.find(q => q.id === L.home); if (s) { s.gar = s.gar || {}; s.gar.inf3 = (s.gar.inf3 || 0) + e.garrisonBonus; } }
+  if (e.garrisonBonus) { const L = lordById(x.lid), s = L && (landsOf(L)[0] || SETTLEMENTS.find(q => q.id === L.home)); if (s) { s.gar = s.gar || {}; s.gar.inf3 = (s.gar.inf3 || 0) + e.garrisonBonus; } }
   worldState.quest.hint = e.questHint || '';
 }
 function stFinish() {

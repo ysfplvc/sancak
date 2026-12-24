@@ -157,7 +157,7 @@ function seatLord(s) {
   const st = s && (s.type === 'village' ? vilSeat(s) : s);
   if (!st) return null;
   if (st.owner > 0 && kingSeat(st.owner) === st) return { king: st.owner, n: KINGS[st.owner].n };
-  const L = worldState.lords.find(l => l.home === st.id && l.k === st.owner);
+  const L = beyOf(st); // 1.81.0
   if (L) return { L, n: L.n };
   if (st.owner === 0) return { n: 'sen (bey atanmadı)' };
   return KINGS[st.owner] ? { crown: st.owner, n: KINGS[st.owner].n } : null; // lordu olmayan yer doğrudan krala bağlıdır
@@ -376,7 +376,7 @@ function updateSettlementPanel(s) {
     if (!ps.task && enterOk) addAct('📜 Muhtardan görev al', 0, false, () => sendSettleAction(s.id, 'vtask'));
     else if (ps.task && ps.task.gk === 'v' && ps.task.giver === s.id) addAct('✖️ Görevi bırak', 0, false, () => sendSettleAction(s.id, 'task_drop'));
   }
-  // 1.0: krallık ilan et / isyan et / vasal lord ata
+  // 1.0: krallık ilan et / isyan et / bey ata
   if (seat && s.owner === 0 && !worldState.realm && !ps.sworn) {
     const ok = clanRen() >= FOUND_RENOWN;
     addAct(ok ? `👑 Krallık ilan et (${FOUND_COST}🪙)` : `👑 Krallık için ${FOUND_RENOWN} ün gerekir (klan ünü ${clanRen()})`, FOUND_COST, !ok, () => {
@@ -389,20 +389,19 @@ function updateSettlementPanel(s) {
     }, 'btn danger sm');
   }
   if (seat && s.owner === 0 && worldState.realm) {
-    const bey = worldState.lords.find(l => l.k === 0 && l.home === s.id);
-    if (bey) addAct(`🛡️ Bey: ${bey.n}${bey.dead ? ' (ordusu dağıldı, toparlanıyor)' : ` · ⚡${bey.power}`}`, 0, true, () => { });
+    const bey = beyOf(s); // 1.81.0: atama bedava; yoldaş bey görevden alınır, yerleşik lord ancak krallıktan atılır
+    if (!bey) addAct('👑 Bey ata', 0, !!appointErr(ms, s), () => gwOpen({ m: 'bey', s }), 'btn primary sm');
     else {
-      addAct(`🛡️ Vasal lord ata (${APPOINT_COST}🪙)`, APPOINT_COST, false, () => sendSettleAction(s.id, 'appoint'), 'btn primary sm');
-      for (const c of nobleCmps(ms)) { const d = npcDef(c.i); addAct(`🛡️ Soylu yoldaşın ${d.n} bey olsun (${APPOINT_COST}🪙)`, APPOINT_COST, false, () => { if (confirm(`${d.n} yoldaşlıktan ayrılıp ${s.name} beyi olacak. Emin misin?`)) sendSettleAction(s.id, 'apn:' + c.i); }, 'btn info sm'); } // 1.49.0
+      if (bey.npc !== undefined) addAct(`🔁 ${bey.n} beylikten alınsın`, 0, !!dismissErr(bey), () => { if (confirm(dismissQ(bey))) sendSettleAction(s.id, 'dism'); });
+      else addAct(`🔁 ${bey.n} krallıktan atılsın`, 0, !!expelErr(bey), () => { if (confirm(expelQ(bey))) sendSettleAction(s.id, 'expel'); }, 'btn danger sm');
     }
   }
   // 1.34: gezinti — 1.38.1: girilebilen her kale ve şehirde
   if (seat && canEnter(ms, s) && inS0) addAct(s.type === 'city' ? '🚶 Şehirde gez' : '🚶 Kalede gez', 0, false, () => sendSettleAction(s.id, 'walk'), 'btn primary sm');
   // 0.9: kendi kalende (Sancak ya da tımar) garnizonu yönet
   if (seat && (s.owner === 0 || s.fief === ms + 1)) {
-    addAct(`🛡️ Garnizona 3 asker bırak (⚡${gp})`, 0, partyCount(worldState.parties[ms]) <= 1, () => sendSettleAction(s.id, 'garIn'));
-    addAct('⬆️ Garnizondan 3 asker al', 0, gp <= 0, () => sendSettleAction(s.id, 'garOut'));
-  }
+    addAct(canTakeGar(ms, s) ? `🛡️ Garnizonu yönet (⚡${gp})` : `🛡️ Garnizona asker bırak (⚡${gp})`, 0, !canGiveGar(ms, s), () => gwOpen({ m: 'gar', s }), 'btn primary sm'); // 1.81.0
+  } else if (seat && enterOk && canGiveGar(ms, s)) addAct(`🛡️ Garnizona asker bırak (⚡${gp})`, 0, false, () => gwOpen({ m: 'gar', s }));
   // 0.9: görevler — bu krallığın lordlarından
   if (seat && s.owner !== 0) {
     if (ps.task) addAct('✖️ Görevi bırak (itibar −5)', 0, false, () => sendSettleAction(s.id, 'task_drop'));
@@ -604,14 +603,8 @@ function handleSettlementAction(slot, settleId, action) {
     ps.gold -= FOUND_COST; foundRealm(slot, 'found'); lastRenderedSettleKey = '';
     return;
   }
-  if (action === 'appoint' || String(action).startsWith('apn:')) {
-    const ni = action === 'appoint' ? -1 : +String(action).slice(4); // 1.49.0: soylu yoldaşı bey atama
-    if (ni >= 0 && !nobleCmps(slot).some(c => c.i === ni)) return;
-    if (s.type === 'village' || s.owner !== 0 || !worldState.realm || worldState.lords.some(l => l.k === 0 && l.home === s.id)) return;
-    if (ps.gold < APPOINT_COST) return notify('🪙 Yetersiz Dinar!');
-    ps.gold -= APPOINT_COST; appointLord(slot, s, ni); lastRenderedSettleKey = '';
-    return;
-  }
+  if (/^ap[ln]:/.test(action)) { const i = parseInt(action.slice(4)) | 0, e = action[2] === 'n' ? appointCmp(slot, s, i) : appointBey(slot, s, lordById(i)); if (e) notify('🚫 ' + e); return; } // 1.81.0
+  if (action === 'dism' || action === 'expel') { const B = beyOf(s); if (!B || s.owner !== 0 || ps.sworn) return; const e = action === 'dism' ? dismissBey(B) : expelLord(slot, B); if (e) notify('🚫 ' + e); return; }
   if (s.raid > 0) return notify('🔥 Köy yağmalandı, burada bir şey yapılamaz.');
   if (s.bs && action !== 'merc_end') return notify('⚔️ Kuşatma sürerken kapılar kapalı.');
   if (action === 'swear') {
@@ -626,23 +619,7 @@ function handleSettlementAction(slot, settleId, action) {
     lastRenderedSettleKey = '';
     return;
   }
-  if (action === 'garIn' || action === 'garOut') {
-    if (s.type === 'village' || !(s.owner === 0 || s.fief === slot + 1)) return;
-    s.gar = s.gar || {};
-    const into = action === 'garIn', from = into ? party.roster : s.gar, to = into ? s.gar : party.roster;
-    let moved = 0;
-    for (const k of ALL_TROOP_KEYS) {
-      while (moved < 3 && (from[k] || 0) > 0) {
-        if (into && partyCount(party) <= 1) break;
-        if (!into && partyCount(party) >= partyCap(slot)) break;
-        from[k]--; to[k] = (to[k] || 0) + 1; moved++;
-      }
-    }
-    if (into) pruneTxp(party);
-    notify(moved ? (into ? `🛡️ ${moved} asker garnizona bırakıldı.` : `⬆️ ${moved} asker birliğe katıldı.`) : (into ? 'Bırakacak asker yok.' : 'Birliğin dolu ya da garnizon boş.'));
-    lastRenderedSettleKey = '';
-    return;
-  }
+  if (/^g[mua]:/.test(action)) return garAct(slot, s, action, notify); // 1.81.0: garnizon ekranı
   if (action === 'merc' && ps.sworn) return;
 
   if (action === 'merc') {

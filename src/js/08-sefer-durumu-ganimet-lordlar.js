@@ -579,7 +579,6 @@ const LORD_DEFS = [
 const KARA_BEY = 9; // 1.24: hikayenin kötüsü artık Arion'un dükü Dük Palas
 // 1.0: oyuncuların atadığı vasal lordların tanımı kayıttan gelir
 const lordDef = L => { const d = LORD_DEFS.find(d => d.id === L.id); return d ? { ...d, k: L.k ?? d.k } : { id: L.id, k: L.k, n: L.n }; }; // 1.49.0: krallık değiştiren lord yeni krallığında doğar
-const VASSAL_NAMES = ['Bora Bey', 'Çağrı Bey', 'Kaya Bey', 'Selin Hatun', 'Toygar Bey', 'Aybike Hatun', 'Ertuğ Bey', 'Umay Hatun', 'Atlas Bey', 'Gökçe Hatun', 'Tolga Bey', 'Alara Hatun'];
 const LORD_MAX = 36;
 // [piyade, okçu] oranı; kalanı atlı (Kayra atlı okçu, Safarid ağır atlı, Arion piyade, Severia ağır piyade + step atlısı, Valen lejyoner + ağır arbaletçi + şövalye)
 const LORD_MIX = { 1: [0.3, 0.35], 2: [0.4, 0.25], 3: [0.55, 0.25], 4: [0.44, 0.22], 5: [0.48, 0.3] };
@@ -611,7 +610,7 @@ function spawnLord(def, n = 16) {
   };
 }
 const rosterTotal = r => { let n = 0; for (const k in r) n += r[k] || 0; return n; };
-const garPow = s => calcRosterPower(s.gar || {}, 70);
+const garPow = s => Math.round(calcRosterPower(s.gar || {}, 70) * (1 + beyFx(beyOf(s)).def)); // 1.81.0: mühendis bey surları sağlamlaştırır
 function gdefOf(s) {
   if (s.owner === 0) return s.type === 'city' ? { inf3: 8, rng2: 6, cav2: 3 } : { inf2: 6, rng2: 4, inf3: 2 };
   return s.garrison || { inf2: 8, rng2: 4 };
@@ -682,7 +681,7 @@ function setOwner(s, owner) {
   if (owner === 0 && prev > 0) warNote(prev, 'tk', wv);
   if (prev === 0 && owner > 0) warNote(owner, 'ls', wv);
   s.owner = owner;
-  s.gar = shrinkRoster({ ...gdefOf(s) }, 0.5);
+  s.gar = {}; s.gtx = {}; s.bey = -1; // 1.81.0: ele geçirilen yer boş gelir; garnizonu alan kurar
   s.bs = 0; s.bld = null; // 1.45: el değiştiren yerde kuşatma biter
   if (s.fief) { wnews(`🏚️ ${names[s.fief - 1]}: tımarın ${s.name} düştü!`, 1); s.fief = 0; }
   for (const b of bizsAt(s.id)) if (owner > 0 && hostileToPlayer(owner, b.own)) {
@@ -738,5 +737,5 @@ function peaceTerms(k) {
   }
   return out;
 }
-function killLord(L) { L.dead = 1; L.respawn = 120; L.st = 'idle'; L.inS = 0; for (const s of SETTLEMENTS) if (s.bs === L.id) s.bs = 0; }
+function killLord(L) { L.dead = 1; L.xp = L.bx = 0; L.respawn = 120; L.st = 'idle'; L.inS = 0; for (const s of SETTLEMENTS) if (s.bs === L.id) s.bs = 0; }
 

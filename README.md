@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.80.0**
+**Version: 1.81.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -55,6 +55,17 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.81.0
+- Garrison screen: add or take soldiers of any type one by one or all at once, with infantry / archer / cavalry filters, powers and wages. You take soldiers only from your own places without a bey; other friendly garrisons only receive them.
+- Garrisons no longer refill by themselves anywhere. A captured place holds only the soldiers its conqueror leaves. Garrison soldiers get half wage, slowly gain experience (drill up to tier 3) and are promoted for gold.
+- Lords have a purse: income of their places, raid and battle loot. They buy volunteers in villages at the player's prices, pay wages and return from a defeat with 5 guards. Kings keep a treasury.
+- A place with a bey pays 80% to the bey and 20% to the ruler; villages count with the place they belong to. Village income 10 → 20 a day. The clan page lists income and expenses item by item.
+- Appointing a bey is free: lords who joined your kingdom, or companions of any profession (each has its own effects). Invented vassal lords are gone; ones in old saves stay as lords.
+- A companion bey can be dismissed and returns to your side (a noble resents it, relation −10). A resident lord's land comes back only by expelling him: he takes his army, garrison and money (relation −50, −5 with your other lords).
+- Independent lords: expelled, offended or landless lords, and lords of a fallen kingdom, wander on their own and later join a kingdom; you can invite them.
+- Donate gold or soldiers to a lord: they go into his purse and army and improve relations (at most +8 a day).
+- Arms are visible in talk portraits; hired mercenaries wear dark leather.
 
 ### 1.80.0
 - **New people everywhere:** soldiers, commanders, townsfolk, innkeeper, smith and nobles use one mid-poly style with real human proportions. Nine male and three female faces combine with separate hair, beards, helmets and clothes

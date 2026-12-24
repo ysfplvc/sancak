@@ -16,11 +16,12 @@ function worldSnap() {
     dy: W.day || 0, ft: Math.round((W.foodTick || 0) * 10) / 10, // 1.58.0: gece-gündüz
     wev: [W.wev || [], W.tour || 0, W.law || 0], // 1.54.0: olaylar ve turnuva; 1.55.0: yasalar
     kd: [W.war, W.kw, W.realm || 0, W.wars || 0, W.truce || 0, W.offer || 0, W.dipCd || 0, W.trust || kArr(50), W.pact || kArr(), W.ally || kArr(), W.mkt || {}],
-    st: SETTLEMENTS.map(x => [x.id, x.owner, x.stock, Math.ceil(x.regenCd), x.pool, x.type === 'village' ? 0 : garPow(x), Math.ceil(x.raid || 0), x.bs || 0, x.fief || 0, x.rel || 0, bizSnap(x.id), x.bld ? [x.bld.o, x.bld.m, Math.round(x.bld.t), x.bld.j || []] : 0, x.type !== 'village' && (Math.hypot(W.parties[1].x - x.x, W.parties[1].z - x.z) < 60 || spyReady(1, x)) ? x.gar || {} : 0]), // 1.55.0: casus raporu // 1.51.0: misafire yanındaki garnizonun dökümü
+    st: SETTLEMENTS.map(x => [x.id, x.owner, x.stock, Math.ceil(x.regenCd), x.pool, x.type === 'village' ? 0 : garPow(x), Math.ceil(x.raid || 0), x.bs || 0, x.fief || 0, x.rel || 0, bizSnap(x.id), x.bld ? [x.bld.o, x.bld.m, Math.round(x.bld.t), x.bld.j || []] : 0, x.type !== 'village' && (Math.hypot(W.parties[1].x - x.x, W.parties[1].z - x.z) < 60 || spyReady(1, x)) ? x.gar || {} : 0, x.bey ?? -1, x.owner === 0 || x.fief ? x.gtx || 0 : 0]), // 1.81.0: bey, garnizon talimi // 1.55.0: casus raporu // 1.51.0: misafire yanındaki garnizonun dökümü
     p: W.parties.map(p => [p.slot, r2(p.x), r2(p.z), r2(p.tx), r2(p.tz), r2(p.yaw), p.roster, p.cap, p.txp || {}, p.inS || 0, p.stv || 0]),
     fl: [W.flow || 0, W.wait || 0].concat(W.parties.map(p => { const s = p.stv && SETTLEMENTS.find(x => x.id === p.stv - 1); return s ? Math.round(s.hun || 0) : 0; })),
     b: W.bandits.filter(b => full || nearAnyPlayer(b.x, b.z)).map(b => [b.id, b.name, r2(b.x), r2(b.z), b.power, b.aiState, b.dead, partyCount(b), b.hid ? 1 : 0, b.hunt ? 1 : 0]),
-    L: W.lords.filter(l => full || l.pr || nearAnyPlayer(l.x, l.z)).map(l => [l.id, l.k, l.n, r2(l.x), r2(l.z), l.power, l.st, l.dead, partyCount(l), r2(l.yaw || 0), l.tgt, l.inS || 0, l.home ?? -1, l.pr ? [l.pr.o, l.pr.s, l.pr.d, l.pr.v] : 0]),
+    L: W.lords.filter(l => full || l.pr || nearAnyPlayer(l.x, l.z)).map(l => [l.id, l.k, l.n, r2(l.x), r2(l.z), l.power, l.st, l.dead, partyCount(l), r2(l.yaw || 0), l.tgt, l.inS || 0, l.home ?? -1, l.pr ? [l.pr.o, l.pr.s, l.pr.d, l.pr.v] : 0, l.npc ?? -1]),
+    li: W.lords.map(l => l.id), // 1.81.0: görevden alınan bey misafirde de silinir
     // 1.37: kervanlar ve haydut sığınakları (oyuncu kervanları her zaman gider)
     cv: (W.caravans || []).filter(c => c.owner >= 0 || full || nearAnyPlayer(c.x, c.z)).map(c => [c.id, c.name, c.k, r2(c.x), r2(c.z), r2(c.yaw || 0), c.power, c.dead ? 1 : 0, partyCount(c), c.toId, c.goods || 0, c.food || 0, c.owner >= 0 ? c.owner : -1, c.cap || 0, c.cargo || 0, c.atk ? 1 : 0, c.wait ? 1 : 0]),
     ho: (W.hideouts || []).map(h => [h.id, h.regId, h.name, h.x, h.z, h.power, h.cleared ? 1 : 0, partyCount(h), h.discovered ? 1 : 0]) // 1.38: 5 küçük kayıt, her mesajda
@@ -105,15 +106,17 @@ function applySnapshot(s) {
           st.gp = sa[5] || 0; st.raid = sa[6] || 0; st.bs = sa[7] || 0; st.fief = sa[8] || 0; st.rel = sa[9] || 0; syncBizSnap(st.id, sa[10]);
           st.bld = sa[11] ? { o: sa[11][0], m: sa[11][1], t: sa[11][2], j: sa[11][3] || [] } : null;
           if (sa[12]) { st.gar = sa[12]; st.garT = performance.now(); }
+          st.bey = sa[13] ?? -1; st.gtx = sa[14] || {}; // 1.81.0
         }
       }
       if (ownerChanged) updateCastleColors();
     }
+    if (s.w.li) worldState.lords = worldState.lords.filter(l => s.w.li.includes(l.id));
     for (const la of (s.w.L || [])) {
       let l = worldState.lords.find(x => x.id === la[0]);
       if (!l) { l = { id: la[0], x: la[3], z: la[4], roster: {} }; worldState.lords.push(l); }
       Object.assign(l, { k: la[1], n: la[2], tx: la[3], tz: la[4], power: la[5], st: la[6], dead: la[7], count: la[8], yaw: la[9], tgt: la[10], inS: la[11] || 0 }); if (la[12] !== undefined && la[12] >= 0) l.home = la[12];
-      l.pr = la[13] ? { o: la[13][0], s: la[13][1], d: la[13][2], v: la[13][3] } : null; // 1.53.0: esir
+      l.npc = la[14] >= 0 ? la[14] : undefined; l.pr = la[13] ? { o: la[13][0], s: la[13][1], d: la[13][2], v: la[13][3] } : null; // 1.53.0: esir
     }
     for (const pa of s.w.p) {
       const p = worldState.parties[pa[0]];

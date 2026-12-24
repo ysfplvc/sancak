@@ -129,22 +129,20 @@ function renderClan() {
     h += `<div class="list-row"><div class="rh"><b>${names[sl]}</b><span>Sv${ps.lvl} · ün ${ps.renown} · 🔷${Math.floor(ps.inf || 0)}</span></div><div style="font-size:11.5px;opacity:.85">👥 ${partyCount(p)}/${p.cap || partyCap(sl)} asker · ⚡${calcRosterPower(p.roster, moraleOf(sl))}${ps.sworn ? ' · ' + KINGDOMS[ps.sworn].n + ' vasalı' : ''}${ps.merc ? ' · ' + KINGDOMS[ps.merc].n + ' paralı askeri' : ''}${ps.captive > 0 ? ' · ⛓️ esir' : ''}</div></div>`;
   }
   { const sp = PL(ms).spouse; if (sp) h += `<div class="list-row"><div class="rh"><b>💍 ${sp.n}</b><span>eşin · ${sp.from} ailesinden</span></div><div style="font-size:11.5px;opacity:.85">Hanene itibar katar: günde +0.2🔷 nüfuz.</div></div>`; } // 1.55.0
-  for (const L of realmLords()) h += `<div class="list-row"><div class="rh"><b>🛡️ ${L.n}</b><span>vasal lord · ⚡${L.power}</span></div></div>`;
+  for (const L of realmLords()) h += `<div class="list-row"><div class="rh"><b>🛡️ ${L.n}</b><span>${landsOf(L).map(s => s.name).join(', ') + (landsOf(L).length ? ' beyi' : 'toprağı yok')} · ⚡${L.power}</span></div></div>`;
   // Tımarlar ve yerler
   h += '<div class="sec-h">Tımarlar ve yerler</div>';
   const own = SETTLEMENTS.filter(x => x.fief || (x.owner === 0 && x.type !== 'village'));
-  h += own.length ? own.map(x => `<div class="list-row"><div class="rh"><b>${x.type === 'city' ? '🏙️' : x.type === 'castle' ? '🏰' : '🏘️'} ${x.name}</b><span style="font-size:11px">${x.fief ? names[x.fief - 1] + ' tımarı' : 'Sancak'} · ${x.fief ? FIEF_INC[x.type] : SEAT_INC[x.type]}🪙/gün${x.raid > 0 ? ' · 🔥 yağmalı' : ''}</span></div></div>`).join('') : '<div class="list-row" style="opacity:.7">Henüz tımarın ya da yerin yok. Yemin edince köy tımarı alırsın.</div>';
+  h += own.length ? own.map(x => `<div class="list-row"><div class="rh"><b>${x.type === 'city' ? '🏙️' : x.type === 'castle' ? '🏰' : '🏘️'} ${x.name}</b><span style="font-size:11px">${x.fief ? names[x.fief - 1] + ' tımarı' : beyOf(x) ? '👑 ' + beyOf(x).n : 'beyi yok'} · ${x.fief ? FIEF_INC[x.type] : Math.round(seatGross(x))}🪙/gün${beyOf(x) ? ` (sana ${Math.round(seatGross(x) * BEY_TAX)})` : ''}${x.raid > 0 ? ' · 🔥 yağmalı' : ''}</span></div></div>`).join('') : '<div class="list-row" style="opacity:.7">Henüz tımarın ya da yerin yok. Yemin edince köy tımarı alırsın.</div>';
   // Gelir-gider (senin birliğin)
   const ps = PL(ms), p = worldState.parties[ms];
-  const fiefInc = SETTLEMENTS.filter(x => x.fief === ms + 1 && !(x.type === 'village' && x.raid > 0)).reduce((a, x) => a + FIEF_INC[x.type], 0);
-  const seatInc = Math.round((SETTLEMENTS.filter(x => x.owner === 0 && x.type === 'city').length * SEAT_INC.city + SETTLEMENTS.filter(x => x.owner === 0 && x.type === 'castle').length * SEAT_INC.castle) * taxMul());
-  const seatShare = mode === 'solo' ? seatInc : Math.floor(seatInc / 2);
+  const led = mode === 'client' && ps.led ? ps.led : playerLedger(ms); // 1.81.0: gelir ve gider kalem kalem
   const merc = ps.merc ? mercWage(p) : 0, wage = wageOf(p), cw = cmpWage(ms);
   const fiefs = SETTLEMENTS.filter(x => x.fief === ms + 1).length, seats0 = SETTLEMENTS.filter(x => x.type !== 'village' && x.owner === 0).length;
   const infDay = (ps.sworn ? 0.3 + 0.4 * fiefs : 0) + (worldState.realm ? 0.3 + 0.3 * seats0 : 0);
   h += '<div class="sec-h">Günlük gelir-gider (senin birliğin)</div><div class="list-row"><div class="kv">';
-  h += `<span>🏘️ Tımar geliri</span><b class="pos">+${fiefInc}</b><span>🏰 Krallık yerlerinden pay</span><b class="pos">+${seatShare}</b><span>🗡️ Paralı asker ücreti</span><b class="pos">+${merc}</b><span>👥 Asker maaşı (${partyCount(p)} asker)</span><b class="neg">-${wage.toFixed(1)}</b><span>🧭 Yoldaş ücreti (${cmpCnt(ms)} kişi)</span><b class="neg">-${cw}</b><span>🍖 Erzak tüketimi</span><b>${foodNeed(p)} erzak</b>` + (ps.debt ? `<span>💸 Maaş borcu (${ps.owe} gün)</span><b class="neg">-${ps.debt}</b>` : '');
-  const est = fiefInc + seatShare + merc - wage - cw;
+  h += `${led.fief ? `<span>🏘️ Tımar geliri</span><b class="pos">+${led.fief}</b>` : ''}<span>🏰 Kale ve şehirlerin</span><b class="pos">+${led.seat}</b><span>🌾 Bağlı köyler</span><b class="pos">+${led.vil}</b><span>👑 Beylerden gelen pay (%${BEY_TAX * 100})</span><b class="pos">+${led.tax}</b><span>🗡️ Paralı asker ücreti</span><b class="pos">+${merc}</b><span>👥 Asker maaşı (${partyCount(p)} asker)</span><b class="neg">-${wage.toFixed(1)}</b><span>🛡️ Garnizon maaşı, yarım (${led.gn} asker)</span><b class="neg">-${led.gar.toFixed(1)}</b><span>🧭 Yoldaş ücreti (${cmpCnt(ms)} kişi)</span><b class="neg">-${cw}</b><span>🍖 Erzak tüketimi</span><b>${foodNeed(p)} erzak</b>` + (ps.debt ? `<span>💸 Maaş borcu (${ps.owe} gün)</span><b class="neg">-${ps.debt}</b>` : '');
+  const est = led.fief + led.seat + led.vil + led.tax + merc - wage - led.gar - cw;
   h += `<span><b>Tahmini net</b></span><b class="${est < 0 ? 'neg' : 'pos'}">${est >= 0 ? '+' : ''}${est.toFixed(1)}</b><span>Son gün gerçekleşen</span><b>${(ps.net || 0) >= 0 ? '+' : ''}${ps.net || 0}</b>`;
   h += `<span>🔷 Nüfuz</span><b>${(ps.inf || 0).toFixed(1)} (+${infDay.toFixed(1)}/gün)</b></div>
     <div style="font-size:11px;opacity:.7;margin-top:6px">Bir sefer günü 15 saniyedir. Altın yetmezse maaş borcu birikir; 3 gün içinde ödenmezse moral düşer ve askerler birlikten ayrılır. Nüfuz yemin etmişken ya da krallık kurmuşken zaferlerden ve tımarlardan gelir.</div></div>`;
@@ -209,10 +207,10 @@ function renderEncy() {
       const kin = KINGDOMS[L.k] ? KINGDOMS[L.k].n : '';
       const home = SETTLEMENTS.find(x => x.id === L.home), inS = L.inS && SETTLEMENTS.find(x => x.id === L.inS - 1);
       const prS = L.pr && L.pr.s >= 0 && SETTLEMENTS.find(x => x.id === L.pr.s);
-      const where = L.pr ? (prS ? `⛓️ ${prS.name} zindanında esir (${names[L.pr.o]})` : `⛓️ ${names[L.pr.o]} elinde esir`) : L.dead ? 'Yenik düştü, yeni ordu topluyor' : inS ? inS.name + ' içinde' : L.army ? names[L.army - 1] + ' ordusunda' : ({ army: 'Bir orduda', siege: 'Kuşatıyor', raid: 'Yağmalıyor', march: 'Seferde', flee: 'Çekiliyor', home: 'Evine dönüyor', chase: 'Takipte' }[L.st] || 'Haritada');
+      const where = L.pr ? (prS ? `⛓️ ${prS.name} zindanında esir (${names[L.pr.o]})` : `⛓️ ${names[L.pr.o]} elinde esir`) : L.dead ? 'Yenik düştü, yeni ordu topluyor' : inS ? inS.name + ' içinde' : L.army ? names[L.army - 1] + ' ordusunda' : ({ army: 'Bir orduda', siege: 'Kuşatıyor', raid: 'Yağmalıyor', march: 'Seferde', flee: 'Çekiliyor', home: 'Evine dönüyor', chase: 'Takipte', rec: 'Köylerden asker topluyor' }[L.st] || 'Haritada');
       const rel = lrel(ms, L.id);
       h += row(`<span style="color:${ownerCol(L.k)}">🛡️ ${L.n}</span>`, `${kin} · ⚡${L.dead ? 0 : L.power}`,
-        `Krallık: ${kin}${L.id >= 100 ? ' (senin vasalın)' : ''}<br>Kişilik: ${perTag(L)} — ${PERS[perOf(L)].d}<br>Durum: ${where}<br>Asker: ${L.dead ? 0 : partyCount(L)} · Güç ⚡${L.dead ? 0 : L.power}<br>Yurdu: ${home ? home.name : '—'}<br>Sana bakışı: <b class="${rel < 0 ? 'neg' : 'pos'}">${rel > 0 ? '+' : ''}${rel}</b>${hostileToPlayer(L.k, ms) ? ' · <span class="neg">düşman</span>' : ''}`);
+        `Krallık: ${kin}${L.k === 0 ? ' (senin lordun)' : ''}<br>Kişilik: ${perTag(L)} — ${PERS[perOf(L)].d}<br>Durum: ${where}<br>Asker: ${L.dead ? 0 : partyCount(L)} · Güç ⚡${L.dead ? 0 : L.power}<br>${landsOf(L).length ? 'Beyi olduğu yer: ' + landsOf(L).map(s => s.name).join(', ') : L.k < 0 ? 'Bağımsız: ilişkin iyiyse krallığına çağırabilirsin' : 'Toprağı yok' + (home ? `; ${home.name} yerinde kalır` : '')}<br>Sana bakışı: <b class="${rel < 0 ? 'neg' : 'pos'}">${rel > 0 ? '+' : ''}${rel}</b>${hostileToPlayer(L.k, ms) ? ' · <span class="neg">düşman</span>' : ''}`);
     }
   } else if (encyTab === 'S') {
     for (const type of ['city', 'castle', 'village']) {

@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 24 Aralık 2026 · Şu anki sürüm: 1.80.0 (yayında) · Sıradaki: telefonda ve iki oyunculu deneme*
+*Son güncelleme: 24 Aralık 2026 · Şu anki sürüm: 1.81.0 (hazır, yayın onayı bekliyor; yayındaki 1.80.0) · Sıradaki: telefonda ve iki oyunculu deneme*
 
 ## Temel kararlar
 
@@ -40,6 +40,17 @@
 - İki gerçek telefonla co-op denenmedi.
 - Arena altın ödülü kapalı (1.45); maçlar 1.47.13'ten beri yeniden başlıyor, yalnız silah ustalığı veriyor.
 - Köylerde gezinti yok.
+
+## ✅ Garnizon, beyler ve lord ekonomisi — 1.81.0 (yayın onayı bekliyor)
+
+- ✅ Garnizon ekranı: her asker türü tek tek eklenir ve alınır. Garnizonlar kendiliğinden dolmaz; yarım maaş alır, yavaşça tecrübe kazanır, terfi paralıdır.
+- ✅ Beyi olan yerin geliri %80 beye, %20 hükümdara. Köy geliri 10 → 20. Gelir ve gider klan ekranında kalem kalem.
+- ✅ Lordlar ordularını gelir ve ganimetle, köylerden parayla asker alarak kurar.
+- ✅ Bey atama bedava: katılmış lordlar ve yoldaşlar. Yoldaş bey görevden alınır; yerleşik lord ancak krallıktan atılır.
+- ✅ Bağımsız lordlar, altın ve asker bağışı.
+- 🟡 İki gerçek cihazla ortak oyun denenmedi (misafir tarafı bilgisayarda taklit edilerek denendi).
+
+---
 
 ## ✅ Yeni insanlar ve silah duruşları — 1.80.0 (yayında)
 - ✅ Bütün insanlar yeni: 5 asker kademesi, okçu, arbaletçi, mızrakçı, süvari, komutan (kadın ve erkek), halk, demirci, hancı, soylular, konuşma portreleri ve karakter yaratma. Kademe 4–5 miğferleri açık, yüz görünür.

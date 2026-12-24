@@ -115,8 +115,16 @@ let npcOpenI = -1, npcPage = 'hi';
 // 1.52.0: aynı çizici bütün konuşmalarda (lord, kral, kervanbaşı, haydut, demirci, pazarcı, hancı, paralı asker) kullanılır.
 // Tek bir küçük çizici vardır; tuval hangi pencere açıksa onun kutusuna taşınır. spec: { k: önbellek adı, t: birlik türü, kc: krallık rengi, team, seed }
 let npR = null, npScene = null, npCam = null, npModel = null, npFor = '', npRaf = 0, npLast = 0, npBox = null;
-const lordSpec = L => ({ k: 'L' + L.id + '_' + L.k, t: L.id === KARA_BEY ? 'cav4' : 'cav3', kc: L.k > 0 ? L.k : 0, team: L.k > 0 ? 1 : 0, seed: L.id * 5 + 1 });
+const lordSpec = L => ({ k: 'L' + L.id + '_' + L.k, t: L.id === KARA_BEY ? 'cav4' : 'cav3', kc: L.k > 0 ? L.k : 0, team: L.k > 0 ? 1 : 0, seed: L.id * 5 + 1, mrc: L.k < 0 ? 1 : 0 }); // 1.81.0: bağımsız lord koyu deri giyer
 const kingSpec = k => ({ k: 'K' + k, t: 'cav3', kc: k, team: 1, seed: k * 11, crown: 1 }); // yüzü görünsün diye açık miğfer + altın taç
+// 1.81.0: portrede kollar gövdenin yanında, dirsekler hafif bükük durur (yeni dar gövdede eski açı kolları gövdenin içine sokuyordu)
+function kolSarkit(v) {
+  if (!v.armR || !v.armL) return;
+  if (!v.abd) { v.armR.rotation.set(0.1, 0, 0.1); v.armL.rotation.set(0.1, 0, -0.1); return; }
+  const a = v.abd + 0.05;
+  v.armR.rotation.set(0.12, 0, -a); v.armL.rotation.set(0.12, 0, a);
+  v.foreR.rotation.set(-0.3, 0, a * 0.6); v.foreL.rotation.set(-0.3, 0, -a * 0.6);
+}
 function talkPortrait(boxId, spec) {
   try {
     if (!npR) {
@@ -137,13 +145,13 @@ function talkPortrait(boxId, spec) {
     npBox = box;
     if (npFor !== spec.k) {
       if (npModel) npScene.remove(npModel);
-      AS.kara = spec.dk ? 1 : 0;
+      AS.kara = spec.dk ? 1 : spec.mrc ? 2 : 0;
       npModel = spec.pl ? makeSoldier(0, true, spec.pl - 1, 'inf5', 0, 'w1', 0) : makeSoldier(spec.team || 0, false, 0, spec.t, spec.seed || 0, 'w1', spec.kc || 0);
       AS.kara = 0;
       const v = npModel.userData; if (v.lod) asShow(v, false);
       for (const g of [v.swordGroup, v.sh, v.bowGroup, v.hammer, v.trainG, v.trainSh]) if (g) g.visible = false;
       if (spec.dk) npModel.traverse(o => { if (o.material === mat.team[1] || o.material === mat.teamDark[1]) o.material = mat.bandit; }); // 1.77.0: Kara Sancak kara giyer
-      if (v.armR) v.armR.rotation.set(0.1, 0, 0.1); if (v.armL) v.armL.rotation.set(0.1, 0, -0.1);
+      kolSarkit(v);
       if (spec.crown && v.head) { // taç: miğferin çevresinde altın halka ve dişler
         const gm = new THREE.MeshStandardMaterial({ color: 0xd9a92e, metalness: 0.85, roughness: 0.3 }), cr = new THREE.Group();
         const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.032, 8, 24), gm); ring.rotation.x = Math.PI / 2; cr.add(ring);

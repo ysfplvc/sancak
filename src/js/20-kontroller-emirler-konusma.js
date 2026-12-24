@@ -520,22 +520,24 @@ function renderTalk() {
     if (!L || L.dead) return closeTalk();
     const hostile = hostileLord(L, ms), own = L.k === 0, liege = !isNemesis(L) && L.k > 0 && (ps.sworn === L.k || ps.merc === L.k);
     const r = lrel(ms, L.id), myPow = calcRosterPower(p.roster, moraleOf(ms)), cd = key => talkCd(ms, key) > 0;
-    title = `🛡️ ${L.n}`; role = `Lord · ${KINGDOMS[L.k].n} · ${perTag(L)}`;
+    title = `🛡️ ${L.n}`; { const ld = landsOf(L).map(s => s.name).join(', '); role = `${L.k < 0 ? 'Bağımsız lord' : `Lord · ${KINGDOMS[L.k].n}`}${ld ? ` · ${ld} beyi` : L.k < 0 ? '' : ' · toprağı yok'} · ${perTag(L)}`; }
     info = [['Krallık', `<span style="color:${ownerCol(L.k)}">${KINGDOMS[L.k].n}</span>`], ['Asker', L.count !== undefined ? L.count : partyCount(L)], ['Güç', '⚡' + L.power],
       ['İlişki', `<span style="color:${r < 0 ? '#fc8181' : r > 0 ? '#68d391' : 'inherit'}">${r > 0 ? '+' : ''}${r}</span>`]];
     text = '“' + (isNemesis(L) ? 'Demek Yeşilova\'dan bir kişi sağ çıkmış. Bu hatayı bugün düzeltirim!' : hostile ? 'Yolumdan çekil, yoksa kılıçlarımız konuşur!' : r >= 30 ? 'Hoş geldin dostum. Ne var ne yok?' : r < 0 ? 'Seni pek sevmem ama dinliyorum. Söyle.' : 'Selam komutan. Ne istiyorsun?') + '”';
     if (!hostile) {
       btn.push(['💬 Sohbet et', 'chat', cd('L' + L.id)]);
-      btn.push([`🎁 Hediye ver (${GIFT_COST}🪙)`, 'gift', cd('G' + L.id) || ps.gold < GIFT_COST]); // 1.55.0
-      if (!ps.spouse) btn.push(marryLab(ms, 'L', L.id));
-      if (!own) btn.push([ps.task ? '📜 Görev iste (elinde görev var)' : '📜 Görev iste', 'task', !!ps.task || r < -20]);
+      for (const g of [100, 300, 1000]) btn.push([`🎁 ${g}🪙 ver`, 'dg:' + g, ps.gold < g]); // 1.81.0: bağış kesesine girer
+      btn.push(['🎁 Asker bağışla', '@don', partyCount(p) <= 1]);
+      if (!ps.spouse && L.k >= 0 && L.npc === undefined) btn.push(marryLab(ms, 'L', L.id));
+      if (!own && L.k > 0) btn.push([ps.task ? '📜 Görev iste (elinde görev var)' : '📜 Görev iste', 'task', !!ps.task || r < -20]);
       if (own || liege) btn.push([`🛡️ Asker iste${own ? '' : ' (ilişki 20+, ilişki −8)'}`, 'troops', cd('T' + L.id) || (!own && r < 20)]);
-      btn.push([`🐎 Birlikte sefere çık${own || liege ? '' : ' (ilişki 30+)'}`, 'march', !(own || liege || r >= 30)]);
+      if (L.k >= 0) btn.push([`🐎 Birlikte sefere çık${own || liege ? '' : ' (ilişki 30+)'}`, 'march', !(own || liege || r >= 30)]);
       if (own && !L.army) { // 1.33: lorduna kuşatma emri ver (en yakın 3 düşman kalesi/şehri)
         const tg = SETTLEMENTS.filter(x => x.type !== 'village' && lordCanAttack(0, x)).sort((a, b) => Math.hypot(a.x - L.x, a.z - L.z) - Math.hypot(b.x - L.x, b.z - L.z)).slice(0, 3);
         for (const x of tg) btn.push([`🏰 Kuşatma emri: ${x.name} (garnizon ⚡${garPowShown(x)}, lord ⚡${L.power})`, 'sg:' + x.id, L.st === 'siege' && L.tgt === x.id || (!!x.bs && x.bs !== L.id)]);
       }
-      if (!own && !liege) btn.push(['⚔️ Saldır (krallığına savaş açar!)', 'attack', false, 'btn danger']);
+      if (own && worldState.realm && !ps.sworn) btn.push(L.npc !== undefined ? ['🔁 Beylikten al (yanına döner)', 'dism', !!dismissErr(L)] : ['🚪 Krallıktan at', 'expel', !!expelErr(L), 'btn danger']); // 1.81.0
+      if (!own && !liege) btn.push([L.k < 0 ? '⚔️ Saldır (ilişki −40)' : '⚔️ Saldır (krallığına savaş açar!)', 'attack', false, 'btn danger']);
     } else {
       btn.push([`💰 Haraç iste (⚡${Math.round(L.power * 1.4)} güç gerekir)`, 'tribute', cd('H' + L.id)]);
       btn.push([`😠 Tehdit et: yolumdan çekil (⚡${Math.round(L.power * 1.15)} güç gerekir)`, 'threat', false]);
@@ -592,8 +594,11 @@ function renderTalk() {
     const b = document.createElement('button'); b.className = cls || 'btn'; b.textContent = l; b.disabled = !!dis;
     b.onclick = () => {
       const tk = a !== 'attack' || isNemesis(lordById(talkUI.kd === 'L' ? talkUI.id : -1)) ? 0 : talkUI.kd === 'L' ? (worldState.lords.find(l => l.id === talkUI.id) || {}).k : talkUI.kd === 'C' ? ((worldState.caravans || []).find(c => c.id === talkUI.id) || {}).k : 0;
-      const q = tk > 0 && (hasAlly(tk) || hasPact(tk)) ? pactWarn(tk) : ask[a];
-      if (q && !confirm(q)) return; sendTalk(a); if (a === 'attack' || a === 'march') closeTalk(); };
+      if (a === '@don') { const L = lordById(talkUI.id); closeTalk(); return gwOpen({ m: 'don', L }); } // 1.81.0
+      const TL = a === 'dism' || a === 'expel' ? lordById(talkUI.id) : null;
+      const q = TL ? (a === 'dism' ? dismissQ(TL) : expelQ(TL)) : tk > 0 && (hasAlly(tk) || hasPact(tk)) ? pactWarn(tk) : ask[a];
+      if (q && !confirm(q)) return; sendTalk(a); if (a === 'attack' || a === 'march' || a === 'dism' || a === 'expel') closeTalk(); };
+    if (String(a).startsWith('dg:')) { let r = box.querySelector('.don3'); if (!r) { r = document.createElement('div'); r.className = 'don3'; box.appendChild(r); } b.title = 'Altın bağışla'; r.appendChild(b); continue; } // 1.81.0: üç bağış yan yana
     box.appendChild(b);
   }
   if (noBye) return; // esir kararı verilmeden pencere kapanmaz

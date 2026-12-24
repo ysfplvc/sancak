@@ -447,7 +447,7 @@ function drawPortrait(cv, g, ap, colKey) {
     if (pModel) pScene.remove(pModel);
     pModel = makeSoldier(0, true, 0, 'inf1', 1, 'w1');
     const v = pModel.userData; if (v.lod) asShow(v, false);
-    v.armR.rotation.set(0.1, 0, 0.12); v.armL.rotation.set(0.1, 0, -0.12); v.swordGroup.visible = false; if (v.sh) v.sh.visible = false; if (v.bowGroup) v.bowGroup.visible = false;
+    kolSarkit(v); v.swordGroup.visible = false; if (v.sh) v.sh.visible = false; if (v.bowGroup) v.bowGroup.visible = false;
     v.head.rotation.set(0.04, -0.12, 0);
     pModel.rotation.y = 0.2; pModel.updateMatrixWorld(true);
     pScene.add(pModel);

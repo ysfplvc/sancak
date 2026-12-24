@@ -14,27 +14,15 @@ const perTag = L => { const P = PERS[perOf(L)]; return P ? `${P.ic} ${P.n}` : ''
 const perNeed = (slot, L) => perOf(L) === 'acgozlu' ? -5 : perOf(L) === 'hirsli' && worldState.realm && realmPower() > kingdomPower(L.k) ? -10 : 0;
 const perCostMul = L => perOf(L) === 'acgozlu' ? 0.75 : 1;
 const perGood = L => perOf(L) === 'onurlu' ? 1.5 : 1; // iyilik çarpanı
-const GIFT_COST = 150, GIFT_REL = { onurlu: 2, hirsli: 4, acgozlu: 9 };
-function giftLord(slot, L, say) {
-  const ps = PL(slot);
-  if (talkCd(slot, 'G' + L.id) > 0) return say(`${L.n}: "Hediyeni daha yeni aldım."`);
-  if (ps.gold < GIFT_COST) return say('Hazinede yeterli altın yok.');
-  ps.gold -= GIFT_COST; setTalkCd(slot, 'G' + L.id, 300);
-  const d = GIFT_REL[perOf(L)] || 3; addRel(slot, L.id, d);
-  const t = { onurlu: '"Hediyene gerek yoktu; dostluk altınla ölçülmez. Yine de sağ ol."', hirsli: '"Cömertsin. Güçlü dostları severim."', acgozlu: '"Ooo, ne güzel bir kese! Sen iyi bir dostsun!"' }[perOf(L)];
-  say(`${L.n}: ${t} (ilişki +${d})`);
-}
-
 // ---- Krallık yasaları ----
 const LAWS = {
   tax: { n: '💰 Vergi', o: [['Düşük vergi', 'krallık geliri %70; lordların ve halkın gönlü olur'], ['Olağan vergi', 'krallık geliri %100'], ['Ağır vergi', 'krallık geliri %135; lordlar ve halk küser']] },
-  rec: { n: '🛡️ Asker toplama', o: [['Olağan toplama', 'değişiklik yok'], ['Halk milisi', 'yerleşkelerinde gönüllüler %40 hızlı gelir; lordlar biraz küser'], ['Feodal hizmet', 'lordların asker toplaması %40 hızlı, lordlar memnun; gönüllüler %30 yavaş']] }
+  rec: { n: '🛡️ Asker toplama', o: [['Olağan toplama', 'değişiklik yok'], ['Halk milisi', 'yerleşkelerinde gönüllüler %40 hızlı gelir; lordlar biraz küser'], ['Feodal hizmet', 'lordların köylerdeki bütün gönüllüleri %40 ucuza alır, lordlar memnun; gönüllüler %30 yavaş']] }
 };
 const LAW_INF = 25, LAW_CD = 20;
 const law = () => worldState.law || { tax: 1, rec: 0, cd: 0 };
 const taxMul = () => worldState.realm ? [0.7, 1, 1.35][law().tax] : 1;
 const regenMul = s => s.owner === 0 && worldState.realm ? [1, 0.6, 1.3][law().rec] : 1;
-const lordRtMul = L => L.k === 0 && worldState.realm && law().rec === 2 ? 0.6 : 1;
 function setLaw(slot, kind, v) {
   const W = worldState, ps = PL(slot), d = W.day || 0, cur = law();
   if (!W.realm || ps.sworn || !LAWS[kind] || !LAWS[kind].o[v] || cur[kind] === v) return;
@@ -69,7 +57,7 @@ function marryErr(slot, kd, id) {
   const ps = PL(slot);
   if (ps.spouse) return 'Zaten evlisin';
   if (clanRen() < MARRY_REN) return `ünün en az ${MARRY_REN} olmalı`;
-  if (kd === 'L') { const L = lordById(id); if (!L || L.dead || hostileLord(L, slot)) return 'şu an olmaz'; if (lrel(slot, L.id) < 40) return 'ilişki en az +40 olmalı'; }
+  if (kd === 'L') { const L = lordById(id); if (!L || L.dead || hostileLord(L, slot) || L.k < 0 || L.npc !== undefined) return 'şu an olmaz'; if (lrel(slot, L.id) < 40) return 'ilişki en az +40 olmalı'; }
   else if (kd === 'K') { if (hostileToPlayer(id, slot)) return 'savaştasınız'; if (kingOpinion(slot, id) < 30) return 'kralın bakışı en az +30 olmalı'; }
   return '';
 }

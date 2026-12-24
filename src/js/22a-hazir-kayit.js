@@ -10,8 +10,9 @@ function readyWorld() {
   W.realm = 1;
   const C = SETTLEMENTS.find(s => s.id === READY.city), K = SETTLEMENTS.find(s => s.id === READY.castle);
   for (const s of [C, K]) { s.owner = 0; s.stock = s.maxStock; s.pool = []; refillSettlementPool(s); }
-  linkVillages(); updateCastleColors(); syncRealmName();
+  C.bey = K.bey = -1; linkVillages(); updateCastleColors(); syncRealmName();
   for (const L of W.lords) { const h = SETTLEMENTS.find(s => s.id === L.home); if (h && h.owner === 0) { const n = nearestSeat(L.k, h.x, h.z); if (n) { L.home = n.id; L.x = n.x + 14; L.z = n.z + 14; [L.x, L.z] = dryPt(L.x, L.z); } } }
+  for (const k of AI_KS) seatLandless(k); // 1.81.0: yerini kaybeden lord başka bir yere geçer
   W.kw[READY.war] = 1; warRec(READY.war); // komşu Safarid ile savaş: kuşatma ve meydan savaşı hemen denenir
   Object.assign(ps, { gold: READY.gold, food: 90, fd: { ek: 30, sb: 20, et: 20, th: 10, br: 10 }, morale: 95, lvl: 12, pts: 5, renown: READY.renown, inf: 60, wsel: 'w1', own: { w2: 1, sp: 1 }, eq: { w: 'w3', k: 'k3', a: 'a3', h: 'h3', b: 'b3' } });
   Object.assign(ps.tr, { guc: 4, bin: 4, ok: 3, lid: 5 });

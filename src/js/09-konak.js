@@ -53,21 +53,28 @@ function stepLords(dt) {
       if (L.pr) continue; // 1.53.0: esir lord yeni ordu kuramaz
       L.respawn -= dt;
       if (L.respawn <= 0) {
+        if (L.k < 0) { // 1.81.0: bağımsız lord bir köyde yeniden toparlanır
+          const v = SETTLEMENTS.filter(s => s.type === 'village')[(L.id * 13 + (W.day || 0)) % SETTLEMENTS.filter(s => s.type === 'village').length];
+          const [x, z] = dryPt(v.x + 7, v.z + 7); Object.assign(L, { dead: 0, respawn: 0, x, z, st: 'idle', tgt: -1, roster: makeLordRoster(1, LORD_GUARD) }); continue;
+        }
         if (!kingdomSeats(L.k).length && !(L.id === KARA_BEY && worldState.quest.step === 12)) { L.respawn = 60; continue; } // krallığın kalesi kalmadı
-        Object.assign(L, spawnLord(lordDef(L), 10));
+        const own = landsOf(L)[0]; // 1.81.0: 5 muhafızla döner, gerisini kesesiyle kurar (hikâyedeki Dük Palas hazır orduyla)
+        Object.assign(L, spawnLord(lordDef(L), L.id === KARA_BEY ? 14 : LORD_GUARD));
+        if (own && !L.dead) Object.assign(L, { home: own.id, x: own.x + 6, z: own.z + 6 });
         if (L.dead) { const s = SETTLEMENTS.find(x => x.id === 5); Object.assign(L, { dead: 0, respawn: 0, home: s.id, x: s.x + 8, z: s.z + 8 }); } // 1.68.0: Arion yıkılsa da Palas hikâyede sahaya çıkar
         if (L.id === KARA_BEY) wnews(`🛡️ ${L.n} (${KINGDOMS[L.k].n}) yeni bir orduyla sahaya döndü.`);
       }
       continue;
     }
+    if (L.k < 0) { stepIndep(L, dt); continue; } // 1.81.0: bağımsız lord
     let home = SETTLEMENTS.find(s => s.id === L.home && s.owner === L.k);
-    if (!home) { home = nearestSeat(L.k, L.x, L.z); L.home = home ? home.id : -1; }
-    // Asker toplama: evinde hızlı, yolda yavaş
+    if (!home) { home = landsOf(L)[0] || nearestSeat(L.k, L.x, L.z); L.home = home ? home.id : -1; }
+    // 1.81.0: asker toplama — bulunduğu yerin gönüllülerini kesesinden parayla alır
     L.rt -= dt;
     if (L.rt <= 0) {
-      const atHome = home && Math.hypot(L.x - home.x, L.z - home.z) < 16;
-      L.rt = (atHome ? 5 : 18) * lordRtMul(L); // 1.55.0: feodal hizmet yasası
-      if (partyCount(L) < LORD_MAX) L.roster[lordTroop(L.k)]++;
+      L.rt = 1.5;
+      const at = L.army ? null : L.st === 'rec' ? SETTLEMENTS.find(s => s.id === L.tgt) : L.inS ? home : null;
+      if (at && Math.hypot(L.x - at.x, L.z - at.z) < 6 && !lordHire(L, at) && L.st === 'rec') { L.st = 'idle'; L.think = 0.3; }
     }
     L.power = calcRosterPower(L.roster, 75);
     L.cd = Math.max(0, (L.cd || 0) - dt);
@@ -99,7 +106,7 @@ function stepLords(dt) {
     if (L.st === 'chase') {
       const tp = L.tgtL ? W.lords.find(o => o.id === L.tgt && !o.dead && !o.inS) : W.parties[L.tgt];
       if (tp) { gx = tp.x; gz = tp.z; } else L.st = 'idle';
-    } else if (L.st === 'march' || L.st === 'home' || L.st === 'flee') {
+    } else if (L.st === 'march' || L.st === 'home' || L.st === 'flee' || L.st === 'rec') {
       const s = SETTLEMENTS.find(x => x.id === L.tgt);
       if (s) { gx = s.x; gz = s.z; } else L.st = 'idle';
     } else if (L.st === 'idle' && home) {
@@ -168,14 +175,17 @@ function lordDecide(L, home) {
       L.st = 'flee'; L.tgt = home.id; return;
     }
   } else if (L.st === 'chase' && !L.tgtL) L.st = 'idle';
-  if (L.st === 'siege' || L.st === 'raid' || L.st === 'march' || L.st === 'flee') return;
+  if (L.st === 'siege' || L.st === 'raid' || L.st === 'march' || L.st === 'flee' || L.st === 'rec') return;
   // 2) Yakındaki zayıf düşman lordunu avla
   for (const o of W.lords) {
     if (o.dead || o.army || o.inS || !atWar(L.k, o.k)) continue;
     if (Math.hypot(o.x - L.x, o.z - L.z) < 40 && L.power > o.power * 1.25) { L.st = 'chase'; L.tgt = o.id; L.tgtL = 1; return; }
   }
   if (L.st === 'chase') L.st = 'idle';
+  // 1.81.0: ordusu eksikse ve parası varsa köylere gidip gönüllü toplar
+  if (wantRec(L) && (partyCount(L) < 26 || Math.random() < 0.15)) { const r = recTarget(L); if (r) { L.st = 'rec'; L.tgt = r.id; return; } }
   // 3) Hedef seçimi: güç hesabı yetmiyorsa saldırmaz, evinde takviye bekler
+  if (partyCount(L) < 12) { if (home && !L.inS) { L.st = 'home'; L.tgt = home.id; } return; }
   if (L.cd > 0 || Math.random() > 0.2) return;
   const allies = W.lords.filter(o => !o.dead && o.k === L.k && o !== L && Math.hypot(o.x - L.x, o.z - L.z) < 60);
   const groupPow = L.power + allies.reduce((a, o) => a + o.power * 0.6, 0);
@@ -200,6 +210,7 @@ function finishLordAction(L, s) {
     s.raid = 120; s.stock = 0; s.pool = [];
     if (s.owner === 0 || s.fief) addSRel(s, -50);
     if (s.owner === 0) warNote(L.k, 'rr');
+    lordEco(L).g += 90 + Math.round(Math.random() * 60); // 1.81.0: yağma ganimeti lordun kesesine
     if (s.owner === 0 || nearAnyPlayer(s.x, s.z)) wnews(`🔥 ${s.name} yağmalandı (${L.n}, ${KINGDOMS[L.k].n}).`, s.owner === 0 ? 1 : 0);
     L.st = 'idle'; L.cd = 90;
     return;
@@ -218,30 +229,30 @@ function finishLordAction(L, s) {
       wnews(`🏚️ ${names[p.slot]}: ${s.name} düştü, birliğin kayıp vererek surlardan çıktı.`, 1);
     }
     for (const o of worldState.lords) if (o.inS === s.id + 1) { o.inS = 0; o.st = 'flee'; const h = nearestSeat(o.k, o.x, o.z); o.tgt = h ? h.id : -1; if (!h) o.st = 'idle'; }
-    shrinkRoster(L.roster, res.winLoss);
+    const gN = rosterTotal(s.gar || {}); lordEco(L);
+    shrinkRoster(L.roster, beyLoss(L, res.winLoss));
     const prev = setOwner(s, L.k);
-    // Lord birkaç askerini yeni garnizona bırakır
-    for (let i = 0; i < 4; i++) {
-      const k = Object.keys(L.roster).find(x => L.roster[x] > 0); if (!k) break;
-      L.roster[k]--; s.gar[k] = (s.gar[k] || 0) + 1;
-    }
+    L.g += s.type === 'city' ? 360 : 240; L.bx += 12 * gN + 4 * partyCount(L);
+    leaveGar(L, s); awardSeat(s, L); // 1.81.0: garnizon yalnız fethedenin bıraktığı askerlerdir
     wnews(`🏰 ${s.name} el değiştirdi: ${KINGDOMS[prev].n} kaybetti, ${KINGDOMS[L.k].n} aldı (${L.n}).`, prev === 0 || L.k === 0 ? 1 : 0);
-    L.home = s.id;
     if (L.k === 0) checkVictory();
   } else {
-    shrinkRoster(L.roster, res.loseLoss * 0.7);
-    shrinkRoster(s.gar, res.winLoss);
+    shrinkRoster(L.roster, beyLoss(L, res.loseLoss * 0.7));
+    shrinkRoster(s.gar, beyLoss(beyOf(s), res.winLoss));
     wnews(`🛡️ ${s.name} kuşatmayı püskürttü (${L.n}).`, s.owner === 0 ? 1 : 0);
   }
   L.st = 'idle';
+  L.power = calcRosterPower(L.roster, 75);
   if (partyCount(L) < 3) killLord(L);
 }
 function lordBattle(A, B) {
   const res = autoResolve(A.power, B.power);
   const [w, l] = res.aWins ? [A, B] : [B, A];
   if (w.k === 0) warNote(l.k, 'won'); else if (l.k === 0) warNote(w.k, 'lost');
-  shrinkRoster(w.roster, res.winLoss);
-  shrinkRoster(l.roster, res.loseLoss);
+  const nw = partyCount(w), nl = partyCount(l);
+  shrinkRoster(w.roster, beyLoss(w, res.winLoss));
+  shrinkRoster(l.roster, beyLoss(l, res.loseLoss));
+  lordSpoils(w, l, nl - partyCount(l), nw - partyCount(w)); // 1.81.0: ganimet ve deneyim
   if (nearAnyPlayer(w.x, w.z)) wnews(`⚔️ ${w.n} (${KINGDOMS[w.k].n}) sahada ${l.n} (${KINGDOMS[l.k].n}) ordusunu bozguna uğrattı.`);
   if (partyCount(l) < 4) killLord(l);
   else { const h = nearestSeat(l.k, l.x, l.z); if (h) { l.st = 'flee'; l.tgt = h.id; } }
@@ -346,7 +357,7 @@ function resetWorldCampaign() {
     s.regenCd = 0;
     s.pool = [];
     s.raid = 0; s.bs = 0; s.rel = 0;
-    s.gar = { ...(s.garrison || {}) };
+    s.gar = { ...(s.garrison || {}) }; s.gtx = {}; s.bey = undefined; // 1.81.0
     refillSettlementPool(s);
   }
   { const v = SETTLEMENTS.find(x => x.id === 7); v.raid = 60; v.stock = 0; v.pool = []; } // 1.74.0: Yeşilova yandı
@@ -373,14 +384,15 @@ function resetWorldCampaign() {
     quest: newQuest(),
     won: 0,
     lost: 0,
-    lords: LORD_DEFS.map(d => spawnLord(d, 14 + Math.floor(Math.random() * 5))),
+    lords: LORD_DEFS.map(d => spawnLord(d, 14 + Math.floor(Math.random() * 5))), // 1.81.0: beyler initBeys ile
     war: initWarMatrix(), // 1.38: komşular savaşta — Kayra↔Safarid, Safarid↔Arion, Severia↔Valen, Arion↔Valen
     kw: kArr(), // krallıkların oyunculara düşmanlığı
     truce: kArr(), dipCd: kArr(), offer: kArr(), wars: kArr(), trust: kArr(50), pact: kArr(), ally: kArr(), mkt: {},
-    warT: 0, garT: 0,
+    warT: 0, ktr: kArr(400),
     caravans: [], // 1.37: stepCaravans ilk adımda 10 kervanı kurar
     hideouts: CAMP_REGIONS.map(createRegionalCamp) // 1.38: 5 bölgesel haydut kampı (başta gizli)
   };
+  initBeys(); // 1.81.0: her kalenin beyi, lordların kesesi
 }
 
 function updateCastleColors() {
@@ -433,21 +445,13 @@ function stepWorld(dt) {
   if (!worldState.flow) return;
   stepStarve(dt); stepBuild(dt);
 
-  // Yerleşkelerin 1. seviye asker havuzu yenilenmesi, yağma ve garnizon toparlanması
-  worldState.garT = (worldState.garT || 0) + dt;
-  const garTick = worldState.garT >= 15;
-  if (garTick) worldState.garT = 0;
+  // Yerleşkelerin 1. seviye asker havuzu yenilenmesi ve yağma (1.81.0: garnizonlar kendiliğinden dolmaz)
   for (const s of SETTLEMENTS) {
     if (s.id === 7 && stBurnt()) s.raid = 60; // 1.74.0: Yeşilova hikâyenin başında yanık
     if (s.raid > 0) {
       s.raid -= dt; s.stock = 0; s.pool = [];
       if (s.raid <= 0) { s.raid = 0; s.regenCd = s.regenTime * regenMul(s) * seasonRegenT(); }
       continue;
-    }
-    if (garTick && s.type !== 'village' && !s.bs) {
-      const def = gdefOf(s); s.gar = s.gar || {};
-      const miss = Object.keys(def).filter(k => (s.gar[k] || 0) < def[k]);
-      if (miss.length) { const k = miss[Math.floor(Math.random() * miss.length)]; s.gar[k] = (s.gar[k] || 0) + 1; }
     }
     if (s.stock < s.maxStock) {
       s.regenCd -= dt;
@@ -492,11 +496,7 @@ function stepWorld(dt) {
       }
     }
     // Yerleşke geliri ortak: iki oyuncuya eşit bölünür (tek kişilik seferde hepsi oyuncuya)
-    const ownedCities = SETTLEMENTS.filter(s => s.type === 'city' && s.owner === 0).length;
-    const ownedCastles = SETTLEMENTS.filter(s => s.type === 'castle' && s.owner === 0).length;
-    const income = Math.round((ownedCities * SEAT_INC.city + ownedCastles * SEAT_INC.castle) * taxMul()); // 1.58.0: ×2 // 1.55.0: vergi yasası
-    if (soloBot) PL(0).gold += income;
-    else { PL(0).gold += Math.floor(income / 2); PL(1).gold += Math.ceil(income / 2); }
+    economyDay(); indepDay(); // 1.81.0: yerlerin geliri, beylerin payı, lord keseleri, garnizon talimi (08a, 12h)
     fiefTick();
     if (worldState.day % BIZ_DAYS === 0) bizTick(); // 1.59.0: 21 günde bir
     // 1.8: asker maaşı, nüfuz ve ordu birliği
@@ -505,7 +505,8 @@ function stepWorld(dt) {
       const ps = PL(p.slot);
       if (soloBot && p.slot === 1) continue;
       if (ps.captive <= 0) {
-        ps.wacc = (ps.wacc || 0) + wageOf(p) + cmpWage(p.slot); // 1.48.0: yoldaş ücreti
+        ps.wacc = (ps.wacc || 0) + wageOf(p) + cmpWage(p.slot) + (ps.led ? ps.led.gar : 0); // 1.81.0: garnizonların yarım maaşı
+        // 1.48.0: yoldaş ücreti
         const pay = Math.floor(ps.wacc) + (ps.debt || 0); ps.wacc -= Math.floor(ps.wacc);
         if (ps.gold >= pay) { ps.gold -= pay; if (ps.owe) ev(['k', `💰 ${names[p.slot]}: birikmiş maaşlar ödendi.`]); ps.debt = 0; ps.owe = 0; }
         else if ((ps.owe || 0) < WAGE_GRACE) { // 1.58.0: 3 gün tolerans — borç birikir, asker henüz kaçmaz

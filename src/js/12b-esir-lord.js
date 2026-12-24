@@ -39,7 +39,7 @@ function freeLord(L, respawn) {
 function talkPrisoner(slot, id, a, say) {
   const L = lordById(id), ps = PL(slot);
   if (!L || !L.pr || L.pr.o !== slot) return;
-  const k = L.k, kn = KINGDOMS[k] ? KINGDOMS[k].n : '';
+  const k = L.k, kn = k < 0 ? 'Ailesi' : KINGDOMS[k] ? KINGDOMS[k].n : '';
   const inDun = L.pr.s >= 0, S = inDun ? SETTLEMENTS.find(x => x.id === L.pr.s) : null;
   if (inDun) { // zindandayken yalnız oradayken konuşulur
     const p = worldState.parties[slot];
@@ -82,11 +82,10 @@ function talkPrisoner(slot, id, a, say) {
       setTalkCd(slot, 'J' + L.id, 300); addRel(slot, L.id, -3);
       return say(`${L.n}: "Yeminimi zincirle kıramazsın. Hayır!" (ilişki −3; bir süre sonra yine sorabilirsin)`);
     }
-    const old = L.k;
+    const old = L.k; L.ex = undefined; L.wrn = 0;
     freeLord(L, 0); L.dead = 0;
-    Object.assign(L, spawnLord({ ...lordDef(L), k: 0 }, 8), { k: 0, home: S.id, x: S.x + 3, z: S.z + 3, dead: 0, respawn: 0, st: 'idle', pr: null });
-    addRel(slot, L.id, 20); addRel(slot, KING_ID(old), -15); addKRel(slot, old, -5);
-    spawnRepl(old);
+    Object.assign(L, spawnLord({ ...lordDef(L), k: 0 }, LORD_GUARD), { k: 0, home: S.id, x: S.x + 3, z: S.z + 3, dead: 0, respawn: 0, st: 'idle', pr: null });
+    addRel(slot, L.id, 20); if (old > 0) { addRel(slot, KING_ID(old), -15); addKRel(slot, old, -5); spawnRepl(old); }
     wnews(`🤝 ${L.n}, ${S.name} zindanından çıkıp ${KINGDOMS[0].n} sancağına yemin etti!`, 1);
     return say(`${L.n}: "Zincirlerim çözüldü, kılıcım senindir hükümdarım."`);
   }
@@ -100,7 +99,7 @@ function joinErr(slot, L) {
 }
 // konuşma penceresinin içeriği (renderTalk'tan çağrılır)
 function prisTalkView(ms, L) {
-  const inDun = L.pr.s >= 0, S = inDun ? SETTLEMENTS.find(x => x.id === L.pr.s) : null, g = ransomOf(L), kn = KINGDOMS[L.k].n;
+  const inDun = L.pr.s >= 0, S = inDun ? SETTLEMENTS.find(x => x.id === L.pr.s) : null, g = ransomOf(L), kn = L.k < 0 ? 'Ailesi' : KINGDOMS[L.k].n;
   const btn = [], r = lrel(ms, L.id);
   const info = [['Krallık', `<span style="color:${ownerCol(L.k)}">${kn}</span>`], ['Esir', inDun ? prisDays(L) + ' gün' : 'yeni'], ['Fidye', g + '🪙'],
     ['İlişki', `<span style="color:${r < 0 ? '#fc8181' : r > 0 ? '#68d391' : 'inherit'}">${r > 0 ? '+' : ''}${r}</span>`]];

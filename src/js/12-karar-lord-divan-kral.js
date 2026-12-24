@@ -163,7 +163,7 @@ function mercWin(k, slots) {
 }
 // ---------- 0.9: LORD — yemin, tımar, lord ilişkileri, sefer çağrısı, görevler ----------
 const VASSAL_RENOWN = 40, TASK_TIME = 420, CALL_TIME = 200;
-const FIEF_INC = { village: 10, castle: 28, city: 48 }; // 1.58.0: pasif gelir ×2
+const FIEF_INC = { village: 20, castle: 28, city: 48 }; // 1.58.0: pasif gelir ×2; 1.81.0: köy 10 → 20
 const SEAT_INC = { castle: 24, city: 44 }, BIZ_DAYS = 21, WAGE_GRACE = 3;
 const liegeOf = slot => PL(slot).sworn || 0;
 const lordById = id => worldState.lords.find(l => l.id === id);
@@ -356,7 +356,10 @@ function handleTalk(slot, kd, id, a) {
   const hostile = hostileLord(L, slot), own = L.k === 0, liege = !isNemesis(L) && L.k > 0 && (ps.sworn === L.k || ps.merc === L.k);
   const myPow = calcRosterPower(p.roster, moraleOf(slot));
   if (a === 'win1' || a === 'win2') return lordWin(slot, L, a === 'win2', say); // 1.49.0
-  if (a === 'gift' && !hostile) return giftLord(slot, L, say); // 1.55.0
+  if (String(a).startsWith('dg:') && !hostile) return donateGold(slot, L, +a.slice(3), say); // 1.81.0: bağış
+  if (String(a).startsWith('ds:') && !hostile) { const [, k, n] = a.split(':'); donateTroop(slot, L, k, parseInt(n) | 0); return; }
+  if (a === 'dism' && own) { const e = dismissBey(L); if (e) say(e); return; }
+  if (a === 'expel' && own) { const e = expelLord(slot, L); if (e) say(e); return; }
   if (a === 'chat') {
     if (talkCd(slot, 'L' + L.id) > 0) return say(`${L.n}: "Az önce konuştuk; yolum uzun."`);
     setTalkCd(slot, 'L' + L.id, 120);
@@ -364,7 +367,7 @@ function handleTalk(slot, kd, id, a) {
     const d = own || liege ? 4 : 3;
     addRel(slot, L.id, d);
     const t = SETTLEMENTS.find(s => s.id === L.tgt);
-    const doing = L.st === 'siege' && t ? `${t.name} kuşatmasındayım.` : L.st === 'march' && t ? `${t.name} üstüne yürüyorum.` : L.st === 'raid' && t ? `${t.name} köyüne akın edeceğim.` : L.st === 'chase' ? 'Bir düşmanın peşindeyim.' : L.army ? 'Ordunda, emrindeyim.' : 'Topraklarımı dolaşıyorum.';
+    const doing = L.st === 'siege' && t ? `${t.name} kuşatmasındayım.` : L.st === 'march' && t ? `${t.name} üstüne yürüyorum.` : L.st === 'raid' && t ? `${t.name} köyüne akın edeceğim.` : L.st === 'chase' ? 'Bir düşmanın peşindeyim.' : L.st === 'rec' ? 'Köylerden orduma gönüllü topluyorum.' : L.k < 0 ? 'Kimsenin adamı değilim; kesem dolana kadar dolaşıyorum.' : L.army ? 'Ordunda, emrindeyim.' : 'Topraklarımı dolaşıyorum.';
     // 1.33: kendi lordun kendi krallığının (senin) savaşlarını bilir
     const wars = AI_KS.filter(o => atWar(L.k, o)).map(o => KINGDOMS[o].n);
     let news = '';
@@ -373,10 +376,10 @@ function handleTalk(slot, kd, id, a) {
       if (bs.length) news += ` ${bs.join(', ')} kuşatma altında!`;
       news += wars.length ? ' Emrin olursa bir kaleyi kuşatırım.' : '';
     }
-    return say(`${L.n}: "${doing} ${wars.length ? (own ? 'Hükümdarım, ' : 'Krallığımız ') + wars.join(' ve ') + ' ile savaştayız.' : 'Şimdilik barış var.'}${news}" (ilişki +${d})`);
+    return say(`${L.n}: "${doing} ${L.k < 0 ? '' : wars.length ? (own ? 'Hükümdarım, ' : 'Krallığımız ') + wars.join(' ve ') + ' ile savaştayız.' : 'Şimdilik barış var.'}${news}" (ilişki +${d})`);
   }
   if (a === 'task') {
-    if (hostile || own) return;
+    if (hostile || own || L.k < 0) return;
     if (lrel(slot, L.id) < -20) return say(`${L.n}: "Sana iş vermem."`);
     const err = giveTask(slot, 'L', L.id, L.n, L.k, L);
     return say(err || `${L.n}: "${taskText(ps.task)}. Ödülün ${ps.task.gold}🪙."`);
@@ -413,7 +416,8 @@ function handleTalk(slot, kd, id, a) {
   if (a === 'attack') {
     if (L.inS && p.inS !== L.inS) return say(`${L.n} surların ardında; buradan saldıramazsın.`);
     if (own || liege) return say('Kendi sancağının lorduna saldıramazsın.');
-    if (!hostile) {
+    if (!hostile && L.k < 0) { addRel(slot, L.id, -40); wnews(`⚔️ ${names[slot]}, bağımsız ${L.n} ordusuna saldırdı.`, 1); }
+    else if (!hostile) {
       warTrust(L.k, (worldState.truce || [])[L.k] > 0);
       worldState.kw[L.k] = 1; if (worldState.truce) worldState.truce[L.k] = 0;
       addKRel(slot, L.k, -20);
@@ -477,9 +481,9 @@ function talkKing(slot, k, a, say) {
     if (ps.sworn !== k) return;
     if (fiefsOf(slot).some(f => f.type !== 'village')) return say(`${K.n}: "Sana zaten bir kale verdim."`);
     if (clanRen() < FIEF_RENOWN || op < 15) return say(`${K.n}: "Bir kale için daha çok hizmet görmeliyim." (ün ${FIEF_RENOWN}, bakış +15)`);
-    const c = SETTLEMENTS.filter(s => s.type === 'castle' && s.owner === k && !s.fief && !s.bs).sort((x, y) => Math.hypot(x.x - seat.x, x.z - seat.z) - Math.hypot(y.x - seat.x, y.z - seat.z))[0];
+    const c = SETTLEMENTS.filter(s => s.type === 'castle' && s.owner === k && !s.fief && !s.bs).sort((x, y) => (beyOf(x) ? 1e4 : 0) - (beyOf(y) ? 1e4 : 0) + Math.hypot(x.x - seat.x, x.z - seat.z) - Math.hypot(y.x - seat.x, y.z - seat.z))[0]; // 1.81.0: önce beyi olmayan
     if (!c) return say(`${K.n}: "Verecek boş kalem yok."`);
-    c.fief = slot + 1; addRel(slot, KING_ID(k), -15);
+    c.fief = slot + 1; c.bey = -1; c.gar = capRoster(c.gar || {}, 5); /* 1.81.0: kral garnizonunu çeker, birkaç nöbetçi kalır */ addRel(slot, KING_ID(k), -15);
     wnews(`🏰 ${K.n}, ${c.name} kalesini ${names[slot]} adlı lorduna tımar verdi!`, 1);
     return say(`${K.n}: "${c.name} artık senin. Onu iyi koru." (bakış −15)`);
   }
@@ -496,7 +500,7 @@ function talkKing(slot, k, a, say) {
 }
 
 // ---------- 1.0: KRAL — krallık kurma, vasal lord atama, barış ve savaş ----------
-const FOUND_RENOWN = 70, FOUND_COST = 500, APPOINT_COST = 600, TRIBUTE = 400;
+const FOUND_RENOWN = 70, FOUND_COST = 500, TRIBUTE = 400;
 // 1.25: oyuncuların hanedanı: adı ve sancak rengi (ev sahibinin seçtiği)
 const dynName = () => (worldState.dyn && worldState.dyn.n) || 'Sancak';
 function syncRealmName() { KINGDOMS[0].n = dynName() + (worldState.realm ? ' Krallığı' : ' Hanesi'); }
@@ -522,23 +526,6 @@ function rebel(slot) {
   if (!worldState.realm) foundRealm(slot, 'rebel', k);
   else wnews(`🚩 ${names[slot]}, ${KINGDOMS[k].n} hükümdarına isyan etti; toprakları artık ${KINGDOMS[0].n} sancağı altında!`, 1);
   checkVictory();
-}
-function appointLord(slot, s, npcI = -1) {
-  const used = new Set(worldState.lords.map(l => l.n));
-  const nd = npcI >= 0 ? npcDef(npcI) : null; // 1.49.0: soylu yoldaş bey olur
-  const n = nd ? nd.n : VASSAL_NAMES.find(x => !used.has(x)) || `Sancak Beyi ${worldState.lords.length}`;
-  let nid = 110; while (worldState.lords.some(l => l.id === nid)) nid++; // 1.49.0: 101-105 kral kimlikleri, atlanır
-  const L = spawnLord({ id: nid, k: 0, n }, nd ? 10 + 4 * nd.lv : 10);
-  Object.assign(L, { home: s.id, x: s.x + 6, z: s.z + 6, dead: 0, respawn: 0 });
-  worldState.lords.push(L);
-  if (nd) {
-    const ps = PL(slot); ps.cmp = cmpList(slot).filter(c => c.i !== npcI); ps.cmpL = [...(ps.cmpL || []), npcI];
-    addRel(slot, L.id, 60); addRel(1 - slot, L.id, 40);
-    wnews(`👑 Soylu yoldaş ${n}, ${KINGDOMS[0].n} adına ${s.name} yerinin beyi oldu.`, 1);
-    return;
-  }
-  addRel(slot, L.id, 40); addRel(1 - slot, L.id, 40);
-  wnews(`🛡️ ${n}, ${KINGDOMS[0].n} adına ${s.name} yerinin beyi oldu. Krallığın düşmanlarıyla kendi başına savaşacak.`, 1);
 }
 const kingdomPower = k => worldState.lords.filter(l => l.k === k && !l.dead).reduce((a, l) => a + (l.power || 0), 0)
   + SETTLEMENTS.filter(s => s.owner === k && s.type !== 'village').reduce((a, s) => a + garPow(s), 0);
@@ -610,7 +597,6 @@ function handleDip(slot, a, k, x) {
     else if (term.id === 'cede') {
       const t = SETTLEMENTS.find(q => q.id === warRec(k).tg);
       if (!t || t.owner !== k) return;
-      for (const L of W.lords) if (L.home === t.id && L.k === k) { const h = nearestSeat(k, L.x, L.z); if (h && h.id !== t.id) L.home = h.id; }
       setOwner(t, 0); addKRel(slot, k, -10);
       endWar(`${t.name} ${KINGDOMS[0].n} sancağına geçti`);
       checkVictory();
@@ -625,7 +611,7 @@ function captureSettlement(settle, slots, joinLord) {
   const vs = settle ? slots.find(x => liegeOf(x) && atWar(liegeOf(x), settle.owner)) : undefined;
   if (settle && JL && settle.owner !== JL.k && lordCanAttack(JL.k, settle)) {
     const prev = setOwner(settle, JL.k);
-    JL.home = settle.id; JL.st = 'idle'; JL.cd = 180;
+    JL.st = 'idle'; JL.cd = 180; leaveGar(JL, settle); awardSeat(settle, JL); // 1.81.0
     wnews(`🏰 ${settle.name} düştü: ${KINGDOMS[JL.k].n} aldı (${JL.n}, Sancak'ın yardımıyla). ${KINGDOMS[prev].n} kaybetti.`, 1);
     mercWin(prev, slots);
     for (const s of slots) addRel(s, JL.id, 15);
@@ -707,7 +693,7 @@ function finalizeBattleRewards(win, retreat) {
     const L = worldState.lords.find(x => x.id === enc.targetId);
     if (win) {
       if (L) {
-        loot = 120 + Math.round(L.power * 0.4);
+        { const kese = Math.min(400, Math.round((L.g || 0) * 0.3)); L.g = Math.max(0, (L.g || 0) - kese); loot = 120 + Math.round(L.power * 0.4) + kese; } // 1.81.0: lordun kesesinden pay
         xpGain = 60 + Math.round(L.power * 0.3);
         wnews(`⚔️ ${L.n} (${KINGDOMS[L.k].n}) ordusu Sancak'a yenildi!`, 1);
         if (hostileToPlayer(L.k, slots[0])) warNote(L.k, 'won', 2);

@@ -254,13 +254,13 @@ const VENUE_PPL = {
   smithy: { n: 'Demirci Usta', t: 'civs', seed: 9, say: ['Örs soğumadan söyle, ne dövelim?', 'Kılıcın körelmiş; bir bileyle, yeni gibi olsun.'] },
   market: { n: 'Pazarcı', t: 'civ', seed: 6, say: ['Taze erzak, sağlam at, ucuz mal! Gel bak, komutan.', 'Pazarlık serbest, ama bugün fiyatlar iyi.'] },
   tavern: { n: 'Hancı', t: 'civb', seed: 2, say: ['Hoş geldin! Ateş sıcak, çorba kaynıyor.', 'Yorgun görünüyorsun komutan; bir kupa ister misin?'] },
-  innmerc: { n: 'Paralı Asker', t: 'inf3', seed: 3, say: ['Kılıcımız keskin, kesemiz boş. Altını göster, sancağının altına girelim komutan.'] },
+  innmerc: { n: 'Paralı Asker', t: 'inf3', seed: 3, mrc: 1, say: ['Kılıcımız keskin, kesemiz boş. Altını göster, sancağının altına girelim komutan.'] },
   guild: { n: 'Lonca Kâhyası', t: 'civ', seed: 13, say: ['Lonca iş bilene iş verir. Kontrat mı arıyorsun?'] },
   arena: { n: 'Arena Ustası', t: 'inf2', seed: 5, say: ['Tahta kılıç da acıtır, ama kimse ölmez. Hazır mısın?'] }
 };
 function venuePortrait() {
   const P = VENUE_PPL[venueOpen]; if (!P) return;
-  talkPortrait('venPic', { k: 'v_' + venueOpen, t: P.t, seed: P.seed });
+  talkPortrait('venPic', { k: 'v_' + venueOpen, t: P.t, seed: P.seed, mrc: P.mrc });
 }
 function closeVenue() { npcClose(); venueOpen = ''; clearInterval(venueTimer); const m = $('venueModal'); if (m) m.classList.add('hidden'); }
 const SMITH_STOCK = { t: ['w1', 'w2', 'w3', 'k1', 'k2', 'k3', 'a1', 'a2', 'a3', 'h1', 'h2', 'b0', 'b2', 'b4'], c: ['w1', 'w2', 'k1', 'k2', 'a1', 'a2', 'h1', 'b0', 'b2'] }; // 1.76.0: kalkan ve başlangıç teçhizatı da satılır

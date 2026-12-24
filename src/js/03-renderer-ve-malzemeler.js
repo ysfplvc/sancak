@@ -137,7 +137,7 @@ const METALS = [mat.metal, mat.steelDark, mat.gold, mat.mail];
 })();
 // Sahibine göre çatı rengi: 0 Sancak (oyuncular), 1 Kayra (turkuaz), 2 Safarid (sarı-turuncu), 3 Arion (koyu kırmızı)
 const CIV_TM = [M(0x8a6d4a), M(0x6b7a4a), M(0x8a4a3a), M(0x5a6a7a), M(0xa08a60), M(0x7a5a7a)], CIV_TD = [M(0x4a3a2a), M(0x3a4a3a), M(0x5a3a30), M(0x3a3f4a)];
-mat.roofK = [mat.roofBlue, M(0x1fa99a), M(0xe0901a), M(0x8a1c2c), M(0x2b5a8e), M(0x277a4b)]; // 1.37: 4 Severia (lacivert), 5 Valen (zümrüt)
+mat.roofK = [mat.roofBlue, M(0x1fa99a), M(0xe0901a), M(0x8a1c2c), M(0x2b5a8e), M(0x277a4b)]; mat.roofK[-1] = M(0x8a7350); /* 1.81.0: bağımsız lord */ // 1.37: 4 Severia (lacivert), 5 Valen (zümrüt)
 mat.bandit = M(0x1c1c1f); mat.hunter = M(0xeeeee8); // 1.24: haydutlar siyaha yakın, kelle avcıları beyaz
 const gcache = {};
 const geo = (k, fn) => gcache[k] || (gcache[k] = fn());
