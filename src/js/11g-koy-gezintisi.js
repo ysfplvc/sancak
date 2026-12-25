@@ -361,7 +361,8 @@ function koyVenueHtml(id, sl, ps, row, bt) {
     sub += ` · ${s.name} ile ilişkin: ${s.rel || 0}`;
     const t = ps.task;
     if (t && t.tgt === s.id && (t.ty === 'food' || t.ty === 'msg')) h += row(t.ty === 'food' ? '🍖 Erzağı teslim et' : '✉️ Mektubu teslim et', taskText(t), kb('deliver', 'Teslim et', t.ty === 'food' && ps.food < 20));
-    if (!t) h += row('📜 Muhtardan görev al', 'Köyün derdine çare ol: ilişki, ün ve altın kazanırsın.', kb('vtask', 'Görev al', !ok || hostileToPlayer(s.owner, sl)));
+    if (!t && openOffer(ps, 'v', s.id)) h += row('📜 Muhtarın isteği', offerText(ps.tOf), kb('tok', 'Kabul et', !ok) + kb('tno', 'Reddet', false, 'btn xs'));
+    else if (!t) h += row('📜 Köyün derdini sor', 'Yapılacak bir iş varsa muhtar anlatır; sonra kararını verirsin.', kb('vtask', 'Görev var mı?', !ok || hostileToPlayer(s.owner, sl)));
     else if (t.gk === 'v' && t.giver === s.id) h += row('📜 Elindeki görev', taskText(t), kb('task_drop', 'Görevi bırak', false, 'btn xs'));
     else if (!(t.tgt === s.id && (t.ty === 'food' || t.ty === 'msg'))) h += row('📜 Görev', 'Elinde başka bir görev var: ' + taskText(t), bt('—', '', '', '', true));
     h += `<div class="list-row"><b>🗣️ Köyün hâli</b><div style="font-size:11.5px;margin-top:4px;opacity:.9">${koyHal(s)}</div></div>`;
@@ -384,7 +385,7 @@ function koyVenueHtml(id, sl, ps, row, bt) {
   return [sub, h];
 }
 // Ev sahibinde (venueAct'tan): yerleşke ekranındaki işlemlerin aynısı
-const KOY_ACTS = ['vtask', 'task_drop', 'deliver', 'rec_inf1', 'rec_rng1', 'rec_cav1'];
+const KOY_ACTS = ['vtask', 'tok', 'tno', 'task_drop', 'deliver', 'rec_inf1', 'rec_rng1', 'rec_cav1'];
 function koyVenueAct(slot, arg) {
   const s = SETTLEMENTS.find(x => x.id === (worldState.activeEncounter || {}).targetId);
   if (!s || s.type !== 'village' || !KOY_ACTS.includes(arg)) return;

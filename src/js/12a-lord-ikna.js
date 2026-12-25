@@ -37,11 +37,11 @@ function winBtns(slot, L) {
   if (!worldState.realm || L.k === 0 || L.id === KARA_BEY) return [];
   const h = lordLand(L), out = [], e1 = winErr(slot, L, false), e2 = h ? winErr(slot, L, true) : '';
   const [g1, i1] = winCost(L, false);
-  out.push([`🤝 Krallığıma katıl${L.k < 0 ? '' : ', yalnız gel'} (${g1}🪙 + ${i1}🔷)${e1 ? ' · ' + e1 : ''}`, 'win1', !!e1, 'btn info']);
-  if (h) { const [g2, i2] = winCost(L, true); out.push([`🏰 Krallığıma ${h.name} ile katıl (${g2}🪙 + ${i2}🔷, ${KINGDOMS[L.k].n} öfkelenir)${e2 ? ' · ' + e2 : ''}`, 'win2', !!e2, 'btn info']); }
+  const bd = (g, i) => `${g} dinar ve senin ${i} nüfuzun`;
+  out.push(['🤝 Krallığıma katıl', 'win1', false, 'btn info', e1 ? { no: `“${dnr(e1)}”` } : { q: `“Sancağına gelirim, ama bedeli var: ${bd(g1, i1)}.${L.k < 0 ? '' : ' Yalnız ordumla gelirim; kralım da bundan hoşlanmaz.'}”`, y: '🤝 Anlaştık' }]);
+  if (h) { const [g2, i2] = winCost(L, true); out.push(['🏰 Toprağınla birlikte katıl', 'win2', false, 'btn info', e2 ? { no: `“${dnr(e2)}”` } : { q: `“${yerAd(h)} ile birlikte gelirim. Bedeli ${bd(g2, i2)}. ${KINGDOMS[L.k].n} bunu savaş sebebi sayabilir.”`, y: '🏰 Anlaştık' }]); }
   return out;
 }
-const winAsk = { win1: 'Lord yalnız ordusuyla krallığına geçecek; eski krallığıyla ilişkin biraz düşer. Emin misin?', win2: 'Lord toprağıyla birlikte krallığına geçecek. Eski krallığı sana öfkelenir ve savaş açabilir. Emin misin?' };
 // ev sahibinde uygulanır (handleTalk içinden)
 function lordWin(slot, L, land, say) {
   const err = winErr(slot, L, land);

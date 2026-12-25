@@ -11,6 +11,7 @@ function renderEncounter() {
   const modal = $('encModal');
   capPrompt(); // 1.53.0: bekleyen esir kararı
   evPrompt(); // 1.54.0: bekleyen olay sorusu
+  spyPrompt(); // 1.89.0: yeni casus raporu
   if (encResult && gameState === 'world') {
     if (encKey === 'res') return;
     encKey = 'res';
@@ -64,8 +65,9 @@ function renderEncounter() {
     { // 1.60.0: haraç ve müzakere
       const g = PL(ms).gold;
       if (pd.kind === 'lord') {
-        add(pd.neg ? '🗣️ Müzakere reddedildi' : `🗣️ "Bugün kan dökmek zorunda değiliz." Müzakere et (şans %${negChance(pd)})`, 'neg', 'btn info', !!pd.neg);
-        const C = lordBribe(pd); add(pd.bribe ? '💰 Altın reddedildi' : `💰 Savaşmamak için ${C}🪙 teklif et`, 'bribe', 'btn', !!pd.bribe || g < C);
+        add(pd.neg ? '🗣️ Müzakere reddedildi' : '🗣️ “Bugün kan dökmek zorunda değiliz.”', 'neg', 'btn info', !!pd.neg);
+        const C = lordBribe(pd); add(pd.bribe ? '💰 Altın reddedildi' : '💰 Altın teklif et', 'bribe', 'btn', !!pd.bribe);
+        if (!pd.bribe) box.lastChild.onclick = () => g < C ? onay(`${pd.name}: “${C} dinardan aşağısına kılıcımı indirmem.” Kesende o kadar yok.`, () => { }, { t: '💰 Teklif', y: 'Tamam', tek: 1 }) : onay(`${pd.name}: “${C} dinar ver, belki birbirimizi hiç görmemiş oluruz.”`, () => chooseEnc('bribe'), { t: '💰 Teklif', y: 'Teklif et' });
       }
     }
     if (pd.att) { if (!talk || pd.ph === 'open') add('↩️ Vazgeç', 'retreat'); }

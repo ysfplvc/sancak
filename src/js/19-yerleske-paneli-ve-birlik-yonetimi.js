@@ -275,8 +275,8 @@ function updateSettlementPanel(s) {
   if (spyTarget(ms, s)) {
     const sp = spyOf(ms, s), dd = worldState.day || 0;
     if (!sp) addAct(`🕵️ Casus gönder (${SPY_COST}🪙)`, SPY_COST, false, () => sendSettleAction(s.id, 'spy'));
-    else if (sp.a > dd) addAct(`🕵️ Casus yolda (${sp.a - dd} gün sonra rapor)`, 0, true, () => {});
-    else addAct('🕵️ Casusla buluş (rapor)', 0, false, () => openTalk('S', s.id));
+    else if (sp.a > dd) addAct(`🕵️ Casus yolda (${sp.a - dd} gün)`, 0, true, () => {});
+    else addAct('🕵️ Casusun raporu', 0, false, () => openTalk('S', s.id));
   }
   // 1.53.0: zindan — burada tuttuğun esir lordlar
   for (const L of prisIn(s.id)) if (L.pr.o === ms) addAct(`⛓️ Zindan: ${L.n} (${prisDays(L)} gündür esir)`, 0, false, () => openTalk('P', L.id));
@@ -374,8 +374,7 @@ function updateSettlementPanel(s) {
   if (!seat && enterOk && !hostileToPlayer(s.owner, ms)) addAct('🚶 Köyü gez', 0, false, () => koyGoFrom(s), 'btn primary sm');
   // 1.5: köy muhtarından görev
   if (!seat && !hostileToPlayer(s.owner, ms)) {
-    if (!ps.task && enterOk) addAct('📜 Muhtardan görev al', 0, false, () => sendSettleAction(s.id, 'vtask'));
-    else if (ps.task && ps.task.gk === 'v' && ps.task.giver === s.id) addAct('✖️ Görevi bırak', 0, false, () => sendSettleAction(s.id, 'task_drop'));
+    if (enterOk) addAct('💬 Muhtar ile görüş', 0, false, () => openTalk('M', s.id)); // 1.89.0: görev konuşmada anlatılır
   }
   // 1.0: krallık ilan et / isyan et / bey ata
   if (seat && s.owner === 0 && !worldState.realm && !ps.sworn) {
@@ -405,8 +404,7 @@ function updateSettlementPanel(s) {
   } else if (seat && enterOk && canGiveGar(ms, s)) addAct(`🛡️ Garnizona asker bırak (⚡${gp})`, 0, false, () => gwOpen({ m: 'gar', s }));
   // 0.9: görevler — bu krallığın lordlarından
   if (seat && s.owner !== 0) {
-    if (ps.task) addAct('✖️ Görevi bırak', 0, false, () => sendSettleAction(s.id, 'task_drop'));
-    else if (enterOk) addAct('📜 Komutandan görev al', 0, false, () => sendSettleAction(s.id, 'task'));
+    if (enterOk) addAct('💬 Komutan ile görüş', 0, false, () => openTalk('M', s.id));
   }
   // 0.9: yemin — krallığın bir şehrinde hükümdara
   if (seat && s.owner !== 0) {
@@ -598,10 +596,11 @@ function handleSettlementAction(slot, settleId, action) {
   // 1.5: köy muhtarından görev
   if (action === 'vtask') {
     if (s.type !== 'village' || hostileToPlayer(s.owner, slot)) return;
-    const err = giveTask(slot, 'v', s.id, `${s.name} muhtarı`, s.owner, s); if (err) notify(err);
+    const err = offerTask(slot, 'v', s.id, `${s.name} muhtarı`, s.owner, s); if (err) notify(err);
     lastRenderedSettleKey = '';
     return;
   }
+  if (action === 'tok' || action === 'tno') { const e = answerTask(slot, action === 'tok'); if (e) notify(e); lastRenderedSettleKey = ''; return; }
   if (action === 'task_drop') {
     if (ps.task) { taskRel(slot, ps.task, -5); ps.task = null; notify('Görev bırakıldı.'); }
     lastRenderedSettleKey = '';

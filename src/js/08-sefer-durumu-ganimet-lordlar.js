@@ -355,7 +355,6 @@ const ITEMS = {
 const XB_RELOAD = 1.9;
 const isXbK = k => k === 'rng3' || k === 'hxb';
 const plXb = u => u.player >= 0 && !!eqv(u.player, 'b', 'hxb'); // oyuncu ağır arbalet kuşanmış mı
-const INV_MAX = 8;
 const SLOT_NAMES = { w: '⚔️ Silah', k: '🛡️ Kalkan', a: '🥋 Zırh', h: '🐎 At', b: '🏹 Yay' };
 const EQ_SLOTS = ['w', 'k', 'a', 'h', 'b'];
 const EQ_BASE = { w: 'Basit Kılıç', a: 'Düz kıyafet', h: 'Standart at' }; // 1.76.0: yuva boşken kullanılan; kalkan ve yay boşsa yoktur

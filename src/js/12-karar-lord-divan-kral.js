@@ -237,7 +237,7 @@ function takeTask(slot, s) {
   const k = s.owner;
   if (PL(slot).task || !k) return '';
   if (kFavor(slot, k) < -20) return 'Bu krallık sana görev vermiyor.';
-  return giveTask(slot, 's', s.id, `${s.name} komutanı`, k, s);
+  return offerTask(slot, 's', s.id, `${s.name} komutanı`, k, s);
 }
 function completeTask(slot) {
   const ps = PL(slot), t = ps.task; if (!t) return;
@@ -327,14 +327,31 @@ function taskOptions(slot, k, at, gk) {
   if (d) opts.push({ ty: 'msg', tgt: d.id, nm: d.name, gold: Math.round(60 + dist(d) * 0.35), carry: gk === 'v' ? 'mal' : 'mektup' });
   return opts;
 }
-function giveTask(slot, gk, giver, gn, k, at) {
-  const ps = PL(slot);
+// 1.89.0: görev önce anlatılır (ps.tOf), oyuncu kabul ederse ps.task olur. Aynı kişi aynı gün aynı işi anlatır.
+const openOffer = (ps, gk, giver) => !ps.task && !!ps.tOf && !!ps.tOf.o && ps.tOf.gk === gk && ps.tOf.giver === giver;
+function offerTask(slot, gk, giver, gn, k, at) {
+  const ps = PL(slot), d = worldState.day || 0, T = ps.tOf;
   if (ps.task) return 'Elinde zaten bir görev var.';
+  if (T && T.gk === gk && T.giver === giver && T.d === d && T.k === k && offerLive(T)) { T.o = 1; T.gn = gn; return ''; }
   const opts = taskOptions(slot, k, at, gk);
   if (!opts.length) return 'Şu an verilecek görev yok.';
-  const o = opts[Math.floor(Math.random() * opts.length)];
-  ps.task = { ...o, gk, giver, gn, k, t: TASK_TIME };
-  ev(['k', `📜 ${gn} görev verdi (${names[slot]}): ${taskText(ps.task)}.`]);
+  ps.tOf = { ...opts[Math.floor(Math.random() * opts.length)], gk, giver, gn, k, d, o: 1 };
+  return '';
+}
+const offerLive = t => t.ty === 'bandit' ? worldState.bandits.some(b => b.id === t.tgt && !b.dead) : t.ty === 'lord' ? worldState.lords.some(l => l.id === t.tgt && !l.dead) : true;
+function offerText(t) {
+  const s = SETTLEMENTS.find(x => x.id === t.tgt), y = s ? yerAd(s) : t.nm;
+  const a = t.ty === 'bandit' ? `${t.nm} yolları kesiyor, kimse rahat yürüyemiyor. Dağıt onları.` : t.ty === 'lord' ? `${t.nm} topraklarımızı tehdit ediyor. Ordusunu sahada yen.`
+    : t.ty === 'food' ? `${y} halkı aç. Oraya 20 erzak götür.` : t.carry === 'mal' ? `Mallarımız satılmayı bekliyor. ${yerE(s)} götür.` : `Bu mektup ${yerE(s)} ulaşmalı; başkasına güvenemem.`;
+  return `“${a} Karşılığında ${t.gold} dinar alırsın; ${gunTxt(TASK_TIME)} süren var.”`;
+}
+function answerTask(slot, yes) {
+  const ps = PL(slot), t = ps.tOf; if (!t || !t.o) return '';
+  if (!yes) { t.o = 0; return ''; }
+  if (ps.task) return 'Elinde zaten bir görev var.';
+  ps.tOf = null; if (!offerLive(t)) return 'Bu iş sen gelmeden görüldü.';
+  const { d, o, ...r } = t; ps.task = { ...r, t: TASK_TIME };
+  ev(['k', `📜 ${t.gn} görev verdi (${names[slot]}): ${taskText(ps.task)}.`]);
   return '';
 }
 // Konuşma sonucu, konuşan oyuncunun penceresinde görünür (pl ile istemciye de gider)
@@ -352,6 +369,9 @@ function handleTalk(slot, kd, id, a) {
   const say = m => talkSay(slot, kd, id, m);
   if (a === 'marry' && (kd === 'L' || kd === 'K')) return doMarry(slot, kd, id, say); // 1.55.0: evlilik
   if (a === 'story') return stTalk(slot, kd, id, say); // 1.68.0: hikâye konuşması
+  if (a === 'tok' || a === 'tno') { const had = ps.tOf && ps.tOf.o, e = answerTask(slot, a === 'tok'); return had && say(e || (a === 'tok' ? '“Sana güveniyorum. Yolun açık olsun.”' : '“Sen bilirsin. Kararını değiştirirsen buradayım.”')); } // 1.89.0
+  if (a === 'tdrop') { if (!ps.task) return; taskRel(slot, ps.task, -5); ps.task = null; return say('“Öyle olsun. Verdiğin sözden döndüğün unutulmaz.” (ilişki −5)'); }
+  if (kd === 'M') return talkElder(slot, id, a, say); // muhtar ya da garnizon komutanı (12j)
   if (kd === 'H') return talkHunter(slot, id, a, say);
   if (kd === 'K') return talkKing(slot, id, a, say);
   if (kd === 'C') return talkCaravan(slot, id, a, say); // 1.37: kervanbaşı
@@ -360,7 +380,7 @@ function handleTalk(slot, kd, id, a) {
   if (kd === 'S') return talkSpy(slot, id, a, say); // 1.55.0: casus
   const L = lordById(id);
   if (!L || L.dead || L.cu) return; // 1.83.0: yoldaş birliğinin emirleri 12i'de
-  if (Math.hypot(p.x - L.x, p.z - L.z) > 16) return say(`${L.n} çok uzakta; yanına git.`);
+  if (Math.hypot(p.x - L.x, p.z - L.z) > (L.inS ? 30 : 16)) return say(`${L.n} çok uzakta; yanına git.`);
   const hostile = hostileLord(L, slot), own = L.k === 0, liege = !isNemesis(L) && L.k > 0 && (ps.sworn === L.k || ps.merc === L.k);
   const myPow = calcRosterPower(p.roster, moraleOf(slot));
   if (a === 'win1' || a === 'win2') return lordWin(slot, L, a === 'win2', say); // 1.49.0
@@ -389,8 +409,7 @@ function handleTalk(slot, kd, id, a) {
   if (a === 'task') {
     if (hostile || own || L.k < 0) return;
     if (lrel(slot, L.id) < -20) return say(`${L.n}: "Sana iş vermem."`);
-    const err = giveTask(slot, 'L', L.id, L.n, L.k, L);
-    return say(err || `${L.n}: "${taskText(ps.task)}. Ödülün ${ps.task.gold}🪙."`);
+    const err = offerTask(slot, 'L', L.id, L.n, L.k, L); if (err) say(err); return;
   }
   if (a === 'troops') {
     if (hostile || !(own || liege)) return;
@@ -416,7 +435,7 @@ function handleTalk(slot, kd, id, a) {
     return say(`${L.n}: "Baş üstüne! ${s.name} üstüne yürüyorum."`);
   }
   if (a === 'march') {
-    if (hostile || !(own || liege || lrel(slot, L.id) >= 30)) return;
+    if (hostile) return; if (!(own || liege || lrel(slot, L.id) >= 30)) return say('“Seni yanıma alacak kadar tanımıyorum.” (ilişki 30 gerekir)');
     setFollow(slot, 'L', L.id);
     wnews(`🐎 ${names[slot]}, ${L.n} ile birlikte sefere çıktı.`, 1);
     return say(`${L.n}: "Yanımda yürü. Bir kaleyi kuşatırsam surların önünde buluşuruz."`);
@@ -434,7 +453,7 @@ function handleTalk(slot, kd, id, a) {
     return startLordFight(slot, L);
   }
   if (a === 'tribute') {
-    if (!hostile) return;
+    if (!hostile || L.inS && p.inS !== L.inS) return;
     if (talkCd(slot, 'H' + L.id) > 0) return say(`${L.n}: "Sana zaten ödedim!"`);
     if (myPow >= L.power * 1.4) {
       const g = Math.min(400, Math.round(40 + L.power * 0.5));
@@ -446,8 +465,9 @@ function handleTalk(slot, kd, id, a) {
     say(`${L.n} güldü: "Benden haraç mı? Önce kılıcına bak!"`);
     return startLordFight(slot, L);
   }
+  if (a === 'yield') return hostile && askYield(slot, L, say); // 1.89.0: kaleyi teslim etmesini iste (12j)
   if (a === 'threat') {
-    if (!hostile) return;
+    if (!hostile || L.inS && p.inS !== L.inS) return; // surların ardındaki lorda “yoldan çekil” denmez
     if (myPow >= L.power * 1.15) {
       L.calm = 40; L.st = 'idle'; L.tgtL = 0; L.think = 4; ps.renown += 1; addRel(slot, L.id, -4);
       return say(`${L.n} ordunu tarttı ve yolundan çekildi. (+1 ün)`);
@@ -497,8 +517,7 @@ function talkKing(slot, k, a, say) {
   }
   if (a === 'task') {
     if (op < -20 && ps.sworn !== k) return say(`${K.n}: "Sana iş vermem."`);
-    const err = giveTask(slot, 'K', k, K.n, k, seat);
-    return say(err || `${K.n}: "${taskText(ps.task)}. Ödülün ${ps.task.gold}🪙."`);
+    const err = offerTask(slot, 'K', k, K.n, k, seat); if (err) say(err); return;
   }
   if (a === 'renounce') {
     if (ps.sworn !== k) return;
@@ -615,6 +634,7 @@ function handleDip(slot, a, k, x) {
 function captureSettlement(settle, slots, joinLord) {
   // 0.8.2: bir lordun kuşatmasına katıldıysan yer o lordun krallığına geçer
   const JL = joinLord ? worldState.lords.find(l => l.id === joinLord && !l.dead) : null;
+  const icer = settle ? worldState.lords.filter(l => l.inS === settle.id + 1 && !l.dead) : []; // 1.89.0: içerideki lordlar en yakın yerlerine çekilir
   // 0.9: vasal kendi başına bir yer alırsa yer hükümdarına geçer ve vasalın tımarı olur
   const vs = settle ? slots.find(x => liegeOf(x) && atWar(liegeOf(x), settle.owner)) : undefined;
   if (settle && JL && settle.owner !== JL.k && lordCanAttack(JL.k, settle)) {
@@ -640,6 +660,7 @@ function captureSettlement(settle, slots, joinLord) {
     wnews(`🏰 ${settle.name} artık Sancak'ın! (${KINGDOMS[prev].n} kaybetti)`, 1);
     mercWin(prev, slots);
   }
+  for (const o of icer) if (o.k !== settle.owner) { o.inS = 0; const h = nearestSeat(o.k, o.x, o.z); o.st = h ? 'flee' : 'idle'; o.tgt = h ? h.id : -1; }
 }
 // 1.36.7: savaşa katılan müttefik grupları (ordudaki lordlar, kale garnizonu): tür başına öldürdü / öldü / kalan
 function allyReport(enc) {

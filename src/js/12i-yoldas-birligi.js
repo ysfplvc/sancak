@@ -207,7 +207,7 @@ function cuTalkView(ms, L) {
     title: `${d.P.ic} ${L.n}`, role: mine ? `Yoldaşın · ${d.P.n} · ${o[2]}` : `${names[L.cu - 1]} yoldaşı · ${d.P.n}`,
     info: [['Asker', `${L.count !== undefined ? L.count : partyCount(L)}/${cuCap()}`], ['Güç', '⚡' + L.power], ['Kese', Math.floor(L.g || 0) + '🪙'], ['Emir', o[1]]],
     text: '“' + (!mine ? `Komutanım ${names[L.cu - 1]}. Yolun açık olsun!` : d.i === STORY_CMP ? 'Buradayım dostum. Adamlarım hazır, ne yapalım?' : 'Birliğim emrinde, komutan. Ne buyurursun?') + '”',
-    btn: mine ? [...Object.keys(CU_ORD).filter(k => k !== L.co).map(k => [`${CU_ORD[k][0]} ${CU_ORD[k][1]}`, '@co:' + k, false, 'btn cu-h']), ['👥 Birliği yönet (asker, altın)', '@cu', false, 'btn primary cu-2'], ['🎒 Teçhizatını ver', '@cg', false, 'btn info cu-2']] : []
+    btn: mine ? [...Object.keys(CU_ORD).filter(k => k !== L.co).map(k => [`${CU_ORD[k][0]} ${CU_ORD[k][1]}`, '@co:' + k, false, 'btn cu-h']), ['👥 Birliği yönet', '@cu', false, 'btn primary cu-2'], ['🎒 Teçhizatını ver', '@cg', false, 'btn info cu-2']] : []
   };
 }
 const CU_YES = { with: 'Peşindeyim!', rec: 'Köyleri dolaşırım; keseme göre asker toplarım.', hunt: 'Haydutlar korksun bizden!', wait: 'Buradayız, seni bekleriz.' };

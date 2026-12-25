@@ -87,15 +87,15 @@ function banditTalk(pd, b, c, slots, goAway) { // oyuncunun sözü → çetenin 
 function banditView(pd, gold) { // pencere: [metin, konuşma düğmeleri]
   const t = (pd.me ? `Sen: “${pd.me}”\n\n` : '') + `“${pd.say}”\n\n${pd.eCount} asker · ⚡${pd.ePow}  —  sizin gücünüz ⚡${pd.myPow}`, b = [], q = s => `🗣️ “${s}”`;
   if (pd.ph === 'open') {
-    if (pd.att) b.push([pd.ka ? `⚔️ “${BT_ME.demK}”` : `🪙 “${BT_ME.dem}” Haraç iste (+${pd.T}🪙, şans %${pd.dc})`, 'bt_dem', 'btn primary']);
+    if (pd.att) b.push([pd.ka ? `⚔️ “${BT_ME.demK}”` : `🪙 “${BT_ME.dem}”`, 'bt_dem', 'btn primary']);
     else {
-      b.push([`💰 “${BT_ME.pay}” Haraç öde (${pd.C}🪙)`, 'bt_pay', 'btn', gold < pd.C]);
-      if (!(pd.q & 4)) b.push([`🤝 “${BT_ME.hag}” Pazarlık et (şans %${pd.hc}, tutmazsa bedel artar)`, 'bt_hag', 'btn']);
+      b.push([`💰 “${BT_ME.pay}”`, 'bt_pay', 'btn', gold < pd.C]);
+      if (!(pd.q & 4)) b.push([`🤝 “${BT_ME.hag}”`, 'bt_hag', 'btn']);
     }
     if (pd.ka && !(pd.q & 2)) b.push([q(BT_ME.burn), 'bt_burn', 'btn bt-q']);
     if (!(pd.q & 1)) b.push([q(pd.ka ? BT_ME.whoK : BT_ME.who), 'bt_who', 'btn bt-q']);
-    b.push(pd.att ? [`⚔️ “${BT_ME.cut}”`, 'bt_cut', 'btn'] : [`✊ “${pd.ka ? BT_ME.refK : BT_ME.ref}” Reddet`, 'bt_ref', 'btn primary']);
-  } else if (pd.ph === 'give') b.push([`🪙 Haracı al (+${pd.T}🪙), bırak gitsinler`, 'bt_take', 'btn primary'], [`⚔️ “${BT_ME.nogive}”`, 'bt_no', 'btn']);
+    b.push(pd.att ? [`⚔️ “${BT_ME.cut}”`, 'bt_cut', 'btn'] : [`✊ “${pd.ka ? BT_ME.refK : BT_ME.ref}”`, 'bt_ref', 'btn primary']);
+  } else if (pd.ph === 'give') b.push(['🪙 Haracı al, bırak gitsinler', 'bt_take', 'btn primary'], [`⚔️ “${BT_ME.nogive}”`, 'bt_no', 'btn']);
   return [t, b];
 }
 // ---------- KARA SANCAK'IN DAĞILMASI ----------

@@ -64,7 +64,7 @@ function marryErr(slot, kd, id) {
 function marryLab(slot, kd, id) {
   const e = marryErr(slot, kd, id);
   const ally = kd === 'K' && worldState.realm && !PL(slot).sworn;
-  return [`💍 ${kd === 'K' ? 'Hanedanından biriyle evlen' : 'Ailesinden biriyle evlen'} (çeyiz ${kd === 'K' ? 600 : 300}🪙${ally ? ', krallıklar arası ittifak' : ''})${e ? ' · ' + e : ''}`, 'marry', !!e, 'btn info'];
+  return [kd === 'K' ? '💍 Hanedanından biriyle evlen' : '💍 Ailesinden biriyle evlen', 'marry', false, 'btn info', e ? { no: `“Bu iş için erken: ${e}.”` } : { q: `“Kızımızı sana veririz; çeyizi ${kd === 'K' ? 600 : 300} dinar.${ally ? ' Krallıklarımız da müttefik olur.' : ''} Bu söz ömürlüktür, iyi düşün.”`, y: '💍 Evlen' }];
 }
 function doMarry(slot, kd, id, say) {
   const e = marryErr(slot, kd, id); if (e) return say(`Evlilik olmadı: ${e}.`);
@@ -101,7 +101,7 @@ function spyAct(slot, s, action, notify) {
   if (action !== 'spy' || !spyTarget(slot, s) || spyOf(slot, s)) return;
   if (ps.gold < SPY_COST) return notify(`🕵️ Casus için ${SPY_COST}🪙 gerekir.`);
   ps.gold -= SPY_COST; ps.spies = { ...(ps.spies || {}), [s.id]: { a: d + 2, u: d + SPY_DAYS } };
-  notify(`🕵️ Casus ${s.name} yolunda; 2 gün sonra rapor verir.`); lastRenderedSettleKey = '';
+  notify(`🕵️ Casus ${s.name} yolunda; raporu 2 gün sonra sana gelir.`); lastRenderedSettleKey = '';
 }
 // casus raporu (konuşma penceresi, kd 'S')
 function spyTalkView(ms, s) {
@@ -111,15 +111,15 @@ function spyTalkView(ms, s) {
   const lin = W.lords.filter(l => !l.dead && l.inS === s.id + 1).map(l => l.n);
   const plans = W.lords.filter(l => !l.dead && l.k === s.owner && (l.st === 'siege' || l.st === 'march' || l.st === 'raid')).map(l => { const t = SETTLEMENTS.find(x => x.id === l.tgt); return t ? `${l.n} → ${t.name}` : ''; }).filter(Boolean).slice(0, 4);
   const text = `“Kulağım kapılarda, gözüm surlarda, efendim.”\n🏰 Garnizon: ⚡${Math.round(garPowShown(s))} · 🛡️ ${br.inf} piyade · 🏹 ${br.rng} okçu · 🐎 ${br.cav} atlı\n` +
-    `👥 İçerideki lordlar: ${lin.join(', ') || 'yok'}\n🗺️ ${kn} seferleri: ${plans.join(' · ') || 'şu an sefer yok'}\n⏳ Casusun ${sp ? sp.u - d : 0} gün daha burada.`;
-  const btn = [[`✊ İsyan çıkar (${RIOT_COST}🪙, şans %${Math.round(riotChance(s) * 100)}): garnizon dağılır, yakalanırsa ${kn} öfkelenir`, 'riot', PL(ms).gold < RIOT_COST, 'btn danger']];
+    `👥 İçerideki lordlar: ${lin.join(', ') || 'yok'}\n🗺️ ${kn} seferleri: ${plans.join(' · ') || 'şu an sefer yok'}\n⏳ ${sp ? sp.u - d : 0} gün daha buradayım; ${SPY_EVERY} günde bir haber yollarım.`;
+  const c = riotChance(s), btn = [['✊ İsyan çıkar', 'riot', false, 'btn danger', { q: `“Kapıları açtırmak için ${RIOT_COST} dinar dağıtmam gerek. ${c >= 0.45 ? 'Halk öfkeli, nöbetçi az: işimiz kolay görünüyor.' : c >= 0.3 ? 'Başarabilirim, ama söz veremem.' : 'Garnizon çok kalabalık; bu iş tehlikeli.'} Yakalanırsam ${kn} bunun hesabını senden sorar.”`, y: '✊ Emri ver' }]];
   return { title: `🕵️ Casus · ${s.name}`, role: `${kn} içinde`, text, btn };
 }
 function talkSpy(slot, sid, a, say) {
-  const s = SETTLEMENTS.find(x => x.id === sid), ps = PL(slot), p = worldState.parties[slot];
+  const s = SETTLEMENTS.find(x => x.id === sid), ps = PL(slot);
+  if (a === 'seen') { const sp = spyOf(slot, s); if (sp) sp.s = sp.r || 0; return; } // 1.89.0: rapor okundu
   if (!s || !spyReady(slot, s) || a !== 'riot') return;
-  if (Math.hypot(p.x - s.x, p.z - s.z) > 40) return say('Casusunla buluşmak için şehre yakın olmalısın.');
-  if (ps.gold < RIOT_COST) return say('Hazinede yeterli altın yok.');
+  if (ps.gold < RIOT_COST) return say(`“${RIOT_COST} dinar olmadan kimseyi ayağa kaldıramam.”`);
   ps.gold -= RIOT_COST; delete ps.spies[s.id];
   if (Math.random() < riotChance(s)) {
     if (s.gar) for (const k in s.gar) s.gar[k] = Math.floor(s.gar[k] * 0.55);
@@ -138,7 +138,7 @@ function realmDay() {
   for (const sl of [0, 1]) {
     const ps = PL(sl); if (!ps) continue;
     if (ps.spouse) ps.inf = r2((ps.inf || 0) + 0.2); // eş hanedana nüfuz kazandırır
-    if (ps.spies) for (const id in ps.spies) if (ps.spies[id].u <= d) delete ps.spies[id];
+    spyDay(sl); // 1.89.0: casus raporları (12j)
   }
   if (W.realm && d % 10 === 0) { // yasaların lordlara ve halka etkisi
     const L0 = law(), dl = [2, 0, -2][L0.tax] + [0, -1, 1][L0.rec], ds = [1, 0, -1][L0.tax];

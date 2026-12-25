@@ -89,22 +89,22 @@ function startWorldEvent(force) {
 }
 // ulak penceresi (renderTalk'tan): seçim soran olaylar
 function evTalkView(ms, o) {
-  const ps = PL(ms), btn = [];
+  const ps = PL(ms), btn = [], YOK = { no: '“Hazinende o kadar altın yok, efendim.”' };
   let text = '', title = '📜 Ulak', role = EV_NAMES[o.ty] || 'Haber';
   if (o.ty === 'kit') {
-    text = `“Hükümdarım, topraklarımızda kıtlık var! Halk ekmek bulamıyor. Ambarları açarsak fiyatlar düşer.”`;
-    btn.push([`🌾 Ambarları aç (${priceOf(ms, 200)}🪙): kıtlık biter, yerleşkelerinle ilişki +5`, 'yes', ps.gold < priceOf(ms, 200), 'btn primary']);
-    btn.push(['✖️ Halk kendi başının çaresine baksın', 'no', false]);
+    text = `“Hükümdarım, topraklarımızda kıtlık var! Halk ekmek bulamıyor. Ambarları açmak ${priceOf(ms, 200)} dinar tutar; kıtlık biter, halk seni sever.”`;
+    btn.push(['🌾 Ambarları aç', 'yes', false, 'btn primary', ps.gold < priceOf(ms, 200) ? YOK : null]);
+    btn.push(['✖️ Karışma', 'no', false]);
   } else if (o.ty === 'has') {
-    text = `“${KINGDOMS[o.k].n} topraklarında hasat bayramı kuruldu! Beyler, şehirliler meydanda. Bir bağışla adını duyurabilirsin.”`;
-    btn.push([`🎉 Bayrama katıl, 100🪙 bağışla (ün +4, ${KINGDOMS[o.k].n} lordlarıyla ilişki +3)`, 'yes', ps.gold < 100, 'btn primary']);
+    text = `“${KINGDOMS[o.k].n} topraklarında hasat bayramı kuruldu! Beyler, şehirliler meydanda. 100 dinarlık bir bağış adını bütün diyara duyurur.”`;
+    btn.push(['🎉 Bağış yap', 'yes', false, 'btn primary', ps.gold < 100 ? YOK : null]);
     btn.push(['✖️ Yoluna devam et', 'no', false]);
   } else if (o.ty === 'goc') {
     const p = worldState.parties[ms], room = Math.max(0, (p.cap || partyCap(ms)) - partyCount(p)), n = Math.min(o.n, room);
     const vil = SETTLEMENTS.filter(s => s.type === 'village' && (s.fief === ms + 1 || s.owner === 0));
-    text = `“Savaştan kaçan ${o.n} köylü ailesi sancağına sığınmak istiyor. Erkekleri kılıç tutmayı bilir; yeter ki karınları doysun.”`;
-    btn.push([n > 0 ? `🛡️ Askerliğe al: +${n} acemi asker (${o.n * 10}🪙 erzak payı)` : '🛡️ Askerliğe al (ordunda yer yok)', 'yes', n <= 0 || ps.gold < o.n * 10, 'btn primary']);
-    btn.push([vil.length ? `🏘️ ${vil[0].name} köyüne yerleştir (köyün gönüllüleri dolar, ün +2)` : '🏘️ Köyüne yerleştir (köyün yok)', 'vil', !vil.length]);
+    text = `“Savaştan kaçan ${o.n} köylü ailesi sancağına sığınmak istiyor. Erkekleri kılıç tutmayı bilir; karınlarını doyurmak ${o.n * 10} dinar tutar.${vil.length ? ` İstersen ${yerAd(vil[0])} de onları alır.` : ''}”`;
+    btn.push(['🛡️ Askerliğe al', 'yes', false, 'btn primary', n <= 0 ? { no: '“Ordunda yer yok, efendim.”' } : ps.gold < o.n * 10 ? YOK : null]);
+    btn.push(['🏘️ Köyüne yerleştir', 'vil', false, '', vil.length ? null : { no: '“Onları yerleştirecek bir köyün yok, efendim.”' }]);
     btn.push(['✖️ Geri çevir', 'no', false]);
   }
   return { title, role, text, btn };

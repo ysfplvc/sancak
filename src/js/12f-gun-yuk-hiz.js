@@ -9,22 +9,22 @@ function partyBaseSpd(p) {
 }
 const spdName = s => s >= SPD_CAV ? 'atlı ordu' : s >= SPD_FOOT ? 'yaya' : 'ağır zırhlı piyade';
 
-// Yük: erzak (2 erzak = 1 yük), ticaret malı (1 = 1 yük), çantadaki eşya (2 yük).
+// Yük: erzak (2 erzak = 1 yük) ve ticaret malı (1 = 1 yük). 1.89.0: teçhizat yükten sayılmaz; kendi çantasında durur (20 eşya, her seviyede +1).
 // Taşıma sınırı: komutan ve yük hayvanları 30, her yaya +2, her atlı +4. Aşılırsa ordu %25 yavaşlar.
-const LOAD_BASE = 30, LOAD_FOOT = 2, LOAD_CAV = 4, FOOD_PER_LOAD = 2, ITEM_LOAD = 2, INV_HARD = 30;
+const LOAD_BASE = 30, LOAD_FOOT = 2, LOAD_CAV = 4, FOOD_PER_LOAD = 2, INV_BASE = 20, INV_TOP = 60;
+const invCap = slot => Math.min(INV_TOP, INV_BASE + Math.max(1, PL(slot).lvl || 1) - 1);
 function loadCap(slot) {
   const p = worldState.parties[slot]; let c = LOAD_BASE;
   if (p && p.roster) for (const k of ALL_TROOP_KEYS) c += (p.roster[k] || 0) * (TROOP_TYPES[k].branch === 'cav' ? LOAD_CAV : LOAD_FOOT);
   return c;
 }
 const foodLoad = ps => Math.ceil((ps.food || 0) / FOOD_PER_LOAD);
-const itemLoad = ps => (ps.inv || []).length * ITEM_LOAD;
-const loadUsed = slot => { const ps = PL(slot); return foodLoad(ps) + goodsTotal(ps) + itemLoad(ps); };
+const loadUsed = slot => { const ps = PL(slot); return foodLoad(ps) + goodsTotal(ps); };
 const loadFree = slot => loadCap(slot) - loadUsed(slot);
 const overLoad = slot => !PL(slot).test && loadFree(slot) < 0;
 const loadSpdMul = slot => overLoad(slot) ? 0.75 : 1;
 const foodRoom = slot => PL(slot).test ? 999 : Math.max(0, loadFree(slot) * FOOD_PER_LOAD + ((PL(slot).food || 0) % 2));
-const invRoom = slot => (PL(slot).inv || []).length < INV_HARD && (PL(slot).test || loadFree(slot) >= ITEM_LOAD);
+const invRoom = slot => (PL(slot).inv || []).length < invCap(slot);
 // 1.75.0: beş yiyecek. ps.food toplam erzak, ps.fd dökümü. Yalnız toplamı değiştiren yerler de doğru kalır:
 // foodsOf farkı kapatır (fazlası ekmek olur, eksiği en çok olandan düşer; eski kayıtların erzağı da böylece ekmeğe döner).
 // p: birim fiyat, v / t: köyde ve şehirde fiyat çarpanı

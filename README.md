@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.88.0**
+**Version: 1.89.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -56,6 +56,15 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.89.0
+- **Bag:** holds 20 items and grows by one with every level (up to 60); it scrolls. Items no longer count as load. The item box is smaller, opens only when an item is tapped, and closes when the same item or an empty spot is tapped.
+- **Load window:** the load box on the equipment screen opens its own window with a slot for each food and trade good, the load bar, and how much food is eaten per day.
+- **Conversations:** buttons carry only what you say. The price, condition or refusal comes from the other side after you press; then you accept or step back. Needed power and chances are no longer shown, nor is another lord's power.
+- **Village elder and garrison commander:** a conversation window. Tasks are described first with their reward and deadline; you accept or decline. Lords, kings, the guild and the village walk work the same way.
+- **Spy:** the first report comes by itself after 2 days, then every 5 days. A revolt can be ordered from the report.
+- **Siege:** a lord behind walls can be asked to surrender the place. It depends on your strength against the defenders, hunger inside, his character, and whether it is a city or the king's seat. If he agrees, he and the garrison leave and the place is yours without a battle.
+- Lords inside a place that falls now withdraw to their nearest seat.
 
 ### 1.88.0
 - **Fixed close button (✕)** at the top right of every window; it stays in place while the content scrolls, and Esc does the same. The "Close" buttons at the bottom are gone. There is no ✕ where a decision is required (being attacked, a captured lord, story conversations).

@@ -101,22 +101,22 @@ function joinErr(slot, L) {
 function prisTalkView(ms, L) {
   const inDun = L.pr.s >= 0, S = inDun ? SETTLEMENTS.find(x => x.id === L.pr.s) : null, g = ransomOf(L), kn = L.k < 0 ? 'Ailesi' : KINGDOMS[L.k].n;
   const btn = [], r = lrel(ms, L.id);
-  const info = [['Krallık', `<span style="color:${txCol(ownerCol(L.k))}">${kn}</span>`], ['Esir', inDun ? prisDays(L) + ' gün' : 'yeni'], ['Fidye', g + '🪙'],
+  const info = [['Krallık', `<span style="color:${txCol(ownerCol(L.k))}">${kn}</span>`], ['Esir', inDun ? prisDays(L) + ' gün' : 'yeni'],
     ['İlişki', `<span style="color:${r < 0 ? 'var(--kir)' : r > 0 ? 'var(--green)' : 'inherit'}">${r > 0 ? '+' : ''}${r}</span>`]];
   let text;
   if (!inDun) {
-    text = `“Yenildim… Kılıcım senin. Ne yapacaksan yap.”\nOrdusu dağıldı; ${L.n} artık senin esirin. Kararını ver:`;
+    text = `“Yenildim… Kılıcım senin. Ne yapacaksan yap. ${kn} canım için ${g} dinar öder.”\nOrdusu dağıldı; ${L.n} artık senin esirin. Kararını ver:`;
     const D = nearestDungeon(ms);
-    btn.push([`💰 Fidye iste (${kn} ${g}🪙 öder, lord serbest)`, 'ransom', false, 'btn primary']);
-    btn.push(['🕊️ Karşılıksız serbest bırak (lordla ilişki +12, kralıyla +2)', 'free', false]);
-    btn.push([D ? `⛓️ Zindana at: ${D.name} (fidyesi günden güne artar; kralı öfkelenir)` : '⛓️ Zindana at (zindanı olan kalen ya da şehrin yok)', 'jail', !D]);
+    btn.push(['💰 Fidye iste', 'ransom', false, 'btn primary']);
+    btn.push(['🕊️ Serbest bırak', 'free', false]);
+    btn.push(['⛓️ Zindana at', 'jail', false, '', D ? { q: `“${yerAd(D)} zindanı mı? Kralım bunu duyarsa öfkelenir… ve ben de unutmam.”`, y: '⛓️ Zindana at' } : { no: '“Hangi zindana? Senin zindanı olan bir kalen bile yok.”' }]);
   } else {
-    text = `“${prisDays(L) < 3 ? 'Ne istiyorsun? Beni burada çürütmeye mi geldin?' : prisDays(L) < 15 ? 'Yine sen… Hükümdarım hâlâ fidyemi ödemedi mi?' : 'Bu zindanda aylar geçti. Artık her teklife kulağım açık.'}”\n${S ? S.name : ''} zindanında, ${prisDays(L)} gündür esir.`;
-    btn.push(['💬 Konuş', 'chat', talkCd(ms, 'P' + L.id) > 0]);
-    btn.push([`💰 Fidyeyle bırak (+${g}🪙)`, 'ransom', false, 'btn primary']);
-    btn.push(['🕊️ Karşılıksız serbest bırak (lordla ilişki +10, kralıyla +2)', 'free', false]);
+    text = `“${prisDays(L) < 3 ? 'Ne istiyorsun? Beni burada çürütmeye mi geldin?' : prisDays(L) < 15 ? 'Yine sen… Hükümdarım hâlâ fidyemi ödemedi mi?' : 'Bu zindanda aylar geçti. Artık her teklife kulağım açık.'} Fidyem ${g} dinar.”\n${S ? S.name : ''} zindanında, ${prisDays(L)} gündür esir.`;
+    btn.push(['💬 Konuş', 'chat', false]);
+    btn.push(['💰 Fidyeyle bırak', 'ransom', false, 'btn primary']);
+    btn.push(['🕊️ Serbest bırak', 'free', false]);
     const je = joinErr(ms, L);
-    btn.push([`🤝 Krallığıma katıl, özgür kal (şans %${Math.round(joinChance(ms, L) * 100)})${je ? ' · ' + je : ''}`, 'join', !!je, 'btn info']);
+    btn.push(['🤝 Krallığıma katıl', 'join', false, 'btn info', je ? { no: `“${je}”` } : null]);
   }
   return { title: `⛓️ ${L.n}`, role: `Esir lord · ${kn}`, text, info, btn };
 }

@@ -147,10 +147,10 @@ html.aydinlik .settlement-header .btn:not(#settleClose){--ink:#2f1c0d}
 /* yoldaş teçhizatı: çanta kareleri · yuvalar · kemerde yoldaş · yuvalar · değerleri */
 .cg{width:min(1000px,98vw)!important;height:min(94vh,560px)}
 .cg .gw-h{gap:12px}.cg-tabs{display:flex;gap:6px;flex:1;justify-content:flex-end;overflow-x:auto;scrollbar-width:none}.cg-tabs .btn{flex:none;font-family:var(--hf)}
-.cg-b{display:grid;grid-template-columns:minmax(0,1.25fr) auto minmax(0,1fr) auto minmax(0,1.05fr);gap:12px;flex:1;min-height:0;text-align:left;padding:2px 4px}
+.cg-b{display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1.25fr) auto minmax(0,1fr) auto minmax(0,1.05fr);gap:12px;flex:1;min-height:0;text-align:left;padding:2px 4px}
 .cg-l,.cg-s{display:flex;flex-direction:column;min-height:0;min-width:0;overflow-y:auto}
 .cg-h{color:var(--gold);font-size:14px;margin-bottom:6px}.cg-h b{font-family:var(--hf);font-size:16px}.cg-h small{color:var(--ink2)}
-.cg-g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:none}
+.cg-g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:1 1 0;min-height:0;overflow-y:auto;align-content:start;overscroll-behavior:contain;padding-right:3px;touch-action:pan-y}
 .es-k{width:100%;aspect-ratio:1;min-width:0;padding:0;display:flex;align-items:center;justify-content:center;border:4px solid #5b5e64;border-image:url(assets/ui/demir.webp) 32/12px/1px stretch;border-radius:6px;background:radial-gradient(circle at 50% 42%,rgba(255,223,156,.34),transparent 70%) padding-box,#1d130c padding-box;color:var(--gold);font-size:20px;box-shadow:none}
 html.aydinlik .es-k{background:radial-gradient(circle at 50% 42%,rgba(255,250,232,.7),transparent 72%) padding-box,#cdb07c padding-box}
 .es-k.bos{opacity:.55}.es-k.bos:disabled{cursor:default}
@@ -161,8 +161,8 @@ html.aydinlik .es-k{background:radial-gradient(circle at 50% 42%,rgba(255,250,23
 .cg-y small{display:block;font-size:12px;margin-top:1px;color:var(--ink2)}
 .cg .npc-pic{flex:none;max-width:none;width:100%;height:auto;aspect-ratio:4/5;max-height:100%;align-self:center;justify-self:center}
 .cg-d,.cg-k{background:var(--kutu);border:1px solid var(--line);border-radius:5px;padding:9px 12px;font-size:13px;line-height:1.35}
-.cg-d{margin-top:10px;flex:1;display:flex;flex-direction:column}.cg-d>b{font-family:var(--hf);font-size:17px;color:var(--gold)}
-.cg-d p,.cg-k p{margin:3px 0 0}.cg-d .o,.cg-k .o{color:var(--ink2);font-size:12px}.cg-d .btn{margin:auto 0 0}
+.cg-d{margin-top:8px;flex:none;display:flex;flex-direction:column;gap:1px;padding:6px 10px}.cg-d.hidden{display:none}.cg-d>b{font-family:var(--hf);font-size:17px;color:var(--gold)}
+.cg-d p,.cg-k p{margin:3px 0 0}.cg-d .o,.cg-k .o{color:var(--ink2);font-size:12px}.cg-d .btn{margin:6px 0 0}
 .cg-f span{display:inline-block;margin-right:12px;white-space:nowrap}.cg-f b{font-size:14.5px}
 .cg-ad{font-family:var(--hf);font-size:21px;color:var(--gold);line-height:1.1}.cg-s>small{font-size:13px;color:var(--ink2);margin:1px 0 8px}
 .cg-k{margin-bottom:10px}.cg-v{display:grid;grid-template-columns:20px 48px 1fr 32px;align-items:center;gap:6px;color:var(--gold);padding:3px 0}.cg-v span{color:var(--ink)}
@@ -295,8 +295,19 @@ body.ph-fight .grp-btn,body.ph-fight .cmd-btn{--dz:9px;padding:4px 2px}
 .ko-b{height:7px;margin:4px 0 6px;background:var(--cukur);border:1px solid var(--line);border-radius:3px;overflow:hidden}.ko-b i{display:block;height:100%}
 .ko-t{display:flex;align-items:center;justify-content:space-between;gap:8px}.ko-t small{display:block;font-size:11.5px;color:var(--ink2)}
 .cg-w{display:flex;gap:4px;margin-bottom:8px}.cg-w .btn{flex:1;margin:0;padding:4px 2px;white-space:nowrap}.cg-w .kil{opacity:.7}
-.cg-2{display:flex;gap:5px;margin-top:auto}.cg-2 .btn{margin:0;flex:1 1 auto;white-space:nowrap;padding-left:6px;padding-right:6px}
+.cg-2{display:flex;gap:5px;margin-top:6px}.cg-2 .btn{margin:0;flex:1 1 auto;white-space:nowrap;padding-left:6px;padding-right:6px}
 .sart{display:flex;align-items:center;gap:6px;color:var(--ink2);line-height:1.7}.sart.var{color:var(--ink)}.sart i{flex:none;width:15px;height:15px;display:grid;place-items:center;font-style:normal;border:1px solid var(--line);border-radius:3px}.sart.var i{border-color:transparent}
 .yuk .cg-v{grid-template-columns:20px 34px 1fr auto}.yuk .cg-f span{margin-right:9px}
 .yasa{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.yasa .btn{flex:1;margin:0;white-space:nowrap}
 .tr-n{font-size:11px;color:var(--ink2);margin:-4px 0 6px;text-align:center}.rh2{display:flex;justify-content:space-between}.tr-d{color:var(--ink2);font-size:11px;margin-top:2px}.tr-u{color:var(--gold);font-size:11px;margin-top:2px}
+
+/* --- 1.89.0: yük düğmesi ve yük penceresi --- */
+button.cg-k{display:block;width:100%;text-align:left;color:var(--ink);font:inherit;font-size:13px;line-height:1.35;cursor:pointer}button.cg-k p{margin:3px 0 0}
+.yuk u{display:block;margin-top:4px;color:var(--gold);text-decoration:none;font-family:var(--hf)}.yuk u::after{content:' ›'}
+.card.yk{width:min(640px,96vw);max-height:94vh;text-align:left}.yk h2{text-align:center}
+.yk-g{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
+.yk-g .es-k{position:relative;font-size:clamp(24px,5vw,38px)}.yk-g .es-k b{position:absolute;right:4px;bottom:1px;font:700 13px/1 var(--bf);color:#fff3d6;text-shadow:0 0 3px #000,0 1px 2px #000,0 0 5px #000}
+.yk-ek{color:#dda45c!important}.yk-sb{color:#ee8a3c!important}.yk-et{color:#cf5a4c!important}.yk-th{color:#ecc14d!important}.yk-br{color:#e0a02e!important}.yk-tahil{color:#c9a468!important}.yk-demir{color:#aeb6c0!important}.yk-kumas{color:#5f9be0!important}
+html.aydinlik .yk-g .es-k:not(.bos):not(.sec){background:radial-gradient(circle at 50% 42%,rgba(255,223,156,.34),transparent 70%) padding-box,#3a2618 padding-box}
+@media (max-height:520px){.yk-g{grid-template-columns:repeat(9,1fr);gap:4px}button.cg-k{font-size:11.5px;line-height:1.25}.yuk u{margin-top:1px}}
+@media (min-width:600px){#talkBtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:stretch}#talkBtns .btn{margin:0;width:100%}#talkBtns .btn:last-child:nth-child(odd){grid-column:1/-1}}

@@ -181,7 +181,7 @@ function stTalkLab(kd, id, slot) {
   if (kd === 'L' && id === 7 && q.step === 11 && q.spy) return 'Mektupları göster';
   if (kd === 'K' && q.step === 13 && !worldState.realm && !hostileToPlayer(id, slot)) {
     const s = PL(slot).sworn;
-    if (s ? s === id : clanRen() >= VASSAL_RENOWN && kingOpinion(slot, id) >= 0) return s ? 'Krala bağlılığını anlat' : 'Diz çök ve yemin et (lord ol, köy tımarı al)';
+    if (s ? s === id : clanRen() >= VASSAL_RENOWN && kingOpinion(slot, id) >= 0) return s ? 'Krala bağlılığını anlat' : 'Diz çök ve yemin et';
   }
   return '';
 }

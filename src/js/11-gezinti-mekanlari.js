@@ -326,8 +326,9 @@ function renderVenue() {
     sub += ` · Birlik: ${partyCount(p)}/${partyCap(sl)}`;
     h += row('🗡️ 2 Kıdemli Piyade', 'Deneyimli savaşçılar; hemen birliğine katılır.', bt(`Kirala (${priceOf(sl, 190)}🪙)`, 'merc', 1, 'btn xs primary', partyCount(p) + 2 > partyCap(sl)));
   } else if (v.id === 'guild') {
+    const wsid = (worldState.activeEncounter || {}).targetId;
     sub += ` · Klan kademesi: ${clanTier()} · Ün: ${Math.round(clanRen())}`;
-    h += row('📜 Lonca kontratı', ps.task ? 'Elindeki görev: ' + taskText(ps.task) : 'Eşkıya temizliği ya da sefer kontratı üstlen.', ps.task ? bt('Görev var', '', '', '', true) : bt('Kontrat al', 'task', 1));
+    h += row('📜 Lonca kontratı', ps.task ? 'Elindeki görev: ' + taskText(ps.task) : openOffer(ps, 's', wsid) ? offerText(ps.tOf) : 'Eşkıya temizliği ya da sefer kontratı üstlen.', ps.task ? bt('Görev var', '', '', '', true) : openOffer(ps, 's', wsid) ? bt('Kabul et', 'tok', 1) + bt('Reddet', 'tno', 1, 'btn xs') : bt('Kontratı sor', 'task', 1));
     h += row('🏅 Lonca kasasına bağış (+5 ün)', 'Şehirde ününü artırır.', bt(`Bağış (${priceOf(sl, 150)}🪙)`, 'donate', 1, 'btn xs'));
   } else if (v.id === 'arena') {
     const pp = walkPlayersIn(), coop = mode !== 'solo' && !!(pp[0] && pp[1]) && isCoopConnected();
@@ -382,7 +383,7 @@ function venueAct(slot, act, arg) {
     say(`⚒️ ${it.n} +${lv + 1} oldu!`);
   } else if (act === 'buy') {
     const it = ITEMS[arg]; if (!it || !SMITH_STOCK[city ? 't' : 'c'].includes(arg)) return;
-    if (!invRoom(slot)) return say('📦 Yük dolu: yeni eşyaya yer yok.');
+    if (!invRoom(slot)) return say('🎒 Çantan dolu: yeni eşyaya yer yok.');
     if (!pay(priceOf(slot, it.p))) return;
     giveItem(slot, arg); say(`⚒️ ${it.n} alındı (çantada).`);
   } else if (act === 'wbuy') { // 1.76.0
@@ -403,7 +404,8 @@ function venueAct(slot, act, arg) {
     if (partyCount(p) + 2 > partyCap(slot)) return say('👥 Birlikte yer yok.');
     if (!pay(priceOf(slot, 190))) return; p.roster.inf3 = (p.roster.inf3 || 0) + 2; say('🗡️ 2 Kıdemli Piyade birliğe katıldı.');
   } else if (act === 'task') {
-    if (!city) return; const err = giveTask(slot, 's', s.id, `${s.name} loncası`, s.owner, s); if (err) say(err);
+    if (!city) return; const err = offerTask(slot, 's', s.id, `${s.name} loncası`, s.owner, s); if (err) say(err);
+  } else if (act === 'tok' || act === 'tno') { const e = answerTask(slot, act === 'tok'); if (e) say(e);
   } else if (act === 'donate') {
     if (!city || !pay(priceOf(slot, 150))) return; ps.renown = (ps.renown || 0) + 5; say('🏅 Lonca bağışı: +5 ün.');
   } else if (act === 'arena') { if (tourGate(slot, arg)) startArenaMatch(arg, slot); }
