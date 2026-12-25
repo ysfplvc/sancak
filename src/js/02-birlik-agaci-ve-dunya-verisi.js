@@ -93,18 +93,23 @@ const WX_VIS = { acik: 44, yagmur: 40, sis: 24, gece: 28 };
 const bfVis = () => WX_VIS[BF.w] || 44;
 const streamZ = x => 4 * Math.sin(x * 0.05);
 const bfBlend = (x, z) => clamp((74 - Math.hypot(x, z)) / 18, 0, 1); // 1.56: meydan büyüdü (50 → 74)
-const bfFord = x => Math.min(Math.abs(x - 18), Math.abs(x + 18)) < 3.5;
+const bfFord = x => Math.min(Math.abs(Math.abs(x) - 18), Math.abs(Math.abs(x) - 66)) < 3.5; // 1.90.0: kanatlarda da birer sığ geçit
 function bfShape(x, z, h0) {
   const w = bfBlend(x, z);
-  if (!w) return h0;
+  if (!w && BF.k !== 'dere') return h0;
   // Tepe: bir ordunun tarafında yükselen sırt
   if (BF.k === 'tepe') return h0 + w * 10 * Math.exp(-((x / 40) ** 2) - ((z - 34 * BF.sd) / 20) ** 2);
-  // Dere: iki ordunun arasından kıvrılarak akar; iki sığ geçit var
-  const d = Math.abs(z - streamZ(x)), band = 1 - clamp((d - 3) / 3.5, 0, 1);
-  const t = band * (bfFord(x) ? -1.15 : -2.1) + (1 - band) * Math.max(h0, 0.15);
-  return h0 + (t - h0) * w;
+  // Dere: iki ordunun arasından kıvrılarak akar; sığ geçitleri var. 1.90.0: haritanın bir ucundan öbür ucuna akar (önceden meydanın kenarında göl gibi bitiyordu)
+  const d = Math.abs(z - streamZ(x)); if (d > 90) return h0 + (Math.max(h0, 0.15) - h0) * w;
+  const band = 1 - clamp((d - 3) / 3.5, 0, 1);
+  let h = h0 + (Math.max(h0, 0.15) - h0) * w;
+  if (w < 1) { // meydanın dışında dere bir vadinin dibinden geçer: yamaçlar kıyıya yumuşak iner
+    const lo = Math.max(h, 0.15), v = Math.min(lo, 0.3 + Math.max(0, d - 6) * 0.22), k = clamp((d - 14) / 12, 0, 1);
+    h += (v + (Math.min(h, v) - v) * k - h) * (1 - w);
+  }
+  return h + ((bfFord(x) ? -1.15 : -1.75) - h) * band;
 }
-const bfWater = (x, z) => BF.k === 'dere' && !isSiegeMode && bfBlend(x, z) > 0.5 && Math.abs(z - streamZ(x)) < 4.2;
+const bfWater = (x, z) => BF.k === 'dere' && !isSiegeMode && Math.abs(z - streamZ(x)) < 4.2;
 const fieldForestN = (x, z) => Math.sin(x * 0.09 + BF.se) * Math.cos(z * 0.08 + BF.se * 1.3) + 0.5 * Math.sin((x - z) * 0.05 + BF.se * 0.7);
 const bfForest = (x, z) => BF.k === 'orman' && !isSiegeMode && fieldForestN(x, z) > 0.55 && Math.hypot(x, z) < 74; // 1.56: daha seyrek orman
 const roadZ = x => 14 * Math.sin(x * 0.022) - 4;
@@ -238,7 +243,17 @@ function forestN(x, z) {
   const bias = w[4] * 0.07 + w[3] * 0.06 + w[2] * 0.01 - w[0] * 0.07 - w[1] * 0.35;
   return clamp(n + bias, 0, 1);
 }
-const inForest = (x, z) => forestN(x, z) > 0.58;
+// 1.90.0: ORMANLIK — ağaçların dikildiği, birliğin yavaşladığı ve savaşın "ormanlık" sayıldığı yer aynı kuraldır.
+// Ormanlar belirgin ve sık bölgelerdir; tepe yamaçlarında (300-820 m) biraz daha yaygın; çölde ve kayalık dağ başında yok.
+const ormanEsik = hm => 0.62 - 0.05 * _sstep(260, 340, hm) * (1 - _sstep(780, 860, hm));
+// 0'ın üstü ormanın içi (büyüdükçe orman derinleşir), altı açık arazi
+function ormanK(x, z) {
+  const fn = forestN(x, z); if (fn < 0.56) return -1;
+  const hm = izoM(x, z); if (hm > 880) return -1;
+  const w = worldBiome(x, z);
+  return w[1] > 0.45 ? -1 : fn - 0.05 * w[4] - ormanEsik(hm);
+}
+const inForest = (x, z) => ormanK(x, z) > 0;
 
 // ---------- 1.41: Hızlı 2D gürültü ve 5 krallık biyom haritası ----------
 function _h2(ix, iz) {

@@ -100,20 +100,40 @@ function bowArms(v, u, dt, rdy, bYb, p, xb) {
   }
   ikArm(v.armR, v.foreR, BOW_SR, Rt, pole, v.L1, v.L2); v.wristR.rotation.set(0, 0, 0);
 }
-// 1.80.0: yaya mızrak: [el x, omuza göre el y, el z, mızrağın yönü x y z, bel dönüşü, bel eğimi, adım]. Kalkanlıysa tek elle, değilse sol el de sapta.
+// 1.90.0: yaya mızrak baştan yapıldı. Kare: [el x, omuza göre el y, el z, mızrağın yönü x y z, bel dönüşü, bel eğimi, adım, sol elin sağ ele uzaklığı, hamle (diz)].
+// Saldırı kareleri: 0 yüklenme (ağırlık arka ayakta), 1 saplama (öne hamle), 2 geri çekiş. SPK: kalkanlı tek el, SPK2: iki el (sap sol avuçta kayar).
 const SPK = {
-  g: [-0.25, -0.35, 0.10, 0.05, 0.10, 1, -0.30, 0.06, 0],                                                                    // hazır: kalça yanında
-  1: [[-0.29, 0.20, -0.06, 0.09, -0.04, 1, -0.55, -0.06, -0.06], [-0.12, 0.15, 0.51, 0.02, -0.17, 1, 0.38, 0.26, 0.40]],      // omuz üstünden
-  2: [[-0.27, -0.33, -0.14, 0.07, 0.10, 1, -0.60, -0.04, -0.06], [-0.13, -0.10, 0.51, 0.02, 0.02, 1, 0.38, 0.20, 0.44]],      // alttan
-  w: [-0.27, 0.19, 0.02, 0.07, -0.08, 1, -0.28, 0.20, 0],                                                                    // kalkan duvarı: kalkanın üstünden
-  b: [-0.22, -0.16, 0.30, 0.80, 0.45, 0.30, -0.1, 0.05, 0],                                                                  // kalkansız blok: sapla karşılar
-  n: [-0.25, -0.60, 0.20, 0, 1, 0.03, 0, 0.02, 0]                                                                            // nöbet: mızrak dik
+  g: [-0.27, -0.33, 0.04, 0.07, 0.17, 1, -0.45, 0.10, 0, 0.5, 0.22],                                                          // hazır: yan duruş, uç göğüs hizasında
+  r: [-0.27, -0.30, 0.10, 0.06, 0.62, 1, -0.20, 0.10, 0, 0.5, 0],                                                             // koşarken uç yukarıda
+  1: [[-0.40, 0.16, -0.18, 0.12, -0.02, 1, -0.85, -0.12, -0.12, 0.5, -0.35], [-0.21, 0.12, 0.53, 0.07, -0.13, 1, 0.62, 0.30, 0.38, 0.5, 0.72], [-0.31, 0.08, -0.02, 0.10, 0.03, 1, -0.55, 0.02, 0.06, 0.5, 0.35]],   // omuz üstünden
+  2: [[-0.30, -0.31, -0.24, 0.10, 0.07, 1, -0.90, 0.02, -0.12, 0.5, -0.35], [-0.12, -0.13, 0.55, 0.03, 0.02, 1, 0.60, 0.26, 0.40, 0.5, 0.75], [-0.29, -0.32, -0.08, 0.08, 0.10, 1, -0.60, 0.08, 0.06, 0.5, 0.35]], // kalçadan
+  w: [-0.27, 0.19, 0.02, 0.07, -0.08, 1, -0.28, 0.20, 0, 0.5, 0],                                                             // kalkan duvarı: kalkanın üstünden
+  b: [-0.22, -0.16, 0.30, 0.80, 0.45, 0.30, -0.1, 0.05, 0, 0.5, 0.2],                                                         // kalkansız blok: sapla karşılar
+  n: [-0.25, -0.60, 0.20, 0, 1, 0.03, 0, 0.02, 0, 0.5, 0]                                                                     // nöbet: mızrak dik
+};
+const SPK2 = { ...SPK,
+  g: [-0.24, -0.38, -0.02, 0.22, 0.20, 1, -0.60, 0.12, 0, 0.62, 0.30],
+  r: [-0.20, -0.34, 0.08, 0.34, 0.62, 1, -0.25, 0.10, 0, 0.42, 0],
+  1: [[-0.32, 0.12, -0.22, 0.24, 0.0, 1, -0.95, -0.10, -0.12, 0.66, -0.35], [-0.06, 0.04, 0.46, 0.06, -0.13, 1, 0.42, 0.30, 0.40, 0.13, 0.75], [-0.28, 0.02, -0.06, 0.20, 0.05, 1, -0.65, 0.04, 0.06, 0.58, 0.40]],
+  2: [[-0.30, -0.34, -0.24, 0.24, 0.08, 1, -0.98, 0.04, -0.12, 0.68, -0.35], [-0.05, -0.16, 0.46, 0.06, 0.03, 1, 0.40, 0.26, 0.42, 0.13, 0.8], [-0.27, -0.36, -0.10, 0.22, 0.12, 1, -0.70, 0.10, 0.06, 0.60, 0.40]]
+};
+// at üstünde kargı: sap koltuk altında, uç atın boynunun solundan hedefe
+const SPKM = { ...SPK,
+  g: [-0.31, -0.27, 0.05, 0.13, 0.03, 1, -0.28, 0.06, 0, 0.5, 0],
+  1: [[-0.40, 0.18, -0.18, 0.13, -0.10, 1, -0.70, -0.10, 0, 0.5, 0], [-0.22, 0.05, 0.52, 0.06, -0.30, 1, 0.45, 0.30, 0, 0.5, 0], [-0.33, 0.02, 0, 0.12, -0.05, 1, -0.45, 0.04, 0, 0.5, 0]],
+  2: [[-0.33, -0.23, -0.24, 0.13, 0, 1, -0.75, 0, 0, 0.5, 0], [-0.18, -0.08, 0.55, 0.06, -0.14, 1, 0.45, 0.28, 0, 0.5, 0], [-0.32, -0.24, -0.04, 0.13, 0, 1, -0.45, 0.06, 0, 0.5, 0]]
 };
 function spearPose(v, u, dt, K, md, S = SPK) {
-  const T = S[md], q = v.spP || (v.spP = [...T]);
-  if (!K) { const k = Math.min(1, dt * 11); for (let i = 0; i < 9; i++) q[i] += (T[i] - q[i]) * k; return q; }
-  const F = S === SPK ? SPK[u.atk <= 2 ? 1 : 2] : S[u.atk] || S[1], t = u.atkT || 0, S2 = ATK_STRIKE + 0.06;
-  return t < ATK_WIND ? lerpA(q, F[0], smooth(t / ATK_WIND)) : t < S2 ? pozAra(F, easeOut((t - ATK_WIND) / (S2 - ATK_WIND))) : lerpA(F[1], q, smooth((t - S2) / (ATK_END - S2)));
+  const T = S[md], n = T.length, q = v.spP && v.spP.length === n ? v.spP : (v.spP = [...T]);
+  if (!K) { const k = Math.min(1, dt * 11); for (let i = 0; i < n; i++) q[i] += (T[i] - q[i]) * k; return q; }
+  const t = u.atkT || 0, S2 = ATK_STRIKE + 0.06;
+  if (S === IKI) { const F = S[u.atk] || S[1]; return t < ATK_WIND ? lerpA(q, F[0], smooth(t / ATK_WIND)) : t < S2 ? pozAra(F, easeOut((t - ATK_WIND) / (S2 - ATK_WIND))) : lerpA(F[1], q, smooth((t - S2) / (ATK_END - S2))); }
+  const F = S[u.atk <= 2 ? 1 : 2], w = ATK_WIND - 0.09, a = ATK_WIND - 0.02, r1 = ATK_STRIKE + 0.05, r2 = r1 + 0.17;
+  if (t < w) return lerpA(q, F[0], smooth(t / w));
+  if (t < a) return lerpA(F[0], F[1], -0.06 * Math.sin((t - w) / (a - w) * Math.PI / 2)); // fırlamadan önce bir an daha gerilir
+  if (t < ATK_STRIKE) { const k = (t - a) / (ATK_STRIKE - a); return lerpA(F[0], F[1], -0.06 + 1.06 * (1 - (1 - k) ** 2.2)); }
+  if (t < r1) return F[1];
+  return t < r2 ? lerpA(F[1], F[2], smooth((t - r1) / (r2 - r1))) : lerpA(F[2], q, smooth((t - r2) / (ATK_END - r2)));
 }
 // iki kare arası; üçüncü kare varsa savuruş onun üstünden geçer (yatay vuruşlar gövdenin önünden dolanır)
 const pozAra = (F, k) => !F[2] ? lerpA(F[0], F[1], k) : k < 0.5 ? lerpA(F[0], F[2], k * 2) : lerpA(F[2], F[1], k * 2 - 1);
@@ -138,11 +158,12 @@ function swordArms(v, P, ap, e, bn) {
   v.wristR.quaternion.copy(_wq[1].copy(v.armR.quaternion).multiply(v.foreR.quaternion).invert()).multiply(_wq[2]);
   ikArm(v.armL, v.foreL, BOW_SL, _w[6].copy(H).addScaledVector(D, v.two ? -0.13 : -0.095), _w[7].set(0.8, py, -0.2), v.L1, v.L2);
 }
+const _YU = new THREE.Vector3(0, 1, 0);
 function spearArms(v, P, ap, sal, two) {
-  const y0 = shoulders(v), H = _w[0].set(P[0], y0 + P[1], P[2] + sal), D = _w[1].set(P[3], P[4] + ap, P[5]).normalize().applyQuaternion(_wq[0].copy(v.upper.quaternion).invert());
+  const y0 = shoulders(v), H = _w[0].set(P[0], y0 + P[1], P[2] + sal), D = _w[1].set(P[3], P[4] + ap, P[5]).normalize().applyAxisAngle(_YU, v.spY || 0).applyQuaternion(_wq[0].copy(v.upper.quaternion).invert()); // spY: kalçanın dönüşü ve atta nişan
   ikArm(v.armR, v.foreR, BOW_SR, H, _w[2].set(-0.75, P[1] > 0 ? 0.1 : -0.35, -0.65), v.L1, v.L2);
   v.wristR.quaternion.setFromUnitVectors(_DN, _w[3].copy(D).applyQuaternion(_wq[1].copy(v.armR.quaternion).multiply(v.foreR.quaternion).invert()));
-  if (two) ikArm(v.armL, v.foreL, BOW_SL, _w[4].copy(H).addScaledVector(D, 0.46), POLE_BL, v.L1, v.L2);
+  if (two) ikArm(v.armL, v.foreL, BOW_SL, _w[4].copy(H).addScaledVector(D, reachAlong(H, D, BOW_SL, ((v.L1 || 0.32) + (v.L2 || 0.32)) * 0.96, P[9] ?? 0.46)), POLE_BL, v.L1, v.L2); // sap sol avuçta kayar
 }
 // 1.20: diz çöken mızrakçı — sağ el kalçada, mızrak ileri-yukarı (dibi yerde); kalkansızsa sol el mızrağı önden tutar
 const BR_D = new THREE.Vector3(0.05, 0.85, 0.6).normalize(), BR_R = new THREE.Vector3(-0.2, 0.02, 0.2), POLE_BR = new THREE.Vector3(-1, -0.2, -0.4), POLE_BL = new THREE.Vector3(0.6, -1, 0);
@@ -243,7 +264,7 @@ function poseSoldier(v, u, dt, yaw) {
   const run = mounted ? 0 : Math.min(1, v.spd / 4.5), still = mounted ? 0 : 1 - Math.min(1, v.spd / 1.6), gait = mounted ? 0 : Math.min(1, v.spd / 3);
 
   // Sağ kol ve gövde: hazır duruştan saldırı karelerine
-  const lance = v.spear && mounted, shOn = v.hasSh && !v.shDrop && !v.stSh, spr = v.spear && !mounted && !u.rout && !rngOn && !v.stSw,
+  const lance = v.spear && mounted, shOn = v.hasSh && !v.shDrop && !v.stSh, spr = v.spear && !u.rout && !rngOn && !v.stSw,
     iki = u.player >= 0 && !v.spear && !mounted && !rngOn && !v.stSw && !v.civ && !shOn; // spr: 1.80.0 yaya mızrakçı (spearPose), iki: komutanın iki elle kılıcı
   let pose = lance ? GUARD_L : v.spear ? GUARD_S : GUARD;
   const K = !rngOn && u.atk && u.atk !== 6 ? (lance ? SWK.l : SWK[v.spear ? 4 : u.atk]) : null;
@@ -259,7 +280,7 @@ function poseSoldier(v, u, dt, yaw) {
     const z = SWZ[u.atk], t = u.atkT || 0, S2 = ATK_STRIKE + 0.06;
     sz = t < ATK_WIND ? z[0] * smooth(t / ATK_WIND) : t < S2 ? lerp(z[0], z[1], easeOut((t - ATK_WIND) / (S2 - ATK_WIND))) : z[1] * (1 - smooth((t - S2) / (ATK_END - S2)));
   }
-  if (K && !lance) { // 1.22: kılıç bakılan yüksekliğe iner — yukarı bakınca yüksekten, aşağı bakınca alçaktan
+  if (K && (!lance || spr)) { // 1.22: kılıç bakılan yüksekliğe iner — yukarı bakınca yüksekten, aşağı bakınca alçaktan
     const ap = clamp(u.id === myId && u.player >= 0 ? aimPitch : (u.ap || 0), -0.55, 0.6), t = u.atkT || 0;
     const k = t < ATK_WIND ? smooth(t / ATK_WIND) * 0.5 : t < ATK_STRIKE + 0.06 ? 1 : 1 - smooth((t - ATK_STRIKE - 0.06) / (ATK_END - ATK_STRIKE - 0.06));
     sx -= ap * 0.75 * k; bX -= ap * (mounted ? 0.3 : 0.35) * k; el -= Math.max(0, -ap) * 0.25 * k;
@@ -278,8 +299,8 @@ function poseSoldier(v, u, dt, yaw) {
   if (iki && u.atk !== 6) { sp = spearPose(v, u, dt, K, u.block ? 'b' + (u.bd || 0) : 'g', IKI); bY = sp[6]; bX = sp[7]; st = sp[8]; }
   if (spr) {
     const wg = !K && !u.block && !wallUp && u.atk !== 6 && siegeState.walk && u.walkG && !u.arena;
-    sp = spearPose(v, u, dt, K, wg ? 'n' : wallUp ? 'w' : u.block && !shOn ? 'b' : 'g'); bY = sp[6]; bX = sp[7]; st = sp[8];
-    lx = -0.48; ly = -0.08 - bY * 0.8; le = -0.85;
+    sp = spearPose(v, u, dt, K, wg ? 'n' : wallUp ? 'w' : u.block && !shOn ? 'b' : run > 0.75 && !u.block ? 'r' : 'g', mounted ? SPKM : shOn ? SPK : SPK2); bY = sp[6]; bX = sp[7]; st = sp[8];
+    const ln = Math.max(0, sp[10]); if (!mounted) { lx = -0.52 + 0.14 * ln; ly = -0.08 - bY * 0.72; le = -0.92 + 0.12 * ln; } // kalkan yüklenirken önde, saplarken hafif açılır
   }
   if (wallUp) { lx = -1.2; ly = -0.22; le = -0.5; if (!sp) bX += 0.2; sx = -1.0; sy = -0.35; el = -0.9; wr = -0.2; } // 1.14: kalkan duvarı — kalkan omuz hizasında, kılıç kalkanın üstünden
   else if (u.block) {
@@ -357,14 +378,16 @@ function poseSoldier(v, u, dt, yaw) {
   // 1.17: atlıda gövdenin nişana dönüşü yumuşak (arkaya bakınca bir anda öbür yana atlamaz)
   const aoT = mounted ? clamp(angDiff(u.aim, yaw), rngOn ? -2.2 : -1.3, rngOn ? 2.2 : 1.3) : 0;
   v.aOff = (v.aOff || 0) + (aoT - (v.aOff || 0)) * Math.min(1, dt * 9);
-  const kal = rngOn && !mounted ? (xb ? 0.15 : 0.65) * v.rdy * (1 - gait) : 0; // 1.80.0: nişan alan okçunun kalçası da yan döner, bel burulmaz
+  const kal = rngOn && !mounted ? (xb ? 0.15 : 0.65) * v.rdy * (1 - gait) : sp && !iki && !mounted ? clamp(-bY * 0.55, -0.12, 0.45) * (1 - gait) : 0; // 1.90.0: mızrakçının kalçası da yan durur, saplarken döner
+  v.spY = kal + (mounted ? v.aOff : 0);
+  const lng = sp && !iki ? sp[10] * (1 - gait) : 0; // 1.80.0: nişan alan okçunun kalçası da yan döner, bel burulmaz
   U.rotation.set(bX + breath, bY + v.aOff + kal, hs * 0.32 + lean);
   Hd.rotation.set(-bX * 0.45 - hb * 0.35, rngOn ? -bYb * 0.95 : -bY * 0.4, hs * 0.2);
   if (rngOn) bowArms(v, u, dt, v.rdy, bYb, bP, xb);
   if (sp) { // mızrak omuz üstündeyken ve saplarken bakılan yüksekliğe döner
     const ap = clamp(u.id === myId && u.player >= 0 ? aimPitch : (u.ap || 0), -0.5, 0.5), bn = v.bncT !== undefined && v.bncT < 0.4 ? Math.exp(-v.bncT * 9) : 0;
     if (iki) { const t = u.atkT || 0; v.agz = (v.agz || 0) + ((K && (u.atk === 2 || u.atk === 3) && t > 0.2 && t < 0.9 ? 1 : 0) - (v.agz || 0)) * Math.min(1, dt * 14); swordArms(v, sp, K ? ap * 0.6 : 0, v.agz, bn); }
-    else spearArms(v, sp, K ? ap * 0.6 : 0, (K ? 0 : Math.sin(v.walk) * 0.05 * run) - 0.22 * bn, !shOn && u.atk !== 6);
+    else spearArms(v, sp, K ? ap * 0.6 : 0, (K ? 0 : Math.sin(v.walk) * 0.05 * run) - 0.22 * bn, !shOn && !mounted && u.atk !== 6);
   }
   if (v.brS > 0.01 && !rngOn) braceArms(v, v.brS, !shOn);
   if (u.rout && !mounted) { // 1.20: kaçarken arkasına bakar
@@ -386,6 +409,7 @@ function poseSoldier(v, u, dt, yaw) {
   let tL = sw * A * fc - 0.26 * still - 0.38 * kick, tR = -sw * A * fc + 0.2 * still + 0.32 * kick;
   let kL = (0.12 + Math.max(0, -Math.cos(w) * dirS) * 0.95) * gait + 0.28 * still + 0.3 * kick;
   let kR = (0.12 + Math.max(0, Math.cos(w) * dirS) * 0.95) * gait + 0.24 * still + 0.18 * kick;
+  if (lng) { const q = Math.max(0, lng), g = Math.max(0, -lng); tL -= 0.42 * q - 0.14 * g; kL += 0.52 * q - 0.12 * g; tR += 0.12 * q - 0.30 * g; kR += 0.42 * g - 0.10 * q; } // öne hamle: ön diz kırılır, arka bacak gerilir; yüklenirken tersi
   if (u.block) { kL += 0.15; kR += 0.15; }
   if (wallUp) { tL -= 0.25; tR += 0.25; kL += 0.35; kR += 0.4; }
   if (v.kdS > 0) { const q = v.kdS; tL -= 0.6 * q; tR -= 0.3 * q; kL += 0.9 * q; kR += 0.5 * q; } // 1.16: yerdeyken dizler kalkık

@@ -19,25 +19,28 @@ function edStyleOptions(type) {
   if (type === 'village') for (const j of WORLD_VILLAGE_JOBS) if (MODELS['Village_' + j]) opts.push(['Village_' + j, ED_JOB_TR[j] + ' köyü']);
   return opts;
 }
-function edFake(e) { return { id: e.id, type: e.type, k: e.k, owner: e.k, x: e.x, z: e.z, name: e.name, style: e.st || undefined, yaw: e.r, nf: e.nf }; }
+// balıkçı köyü düzenleyicide de kıyıya oturur (1.90.0)
+function edKiyi(e) { const s = edFake(e); if (!balikciMi(s)) return null; const k = kiyiBul(e.x, e.z, ED.list.filter(o => o !== e)); return k && { x: k.x, z: k.z, kiyi: { yaw: k.yaw, y: k.y } }; }
+function edFake(e) { return { kiyi: e.kiyi, id: e.id, type: e.type, k: e.k, owner: e.k, x: e.x, z: e.z, name: e.name, style: e.st || undefined, yaw: e.r, nf: e.nf }; }
 const edYaw = e => Number.isFinite(e.r) ? e.r : worldModelYaw(edFake(e));
 const edDeg = e => Math.round((((edYaw(e) % TAU) + TAU) % TAU) * 180 / Math.PI) % 360;
 const edDegText = e => edDeg(e) + '°' + (Number.isFinite(e.r) ? '' : ' (otomatik)');
 function edBuild(e) {
   const old = ED.mesh.get(e); if (old) { worldDecorGroup.remove(old); old.traverse(o => { if (o.userData.own) o.geometry.dispose(); }); }
   delete villageJobCache[e.id];
+  if (e.type === 'village') { const k = e.kiyi && e.kx === e.x && e.kz === e.z ? null : edKiyi(e); if (k) { Object.assign(e, k); e.kx = e.x; e.kz = e.z; } else if (!(e.kx === e.x && e.kz === e.z)) e.kiyi = undefined; }
   let m = makeWorldSettlementModel(edFake(e));
   if (!m) { // model yoksa basit bir kutu
     m = new THREE.Mesh(new THREE.BoxGeometry(16, 8, 16), new THREE.MeshStandardMaterial({ color: ownerCol(e.k) })); m.position.y = 4;
     const g = new THREE.Group(); g.add(m); m = g;
   }
-  m.position.set(e.x, m.userData.y0 ?? HW(e.x, e.z), e.z);
+  m.position.set(e.x + (m.userData.dx || 0), m.userData.y0 ?? HW(e.x, e.z), e.z + (m.userData.dz || 0));
   worldDecorGroup.add(m); ED.mesh.set(e, m);
 }
 function edCounts() { const c = { city: 0, castle: 0, village: 0 }; for (const e of ED.list) c[e.type]++; return c; }
 function edCanPlace(x, z, self) {
   if (Math.max(Math.abs(x), Math.abs(z)) > 1260) return 'Haritanın kenarına yerleşke kurulmaz.';
-  if (rivNear0(x, z).d < 36) return 'Nehire çok yakın.';
+  if (rivNear0(x, z).d < (self && self.type === 'village' ? 16 : 36)) return 'Nehire çok yakın.';
   if (inMountain(x, z, 4)) return 'Geçilemez dağ zirvesi.';
   for (const o of ED.list) if (o !== self && Math.hypot(o.x - x, o.z - z) < (o.type === 'village' || (self && self.type === 'village') ? 30 : 60)) return 'Başka bir yerleşkeye çok yakın.';
   return '';
@@ -212,7 +215,7 @@ async function edEnter() {
   $('hamMenu').classList.add('hidden');
   await edLoadSloped();
   if (editMode || gameState !== 'world') return;
-  ED.list = SETTLEMENTS.map(s => ({ id: s.id, type: s.type, k: s.k, x: s.x, z: s.z, name: s.name, st: s.style || null, r: Number.isFinite(s.yaw) ? s.yaw : undefined, nf: s.nf ? 1 : undefined, pid: s.parentId }));
+  ED.list = SETTLEMENTS.map(s => ({ id: s.id, type: s.type, k: s.k, x: s.x, z: s.z, name: s.name, st: s.style || null, r: Number.isFinite(s.yaw) ? s.yaw : undefined, nf: s.nf ? 1 : undefined, pid: s.parentId, kiyi: s.kiyi, kx: s.kiyi && s.x, kz: s.kiyi && s.z }));
   ED.nextId = Math.max(200, ...ED.list.map(e => e.id + 1)); ED.sel = null; ED.tool = 'sel'; ED.newK = 1;
   for (const s of SETTLEMENTS) if (s.mesh) s.mesh.visible = false;
   ED.mesh.clear(); for (const e of ED.list) edBuild(e);

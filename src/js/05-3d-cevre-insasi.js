@@ -616,7 +616,7 @@ function updateTerrainGeometry() {
     else {
       // 1.7: dere yatağı kum/çakıl, orman zemini koyu
       let w = 0, tr = 0, tg = 0, tb = 0;
-      if (BF.k === 'dere') { w = 0.85 * bfBlend(x, z) * (1 - clamp((Math.abs(z - streamZ(x)) - 3) / 4, 0, 1)); tr = 0.55; tg = 0.49; tb = 0.34; }
+      if (BF.k === 'dere') { w = 0.85 * (1 - clamp((Math.abs(z - streamZ(x)) - 3) / 4, 0, 1)); tr = 0.55; tg = 0.49; tb = 0.34; }
       else if (BF.k === 'orman') { w = 0.6 * bfBlend(x, z) * clamp((fieldForestN(x, z) - 0.1) / 0.4, 0, 1); tr = 0.2; tg = 0.3; tb = 0.12; }
       if (w > 0) { r += (tr - r) * w; g += (tg - g) * w; b += (tb - b) * w; }
       // 1.60.0: yamaç gölgesi ve yükseklik tonu: tepeler uzaktan ve yatık kameradan seçilir
@@ -681,7 +681,7 @@ function fadeTrees(cx, cy, cz, tx, ty, tz) {
 }
 function rebuildBfDecor() {
   if (!bfWaterMesh) {
-    const wg = new THREE.PlaneGeometry(170, 9.6, 85, 1); wg.rotateX(-Math.PI / 2);
+    const wg = new THREE.PlaneGeometry(520, 9.6, 260, 1); wg.rotateX(-Math.PI / 2);
     const wp = wg.attributes.position;
     for (let i = 0; i < wp.count; i++) wp.setZ(i, wp.getZ(i) + streamZ(wp.getX(i)));
     bfWaterMesh = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0x4f86a8, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.85 }));
@@ -694,6 +694,15 @@ function rebuildBfDecor() {
     battleEnvGroup.add(bfWaterMesh, bfPine, bfRound, bfTrunk);
   }
   bfWaterMesh.visible = BF.k === 'dere' && !isSiegeMode;
+  for (const m of fieldScatter) { // 1.90.0: meydanın çevresindeki ağaç ve kayalar dere vadisine oturur; suyun içindekiler gizlenir
+    const O = m.userData.orj, a = m.instanceMatrix.array; if (!O) continue;
+    a.set(O);
+    if (BF.k === 'dere' && !isSiegeMode) for (let i = 0; i < m.count; i++) {
+      const x = O[i * 16 + 12], z = O[i * 16 + 14], d = Math.abs(z - streamZ(x)); if (d > 90) continue;
+      if (d < 7.5) for (let j = 0; j < 11; j++) a[i * 16 + j] = 0; else a[i * 16 + 13] = O[i * 16 + 13] - m.userData.yer[i] + H(x, z);
+    }
+    m.instanceMatrix.needsUpdate = true;
+  }
   let ip = 0, ir = 0, it = 0;
   bfTrees = []; bfFaded = new Set();
   if (BF.k === 'orman' && !isSiegeMode) {
@@ -868,6 +877,9 @@ function buildEnvironment() {
     rocks.setMatrixAt(ik++, o.matrix);
   }
   rocks.count = ik;
+  for (const m of fieldScatter) { // 1.90.0: ilk yerleri ve ilk zemin yükseklikleri (dereli meydanda yeniden oturtmak için)
+    const O = m.userData.orj = Float32Array.from(m.instanceMatrix.array); m.userData.yer = Float32Array.from({ length: m.count }, (_, i) => H(O[i * 16 + 12], O[i * 16 + 14]));
+  }
 
   // Ufuk Dağları Halkası
   const hill = new THREE.InstancedMesh(CONE(1, 1, 6), M(0x6d7f62), 48);
@@ -902,7 +914,7 @@ function buildEnvironment() {
       else model = makeVillageMeshS(s);
       if (s.type !== 'village') addSettleFlag(s, model);
     }
-    model.position.set(s.x, model.userData.y0 ?? HW(s.x, s.z), s.z);
+    model.position.set(s.x + (model.userData.dx || 0), model.userData.y0 ?? HW(s.x, s.z), s.z + (model.userData.dz || 0));
     worldDecorGroup.add(model);
     s.mesh = model;
   }
@@ -1032,10 +1044,10 @@ function buildWorldTerrain() {
       mix5(tc, BM_A, w); mix5(drC, BM_B, w); tc.lerp(drC, tVarK(n1, n2));
       c.lerp(tc, (0.55 + (r() - 0.5) * 0.04) * (1 - _sstep(650, 950, m)));
       // Orman altı koyulaştırma
-      const fnV = forestN(x, z);
-      if (fnV > 0.54 && w[1] < 0.55) {
+      const fnV = forestN(x, z), fnY = _sstep(-0.03, 0.06, fnV - 0.05 * w[4] - ormanEsik(m)); // 1.90.0: koyu zemin tam ağaçların olduğu yerde
+      if (fnY > 0 && w[1] < 0.55) {
         mix5(flC, BM_F, w);
-        c.lerp(flC, _sstep(0.54, 0.65, fnV) * 0.5 * (1 - w[1] * 0.7));
+        c.lerp(flC, fnY * 0.62 * (1 - w[1] * 0.7));
       }
       // Nehir yatağı ve kıyı yeşilliği
       const rq = rivQ(x, z);
@@ -1057,25 +1069,23 @@ function buildWorldTerrain() {
     const tm = new THREE.Mesh(tg, tMat); tm.receiveShadow = true; tm.name = 'WTERRAIN';
     const grp = new THREE.Group(); grp.add(tm);
     const pines = [], snowPines = [], rounds = [], cypresses = [], palms = [], rocksL = [];
-    for (let n = 0; n < 340; n++) {
+    for (let n = 0; n < 470; n++) {
       const x = ox + (r() - 0.5) * CS, z = oz + (r() - 0.5) * CS;
       if (Math.max(Math.abs(x), Math.abs(z)) > 1340 || nearSettle(x, z, 13) || nearRiver(x, z, 4) || inMountain(x, z, 4)) continue;
-      const w = worldBiome(x, z), fn = forestN(x, z), nearRiv = nearRiver(x, z, 36);
+      const w = worldBiome(x, z), nearRiv = nearRiver(x, z, 36);
       // Safarid çölü: açık kumda ağaç yok, yalnız ırmak/vaha kenarında palmiye
       if (w[1] > 0.45) {
-        const oasisOk = nearRiv ? (r() < 0.28) : false;
+        const oasisOk = nearRiv ? (r() < 0.2) : false;
         if (!oasisOk) continue;
         palms.push([x, z, 0.85 + r() * 0.65, r() * TAU, r(), w[1]]);
         continue;
       }
-      // Belirgin ormanlık alanlar (inForest): içeride sık ağaçlık, dışarıda açık ova/bozkır (yalnız çok tek tük ağaç)
+      // 1.90.0: ağaç yalnız ormanlıkta (inForest): dışarısı açık ova/bozkır, tek tük ağaç da yok
       // 1.43: tepe yamaçları (300–800 m) çam ve meşeyle kaplı; dağlar kel kalmaz
-      const hm = izoM(x, z), inF = fn > 0.58 || (hm > 300 && hm < 820 && fn > 0.4);
-      if (hm > 880) continue; // kayalık dağ başında ağaç yok
-      if (!inF && r() > 0.022) continue;
-      if (inF && r() > clamp((fn - 0.55) * 4.2, hm > 300 ? 0.45 : 0.35, 0.92)) continue;
+      const ok = ormanK(x, z); if (ok <= 0) continue;
+      if (r() > clamp(0.6 + ok * 8, 0, 0.97)) continue; // kenarda seyrek, içeride sık
       // Kayra bozkırı: orman koruları biraz daha havadar
-      if (w[0] > 0.45 && !nearRiv && r() < 0.35) continue;
+      if (w[0] > 0.45 && !nearRiv && r() < 0.2) continue;
       const sc = 0.8 + r() * 0.7, rot = r() * TAU, rr = r();
       if (w[3] > 0.42) {
         // Severia kuzeyi: çoğunlukla karlı çam

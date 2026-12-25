@@ -33,6 +33,7 @@ function worldModelKey(s) {
 }
 // Ön yüz (kapı) yola baksın: yerleşkeye bağlanan yolun karşı ucuna döner. Yol yoksa s.id'ye göre sabit bir yön.
 function worldModelYaw(s) {
+  if (s.kiyi) return s.kiyi.yaw; // 1.90.0: balıkçı köyünün iskelesi suya bakar
   if (Number.isFinite(s.yaw)) return s.yaw; // 1.47.3: düzenleyiciden elle seçilen yön
   let best = null, bd = 0;
   for (const [ax, az, bx, bz] of ROADS) {
@@ -149,6 +150,7 @@ function makeWorldSettlementModel(s) {
   if (natural) addWorldSkirt(s, g, key, g.rotation.y); // düz zeminde etek yok: modelin kendi 0.5 m temeli zaten yeterince derinde
   if (conf && g.userData.y0 !== undefined) addWorldConform(s, g, key, g.rotation.y, g.userData.y0, accent);
   g.userData.y0 = (g.userData.y0 ?? HW(s.x, s.z)) + WORLD_LIFT;
+  if (s.kiyi) { g.userData.y0 = s.kiyi.y + 0.28; g.userData.dx = Math.sin(s.kiyi.yaw) * KIYI_M; g.userData.dz = Math.cos(s.kiyi.yaw) * KIYI_M; }
   g.userData.worldModel = key;
   return g;
 }

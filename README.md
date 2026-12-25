@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.89.0**
+**Version: 1.90.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -56,6 +56,12 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.90.0
+- **Fishing villages** stand on the river bank; the pier and boats reach into the water. Roads join them from the land side and bridges keep clear of the pier. Walking through a fishing village now shows a river, not a pond.
+- **Forests:** trees grow only in forests, which are denser and have a clear edge; open country is open (palms along desert rivers stay). The same rule decides where a party slows down, so wooded hillsides slow it too. A small "Forest: slow" or "Ford: slow" tag appears above the date while it applies.
+- **Battle stream** runs from one end of the field to the other through a shallow valley, waist deep, with two more fords on the flanks.
+- **Spear:** new thrust: coil, lunge from the back leg, quick withdraw. The front hand slides on the shaft when used with two hands, the body turns with the blow, and riders hold the lance under the arm.
 
 ### 1.89.0
 - **Bag:** holds 20 items and grows by one with every level (up to 60); it scrolls. Items no longer count as load. The item box is smaller, opens only when an item is tapped, and closes when the same item or an empty spot is tapped.

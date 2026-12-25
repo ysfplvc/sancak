@@ -24,7 +24,8 @@ const VILLAGE_STOP = 6.8;
 // Girişin yeri: kale/şehirde kapının önü, köyde geldiğin yön
 function entryPoint(s, from) {
   if (s.type !== 'village') { const D = seatDims(s); return seatW(s, D, 0, D.Rz + 1.8); }
-  const a = from ? Math.atan2(from.x - s.x, from.z - s.z) : 0;
+  let a = from ? Math.atan2(from.x - s.x, from.z - s.z) : 0;
+  if (s.kiyi) { const k = s.kiyi.yaw + Math.PI, d = from ? angDiff(a, k) : 0; a = k + clamp(d, -1.2, 1.2); if (!wet(s.x + Math.sin(a) * VILLAGE_STOP, s.z + Math.cos(a) * VILLAGE_STOP)) return [s.x + Math.sin(a) * VILLAGE_STOP, s.z + Math.cos(a) * VILLAGE_STOP]; } // kıyı köyüne kara tarafından girilir
   for (const off of [0, 0.8, -0.8, 1.6, -1.6, Math.PI]) {
     const x = s.x + Math.sin(a + off) * VILLAGE_STOP, z = s.z + Math.cos(a + off) * VILLAGE_STOP;
     if (!wet(x, z)) return [x, z];

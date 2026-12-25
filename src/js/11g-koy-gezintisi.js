@@ -8,10 +8,10 @@
 var KOY = null, koyGroup = null, koyZemin = false;
 const koyKultur = s => WORLD_KINGDOM_NAMES[s && s.k] || 'Arion';
 const koyIs = s => { const m = /^Village_(Fishing|GrainMill|Lumber|Mining|Livestock)$/.exec(worldVillageKey(s)); return m ? m[1] : ''; };
-// İş alanı köyün arkasında (giriş +z'den gelir). a: çapa, r: dönüş, p: [parça, x, z, dönüş, yükseklik], k: işçiler [x, z, baktığı x, z], l: toprak lekeleri [x, z, yarıçap], w: göl [x0, x1, z0, z1]
+// İş alanı köyün arkasında (giriş +z'den gelir). a: çapa, r: dönüş, p: [parça, x, z, dönüş, yükseklik], k: işçiler [x, z, baktığı x, z], l: toprak lekeleri [x, z, yarıçap], w: nehir [x0, x1, z0, z1]
 // Konumlar Blender önizlemesindeki (is-alanlari.py) dizilişten, çapaya göre (oyun ekseninde).
 const KOY_IS = {
-  Fishing: { a: [-4, -40], r: Math.PI, p: [['Iskele', 0, 0, 0], ['Kayik', 2.6, 7.1, 0.12, -0.2], ['Balik_Sergi', -2.5, -8.5, 0]], k: [[1.4, -5.3, -2.5, -8.5]], l: [[0, -5, 7], [-3, -9.5, 5]], w: [-22, 18, 3, 44.5] },
+  Fishing: { a: [-4, -40], r: Math.PI, p: [['Iskele', 0, 0, 0], ['Kayik', 2.6, 7.1, 0.12, -0.2], ['Balik_Sergi', -2.5, -8.5, 0]], k: [[1.4, -5.3, -2.5, -8.5]], l: [[0, -5, 7], [-3, -9.5, 5]], w: [-170, 170, 3, 27] },
   GrainMill: { a: [10, -36], r: 0, p: [['Degirmen', 0, 0, 0]], k: [[2.7, 3.6, 0, 2.4]], l: [[0, 3, 6.5]] },
   Lumber: { a: [6, -37], r: 0, p: [['Kereste', 0, 0, 0]], k: [[2.2, 1.9, 2.2, 0.1], [2.2, 0.1, 2.2, 1.9], [-0.6, 4.6, 0, 3]], l: [[0, 1, 7.5]] },
   Mining: { a: [0, -46], r: 0, p: [['Maden', 0, 0, 0]], k: [[1.1, 5.2, 3.3, 5.5], [-3.4, 6.4, -4, 5]], l: [[0, 4, 7.5]] }
@@ -142,9 +142,9 @@ function koyZeminMesh(K) {
   const mesh = new THREE.Mesh(geo, m); mesh.position.y = 0.03; mesh.receiveShadow = true; mesh.renderOrder = -4; mesh.userData.koyOwn = 1;
   return mesh;
 }
-// Göl (balıkçı köyü): kıyısı dalgalı, kenara doğru saydamlaşır
+// Nehir (balıkçı köyü): köyün arkasından boydan boya geçer, kıyısı dalgalı (1.90.0; önceden küçük bir göldü)
 function koyGolMesh(W) {
-  const [x0, x1, z0, z1] = W, nx = 44, nz = 26, pos = [], col = [], ix = [];
+  const [x0, x1, z0, z1] = W, nx = 170, nz = 16, pos = [], col = [], ix = [];
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     const x = x0 + (x1 - x0) * i / nx, z = z0 + (z1 - z0) * j / nz, e = Math.min(x - x0, x1 - x, z - z0, z1 - z) - (sgNoise(x / 6, z / 6) - 0.5) * 4;
     pos.push(x, 0, z); col.push(1, 1, 1, koySS(0, 3.2, e) * 0.94);

@@ -250,7 +250,7 @@ function distRoad(x, z) {
   }
   return best;
 }
-// 1.41 Adım 4: Sığ geçitte ve ormanlık alanlarda seyahat hızı belirgin düşer
+// 1.41 Adım 4: Sığ geçitte ve ormanlık alanlarda (1.90.0: ağaçlı yamaçlarda da) seyahat hızı belirgin düşer
 const terrainSpeed = (x, z, forestMul = 0.65) => (atFord(x, z) ? 0.55 : (inForest(x, z) ? Math.min(forestMul, 0.72) : 1)) * seasonSpd(); // 1.57.0: kışın kar yavaşlatır
 
 // ---------- 1.21: IRMAKLAR — dağdan doğar, kıvrılarak ovaya iner; yalnız köprüden ve sığ geçitten geçilir ----------
@@ -330,6 +330,43 @@ function dryPt(x, z) {
   }
   return [x, z];
 }
+// 1.90.0: BALIKÇI KÖYLERİ KIYIDA — nehre 70 m'den yakın ova köyü en yakın uygun kıyıya oturur; evler toprakta, iskele ve kayıklar suda.
+// Köyün noktası (s.x, s.z) kıyıdan KIYI_D içeridedir (birlikler buraya gelir); model KIYI_M kadar suya doğru kayar. s.kiyi: { yaw: suya bakan yön, y: su seviyesi }
+const KIYI_D = 9, KIYI_M = 7;
+const balikciMi = s => {
+  if (s.type !== 'village' || (s.style && s.style !== 'Village_Fishing') || izoM(s.x, s.z) > 450) return false;
+  for (const R of [0, 25, 50, 70]) for (let i = 0; i < (R ? 8 : 1); i++) { const a = i / 8 * TAU, q = rivQ(s.x + Math.cos(a) * R, s.z + Math.sin(a) * R); if (q && q.d < q.w / 2 + 2) return true; }
+  return false;
+};
+// (x, z) çevresindeki en uygun kıyı yeri; others: uzak durulacak yerleşkeler
+function kiyiBul(x, z, others) {
+  let best = null, bs = 1e9;
+  const water = (px, pz) => { const q = rivQ(px, pz); return q ? q.w / 2 - q.d : -99; }; // + suyun içinde
+  for (const g of RV.segs) {
+    const mx = (g.ax + g.bx) / 2, mz = (g.az + g.bz) / 2; if (Math.abs(mx - x) > 120 || Math.abs(mz - z) > 120) continue;
+    const L = Math.hypot(g.bx - g.ax, g.bz - g.az) || 1; let nx = -(g.bz - g.az) / L, nz = (g.bx - g.ax) / L;
+    if ((x - mx) * nx + (z - mz) * nz < 0) { nx = -nx; nz = -nz; } // köyün kendi yakası
+    const hw = (g.wa + g.wb) / 4, cx = mx + nx * (hw + KIYI_D), cz = mz + nz * (hw + KIYI_D), d = Math.hypot(cx - x, cz - z);
+    if (d > 110 || d > bs) continue;
+    const RD = RIVER_DEF[g.r], RL = RV.lines[g.r];
+    if ((RD.fords || []).some(f => Math.abs(g.s - f * RL.L) < 45) || g.s < 40 || g.s > RL.L - 40) continue; // sığ geçit, kaynak ve ağız
+    if (wet(cx, cz, 4) || inMountain(cx, cz, 14) || others.some(o => Math.hypot(o.x - cx, o.z - cz) < (o.type === 'village' ? 48 : o.type === 'city' ? 85 : 66))) continue;
+    const W = (lx, lz) => water(cx - nx * (lz + KIYI_M) - nz * lx, cz - nz * (lz + KIYI_M) + nx * lx); // modelin yerel noktası (+z suya)
+    if (W(-9, -3) > -1.5 || W(9, -3) > -1.5 || W(-9, 0) > 0.5 || W(9, 0) > 0.5) continue; // evler kuru
+    if (W(0, 7.4) < 1 || W(-3.4, 5) < 0.5 || W(3.6, 4.6) < 0.5) continue; // iskelenin ucu ve kayıklar suda
+    const sc = d + Math.abs(izoH(cx, cz) - g.ya) * 4 + (rivQ(cx, cz) && RQother ? 60 : 0);
+    if (sc < bs) { bs = sc; best = { x: Math.round(cx * 10) / 10, z: Math.round(cz * 10) / 10, yaw: Math.atan2(-nx, -nz), y: (g.ya + g.yb) / 2 }; }
+  }
+  return best;
+}
+function balikciKoyleri() {
+  for (const s of SETTLEMENTS) {
+    if (!balikciMi(s)) continue;
+    const k = kiyiBul(s.x, s.z, SETTLEMENTS.filter(o => o !== s)); if (!k) continue;
+    s.x = k.x; s.z = k.z; s._h = k.y + 0.2; s.kiyi = { yaw: k.yaw, y: k.y };
+  }
+}
+const segD = (ax, az, bx, bz, x, z) => { const dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
 function buildRivers() {
   const segs = [];
   const RL = [];
@@ -437,6 +474,7 @@ function buildRivers() {
       s.moved = [s.x, s.z]; s.x = px; s.z = pz; s._h = undefined; done = true; break;
     }
   }
+  balikciKoyleri();
   buildRoads();
   // 1.38: köprüler kıyıya tam dik ve kısa; aynı ırmakta 120 m içinde tek köprü — yol o köprüye yönlenir
   const cross = [], routed = [];
@@ -509,7 +547,23 @@ function buildRivers() {
     routed.push([eAx, eAz, eBx, eBz, main]);
     route(eBx, eBz, bx, bz, depth + 1, main);
   };
-  for (const [ax, az, bx, bz, main] of ROADS) route(ax, az, bx, bz, 0, main || 0);
+  // 1.90.0: kıyı köyüne yol karadan bağlanır; öbür yakaya giden yol iskelenin üstünden değil, köyün yanındaki köprüden geçer
+  const kiyiS = (x, z) => SETTLEMENTS.find(s => s.kiyi && Math.abs(s.x - x) + Math.abs(s.z - z) < 1);
+  const kiyiUc = (s, ox, oz) => { // köyden (ox, oz)'a giden yolun başı: kapı, gerekirse yandaki ara nokta
+    const ux = -Math.sin(s.kiyi.yaw), uz = -Math.cos(s.kiyi.yaw), g = [s.x + ux * 7, s.z + uz * 7], near = (x, z) => hitsOf(x, z, ox, oz).some(o => Math.hypot(o.x - s.x, o.z - s.z) < 60) || segD(x, z, ox, oz, s.x - ux * 7, s.z - uz * 7) < 17;
+    if (!near(g[0], g[1])) return [g];
+    let best = null, bd = 1e9;
+    for (const lat of [55, -55, 75, -75, 100, -100]) for (const ic of [16, 34]) {
+      const x = s.x + ux * ic - uz * lat, z = s.z + uz * ic + ux * lat;
+      if (wet(x, z, 6) || hitsOf(g[0], g[1], x, z).length || near(x, z)) continue;
+      const d = Math.hypot(x - g[0], z - g[1]) + Math.hypot(ox - x, oz - z); if (d < bd) { bd = d; best = [x, z]; }
+    }
+    return best ? [g, best] : [g];
+  };
+  for (const [ax, az, bx, bz, main] of ROADS) {
+    const A = kiyiS(ax, az), B = kiyiS(bx, bz), P = [...(A ? kiyiUc(A, bx, bz) : [[ax, az]]), ...(B ? kiyiUc(B, ax, az).reverse() : [[bx, bz]])];
+    for (let i = 0; i < P.length - 1; i++) route(P[i][0], P[i][1], P[i + 1][0], P[i + 1][1], 0, main || 0);
+  }
   ROADS.length = 0; ROADS.push(...routed);
   // Sığ geçitler: köprüden uzak, ırmağın belli yerlerinde
   RL.forEach(({ R, pts, L }) => {

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.89.0">
-<title>Sancak v1.89.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.90.0">
+<title>Sancak v1.90.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1034,6 +1034,8 @@ button.cg-k{display:block;width:100%;text-align:left;color:var(--ink);font:inher
 html.aydinlik .yk-g .es-k:not(.bos):not(.sec){background:radial-gradient(circle at 50% 42%,rgba(255,223,156,.34),transparent 70%) padding-box,#3a2618 padding-box}
 @media (max-height:520px){.yk-g{grid-template-columns:repeat(9,1fr);gap:4px}button.cg-k{font-size:11.5px;line-height:1.25}.yuk u{margin-top:1px}}
 @media (min-width:600px){#talkBtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:stretch}#talkBtns .btn{margin:0;width:100%}#talkBtns .btn:last-child:nth-child(odd){grid-column:1/-1}}
+/* 1.90.0: yavaşlatan arazi uyarısı (orman, sığ geçit): tarih panelinin üstünde küçük etiket, yalnız oradayken görünür */
+#terTxt{position:absolute;left:50%;bottom:calc(100% + 11px);transform:translateX(-50%);white-space:nowrap;font-size:12.5px;line-height:1;padding:5px 10px;border-radius:9px;background:rgba(28,20,13,.78);color:#e9dcb8;pointer-events:none}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -1061,6 +1063,7 @@ html.aydinlik .yk-g .es-k:not(.bos):not(.sec){background:radial-gradient(circle 
     <button class="mbtn okd" id="btnSbToggle" title="Düğmeleri aç / kapat" aria-label="Düğmeleri aç / kapat"></button>
   </div>
   <div class="sb-panel sb-mid">
+    <div id="terTxt" class="hidden"></div>
     <div id="dateTxt">İlkbahar 1, 1250</div>
     <div class="sb-row">
       <button class="mbtn" id="btnPause" title="Zamanı durdur (Boşluk / 1)">⏸</button>
@@ -1559,7 +1562,7 @@ setTimeout(function () {
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.89.0';
+const VERSION = '1.90.0';
 // 1.63.0: geliştirici kilidi. Harita ve avlu düzenleyicileri ile test modu yalnız geliştiricinin tarayıcısında açılır.
 // Gizli bağlantıyla (?gelistirici=...) bir kez açılır (25); kodda anahtarın kendisi yok, yalnız SHA-256 özeti var.
 const DEV_HASH = '2b4587c5f232e9c3be3f4f4c3f1646b17037aec2f8cbb04b737731d64b2840d3';
@@ -1717,18 +1720,23 @@ const WX_VIS = { acik: 44, yagmur: 40, sis: 24, gece: 28 };
 const bfVis = () => WX_VIS[BF.w] || 44;
 const streamZ = x => 4 * Math.sin(x * 0.05);
 const bfBlend = (x, z) => clamp((74 - Math.hypot(x, z)) / 18, 0, 1); // 1.56: meydan büyüdü (50 → 74)
-const bfFord = x => Math.min(Math.abs(x - 18), Math.abs(x + 18)) < 3.5;
+const bfFord = x => Math.min(Math.abs(Math.abs(x) - 18), Math.abs(Math.abs(x) - 66)) < 3.5; // 1.90.0: kanatlarda da birer sığ geçit
 function bfShape(x, z, h0) {
   const w = bfBlend(x, z);
-  if (!w) return h0;
+  if (!w && BF.k !== 'dere') return h0;
   // Tepe: bir ordunun tarafında yükselen sırt
   if (BF.k === 'tepe') return h0 + w * 10 * Math.exp(-((x / 40) ** 2) - ((z - 34 * BF.sd) / 20) ** 2);
-  // Dere: iki ordunun arasından kıvrılarak akar; iki sığ geçit var
-  const d = Math.abs(z - streamZ(x)), band = 1 - clamp((d - 3) / 3.5, 0, 1);
-  const t = band * (bfFord(x) ? -1.15 : -2.1) + (1 - band) * Math.max(h0, 0.15);
-  return h0 + (t - h0) * w;
+  // Dere: iki ordunun arasından kıvrılarak akar; sığ geçitleri var. 1.90.0: haritanın bir ucundan öbür ucuna akar (önceden meydanın kenarında göl gibi bitiyordu)
+  const d = Math.abs(z - streamZ(x)); if (d > 90) return h0 + (Math.max(h0, 0.15) - h0) * w;
+  const band = 1 - clamp((d - 3) / 3.5, 0, 1);
+  let h = h0 + (Math.max(h0, 0.15) - h0) * w;
+  if (w < 1) { // meydanın dışında dere bir vadinin dibinden geçer: yamaçlar kıyıya yumuşak iner
+    const lo = Math.max(h, 0.15), v = Math.min(lo, 0.3 + Math.max(0, d - 6) * 0.22), k = clamp((d - 14) / 12, 0, 1);
+    h += (v + (Math.min(h, v) - v) * k - h) * (1 - w);
+  }
+  return h + ((bfFord(x) ? -1.15 : -1.75) - h) * band;
 }
-const bfWater = (x, z) => BF.k === 'dere' && !isSiegeMode && bfBlend(x, z) > 0.5 && Math.abs(z - streamZ(x)) < 4.2;
+const bfWater = (x, z) => BF.k === 'dere' && !isSiegeMode && Math.abs(z - streamZ(x)) < 4.2;
 const fieldForestN = (x, z) => Math.sin(x * 0.09 + BF.se) * Math.cos(z * 0.08 + BF.se * 1.3) + 0.5 * Math.sin((x - z) * 0.05 + BF.se * 0.7);
 const bfForest = (x, z) => BF.k === 'orman' && !isSiegeMode && fieldForestN(x, z) > 0.55 && Math.hypot(x, z) < 74; // 1.56: daha seyrek orman
 const roadZ = x => 14 * Math.sin(x * 0.022) - 4;
@@ -1862,7 +1870,17 @@ function forestN(x, z) {
   const bias = w[4] * 0.07 + w[3] * 0.06 + w[2] * 0.01 - w[0] * 0.07 - w[1] * 0.35;
   return clamp(n + bias, 0, 1);
 }
-const inForest = (x, z) => forestN(x, z) > 0.58;
+// 1.90.0: ORMANLIK — ağaçların dikildiği, birliğin yavaşladığı ve savaşın "ormanlık" sayıldığı yer aynı kuraldır.
+// Ormanlar belirgin ve sık bölgelerdir; tepe yamaçlarında (300-820 m) biraz daha yaygın; çölde ve kayalık dağ başında yok.
+const ormanEsik = hm => 0.62 - 0.05 * _sstep(260, 340, hm) * (1 - _sstep(780, 860, hm));
+// 0'ın üstü ormanın içi (büyüdükçe orman derinleşir), altı açık arazi
+function ormanK(x, z) {
+  const fn = forestN(x, z); if (fn < 0.56) return -1;
+  const hm = izoM(x, z); if (hm > 880) return -1;
+  const w = worldBiome(x, z);
+  return w[1] > 0.45 ? -1 : fn - 0.05 * w[4] - ormanEsik(hm);
+}
+const inForest = (x, z) => ormanK(x, z) > 0;
 
 // ---------- 1.41: Hızlı 2D gürültü ve 5 krallık biyom haritası ----------
 function _h2(ix, iz) {
@@ -2870,7 +2888,7 @@ function distRoad(x, z) {
   }
   return best;
 }
-// 1.41 Adım 4: Sığ geçitte ve ormanlık alanlarda seyahat hızı belirgin düşer
+// 1.41 Adım 4: Sığ geçitte ve ormanlık alanlarda (1.90.0: ağaçlı yamaçlarda da) seyahat hızı belirgin düşer
 const terrainSpeed = (x, z, forestMul = 0.65) => (atFord(x, z) ? 0.55 : (inForest(x, z) ? Math.min(forestMul, 0.72) : 1)) * seasonSpd(); // 1.57.0: kışın kar yavaşlatır
 
 // ---------- 1.21: IRMAKLAR — dağdan doğar, kıvrılarak ovaya iner; yalnız köprüden ve sığ geçitten geçilir ----------
@@ -2950,6 +2968,43 @@ function dryPt(x, z) {
   }
   return [x, z];
 }
+// 1.90.0: BALIKÇI KÖYLERİ KIYIDA — nehre 70 m'den yakın ova köyü en yakın uygun kıyıya oturur; evler toprakta, iskele ve kayıklar suda.
+// Köyün noktası (s.x, s.z) kıyıdan KIYI_D içeridedir (birlikler buraya gelir); model KIYI_M kadar suya doğru kayar. s.kiyi: { yaw: suya bakan yön, y: su seviyesi }
+const KIYI_D = 9, KIYI_M = 7;
+const balikciMi = s => {
+  if (s.type !== 'village' || (s.style && s.style !== 'Village_Fishing') || izoM(s.x, s.z) > 450) return false;
+  for (const R of [0, 25, 50, 70]) for (let i = 0; i < (R ? 8 : 1); i++) { const a = i / 8 * TAU, q = rivQ(s.x + Math.cos(a) * R, s.z + Math.sin(a) * R); if (q && q.d < q.w / 2 + 2) return true; }
+  return false;
+};
+// (x, z) çevresindeki en uygun kıyı yeri; others: uzak durulacak yerleşkeler
+function kiyiBul(x, z, others) {
+  let best = null, bs = 1e9;
+  const water = (px, pz) => { const q = rivQ(px, pz); return q ? q.w / 2 - q.d : -99; }; // + suyun içinde
+  for (const g of RV.segs) {
+    const mx = (g.ax + g.bx) / 2, mz = (g.az + g.bz) / 2; if (Math.abs(mx - x) > 120 || Math.abs(mz - z) > 120) continue;
+    const L = Math.hypot(g.bx - g.ax, g.bz - g.az) || 1; let nx = -(g.bz - g.az) / L, nz = (g.bx - g.ax) / L;
+    if ((x - mx) * nx + (z - mz) * nz < 0) { nx = -nx; nz = -nz; } // köyün kendi yakası
+    const hw = (g.wa + g.wb) / 4, cx = mx + nx * (hw + KIYI_D), cz = mz + nz * (hw + KIYI_D), d = Math.hypot(cx - x, cz - z);
+    if (d > 110 || d > bs) continue;
+    const RD = RIVER_DEF[g.r], RL = RV.lines[g.r];
+    if ((RD.fords || []).some(f => Math.abs(g.s - f * RL.L) < 45) || g.s < 40 || g.s > RL.L - 40) continue; // sığ geçit, kaynak ve ağız
+    if (wet(cx, cz, 4) || inMountain(cx, cz, 14) || others.some(o => Math.hypot(o.x - cx, o.z - cz) < (o.type === 'village' ? 48 : o.type === 'city' ? 85 : 66))) continue;
+    const W = (lx, lz) => water(cx - nx * (lz + KIYI_M) - nz * lx, cz - nz * (lz + KIYI_M) + nx * lx); // modelin yerel noktası (+z suya)
+    if (W(-9, -3) > -1.5 || W(9, -3) > -1.5 || W(-9, 0) > 0.5 || W(9, 0) > 0.5) continue; // evler kuru
+    if (W(0, 7.4) < 1 || W(-3.4, 5) < 0.5 || W(3.6, 4.6) < 0.5) continue; // iskelenin ucu ve kayıklar suda
+    const sc = d + Math.abs(izoH(cx, cz) - g.ya) * 4 + (rivQ(cx, cz) && RQother ? 60 : 0);
+    if (sc < bs) { bs = sc; best = { x: Math.round(cx * 10) / 10, z: Math.round(cz * 10) / 10, yaw: Math.atan2(-nx, -nz), y: (g.ya + g.yb) / 2 }; }
+  }
+  return best;
+}
+function balikciKoyleri() {
+  for (const s of SETTLEMENTS) {
+    if (!balikciMi(s)) continue;
+    const k = kiyiBul(s.x, s.z, SETTLEMENTS.filter(o => o !== s)); if (!k) continue;
+    s.x = k.x; s.z = k.z; s._h = k.y + 0.2; s.kiyi = { yaw: k.yaw, y: k.y };
+  }
+}
+const segD = (ax, az, bx, bz, x, z) => { const dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
 function buildRivers() {
   const segs = [];
   const RL = [];
@@ -3057,6 +3112,7 @@ function buildRivers() {
       s.moved = [s.x, s.z]; s.x = px; s.z = pz; s._h = undefined; done = true; break;
     }
   }
+  balikciKoyleri();
   buildRoads();
   // 1.38: köprüler kıyıya tam dik ve kısa; aynı ırmakta 120 m içinde tek köprü — yol o köprüye yönlenir
   const cross = [], routed = [];
@@ -3129,7 +3185,23 @@ function buildRivers() {
     routed.push([eAx, eAz, eBx, eBz, main]);
     route(eBx, eBz, bx, bz, depth + 1, main);
   };
-  for (const [ax, az, bx, bz, main] of ROADS) route(ax, az, bx, bz, 0, main || 0);
+  // 1.90.0: kıyı köyüne yol karadan bağlanır; öbür yakaya giden yol iskelenin üstünden değil, köyün yanındaki köprüden geçer
+  const kiyiS = (x, z) => SETTLEMENTS.find(s => s.kiyi && Math.abs(s.x - x) + Math.abs(s.z - z) < 1);
+  const kiyiUc = (s, ox, oz) => { // köyden (ox, oz)'a giden yolun başı: kapı, gerekirse yandaki ara nokta
+    const ux = -Math.sin(s.kiyi.yaw), uz = -Math.cos(s.kiyi.yaw), g = [s.x + ux * 7, s.z + uz * 7], near = (x, z) => hitsOf(x, z, ox, oz).some(o => Math.hypot(o.x - s.x, o.z - s.z) < 60) || segD(x, z, ox, oz, s.x - ux * 7, s.z - uz * 7) < 17;
+    if (!near(g[0], g[1])) return [g];
+    let best = null, bd = 1e9;
+    for (const lat of [55, -55, 75, -75, 100, -100]) for (const ic of [16, 34]) {
+      const x = s.x + ux * ic - uz * lat, z = s.z + uz * ic + ux * lat;
+      if (wet(x, z, 6) || hitsOf(g[0], g[1], x, z).length || near(x, z)) continue;
+      const d = Math.hypot(x - g[0], z - g[1]) + Math.hypot(ox - x, oz - z); if (d < bd) { bd = d; best = [x, z]; }
+    }
+    return best ? [g, best] : [g];
+  };
+  for (const [ax, az, bx, bz, main] of ROADS) {
+    const A = kiyiS(ax, az), B = kiyiS(bx, bz), P = [...(A ? kiyiUc(A, bx, bz) : [[ax, az]]), ...(B ? kiyiUc(B, ax, az).reverse() : [[bx, bz]])];
+    for (let i = 0; i < P.length - 1; i++) route(P[i][0], P[i][1], P[i + 1][0], P[i + 1][1], 0, main || 0);
+  }
   ROADS.length = 0; ROADS.push(...routed);
   // Sığ geçitler: köprüden uzak, ırmağın belli yerlerinde
   RL.forEach(({ R, pts, L }) => {
@@ -3938,7 +4010,7 @@ function updateTerrainGeometry() {
     else {
       // 1.7: dere yatağı kum/çakıl, orman zemini koyu
       let w = 0, tr = 0, tg = 0, tb = 0;
-      if (BF.k === 'dere') { w = 0.85 * bfBlend(x, z) * (1 - clamp((Math.abs(z - streamZ(x)) - 3) / 4, 0, 1)); tr = 0.55; tg = 0.49; tb = 0.34; }
+      if (BF.k === 'dere') { w = 0.85 * (1 - clamp((Math.abs(z - streamZ(x)) - 3) / 4, 0, 1)); tr = 0.55; tg = 0.49; tb = 0.34; }
       else if (BF.k === 'orman') { w = 0.6 * bfBlend(x, z) * clamp((fieldForestN(x, z) - 0.1) / 0.4, 0, 1); tr = 0.2; tg = 0.3; tb = 0.12; }
       if (w > 0) { r += (tr - r) * w; g += (tg - g) * w; b += (tb - b) * w; }
       // 1.60.0: yamaç gölgesi ve yükseklik tonu: tepeler uzaktan ve yatık kameradan seçilir
@@ -4003,7 +4075,7 @@ function fadeTrees(cx, cy, cz, tx, ty, tz) {
 }
 function rebuildBfDecor() {
   if (!bfWaterMesh) {
-    const wg = new THREE.PlaneGeometry(170, 9.6, 85, 1); wg.rotateX(-Math.PI / 2);
+    const wg = new THREE.PlaneGeometry(520, 9.6, 260, 1); wg.rotateX(-Math.PI / 2);
     const wp = wg.attributes.position;
     for (let i = 0; i < wp.count; i++) wp.setZ(i, wp.getZ(i) + streamZ(wp.getX(i)));
     bfWaterMesh = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0x4f86a8, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.85 }));
@@ -4016,6 +4088,15 @@ function rebuildBfDecor() {
     battleEnvGroup.add(bfWaterMesh, bfPine, bfRound, bfTrunk);
   }
   bfWaterMesh.visible = BF.k === 'dere' && !isSiegeMode;
+  for (const m of fieldScatter) { // 1.90.0: meydanın çevresindeki ağaç ve kayalar dere vadisine oturur; suyun içindekiler gizlenir
+    const O = m.userData.orj, a = m.instanceMatrix.array; if (!O) continue;
+    a.set(O);
+    if (BF.k === 'dere' && !isSiegeMode) for (let i = 0; i < m.count; i++) {
+      const x = O[i * 16 + 12], z = O[i * 16 + 14], d = Math.abs(z - streamZ(x)); if (d > 90) continue;
+      if (d < 7.5) for (let j = 0; j < 11; j++) a[i * 16 + j] = 0; else a[i * 16 + 13] = O[i * 16 + 13] - m.userData.yer[i] + H(x, z);
+    }
+    m.instanceMatrix.needsUpdate = true;
+  }
   let ip = 0, ir = 0, it = 0;
   bfTrees = []; bfFaded = new Set();
   if (BF.k === 'orman' && !isSiegeMode) {
@@ -4190,6 +4271,9 @@ function buildEnvironment() {
     rocks.setMatrixAt(ik++, o.matrix);
   }
   rocks.count = ik;
+  for (const m of fieldScatter) { // 1.90.0: ilk yerleri ve ilk zemin yükseklikleri (dereli meydanda yeniden oturtmak için)
+    const O = m.userData.orj = Float32Array.from(m.instanceMatrix.array); m.userData.yer = Float32Array.from({ length: m.count }, (_, i) => H(O[i * 16 + 12], O[i * 16 + 14]));
+  }
 
   // Ufuk Dağları Halkası
   const hill = new THREE.InstancedMesh(CONE(1, 1, 6), M(0x6d7f62), 48);
@@ -4224,7 +4308,7 @@ function buildEnvironment() {
       else model = makeVillageMeshS(s);
       if (s.type !== 'village') addSettleFlag(s, model);
     }
-    model.position.set(s.x, model.userData.y0 ?? HW(s.x, s.z), s.z);
+    model.position.set(s.x + (model.userData.dx || 0), model.userData.y0 ?? HW(s.x, s.z), s.z + (model.userData.dz || 0));
     worldDecorGroup.add(model);
     s.mesh = model;
   }
@@ -4354,10 +4438,10 @@ function buildWorldTerrain() {
       mix5(tc, BM_A, w); mix5(drC, BM_B, w); tc.lerp(drC, tVarK(n1, n2));
       c.lerp(tc, (0.55 + (r() - 0.5) * 0.04) * (1 - _sstep(650, 950, m)));
       // Orman altı koyulaştırma
-      const fnV = forestN(x, z);
-      if (fnV > 0.54 && w[1] < 0.55) {
+      const fnV = forestN(x, z), fnY = _sstep(-0.03, 0.06, fnV - 0.05 * w[4] - ormanEsik(m)); // 1.90.0: koyu zemin tam ağaçların olduğu yerde
+      if (fnY > 0 && w[1] < 0.55) {
         mix5(flC, BM_F, w);
-        c.lerp(flC, _sstep(0.54, 0.65, fnV) * 0.5 * (1 - w[1] * 0.7));
+        c.lerp(flC, fnY * 0.62 * (1 - w[1] * 0.7));
       }
       // Nehir yatağı ve kıyı yeşilliği
       const rq = rivQ(x, z);
@@ -4379,25 +4463,23 @@ function buildWorldTerrain() {
     const tm = new THREE.Mesh(tg, tMat); tm.receiveShadow = true; tm.name = 'WTERRAIN';
     const grp = new THREE.Group(); grp.add(tm);
     const pines = [], snowPines = [], rounds = [], cypresses = [], palms = [], rocksL = [];
-    for (let n = 0; n < 340; n++) {
+    for (let n = 0; n < 470; n++) {
       const x = ox + (r() - 0.5) * CS, z = oz + (r() - 0.5) * CS;
       if (Math.max(Math.abs(x), Math.abs(z)) > 1340 || nearSettle(x, z, 13) || nearRiver(x, z, 4) || inMountain(x, z, 4)) continue;
-      const w = worldBiome(x, z), fn = forestN(x, z), nearRiv = nearRiver(x, z, 36);
+      const w = worldBiome(x, z), nearRiv = nearRiver(x, z, 36);
       // Safarid çölü: açık kumda ağaç yok, yalnız ırmak/vaha kenarında palmiye
       if (w[1] > 0.45) {
-        const oasisOk = nearRiv ? (r() < 0.28) : false;
+        const oasisOk = nearRiv ? (r() < 0.2) : false;
         if (!oasisOk) continue;
         palms.push([x, z, 0.85 + r() * 0.65, r() * TAU, r(), w[1]]);
         continue;
       }
-      // Belirgin ormanlık alanlar (inForest): içeride sık ağaçlık, dışarıda açık ova/bozkır (yalnız çok tek tük ağaç)
+      // 1.90.0: ağaç yalnız ormanlıkta (inForest): dışarısı açık ova/bozkır, tek tük ağaç da yok
       // 1.43: tepe yamaçları (300–800 m) çam ve meşeyle kaplı; dağlar kel kalmaz
-      const hm = izoM(x, z), inF = fn > 0.58 || (hm > 300 && hm < 820 && fn > 0.4);
-      if (hm > 880) continue; // kayalık dağ başında ağaç yok
-      if (!inF && r() > 0.022) continue;
-      if (inF && r() > clamp((fn - 0.55) * 4.2, hm > 300 ? 0.45 : 0.35, 0.92)) continue;
+      const ok = ormanK(x, z); if (ok <= 0) continue;
+      if (r() > clamp(0.6 + ok * 8, 0, 0.97)) continue; // kenarda seyrek, içeride sık
       // Kayra bozkırı: orman koruları biraz daha havadar
-      if (w[0] > 0.45 && !nearRiv && r() < 0.35) continue;
+      if (w[0] > 0.45 && !nearRiv && r() < 0.2) continue;
       const sc = 0.8 + r() * 0.7, rot = r() * TAU, rr = r();
       if (w[3] > 0.42) {
         // Severia kuzeyi: çoğunlukla karlı çam
@@ -5994,6 +6076,7 @@ function worldModelKey(s) {
 }
 // Ön yüz (kapı) yola baksın: yerleşkeye bağlanan yolun karşı ucuna döner. Yol yoksa s.id'ye göre sabit bir yön.
 function worldModelYaw(s) {
+  if (s.kiyi) return s.kiyi.yaw; // 1.90.0: balıkçı köyünün iskelesi suya bakar
   if (Number.isFinite(s.yaw)) return s.yaw; // 1.47.3: düzenleyiciden elle seçilen yön
   let best = null, bd = 0;
   for (const [ax, az, bx, bz] of ROADS) {
@@ -6110,6 +6193,7 @@ function makeWorldSettlementModel(s) {
   if (natural) addWorldSkirt(s, g, key, g.rotation.y); // düz zeminde etek yok: modelin kendi 0.5 m temeli zaten yeterince derinde
   if (conf && g.userData.y0 !== undefined) addWorldConform(s, g, key, g.rotation.y, g.userData.y0, accent);
   g.userData.y0 = (g.userData.y0 ?? HW(s.x, s.z)) + WORLD_LIFT;
+  if (s.kiyi) { g.userData.y0 = s.kiyi.y + 0.28; g.userData.dx = Math.sin(s.kiyi.yaw) * KIYI_M; g.userData.dz = Math.cos(s.kiyi.yaw) * KIYI_M; }
   g.userData.worldModel = key;
   return g;
 }
@@ -11327,10 +11411,10 @@ function ykRender() {
 var KOY = null, koyGroup = null, koyZemin = false;
 const koyKultur = s => WORLD_KINGDOM_NAMES[s && s.k] || 'Arion';
 const koyIs = s => { const m = /^Village_(Fishing|GrainMill|Lumber|Mining|Livestock)$/.exec(worldVillageKey(s)); return m ? m[1] : ''; };
-// İş alanı köyün arkasında (giriş +z'den gelir). a: çapa, r: dönüş, p: [parça, x, z, dönüş, yükseklik], k: işçiler [x, z, baktığı x, z], l: toprak lekeleri [x, z, yarıçap], w: göl [x0, x1, z0, z1]
+// İş alanı köyün arkasında (giriş +z'den gelir). a: çapa, r: dönüş, p: [parça, x, z, dönüş, yükseklik], k: işçiler [x, z, baktığı x, z], l: toprak lekeleri [x, z, yarıçap], w: nehir [x0, x1, z0, z1]
 // Konumlar Blender önizlemesindeki (is-alanlari.py) dizilişten, çapaya göre (oyun ekseninde).
 const KOY_IS = {
-  Fishing: { a: [-4, -40], r: Math.PI, p: [['Iskele', 0, 0, 0], ['Kayik', 2.6, 7.1, 0.12, -0.2], ['Balik_Sergi', -2.5, -8.5, 0]], k: [[1.4, -5.3, -2.5, -8.5]], l: [[0, -5, 7], [-3, -9.5, 5]], w: [-22, 18, 3, 44.5] },
+  Fishing: { a: [-4, -40], r: Math.PI, p: [['Iskele', 0, 0, 0], ['Kayik', 2.6, 7.1, 0.12, -0.2], ['Balik_Sergi', -2.5, -8.5, 0]], k: [[1.4, -5.3, -2.5, -8.5]], l: [[0, -5, 7], [-3, -9.5, 5]], w: [-170, 170, 3, 27] },
   GrainMill: { a: [10, -36], r: 0, p: [['Degirmen', 0, 0, 0]], k: [[2.7, 3.6, 0, 2.4]], l: [[0, 3, 6.5]] },
   Lumber: { a: [6, -37], r: 0, p: [['Kereste', 0, 0, 0]], k: [[2.2, 1.9, 2.2, 0.1], [2.2, 0.1, 2.2, 1.9], [-0.6, 4.6, 0, 3]], l: [[0, 1, 7.5]] },
   Mining: { a: [0, -46], r: 0, p: [['Maden', 0, 0, 0]], k: [[1.1, 5.2, 3.3, 5.5], [-3.4, 6.4, -4, 5]], l: [[0, 4, 7.5]] }
@@ -11461,9 +11545,9 @@ function koyZeminMesh(K) {
   const mesh = new THREE.Mesh(geo, m); mesh.position.y = 0.03; mesh.receiveShadow = true; mesh.renderOrder = -4; mesh.userData.koyOwn = 1;
   return mesh;
 }
-// Göl (balıkçı köyü): kıyısı dalgalı, kenara doğru saydamlaşır
+// Nehir (balıkçı köyü): köyün arkasından boydan boya geçer, kıyısı dalgalı (1.90.0; önceden küçük bir göldü)
 function koyGolMesh(W) {
-  const [x0, x1, z0, z1] = W, nx = 44, nz = 26, pos = [], col = [], ix = [];
+  const [x0, x1, z0, z1] = W, nx = 170, nz = 16, pos = [], col = [], ix = [];
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     const x = x0 + (x1 - x0) * i / nx, z = z0 + (z1 - z0) * j / nz, e = Math.min(x - x0, x1 - x, z - z0, z1 - z) - (sgNoise(x / 6, z / 6) - 0.5) * 4;
     pos.push(x, 0, z); col.push(1, 1, 1, koySS(0, 3.2, e) * 0.94);
@@ -16773,6 +16857,7 @@ function updateStatBar(me) {
     const days = Math.floor(me.food / foodNeed(p));
     setTxt('hudFood', me.test ? '∞' : (me.food || 0)); setTxt('hudFoodD', '(' + days + 'g)'); // 1.58.0: erzak sayısı artık güncellenir
     $('hudFoodD').className = days <= 3 ? 'neg' : '';
+    { const w = p.inS || uiSettle || editMode ? '' : atFord(p.x, p.z) ? '🏞 Sığ geçit: yavaş' : inForest(p.x, p.z) ? '🌲 Orman: yavaş' : ''; setTxt('terTxt', w); $('terTxt').classList.toggle('hidden', !w); } // 1.90.0: yavaşlatan arazi
     setTxt('hudSpd', mapSpeed(p).toFixed(1)); $('hudSpd').closest('span').title = `Harita hızı (${spdName(partyBaseSpd(p))}${overLoad(sl) ? ' · aşırı yük −%25' : ''})`; $('hudSpd').className = overLoad(sl) ? 'neg' : '';
   }
   setTxt('hudMorale', me.morale);
@@ -17588,20 +17673,40 @@ function bowArms(v, u, dt, rdy, bYb, p, xb) {
   }
   ikArm(v.armR, v.foreR, BOW_SR, Rt, pole, v.L1, v.L2); v.wristR.rotation.set(0, 0, 0);
 }
-// 1.80.0: yaya mızrak: [el x, omuza göre el y, el z, mızrağın yönü x y z, bel dönüşü, bel eğimi, adım]. Kalkanlıysa tek elle, değilse sol el de sapta.
+// 1.90.0: yaya mızrak baştan yapıldı. Kare: [el x, omuza göre el y, el z, mızrağın yönü x y z, bel dönüşü, bel eğimi, adım, sol elin sağ ele uzaklığı, hamle (diz)].
+// Saldırı kareleri: 0 yüklenme (ağırlık arka ayakta), 1 saplama (öne hamle), 2 geri çekiş. SPK: kalkanlı tek el, SPK2: iki el (sap sol avuçta kayar).
 const SPK = {
-  g: [-0.25, -0.35, 0.10, 0.05, 0.10, 1, -0.30, 0.06, 0],                                                                    // hazır: kalça yanında
-  1: [[-0.29, 0.20, -0.06, 0.09, -0.04, 1, -0.55, -0.06, -0.06], [-0.12, 0.15, 0.51, 0.02, -0.17, 1, 0.38, 0.26, 0.40]],      // omuz üstünden
-  2: [[-0.27, -0.33, -0.14, 0.07, 0.10, 1, -0.60, -0.04, -0.06], [-0.13, -0.10, 0.51, 0.02, 0.02, 1, 0.38, 0.20, 0.44]],      // alttan
-  w: [-0.27, 0.19, 0.02, 0.07, -0.08, 1, -0.28, 0.20, 0],                                                                    // kalkan duvarı: kalkanın üstünden
-  b: [-0.22, -0.16, 0.30, 0.80, 0.45, 0.30, -0.1, 0.05, 0],                                                                  // kalkansız blok: sapla karşılar
-  n: [-0.25, -0.60, 0.20, 0, 1, 0.03, 0, 0.02, 0]                                                                            // nöbet: mızrak dik
+  g: [-0.27, -0.33, 0.04, 0.07, 0.17, 1, -0.45, 0.10, 0, 0.5, 0.22],                                                          // hazır: yan duruş, uç göğüs hizasında
+  r: [-0.27, -0.30, 0.10, 0.06, 0.62, 1, -0.20, 0.10, 0, 0.5, 0],                                                             // koşarken uç yukarıda
+  1: [[-0.40, 0.16, -0.18, 0.12, -0.02, 1, -0.85, -0.12, -0.12, 0.5, -0.35], [-0.21, 0.12, 0.53, 0.07, -0.13, 1, 0.62, 0.30, 0.38, 0.5, 0.72], [-0.31, 0.08, -0.02, 0.10, 0.03, 1, -0.55, 0.02, 0.06, 0.5, 0.35]],   // omuz üstünden
+  2: [[-0.30, -0.31, -0.24, 0.10, 0.07, 1, -0.90, 0.02, -0.12, 0.5, -0.35], [-0.12, -0.13, 0.55, 0.03, 0.02, 1, 0.60, 0.26, 0.40, 0.5, 0.75], [-0.29, -0.32, -0.08, 0.08, 0.10, 1, -0.60, 0.08, 0.06, 0.5, 0.35]], // kalçadan
+  w: [-0.27, 0.19, 0.02, 0.07, -0.08, 1, -0.28, 0.20, 0, 0.5, 0],                                                             // kalkan duvarı: kalkanın üstünden
+  b: [-0.22, -0.16, 0.30, 0.80, 0.45, 0.30, -0.1, 0.05, 0, 0.5, 0.2],                                                         // kalkansız blok: sapla karşılar
+  n: [-0.25, -0.60, 0.20, 0, 1, 0.03, 0, 0.02, 0, 0.5, 0]                                                                     // nöbet: mızrak dik
+};
+const SPK2 = { ...SPK,
+  g: [-0.24, -0.38, -0.02, 0.22, 0.20, 1, -0.60, 0.12, 0, 0.62, 0.30],
+  r: [-0.20, -0.34, 0.08, 0.34, 0.62, 1, -0.25, 0.10, 0, 0.42, 0],
+  1: [[-0.32, 0.12, -0.22, 0.24, 0.0, 1, -0.95, -0.10, -0.12, 0.66, -0.35], [-0.06, 0.04, 0.46, 0.06, -0.13, 1, 0.42, 0.30, 0.40, 0.13, 0.75], [-0.28, 0.02, -0.06, 0.20, 0.05, 1, -0.65, 0.04, 0.06, 0.58, 0.40]],
+  2: [[-0.30, -0.34, -0.24, 0.24, 0.08, 1, -0.98, 0.04, -0.12, 0.68, -0.35], [-0.05, -0.16, 0.46, 0.06, 0.03, 1, 0.40, 0.26, 0.42, 0.13, 0.8], [-0.27, -0.36, -0.10, 0.22, 0.12, 1, -0.70, 0.10, 0.06, 0.60, 0.40]]
+};
+// at üstünde kargı: sap koltuk altında, uç atın boynunun solundan hedefe
+const SPKM = { ...SPK,
+  g: [-0.31, -0.27, 0.05, 0.13, 0.03, 1, -0.28, 0.06, 0, 0.5, 0],
+  1: [[-0.40, 0.18, -0.18, 0.13, -0.10, 1, -0.70, -0.10, 0, 0.5, 0], [-0.22, 0.05, 0.52, 0.06, -0.30, 1, 0.45, 0.30, 0, 0.5, 0], [-0.33, 0.02, 0, 0.12, -0.05, 1, -0.45, 0.04, 0, 0.5, 0]],
+  2: [[-0.33, -0.23, -0.24, 0.13, 0, 1, -0.75, 0, 0, 0.5, 0], [-0.18, -0.08, 0.55, 0.06, -0.14, 1, 0.45, 0.28, 0, 0.5, 0], [-0.32, -0.24, -0.04, 0.13, 0, 1, -0.45, 0.06, 0, 0.5, 0]]
 };
 function spearPose(v, u, dt, K, md, S = SPK) {
-  const T = S[md], q = v.spP || (v.spP = [...T]);
-  if (!K) { const k = Math.min(1, dt * 11); for (let i = 0; i < 9; i++) q[i] += (T[i] - q[i]) * k; return q; }
-  const F = S === SPK ? SPK[u.atk <= 2 ? 1 : 2] : S[u.atk] || S[1], t = u.atkT || 0, S2 = ATK_STRIKE + 0.06;
-  return t < ATK_WIND ? lerpA(q, F[0], smooth(t / ATK_WIND)) : t < S2 ? pozAra(F, easeOut((t - ATK_WIND) / (S2 - ATK_WIND))) : lerpA(F[1], q, smooth((t - S2) / (ATK_END - S2)));
+  const T = S[md], n = T.length, q = v.spP && v.spP.length === n ? v.spP : (v.spP = [...T]);
+  if (!K) { const k = Math.min(1, dt * 11); for (let i = 0; i < n; i++) q[i] += (T[i] - q[i]) * k; return q; }
+  const t = u.atkT || 0, S2 = ATK_STRIKE + 0.06;
+  if (S === IKI) { const F = S[u.atk] || S[1]; return t < ATK_WIND ? lerpA(q, F[0], smooth(t / ATK_WIND)) : t < S2 ? pozAra(F, easeOut((t - ATK_WIND) / (S2 - ATK_WIND))) : lerpA(F[1], q, smooth((t - S2) / (ATK_END - S2))); }
+  const F = S[u.atk <= 2 ? 1 : 2], w = ATK_WIND - 0.09, a = ATK_WIND - 0.02, r1 = ATK_STRIKE + 0.05, r2 = r1 + 0.17;
+  if (t < w) return lerpA(q, F[0], smooth(t / w));
+  if (t < a) return lerpA(F[0], F[1], -0.06 * Math.sin((t - w) / (a - w) * Math.PI / 2)); // fırlamadan önce bir an daha gerilir
+  if (t < ATK_STRIKE) { const k = (t - a) / (ATK_STRIKE - a); return lerpA(F[0], F[1], -0.06 + 1.06 * (1 - (1 - k) ** 2.2)); }
+  if (t < r1) return F[1];
+  return t < r2 ? lerpA(F[1], F[2], smooth((t - r1) / (r2 - r1))) : lerpA(F[2], q, smooth((t - r2) / (ATK_END - r2)));
 }
 // iki kare arası; üçüncü kare varsa savuruş onun üstünden geçer (yatay vuruşlar gövdenin önünden dolanır)
 const pozAra = (F, k) => !F[2] ? lerpA(F[0], F[1], k) : k < 0.5 ? lerpA(F[0], F[2], k * 2) : lerpA(F[2], F[1], k * 2 - 1);
@@ -17626,11 +17731,12 @@ function swordArms(v, P, ap, e, bn) {
   v.wristR.quaternion.copy(_wq[1].copy(v.armR.quaternion).multiply(v.foreR.quaternion).invert()).multiply(_wq[2]);
   ikArm(v.armL, v.foreL, BOW_SL, _w[6].copy(H).addScaledVector(D, v.two ? -0.13 : -0.095), _w[7].set(0.8, py, -0.2), v.L1, v.L2);
 }
+const _YU = new THREE.Vector3(0, 1, 0);
 function spearArms(v, P, ap, sal, two) {
-  const y0 = shoulders(v), H = _w[0].set(P[0], y0 + P[1], P[2] + sal), D = _w[1].set(P[3], P[4] + ap, P[5]).normalize().applyQuaternion(_wq[0].copy(v.upper.quaternion).invert());
+  const y0 = shoulders(v), H = _w[0].set(P[0], y0 + P[1], P[2] + sal), D = _w[1].set(P[3], P[4] + ap, P[5]).normalize().applyAxisAngle(_YU, v.spY || 0).applyQuaternion(_wq[0].copy(v.upper.quaternion).invert()); // spY: kalçanın dönüşü ve atta nişan
   ikArm(v.armR, v.foreR, BOW_SR, H, _w[2].set(-0.75, P[1] > 0 ? 0.1 : -0.35, -0.65), v.L1, v.L2);
   v.wristR.quaternion.setFromUnitVectors(_DN, _w[3].copy(D).applyQuaternion(_wq[1].copy(v.armR.quaternion).multiply(v.foreR.quaternion).invert()));
-  if (two) ikArm(v.armL, v.foreL, BOW_SL, _w[4].copy(H).addScaledVector(D, 0.46), POLE_BL, v.L1, v.L2);
+  if (two) ikArm(v.armL, v.foreL, BOW_SL, _w[4].copy(H).addScaledVector(D, reachAlong(H, D, BOW_SL, ((v.L1 || 0.32) + (v.L2 || 0.32)) * 0.96, P[9] ?? 0.46)), POLE_BL, v.L1, v.L2); // sap sol avuçta kayar
 }
 // 1.20: diz çöken mızrakçı — sağ el kalçada, mızrak ileri-yukarı (dibi yerde); kalkansızsa sol el mızrağı önden tutar
 const BR_D = new THREE.Vector3(0.05, 0.85, 0.6).normalize(), BR_R = new THREE.Vector3(-0.2, 0.02, 0.2), POLE_BR = new THREE.Vector3(-1, -0.2, -0.4), POLE_BL = new THREE.Vector3(0.6, -1, 0);
@@ -17731,7 +17837,7 @@ function poseSoldier(v, u, dt, yaw) {
   const run = mounted ? 0 : Math.min(1, v.spd / 4.5), still = mounted ? 0 : 1 - Math.min(1, v.spd / 1.6), gait = mounted ? 0 : Math.min(1, v.spd / 3);
 
   // Sağ kol ve gövde: hazır duruştan saldırı karelerine
-  const lance = v.spear && mounted, shOn = v.hasSh && !v.shDrop && !v.stSh, spr = v.spear && !mounted && !u.rout && !rngOn && !v.stSw,
+  const lance = v.spear && mounted, shOn = v.hasSh && !v.shDrop && !v.stSh, spr = v.spear && !u.rout && !rngOn && !v.stSw,
     iki = u.player >= 0 && !v.spear && !mounted && !rngOn && !v.stSw && !v.civ && !shOn; // spr: 1.80.0 yaya mızrakçı (spearPose), iki: komutanın iki elle kılıcı
   let pose = lance ? GUARD_L : v.spear ? GUARD_S : GUARD;
   const K = !rngOn && u.atk && u.atk !== 6 ? (lance ? SWK.l : SWK[v.spear ? 4 : u.atk]) : null;
@@ -17747,7 +17853,7 @@ function poseSoldier(v, u, dt, yaw) {
     const z = SWZ[u.atk], t = u.atkT || 0, S2 = ATK_STRIKE + 0.06;
     sz = t < ATK_WIND ? z[0] * smooth(t / ATK_WIND) : t < S2 ? lerp(z[0], z[1], easeOut((t - ATK_WIND) / (S2 - ATK_WIND))) : z[1] * (1 - smooth((t - S2) / (ATK_END - S2)));
   }
-  if (K && !lance) { // 1.22: kılıç bakılan yüksekliğe iner — yukarı bakınca yüksekten, aşağı bakınca alçaktan
+  if (K && (!lance || spr)) { // 1.22: kılıç bakılan yüksekliğe iner — yukarı bakınca yüksekten, aşağı bakınca alçaktan
     const ap = clamp(u.id === myId && u.player >= 0 ? aimPitch : (u.ap || 0), -0.55, 0.6), t = u.atkT || 0;
     const k = t < ATK_WIND ? smooth(t / ATK_WIND) * 0.5 : t < ATK_STRIKE + 0.06 ? 1 : 1 - smooth((t - ATK_STRIKE - 0.06) / (ATK_END - ATK_STRIKE - 0.06));
     sx -= ap * 0.75 * k; bX -= ap * (mounted ? 0.3 : 0.35) * k; el -= Math.max(0, -ap) * 0.25 * k;
@@ -17766,8 +17872,8 @@ function poseSoldier(v, u, dt, yaw) {
   if (iki && u.atk !== 6) { sp = spearPose(v, u, dt, K, u.block ? 'b' + (u.bd || 0) : 'g', IKI); bY = sp[6]; bX = sp[7]; st = sp[8]; }
   if (spr) {
     const wg = !K && !u.block && !wallUp && u.atk !== 6 && siegeState.walk && u.walkG && !u.arena;
-    sp = spearPose(v, u, dt, K, wg ? 'n' : wallUp ? 'w' : u.block && !shOn ? 'b' : 'g'); bY = sp[6]; bX = sp[7]; st = sp[8];
-    lx = -0.48; ly = -0.08 - bY * 0.8; le = -0.85;
+    sp = spearPose(v, u, dt, K, wg ? 'n' : wallUp ? 'w' : u.block && !shOn ? 'b' : run > 0.75 && !u.block ? 'r' : 'g', mounted ? SPKM : shOn ? SPK : SPK2); bY = sp[6]; bX = sp[7]; st = sp[8];
+    const ln = Math.max(0, sp[10]); if (!mounted) { lx = -0.52 + 0.14 * ln; ly = -0.08 - bY * 0.72; le = -0.92 + 0.12 * ln; } // kalkan yüklenirken önde, saplarken hafif açılır
   }
   if (wallUp) { lx = -1.2; ly = -0.22; le = -0.5; if (!sp) bX += 0.2; sx = -1.0; sy = -0.35; el = -0.9; wr = -0.2; } // 1.14: kalkan duvarı — kalkan omuz hizasında, kılıç kalkanın üstünden
   else if (u.block) {
@@ -17845,14 +17951,16 @@ function poseSoldier(v, u, dt, yaw) {
   // 1.17: atlıda gövdenin nişana dönüşü yumuşak (arkaya bakınca bir anda öbür yana atlamaz)
   const aoT = mounted ? clamp(angDiff(u.aim, yaw), rngOn ? -2.2 : -1.3, rngOn ? 2.2 : 1.3) : 0;
   v.aOff = (v.aOff || 0) + (aoT - (v.aOff || 0)) * Math.min(1, dt * 9);
-  const kal = rngOn && !mounted ? (xb ? 0.15 : 0.65) * v.rdy * (1 - gait) : 0; // 1.80.0: nişan alan okçunun kalçası da yan döner, bel burulmaz
+  const kal = rngOn && !mounted ? (xb ? 0.15 : 0.65) * v.rdy * (1 - gait) : sp && !iki && !mounted ? clamp(-bY * 0.55, -0.12, 0.45) * (1 - gait) : 0; // 1.90.0: mızrakçının kalçası da yan durur, saplarken döner
+  v.spY = kal + (mounted ? v.aOff : 0);
+  const lng = sp && !iki ? sp[10] * (1 - gait) : 0; // 1.80.0: nişan alan okçunun kalçası da yan döner, bel burulmaz
   U.rotation.set(bX + breath, bY + v.aOff + kal, hs * 0.32 + lean);
   Hd.rotation.set(-bX * 0.45 - hb * 0.35, rngOn ? -bYb * 0.95 : -bY * 0.4, hs * 0.2);
   if (rngOn) bowArms(v, u, dt, v.rdy, bYb, bP, xb);
   if (sp) { // mızrak omuz üstündeyken ve saplarken bakılan yüksekliğe döner
     const ap = clamp(u.id === myId && u.player >= 0 ? aimPitch : (u.ap || 0), -0.5, 0.5), bn = v.bncT !== undefined && v.bncT < 0.4 ? Math.exp(-v.bncT * 9) : 0;
     if (iki) { const t = u.atkT || 0; v.agz = (v.agz || 0) + ((K && (u.atk === 2 || u.atk === 3) && t > 0.2 && t < 0.9 ? 1 : 0) - (v.agz || 0)) * Math.min(1, dt * 14); swordArms(v, sp, K ? ap * 0.6 : 0, v.agz, bn); }
-    else spearArms(v, sp, K ? ap * 0.6 : 0, (K ? 0 : Math.sin(v.walk) * 0.05 * run) - 0.22 * bn, !shOn && u.atk !== 6);
+    else spearArms(v, sp, K ? ap * 0.6 : 0, (K ? 0 : Math.sin(v.walk) * 0.05 * run) - 0.22 * bn, !shOn && !mounted && u.atk !== 6);
   }
   if (v.brS > 0.01 && !rngOn) braceArms(v, v.brS, !shOn);
   if (u.rout && !mounted) { // 1.20: kaçarken arkasına bakar
@@ -17874,6 +17982,7 @@ function poseSoldier(v, u, dt, yaw) {
   let tL = sw * A * fc - 0.26 * still - 0.38 * kick, tR = -sw * A * fc + 0.2 * still + 0.32 * kick;
   let kL = (0.12 + Math.max(0, -Math.cos(w) * dirS) * 0.95) * gait + 0.28 * still + 0.3 * kick;
   let kR = (0.12 + Math.max(0, Math.cos(w) * dirS) * 0.95) * gait + 0.24 * still + 0.18 * kick;
+  if (lng) { const q = Math.max(0, lng), g = Math.max(0, -lng); tL -= 0.42 * q - 0.14 * g; kL += 0.52 * q - 0.12 * g; tR += 0.12 * q - 0.30 * g; kR += 0.42 * g - 0.10 * q; } // öne hamle: ön diz kırılır, arka bacak gerilir; yüklenirken tersi
   if (u.block) { kL += 0.15; kR += 0.15; }
   if (wallUp) { tL -= 0.25; tR += 0.25; kL += 0.35; kR += 0.4; }
   if (v.kdS > 0) { const q = v.kdS; tL -= 0.6 * q; tR -= 0.3 * q; kL += 0.9 * q; kR += 0.5 * q; } // 1.16: yerdeyken dizler kalkık
@@ -19418,7 +19527,8 @@ const VILLAGE_STOP = 6.8;
 // Girişin yeri: kale/şehirde kapının önü, köyde geldiğin yön
 function entryPoint(s, from) {
   if (s.type !== 'village') { const D = seatDims(s); return seatW(s, D, 0, D.Rz + 1.8); }
-  const a = from ? Math.atan2(from.x - s.x, from.z - s.z) : 0;
+  let a = from ? Math.atan2(from.x - s.x, from.z - s.z) : 0;
+  if (s.kiyi) { const k = s.kiyi.yaw + Math.PI, d = from ? angDiff(a, k) : 0; a = k + clamp(d, -1.2, 1.2); if (!wet(s.x + Math.sin(a) * VILLAGE_STOP, s.z + Math.cos(a) * VILLAGE_STOP)) return [s.x + Math.sin(a) * VILLAGE_STOP, s.z + Math.cos(a) * VILLAGE_STOP]; } // kıyı köyüne kara tarafından girilir
   for (const off of [0, 0.8, -0.8, 1.6, -1.6, Math.PI]) {
     const x = s.x + Math.sin(a + off) * VILLAGE_STOP, z = s.z + Math.cos(a + off) * VILLAGE_STOP;
     if (!wet(x, z)) return [x, z];
@@ -22375,25 +22485,28 @@ function edStyleOptions(type) {
   if (type === 'village') for (const j of WORLD_VILLAGE_JOBS) if (MODELS['Village_' + j]) opts.push(['Village_' + j, ED_JOB_TR[j] + ' köyü']);
   return opts;
 }
-function edFake(e) { return { id: e.id, type: e.type, k: e.k, owner: e.k, x: e.x, z: e.z, name: e.name, style: e.st || undefined, yaw: e.r, nf: e.nf }; }
+// balıkçı köyü düzenleyicide de kıyıya oturur (1.90.0)
+function edKiyi(e) { const s = edFake(e); if (!balikciMi(s)) return null; const k = kiyiBul(e.x, e.z, ED.list.filter(o => o !== e)); return k && { x: k.x, z: k.z, kiyi: { yaw: k.yaw, y: k.y } }; }
+function edFake(e) { return { kiyi: e.kiyi, id: e.id, type: e.type, k: e.k, owner: e.k, x: e.x, z: e.z, name: e.name, style: e.st || undefined, yaw: e.r, nf: e.nf }; }
 const edYaw = e => Number.isFinite(e.r) ? e.r : worldModelYaw(edFake(e));
 const edDeg = e => Math.round((((edYaw(e) % TAU) + TAU) % TAU) * 180 / Math.PI) % 360;
 const edDegText = e => edDeg(e) + '°' + (Number.isFinite(e.r) ? '' : ' (otomatik)');
 function edBuild(e) {
   const old = ED.mesh.get(e); if (old) { worldDecorGroup.remove(old); old.traverse(o => { if (o.userData.own) o.geometry.dispose(); }); }
   delete villageJobCache[e.id];
+  if (e.type === 'village') { const k = e.kiyi && e.kx === e.x && e.kz === e.z ? null : edKiyi(e); if (k) { Object.assign(e, k); e.kx = e.x; e.kz = e.z; } else if (!(e.kx === e.x && e.kz === e.z)) e.kiyi = undefined; }
   let m = makeWorldSettlementModel(edFake(e));
   if (!m) { // model yoksa basit bir kutu
     m = new THREE.Mesh(new THREE.BoxGeometry(16, 8, 16), new THREE.MeshStandardMaterial({ color: ownerCol(e.k) })); m.position.y = 4;
     const g = new THREE.Group(); g.add(m); m = g;
   }
-  m.position.set(e.x, m.userData.y0 ?? HW(e.x, e.z), e.z);
+  m.position.set(e.x + (m.userData.dx || 0), m.userData.y0 ?? HW(e.x, e.z), e.z + (m.userData.dz || 0));
   worldDecorGroup.add(m); ED.mesh.set(e, m);
 }
 function edCounts() { const c = { city: 0, castle: 0, village: 0 }; for (const e of ED.list) c[e.type]++; return c; }
 function edCanPlace(x, z, self) {
   if (Math.max(Math.abs(x), Math.abs(z)) > 1260) return 'Haritanın kenarına yerleşke kurulmaz.';
-  if (rivNear0(x, z).d < 36) return 'Nehire çok yakın.';
+  if (rivNear0(x, z).d < (self && self.type === 'village' ? 16 : 36)) return 'Nehire çok yakın.';
   if (inMountain(x, z, 4)) return 'Geçilemez dağ zirvesi.';
   for (const o of ED.list) if (o !== self && Math.hypot(o.x - x, o.z - z) < (o.type === 'village' || (self && self.type === 'village') ? 30 : 60)) return 'Başka bir yerleşkeye çok yakın.';
   return '';
@@ -22568,7 +22681,7 @@ async function edEnter() {
   $('hamMenu').classList.add('hidden');
   await edLoadSloped();
   if (editMode || gameState !== 'world') return;
-  ED.list = SETTLEMENTS.map(s => ({ id: s.id, type: s.type, k: s.k, x: s.x, z: s.z, name: s.name, st: s.style || null, r: Number.isFinite(s.yaw) ? s.yaw : undefined, nf: s.nf ? 1 : undefined, pid: s.parentId }));
+  ED.list = SETTLEMENTS.map(s => ({ id: s.id, type: s.type, k: s.k, x: s.x, z: s.z, name: s.name, st: s.style || null, r: Number.isFinite(s.yaw) ? s.yaw : undefined, nf: s.nf ? 1 : undefined, pid: s.parentId, kiyi: s.kiyi, kx: s.kiyi && s.x, kz: s.kiyi && s.z }));
   ED.nextId = Math.max(200, ...ED.list.map(e => e.id + 1)); ED.sel = null; ED.tool = 'sel'; ED.newK = 1;
   for (const s of SETTLEMENTS) if (s.mesh) s.mesh.visible = false;
   ED.mesh.clear(); for (const e of ED.list) edBuild(e);

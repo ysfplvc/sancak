@@ -18,6 +18,7 @@ function updateStatBar(me) {
     const days = Math.floor(me.food / foodNeed(p));
     setTxt('hudFood', me.test ? '∞' : (me.food || 0)); setTxt('hudFoodD', '(' + days + 'g)'); // 1.58.0: erzak sayısı artık güncellenir
     $('hudFoodD').className = days <= 3 ? 'neg' : '';
+    { const w = p.inS || uiSettle || editMode ? '' : atFord(p.x, p.z) ? '🏞️ Sığ geçit: yavaş' : inForest(p.x, p.z) ? '🌲 Orman: yavaş' : ''; setTxt('terTxt', w); $('terTxt').classList.toggle('hidden', !w); } // 1.90.0: yavaşlatan arazi
     setTxt('hudSpd', mapSpeed(p).toFixed(1)); $('hudSpd').closest('span').title = `Harita hızı (${spdName(partyBaseSpd(p))}${overLoad(sl) ? ' · aşırı yük −%25' : ''})`; $('hudSpd').className = overLoad(sl) ? 'neg' : '';
   }
   setTxt('hudMorale', me.morale);

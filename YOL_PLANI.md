@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 26 Aralık 2026 · Şu anki sürüm: 1.89.0 (hazır, yayın onayı bekliyor; yayında 1.81.0) · Sıradaki: 1.90.0 arazi ve balıkçı köyleri*
+*Son güncelleme: 26 Aralık 2026 · Şu anki sürüm: 1.90.0 (hazır, yayın onayı bekliyor; yayında 1.81.0) · Sıradaki: 1.91.0 yeni lordlar ve toprak dağıtımı*
 
 ## Temel kararlar
 
@@ -54,7 +54,8 @@
 - ✅ 1.87.1: Bilgi şeridi tek satır, adsız; ikinci satır sağdaki düğmeyle açılır. İtibar yeniden "Nüfuz".
 - ✅ 1.88.0: Her pencerede sabit X; Komutan, Teçhizat ve Birlik ayrı pencereler; komutan teçhizatı yoldaş ekranı gibi; klan sırası; Krallığım penceresi ve yasalar; birlik ağacı, kademeler ve düğme açıklamaları ansiklopedide; bilgi şeridinin çerçevesi.
 - ✅ 1.89.0: Seviyeyle büyüyen çanta (20 + her seviyede 1), dokununca açılan bilgi kutusu, slotlu yük penceresi; konuşmada düğmeler yalın, şartı karşı taraf söyler; muhtar ve komutanla görüşme, görevi kabul/ret; kendiliğinden gelen casus raporu; kuşatmada kaleyi teslim isteme.
-- 🔜 1.90.0 arazi ve balıkçı köyleri · 1.91.0 yeni lordlar ve toprak dağıtımı.
+- ✅ 1.90.0: Balıkçı köyleri nehir kıyısında, iskele suda; ağaçlar yalnız ormanlarda ve orman (ağaçlı yamaçlar da) yavaşlatır, "Orman: yavaş" etiketi; savaştaki dere boydan boya; mızrak hareketi yenilendi.
+- 🔜 1.91.0 yeni lordlar ve toprak dağıtımı.
 - 🟡 Gerçek telefonda denenmedi.
 - 🟡 Oyuncunun kendi Teçhizat sekmesi eski liste düzeninde; istenirse o da resimli kareye çevrilir.
 
