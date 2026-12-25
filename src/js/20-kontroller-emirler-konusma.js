@@ -528,7 +528,7 @@ function renderTalk() {
     if (L.cu) { const v = cuTalkView(ms, L); ({ title, role, text, info } = v); btn.push(...v.btn); } else {
     const hostile = hostileLord(L, ms), own = L.k === 0, liege = !isNemesis(L) && L.k > 0 && (ps.sworn === L.k || ps.merc === L.k);
     const r = lrel(ms, L.id), sur = L.inS && p.inS !== L.inS ? SETTLEMENTS.find(x => x.id === L.inS - 1) : null; // sur: lord surların ardında, sen dışarıdasın
-    title = `🛡️ ${L.n}`; { const ld = landsOf(L).map(s => s.name).join(', '); role = `${L.k < 0 ? 'Bağımsız lord' : `Lord · ${KINGDOMS[L.k].n}`}${ld ? ` · ${ld} beyi` : L.k < 0 ? '' : ' · toprağı yok'} · ${perTag(L)}`; }
+    title = `🛡️ ${L.n}`; { const ld = landsOf(L).map(s => s.name).join(', '), vl = vilLands(L).length; role = `${L.k < 0 ? 'Bağımsız lord' : `Lord · ${KINGDOMS[L.k].n}`}${ld ? ` · ${ld} beyi` : ''}${vl ? ` · ${vl} köyü var` : ld || L.k < 0 ? '' : ' · toprağı yok'}${L.k > 0 && lordKr(L) <= SULK_KR ? ' · 😠 kralına küskün' : ''} · ${perTag(L)}`; }
     info = [['Krallık', `<span style="color:${txCol(ownerCol(L.k))}">${KINGDOMS[L.k].n}</span>`], ['Asker', L.count !== undefined ? L.count : partyCount(L)], ...(L.k === 0 ? [['Güç', '⚡' + L.power]] : []),
       ['İlişki', `<span style="color:${r < 0 ? 'var(--kir)' : r > 0 ? 'var(--green)' : 'inherit'}">${r > 0 ? '+' : ''}${r}</span>`]];
     text = '“' + (isNemesis(L) ? 'Demek Yeşilova\'dan bir kişi sağ çıkmış. Bu hatayı bugün düzeltirim!' : hostile ? sur ? 'Surlarımın ardındayım. Ne diyeceksen oradan söyle!' : 'Yolumdan çekil, yoksa kılıçlarımız konuşur!' : r >= 30 ? 'Hoş geldin dostum. Ne var ne yok?' : r < 0 ? 'Seni pek sevmem ama dinliyorum. Söyle.' : 'Selam komutan. Ne istiyorsun?') + '”';

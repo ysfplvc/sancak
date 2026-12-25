@@ -1,7 +1,7 @@
 // ---------- 1.81.0: LORD EKONOMİSİ — KESE, GELİR, ASKER TOPLAMA, GARNİZON TALİMİ ----------
 // Garnizonlar hiçbir yerde kendiliğinden dolmaz: içinde yalnız bir lordun, kralın ya da oyuncunun bıraktığı asker olur.
 // Lord orduyu oyuncu gibi kurar: köyden parayla acemi alır, maaş öder, talim ve savaşla terfi ettirir.
-//   s.bey : kale ya da şehrin beyinin kimliği (-1: yok, yer doğrudan krala ya da oyuncuya bağlı)
+//   s.bey : yerin beyinin kimliği (-1, -2: yok, yer doğrudan krala ya da oyuncuya bağlı); 1.91.0: köyün de ayrı lordu olur (08b)
 //   s.gtx : garnizonun tür başına talim deneyimi · L.g : lordun kesesi · L.xp / L.bx : talim ve savaş deneyimi
 //   worldState.ktr : kralların hazinesi · L.k === -1 : bağımsız lord (12h)
 KINGDOMS[-1] = { n: 'Bağımsız', c: '#c9b48a' };
@@ -25,7 +25,6 @@ function beyOf(s) {
   return L && L.k === s.owner ? L : null;
 }
 const landsOf = L => SETTLEMENTS.filter(s => isSeat(s) && s.bey === L.id && s.owner === L.k && !s.fief);
-function setBey(s, L) { s.bey = L ? L.id : -1; if (L) { const h = SETTLEMENTS.find(x => x.id === L.home); if (!h || h.bey !== L.id) L.home = s.id; } }
 // Yeni sefer ve eski kayıt: beyler lordların evlerinden kurulur
 function initBeys() {
   for (const s of SETTLEMENTS) if (isSeat(s) && s.bey === undefined) {
@@ -38,16 +37,8 @@ function initBeys() {
     lordEco(L);
     if (L.npc === undefined && L.k === 0 && L.id >= 100) { const i = NPC_DEFS.findIndex((d, q) => d[0] === L.n && cmpIsLord(q)); if (i >= 0) L.npc = i; } // eski kayıttaki yoldaş beyler
   }
-  for (const k of AI_KS) seatLandless(k);
-}
-// Yapay zekâ kralı, beyi olmayan yerlerini topraksız lordlarına verir (kendi oturduğu yer hariç)
-function seatLandless(k) {
-  for (const s of kingdomSeats(k)) {
-    if (s.fief || beyOf(s) || kingSeat(k) === s) continue;
-    const L = worldState.lords.filter(l => l.k === k && !l.pr && !l.cu && !landsOf(l).length).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0];
-    if (!L) return;
-    s.bey = L.id; L.home = s.id;
-  }
+  for (const v of SETTLEMENTS) if (!isSeat(v) && v.bey === undefined) { v.bey = -1; const B = v.owner === 0 && !v.fief && beyOf(vilSeat(v)); if (B) v.bey = B.id; } // eski kayıtta kendi beylerin köylerini korur
+  for (const k of AI_KS) settleAll(k); // 1.91.0: kalan yerler ve köyler tek tek (08b)
 }
 // ---- Yoldaş beylerin meslek etkileri (yerleşik lordda etki yok) ----
 const BEY_FX = {
@@ -74,16 +65,17 @@ function beyFxTxt(d) { // [artı, eksi]
 }
 // ---- Gelir ----
 const vilsOf = s => s._vils || (s._vils = SETTLEMENTS.filter(v => v.type === 'village' && vilSeat(v) === s));
-const vilInc = s => vilsOf(s).reduce((a, v) => a + (v.owner === s.owner && !v.fief && !(v.raid > 0) ? FIEF_INC.village : 0), 0);
-const seatGross = s => (SEAT_INC[s.type] + vilInc(s)) * (1 + beyFx(beyOf(s)).inc) * (s.owner === 0 ? taxMul() : 1);
+// 1.91.0: her yerin geliri ayrıdır; köyünki kaleye değil köyün kendi lorduna (yoksa hükümdara) gider
+const plcGross = s => s.raid > 0 && !isSeat(s) ? 0 : plcVal(s) * (1 + beyFx(plcLord(s)).inc) * (s.owner === 0 ? taxMul() : 1);
 // Oyuncunun günlük hesabı: beyi olmayan yerlerin geliri ve garnizon maaşı, beylerden gelen pay, tımarlar
 function playerLedger(slot) {
   const o = { seat: 0, vil: 0, tax: 0, fief: 0, gar: 0, gn: 0 }, sh = mode === 'solo' ? (slot ? 0 : 1) : 0.5;
   for (const s of SETTLEMENTS) {
     if (s.fief === slot + 1) { if (!(s.type === 'village' && s.raid > 0)) o.fief += FIEF_INC[s.type]; if (isSeat(s)) { o.gar += garWage(s); o.gn += rosterTotal(s.gar || {}); } continue; }
-    if (!isSeat(s) || s.owner !== 0 || s.fief) continue;
-    if (beyOf(s)) { o.tax += seatGross(s) * BEY_TAX * sh; continue; }
-    o.seat += SEAT_INC[s.type] * taxMul() * sh; o.vil += vilInc(s) * taxMul() * sh; o.gar += garWage(s) * sh; o.gn += rosterTotal(s.gar || {});
+    if (s.owner !== 0) continue;
+    if (plcLord(s)) { o.tax += plcGross(s) * BEY_TAX * sh; continue; }
+    if (!isSeat(s)) { o.vil += plcGross(s) * sh; continue; }
+    o.seat += plcGross(s) * sh; o.gar += garWage(s) * sh; o.gn += rosterTotal(s.gar || {});
   }
   for (const k in o) o[k] = r2(o[k]);
   return o;
@@ -97,7 +89,7 @@ function promoTo(k, kd) {
 // ---- Gönüllü toplama: köydeki gönüllülerin yarısı hep kalır ("Feodal hizmet" yasasında oyuncunun lordları hepsini alır) ----
 const feudal = L => L.k === 0 && worldState.realm && law().rec === 2;
 const spareVol = (s, L) => s.raid > 0 || s.bs || !s.pool ? 0 : s.pool.length - (feudal(L) ? 0 : Math.ceil(s.maxStock / 2));
-const wantRec = L => partyCount(L) < LORD_MAX && (L.g || 0) >= 80;
+const wantRec = L => partyCount(L) < lordCap(L) && (L.g || 0) >= 80;
 function lordHire(L, s) {
   if (!wantRec(L) || spareVol(s, L) <= 0) return false;
   const i = Math.floor(Math.random() * s.pool.length), k = s.pool[i], c = Math.round((VOL_PRICE[k] || 20) * (feudal(L) ? 0.6 : 1));
@@ -128,11 +120,10 @@ function leaveGar(L, s, n = clamp(Math.round(partyCount(L) / 3), 3, 12)) {
   for (const k of ALL_TROOP_KEYS.slice().sort((a, b) => TROOP_TYPES[a].tier - TROOP_TYPES[b].tier)) while (n > 0 && L.roster[k] > 0 && partyCount(L) > LORD_GUARD) { L.roster[k]--; s.gar[k] = (s.gar[k] || 0) + 1; n--; }
   L.power = calcRosterPower(L.roster, 75);
 }
-// Yapay zekâ krallığının aldığı yer kime verilir: alanın bir yeri varsa önce topraksız lorda
+// 1.91.0: fethedilen yerin ve köylerinin sahibini kral sonraki günlerde seçer; alan lordun hakkı kayda geçer (08b)
 function awardSeat(s, L) {
   if (L.k <= 0) return;
-  const poor = worldState.lords.find(o => o !== L && o.k === L.k && !o.pr && !landsOf(o).length);
-  if (!landsOf(L).length || (!poor && landsOf(L).length < 2)) setBey(s, L); else if (poor) { s.bey = poor.id; poor.home = s.id; } else s.bey = -1;
+  (worldState.cb || (worldState.cb = {}))[s.id] = [L.id, worldState.day || 0]; L.mr = (L.mr || 0) + 8;
 }
 // ---- Gün sonu (ev sahibinde, 09'daki günlük döngüden) ----
 const drop1 = r => { const k = ALL_TROOP_KEYS.filter(q => r[q] > 0).sort((a, b) => TROOP_TYPES[a].tier - TROOP_TYPES[b].tier)[0]; if (k) r[k]--; };
@@ -182,18 +173,22 @@ function crownDay(k) {
     }
   }
   if (W.ktr[k] > 700) { const L = W.lords.filter(l => l.k === k && !l.pr && l.g < (W.ktr[k] > 2000 ? 900 : 200)).sort((a, b) => a.g - b.g)[0]; if (L) { W.ktr[k] -= 150; L.g += 150; } }
-  W.ktr[k] = Math.min(6000, Math.round(W.ktr[k])); seatLandless(k);
+  W.ktr[k] = Math.min(6000, Math.round(W.ktr[k])); landDay(k);
 }
 function economyDay() {
   const W = worldState; if (!Array.isArray(W.ktr)) W.ktr = kArr(400);
   for (const L of W.lords) lordEco(L);
   for (const s of SETTLEMENTS) {
-    if (!isSeat(s)) continue;
-    const B = beyOf(s), g = seatGross(s);
+    const B = plcLord(s), g = plcGross(s);
+    if (!isSeat(s)) { // 1.91.0: köy geliri (oyuncunun kendi köyleri aşağıda, tımar köyler fiefTick'te)
+      if (B) { B.g += g * (1 - BEY_TAX); if (s.owner > 0) W.ktr[s.owner] += g * BEY_TAX; const fr = beyFx(B).rel; if (fr && W.day % Math.abs(fr) === 0) addSRel(s, Math.sign(fr)); }
+      else if (s.owner > 0 && !s.fief) W.ktr[s.owner] += g;
+      continue;
+    }
     if (B) {
       B.g += g * (1 - BEY_TAX) - garWage(s); if (s.owner > 0) W.ktr[s.owner] += g * BEY_TAX;
       if (B.g < -40 && rosterTotal(s.gar) > 0) drop1(s.gar);
-      const fr = beyFx(B).rel; if (fr && W.day % Math.abs(fr) === 0) for (const q of [s, ...vilsOf(s)]) addSRel(q, Math.sign(fr));
+      const fr = beyFx(B).rel; if (fr && W.day % Math.abs(fr) === 0) addSRel(s, Math.sign(fr));
     } else if (s.owner > 0 && !s.fief) { W.ktr[s.owner] += g - garWage(s); if (W.ktr[s.owner] < 0) { W.ktr[s.owner] = 0; if (rosterTotal(s.gar) > 6) drop1(s.gar); } }
     drillGar(s, B);
   }

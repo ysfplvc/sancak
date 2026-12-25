@@ -1,7 +1,7 @@
 // ---------- 1.81.0: BEY ATAMA, GÖREVDEN ALMA, KRALLIKTAN ATMA, BAĞIMSIZ LORDLAR, BAĞIŞ ----------
 // Atama bedavadır. Bey adayı: krallığına katılmış lordlar ve yanındaki yoldaşlar.
 // Yoldaş bey görevden alınır (yanına döner; soyluysa ilişki −10). Yerleşik lordun elinden toprak alınmaz: toprak için krallıktan atmak gerekir.
-const NOBLE_DROP = 10, EXPEL_REL = 50, EXPEL_REST = 5, LEAVE_REL = -40, INDEP_MIN = 15, KING_LORDS = 8;
+const NOBLE_DROP = 10, EXPEL_REL = 50, EXPEL_REST = 5, LEAVE_REL = -40, INDEP_MIN = 15, KING_LORDS = 13;
 const cmpRel = (slot, i) => { const r = (PL(slot).cr || {})[i]; return r === undefined ? 60 : r; }; // yoldaşın sana bağlılığı (atanınca lord ilişkisi olur)
 // aday listesi: [{ L }] katılmış lordlar, [{ c, d }] yoldaşlar
 const beyCands = (slot, s) => ({ lords: realmLords().filter(L => !L.pr && beyOf(s) !== L), cmps: cmpAll(slot).filter(c => !c.u || cmpReach(slot, c.i)).map(c => npcDef(c.i)).filter(Boolean) });
@@ -14,9 +14,8 @@ function appointErr(slot, s) {
 }
 function appointBey(slot, s, L) { // krallığına katılmış lorda yer ver
   const e = appointErr(slot, s); if (e) return e; if (!L || L.k !== 0 || L.pr) return 'Bu lord atanamaz.';
-  const first = !landsOf(L).length; s.bey = L.id; if (first) L.home = s.id;
-  addRel(slot, L.id, first ? 20 : 10);
-  wnews(`👑 ${L.n}, ${s.name} yerinin beyi oldu.`, 1); lastRenderedSettleKey = ''; return '';
+  const had = estOf(L).length > 0; if (!landsOf(L).length) L.home = s.id; s.bey = L.id;
+  const t = grantRel(slot, s, L, had); wnews(`👑 ${L.n}, ${s.name} yerinin beyi oldu.${t}`, 1); lastRenderedSettleKey = ''; return '';
 }
 function appointCmp(slot, s, i) { // yoldaşı bey yap
   const e = appointErr(slot, s), d = npcDef(i); if (e) return e; const U = cmpUnit(i); if (!d || !cmpAll(slot).some(c => c.i === i) || (U && U.dead)) return 'Bu yoldaş yanında değil.';
@@ -41,7 +40,7 @@ function dismissBey(L) { // yoldaş bey görevden alınır: ordusu yere kalır, 
   const e = dismissErr(L); if (e) return e;
   const sl = [0, 1].find(q => (PL(q).cmpL || []).includes(L.npc)) ?? 0, ps = PL(sl), d = npcDef(L.npc), lands = landsOf(L), S = lands[0] || nearestSeat(0, L.x, L.z);
   if (S && !L.dead) { S.gar = S.gar || {}; for (let i = 0; i < LORD_GUARD; i++) drop1(L.roster); for (const k in L.roster) if (L.roster[k] > 0) S.gar[k] = (S.gar[k] || 0) + L.roster[k]; } // kendi muhafızları onunla gider
-  lordDetach(L); for (const s of lands) s.bey = -1;
+  lordDetach(L); dropEst(L);
   ps.gold += Math.max(0, Math.floor(L.g || 0));
   const noble = d.pr === 'soylu', r = clamp(lrel(sl, L.id) - (noble ? NOBLE_DROP : 0), -100, 100);
   ps.cr = { ...(ps.cr || {}), [L.npc]: r }; if (ps.lr) delete ps.lr[L.id];
@@ -52,17 +51,17 @@ function dismissBey(L) { // yoldaş bey görevden alınır: ordusu yere kalır, 
   wnews(`🧭 ${d.n} beylikten alındı${noble ? ` ve buna gücendi (ilişki −${NOBLE_DROP})` : ''}. ${room ? 'Yeniden yanında.' : 'Yanında yer olmadığı için handa bekliyor.'}${S ? ` Ordusu ${S.name} garnizonuna kaldı.` : ''}`, 1);
   lastRenderedSettleKey = ''; return '';
 }
-const dismissQ = L => { const d = npcDef(L.npc); return `${L.n} görevden alınıp yanına dönecek. Ordusu ve garnizonu sende kalır.${d.pr === 'soylu' ? ` Soylu olduğu için gücenir: ilişki −${NOBLE_DROP}.` : ''} Emin misin?`; };
-const expelQ = L => { const l = landsOf(L).map(s => s.name); return `${L.n} krallığından atılacak ve bağımsız kalacak. Ordusunu, garnizonunu ve parasını götürür.${l.length ? ` ${l.join(', ')} sana BOŞ kalır; hemen asker bırakmalısın.` : ''} Onunla ilişkin −${EXPEL_REL}, öteki lordlarınla −${EXPEL_REST} düşer. Emin misin?`; };
+const dismissQ = L => { const d = npcDef(L.npc); return `${L.n} görevden alınıp yanına dönecek. Ordusu, garnizonu ve bütün yerleri sende kalır.${d.pr === 'soylu' ? ` Soylu olduğu için gücenir: ilişki −${NOBLE_DROP}.` : ''} Emin misin?`; };
+const expelQ = L => { const l = landsOf(L).map(s => s.name), v = vilLands(L).map(s => s.name); return `${L.n} krallığından atılacak ve bağımsız kalacak. Ordusunu, garnizonunu ve parasını götürür.${l.length ? ` ${l.join(', ')} sana BOŞ kalır; hemen asker bırakmalısın.` : ''}${v.length ? ` Köyleri de sana döner: ${v.join(', ')}.` : ''} Onunla ilişkin −${EXPEL_REL}, öteki lordlarınla −${EXPEL_REST} düşer. Emin misin?`; };
 // Lord bağımsız kalır. how: 'at' atıldı (garnizonunu da götürür), 'git' küsüp gitti, 'yok' krallığı yıkıldı
 function goIndep(L, how) {
   const old = L.k, lands = landsOf(L); lordDetach(L); lordEco(L);
   for (const s of lands) {
     if (how === 'at') { for (const k in s.gar || {}) L.roster[k] = (L.roster[k] || 0) + s.gar[k]; s.gar = {}; s.gtx = {}; }
-    s.bey = -1;
   }
+  dropEst(L); // 1.91.0: köyleri de kalır
   if (how === 'at' && L.dead && rosterTotal(L.roster) > 0) { L.dead = 0; L.respawn = 0; const S = lands[0]; if (S) [L.x, L.z] = dryPt(S.x + 8, S.z + 8); }
-  Object.assign(L, { k: -1, ex: old, fr: worldState.day || 0, home: -1, power: calcRosterPower(L.roster, 75) });
+  Object.assign(L, { kr: undefined, mr: 0, k: -1, ex: old, fr: worldState.day || 0, home: -1, power: calcRosterPower(L.roster, 75) });
 }
 function expelErr(L) { return !L || L.k !== 0 || L.npc !== undefined ? 'Yoldaş bey krallıktan atılmaz, görevden alınır.' : L.pr ? 'Bu lord şu an esir.' : landsOf(L).some(s => s.bs) ? 'Yeri kuşatma altında; şimdi olmaz.' : ''; }
 function expelLord(slot, L) {
@@ -107,12 +106,12 @@ function indepDay() {
     const ks = AI_KS.map(k => [k, joinW(L, k)]).filter(q => q[1] > 0), tot = ks.reduce((a, q) => a + q[1], 0); if (!tot) continue;
     let x = Math.random() * tot, k = ks[0][0]; for (const q of ks) { if ((x -= q[1]) <= 0) { k = q[0]; break; } }
     Object.assign(L, { k, ex: undefined, st: 'idle', tgt: -1, t: 0 }); const h = nearestSeat(k, L.x, L.z); L.home = h ? h.id : -1;
-    wnews(`🤝 Bağımsız ${L.n}, ${KINGDOMS[k].n} hükümdarına yemin etti.`, realmMet(L) ? 1 : 0); seatLandless(k);
+    wnews(`🤝 Bağımsız ${L.n}, ${KINGDOMS[k].n} hükümdarına yemin etti.`, realmMet(L) ? 1 : 0);
   }
-  // seyrek: uzun süre topraksız kalan lord krallığından ayrılır
+  // seyrek: topraksız ya da kralına çok küsen lord krallığından ayrılır (1.91.0)
   if (W.lords.filter(l => l.k < 0).length < 3 && Math.random() < 0.02) {
-    const c = W.lords.filter(l => l.k > 0 && l.id !== KARA_BEY && !l.pr && !l.dead && !l.army && l.st === 'idle' && !landsOf(l).length), L = c[Math.floor(Math.random() * c.length)];
-    if (L) { const o = L.k; goIndep(L, 'git'); wnews(`🕊️ Topraksız kalan ${L.n}, ${KINGDOMS[o].n} hizmetinden ayrıldı. Artık bağımsız; krallığına çağırabilirsin.`); }
+    const c = W.lords.filter(l => l.k > 0 && l.id !== KARA_BEY && !l.pr && !l.dead && !l.army && l.st === 'idle' && (!estOf(l).length ? lordKr(l) < -10 : lordKr(l) < -45)), L = c[Math.floor(Math.random() * c.length)];
+    if (L) { const o = L.k, u = estOf(L).length; goIndep(L, 'git'); wnews(`🕊️ ${u ? 'Kralına küsen' : 'Topraksız kalan'} ${L.n}, ${KINGDOMS[o].n} hizmetinden ayrıldı. Artık bağımsız; krallığına çağırabilirsin.`); }
   }
 }
 const realmMet = L => activeSlots().some(sl => (PL(sl).lr || {})[L.id] !== undefined);

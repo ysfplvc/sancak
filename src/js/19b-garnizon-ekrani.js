@@ -56,13 +56,14 @@ function gwRender() {
 }
 // Bey atama: krallığına katılan lordlar ve yanındaki yoldaşlar
 function gwBey(s, ms) {
-  const e = appointErr(ms, s), C = beyCands(ms, s), sig = JSON.stringify([e, C.lords.map(L => [L.id, L.power, lrel(ms, L.id), landsOf(L).length]), C.cmps.map(d => d.i)]); if (e) return gwClose(); if (sig === gwSig) return; gwSig = sig;
-  $('gwT').textContent = `${s.name} · Bey ata`; $('gwS').textContent = ''; $('gwF').innerHTML = '';
-  $('gwTop').innerHTML = `<span>Atama bedava. Yerin gelirinin <b>%80</b>'i beyin, <b>%20</b>'si senin olur; garnizonun maaşını bey öder. Garnizonuna asker bırakabilirsin ama geri alamazsın.</span>`;
-  const row = (ic, n, t, a, q) => `<div class="gw-k"><i>${ic}</i><div><b>${n}</b><small>${t}</small></div><button class="btn sm primary" data-a="${a}" data-q="${q}">Ata</button></div>`;
+  const vil = !isSeat(s), e = vil ? vilGiveErr(ms, s) : appointErr(ms, s), C = beyCands(ms, s), sig = JSON.stringify([e, C.lords.map(L => [L.id, L.power, lrel(ms, L.id), estOf(L).length]), C.cmps.map(d => d.i)]); if (e) return gwClose(); if (sig === gwSig) return; gwSig = sig;
+  C.lords.sort((a, b) => estVal(a) - estVal(b)); // toprağı az olan üstte
+  $('gwT').textContent = `${s.name} · ${vil ? 'Köyü bağışla' : 'Bey ata'}`; $('gwS').textContent = ''; $('gwF').innerHTML = '';
+  $('gwTop').innerHTML = vil ? `<span>Köyün gelirinin <b>%80</b>'i lordun, <b>%20</b>'si senin olur. Toprağı olan lorda verirsen hiç toprağı olmayan lordların gücenir (ilişki −4).</span>` : `<span>Atama bedava; köyleri sende kalır, istersen ayrıca verirsin. Yerin gelirinin <b>%80</b>'i beyin, <b>%20</b>'si senin olur; garnizonun maaşını bey öder. Garnizonuna asker bırakabilirsin ama geri alamazsın.</span>`;
+  const row = (ic, n, t, a, q) => `<div class="gw-k"><i>${ic}</i><div><b>${n}</b><small>${t}</small></div><button class="btn sm primary" data-a="${a}" data-q="${q}">${vil ? 'Ver' : 'Ata'}</button></div>`;
   let h = '<div class="sec-h">Krallığına katılan lordlar</div>';
-  h += C.lords.map(L => { const l = landsOf(L), r = lrel(ms, L.id); return row('🛡️', L.n, `${l.length ? l.map(x => x.name).join(', ') + ' beyi' : 'yeri yok'} · ilişki ${r > 0 ? '+' : ''}${r} · ⚡${L.power}${L.dead ? ' (toparlanıyor)' : ''}`, 'apl:' + L.id, `${L.n}, ${s.name} beyi olacak.${L.npc === undefined ? ' Yerleşik lordun toprağı sonradan elinden alınmaz; geri almak için onu krallıktan atman gerekir.' : ''} Emin misin?`); }).join('') || '<div class="list-row"><small>Krallığına katılmış lord yok. Lordlarla ilişkini yükseltip konuşarak krallığına çağırabilirsin.</small></div>';
-  h += '<div class="sec-h">Yanındaki yoldaşlar</div>';
-  h += C.cmps.map(d => { const [a, b] = beyFxTxt(d); return row(d.P.ic, `${d.n} <small style="display:inline">${d.P.n} ${'★'.repeat(d.lv)}</small>`, `<span class="pos">${a}</span>${b ? ` · <span class="neg">${b}</span>` : ''}`, 'apn:' + d.i, `${d.n} yanından ayrılıp ${s.name} beyi olacak; sana verdiği destek kesilir. Emin misin?`); }).join('') || '<div class="list-row"><small>Yanında yoldaş yok. Hanlardaki meslek sahiplerini yanına alabilirsin.</small></div>';
+  h += C.lords.map(L => { const r = lrel(ms, L.id); return row('🛡️', L.n, `${estTxt(L) || 'toprağı yok'} · ilişki ${r > 0 ? '+' : ''}${r} · ⚡${L.power}${L.dead ? ' (toparlanıyor)' : ''}`, 'apl:' + L.id, `${vil ? `${s.name}, ${L.n} adlı lordun olacak.` : `${L.n}, ${s.name} beyi olacak.`}${L.npc === undefined ? ' Yerleşik lordun toprağı sonradan elinden alınmaz; geri almak için onu krallıktan atman gerekir.' : ''} Emin misin?`); }).join('') || '<div class="list-row"><small>Krallığına katılmış lord yok. Lordlarla ilişkini yükseltip konuşarak krallığına çağırabilirsin.</small></div>';
+  if (!vil) h += '<div class="sec-h">Yanındaki yoldaşlar</div>';
+  if (!vil) h += C.cmps.map(d => { const [a, b] = beyFxTxt(d); return row(d.P.ic, `${d.n} <small style="display:inline">${d.P.n} ${'★'.repeat(d.lv)}</small>`, `<span class="pos">${a}</span>${b ? ` · <span class="neg">${b}</span>` : ''}`, 'apn:' + d.i, `${d.n} yanından ayrılıp ${s.name} beyi olacak; sana verdiği destek kesilir. Emin misin?`); }).join('') || '<div class="list-row"><small>Yanında yoldaş yok. Hanlardaki meslek sahiplerini yanına alabilirsin.</small></div>';
   $('gwL').innerHTML = h;
 }

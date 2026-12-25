@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.90.0**
+**Version: 1.91.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -56,6 +56,13 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.91.0
+- **25 new lords**, five per kingdom (55 in all). Old saves get them too; nobody loses a seat.
+- **Land is granted one place at a time.** Every city, castle and village has its own lord, and a village no longer comes with its castle. Kings may keep places for themselves. Village income goes to the village's lord, with 20% to the ruler.
+- **How a king decides:** who holds least, who took the place, who fought lately and who is loyal, weighted by the king's character. After a conquest he settles one place a day. Lords passed over or left landless resent him and are easier to win over (relation 30 instead of 50; 40 for lords who hold only villages).
+- **You:** a sworn vassal is a candidate for new land. In your own realm you grant villages from the village panel; lords without land resent being skipped.
+- Army size follows land: lords with only villages keep small armies.
 
 ### 1.90.0
 - **Fishing villages** stand on the river bank; the pier and boats reach into the water. Roads join them from the land side and bridges keep clear of the pier. Walking through a fishing village now shows a river, not a pond.

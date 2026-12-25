@@ -556,23 +556,34 @@ function spawnBanditGroup(id, ox, oz, tplIdx) {
 }
 
 // ---------- 0.8: KRALLIKLAR VE HARİTADA DOLAŞAN LORD ORDULARI ----------
-// 1.37: 5 krallık × 6 lord = 30 lord
+// 1.37: 5 krallık × 6 lord; 1.91.0: krallık başına 5 lord daha (31 ve sonrası) = 55 lord
+const LORD_NEW = 31;
 const LORD_DEFS = [
   // 1: Kayra Beyliği
   { id: 1, k: 1, n: 'Batur Bey' }, { id: 2, k: 1, n: 'Mengü Bey' }, { id: 3, k: 1, n: 'Konur Bey' },
   { id: 10, k: 1, n: 'Alpagut Bey' }, { id: 11, k: 1, n: 'Togan Bey' }, { id: 12, k: 1, n: 'Sungur Bey' },
+  { id: 31, k: 1, n: 'Kılıç Bey' }, { id: 32, k: 1, n: 'Boran Bey' }, { id: 33, k: 1, n: 'Yamtar Bey' },
+  { id: 34, k: 1, n: 'Çağrı Bey' }, { id: 35, k: 1, n: 'Tolun Bey' },
   // 2: Safarid Sultanlığı
   { id: 4, k: 2, n: 'Emir Sungur' }, { id: 5, k: 2, n: 'Emir Aybek' }, { id: 6, k: 2, n: 'Emir Kutuz' },
   { id: 13, k: 2, n: 'Emir Taybars' }, { id: 14, k: 2, n: 'Emir Kalavun' }, { id: 15, k: 2, n: 'Emir Baybars' },
+  { id: 36, k: 2, n: 'Emir Salih' }, { id: 37, k: 2, n: 'Emir Zengi' }, { id: 38, k: 2, n: 'Emir Şirkuh' },
+  { id: 39, k: 2, n: 'Emir Nasır' }, { id: 40, k: 2, n: 'Emir Davud' },
   // 3: Arion Krallığı
   { id: 7, k: 3, n: 'Dük Niketas' }, { id: 8, k: 3, n: 'Dük Laskaris' }, { id: 9, k: 3, n: 'Dük Palas' },
   { id: 16, k: 3, n: 'Dük Leon' }, { id: 17, k: 3, n: 'Dük Theodor' }, { id: 18, k: 3, n: 'Dük Andras' },
+  { id: 41, k: 3, n: 'Dük Fokas' }, { id: 42, k: 3, n: 'Dük Varda' }, { id: 43, k: 3, n: 'Dük Komnen' },
+  { id: 44, k: 3, n: 'Dük Kantakuz' }, { id: 45, k: 3, n: 'Dük Mihail' },
   // 4: Severia Knezliği
   { id: 19, k: 4, n: 'Boyar Oleg' }, { id: 20, k: 4, n: 'Boyar Vseslav' }, { id: 21, k: 4, n: 'Boyar Radomir' },
   { id: 22, k: 4, n: 'Boyar Igor' }, { id: 23, k: 4, n: 'Boyar Bogdan' }, { id: 24, k: 4, n: 'Boyar Todar' },
+  { id: 46, k: 4, n: 'Boyar Svyat' }, { id: 47, k: 4, n: 'Boyar Miloş' }, { id: 48, k: 4, n: 'Boyar Drago' },
+  { id: 49, k: 4, n: 'Boyar Stanko' }, { id: 50, k: 4, n: 'Boyar Volk' },
   // 5: Valen Krallığı
   { id: 25, k: 5, n: 'Kont Alaric' }, { id: 26, k: 5, n: 'Kont Godfrey' }, { id: 27, k: 5, n: 'Kont Ulrich' },
-  { id: 28, k: 5, n: 'Kont Gerhard' }, { id: 29, k: 5, n: 'Kont Konrad' }, { id: 30, k: 5, n: 'Kont Bertrah' }
+  { id: 28, k: 5, n: 'Kont Gerhard' }, { id: 29, k: 5, n: 'Kont Konrad' }, { id: 30, k: 5, n: 'Kont Bertrah' },
+  { id: 51, k: 5, n: 'Kont Dietrich' }, { id: 52, k: 5, n: 'Kont Sigmund' }, { id: 53, k: 5, n: 'Kont Rolf' },
+  { id: 54, k: 5, n: 'Kont Eberhard' }, { id: 55, k: 5, n: 'Kont Walter' }
 ];
 const KARA_BEY = 9; // 1.24: hikayenin kötüsü artık Arion'un dükü Dük Palas
 // 1.0: oyuncuların atadığı vasal lordların tanımı kayıttan gelir
@@ -661,7 +672,7 @@ function linkVillages() {
   for (const v of SETTLEMENTS) {
     if (v.type !== 'village') continue;
     const par = vilSeat(v);
-    if (par) v.owner = par.owner;
+    if (par && v.owner !== par.owner) { v.owner = par.owner; if (v.bey !== undefined) v.bey = -1; } // 1.91.0: yeni kral köyün lordunu yeniden seçer
   }
 }
 // 1.35: köyün bağlı olduğu kale ya da şehir (1.38: parentId; yoksa en yakın yerleşke)
@@ -679,6 +690,7 @@ function setOwner(s, owner) {
   if (owner === 0 && prev > 0) warNote(prev, 'tk', wv);
   if (prev === 0 && owner > 0) warNote(owner, 'ls', wv);
   s.owner = owner;
+  if (worldState.cb) delete worldState.cb[s.id];
   s.gar = {}; s.gtx = {}; s.bey = -1; // 1.81.0: ele geçirilen yer boş gelir; garnizonu alan kurar
   s.bs = 0; s.bld = null; // 1.45: el değiştiren yerde kuşatma biter
   if (s.fief) { wnews(`🏚️ ${names[s.fief - 1]}: tımarın ${s.name} düştü!`, 1); s.fief = 0; }

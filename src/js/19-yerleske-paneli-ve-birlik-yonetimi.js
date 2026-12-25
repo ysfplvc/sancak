@@ -151,16 +151,16 @@ let cvPickCity = -1;
 let bizPickSid = -1;
 // 1.44: panel küçültme ve şehir ticaret sayfası (yalnız yerel arayüz)
 let spPage = 'main', spMin = false, spFor = -1, spBldSeen = '', spGarOpen = false; // 1.51.0: sayfalar main / trade / cv / biz
-// 1.51.0: yerleşkenin lordu (köyde bağlı olduğu kale ya da şehrin); kral oturduğu yerin lordudur
+// 1.51.0: yerleşkenin lordu; kral oturduğu yerin lordudur (1.91.0: köyün kendi lordu)
 function seatLord(s) {
-  const st = s && (s.type === 'village' ? vilSeat(s) : s);
-  if (!st) return null;
+  const st = s; if (!st || (st.fief && !isSeat(st))) return null;
   if (st.owner > 0 && kingSeat(st.owner) === st) return { king: st.owner, n: KINGS[st.owner].n };
-  const L = beyOf(st); // 1.81.0
+  const L = plcLord(st); // 1.81.0
   if (L) return { L, n: L.n };
-  if (st.owner === 0) return { n: 'sen (bey atanmadı)' };
+  if (st.owner === 0) return { n: isSeat(st) ? 'sen (bey atanmadı)' : 'sen' };
   return KINGS[st.owner] ? { crown: st.owner, n: KINGS[st.owner].n } : null; // lordu olmayan yer doğrudan krala bağlıdır
 }
+const lordWho = s => { const o = seatLord(s); return !o ? '—' : o.crown ? `${o.n} (kralın kendisi)` : o.n; };
 const lordTag = s => { const o = seatLord(s); return !o ? '' : o.king ? ` · 👑 ${o.n}` : o.crown ? ` · 👑 ${o.n} (doğrudan krala bağlı)` : ` · 👤 Lord: ${o.n}`; };
 function updateSettlementPanel(s) {
   const panel = $('settlementPanel');
@@ -396,6 +396,12 @@ function updateSettlementPanel(s) {
       else addAct(`🔁 ${bey.n} krallıktan atılsın`, 0, !!expelErr(bey), () => { onay(expelQ(bey), () => sendSettleAction(s.id, 'expel'), { y: 'At', d: 1 }); }, 'btn danger sm');
     }
   }
+  // 1.91.0: köyü bir lorda bağışla ya da yoldaş beyden geri al
+  if (!seat && s.owner === 0 && !s.fief && worldState.realm) {
+    const B = vilBey(s);
+    if (!B) addAct('👑 Köyü bir lorda ver', 0, !!vilGiveErr(ms, s), () => gwOpen({ m: 'bey', s }), 'btn sm');
+    else if (B.npc !== undefined) addAct(`🔁 Köyü ${B.n} elinden al`, 0, !!ps.sworn, () => onay(`${yerAd(s)} yeniden senin olacak; geliri sana gelecek. Emin misin?`, () => sendSettleAction(s.id, 'vtake'), { y: 'Geri al' }), 'btn sm');
+  }
   // 1.34: gezinti — 1.38.1: girilebilen her kale ve şehirde
   if (seat && canEnter(ms, s)) addAct(s.type === 'city' ? '🚶 Şehri gez' : '🚶 Kaleyi gez', 0, false, () => sendSettleAction(s.id, 'walk'), 'btn primary sm');
   // 0.9: kendi kalende (Sancak ya da tımar) garnizonu yönet
@@ -616,7 +622,8 @@ function handleSettlementAction(slot, settleId, action) {
     ps.gold -= FOUND_COST; foundRealm(slot, 'found'); lastRenderedSettleKey = '';
     return;
   }
-  if (/^ap[ln]:/.test(action)) { const i = parseInt(action.slice(4)) | 0, e = action[2] === 'n' ? appointCmp(slot, s, i) : appointBey(slot, s, lordById(i)); if (e) notify('🚫 ' + e); return; } // 1.81.0
+  if (/^ap[ln]:/.test(action)) { const i = parseInt(action.slice(4)) | 0, e = !isSeat(s) ? giveVil(slot, s, action[2] === 'l' ? lordById(i) : null) : action[2] === 'n' ? appointCmp(slot, s, i) : appointBey(slot, s, lordById(i)); if (e) notify('🚫 ' + e); return; } // 1.81.0
+  if (action === 'vtake') { const e = takeVil(slot, s); if (e) notify('🚫 ' + e); return; }
   if (action === 'dism' || action === 'expel') { const B = beyOf(s); if (!B || s.owner !== 0 || ps.sworn) return; const e = action === 'dism' ? dismissBey(B) : expelLord(slot, B); if (e) notify('🚫 ' + e); return; }
   if (s.raid > 0) return notify('🔥 Köy yağmalandı, burada bir şey yapılamaz.');
   if (s.bs && action !== 'merc_end') return notify('⚔️ Kuşatma sürerken kapılar kapalı.');

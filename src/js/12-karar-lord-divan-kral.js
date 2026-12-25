@@ -173,17 +173,18 @@ const lrel = (slot, id) => ((PL(slot).lr || {})[id]) || 0;
 function addRel(slot, id, d) { const ps = PL(slot); if (d > 0) d = Math.round(d * (1 + cmpB(slot, 'soylu'))); // 1.48.0: soylu yoldaş
   ps.lr = ps.lr || {}; ps.lr[id] = clamp(Math.round((ps.lr[id] || 0) + d), -100, 100); }
 function addKRel(slot, k, d) { for (const l of worldState.lords) if (l.k === k) addRel(slot, l.id, d); }
-const kFavor = (slot, k) => { const ls = worldState.lords.filter(l => l.k === k); return ls.length ? Math.round(ls.reduce((a, l) => a + lrel(slot, l.id), 0) / ls.length) : 0; };
+// 1.91.0: krallığın bakışını seninle en çok işi olmuş 6 lord belirler (lord sayısı artınca tek bir lordla dostluk eskisi kadar sayılsın)
+const kFavor = (slot, k) => { const r = []; for (const l of worldState.lords) if (l.k === k) r.push(lrel(slot, l.id)); if (r.length > 6) { r.sort((a, b) => Math.abs(b) - Math.abs(a)); r.length = 6; } return r.length ? Math.round(r.reduce((a, v) => a + v, 0) / r.length) : 0; };
 const fiefsOf = slot => SETTLEMENTS.filter(s => s.fief === slot + 1);
 function swearOath(slot, k, at) {
   const ps = PL(slot);
-  ps.sworn = k; ps.merc = 0; ps.mercT = 0;
+  ps.sworn = k; ps.merc = 0; ps.mercT = 0; ps.vm = 0;
   worldState.kw[k] = 0;
   addKRel(slot, k, 10);
   // Tımar: yemin edilen şehre en yakın, kimseye verilmemiş köy
   const v = SETTLEMENTS.filter(x => x.type === 'village' && x.owner === k && !x.fief)
-    .sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z))[0];
-  if (v) v.fief = slot + 1;
+    .sort((a, b) => (vilBey(a) ? 1e4 : 0) - (vilBey(b) ? 1e4 : 0) + Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z))[0]; // 1.91.0: önce kralın elindeki
+  if (v) { const B = vilBey(v); if (B) addKr(B, -10); v.fief = slot + 1; v.bey = -1; }
   wnews(`👑 ${names[slot]}, ${KINGDOMS[k].n} hükümdarına yemin etti${v ? `; ${v.name} köyü tımarı oldu` : ''}!`, 1);
 }
 function renounceOath(slot) {
@@ -511,6 +512,7 @@ function talkKing(slot, k, a, say) {
     if (clanRen() < FIEF_RENOWN || op < 15) return say(`${K.n}: "Bir kale için daha çok hizmet görmeliyim." (ün ${FIEF_RENOWN}, bakış +15)`);
     const c = SETTLEMENTS.filter(s => s.type === 'castle' && s.owner === k && !s.fief && !s.bs).sort((x, y) => (beyOf(x) ? 1e4 : 0) - (beyOf(y) ? 1e4 : 0) + Math.hypot(x.x - seat.x, x.z - seat.z) - Math.hypot(y.x - seat.x, y.z - seat.z))[0]; // 1.81.0: önce beyi olmayan
     if (!c) return say(`${K.n}: "Verecek boş kalem yok."`);
+    { const B = beyOf(c); if (B) { addKr(B, -25); addRel(slot, B.id, -10); } } // 1.91.0: yeri elinden alınan lord küser
     c.fief = slot + 1; c.bey = -1; c.gar = capRoster(c.gar || {}, 5); /* 1.81.0: kral garnizonunu çeker, birkaç nöbetçi kalır */ addRel(slot, KING_ID(k), -15);
     wnews(`🏰 ${K.n}, ${c.name} kalesini ${names[slot]} adlı lorduna tımar verdi!`, 1);
     return say(`${K.n}: "${c.name} artık senin. Onu iyi koru." (bakış −15)`);
@@ -649,7 +651,7 @@ function captureSettlement(settle, slots, joinLord) {
   } else if (settle && vs !== undefined) {
     const lg = liegeOf(vs);
     const prev = setOwner(settle, lg);
-    settle.fief = vs + 1;
+    settle.fief = vs + 1; worldState.cb[settle.id] = [1000 + vs, worldState.day || 0]; PL(vs).vm = r2((PL(vs).vm || 0) + 10); // 1.91.0: köylerini kral ayrıca dağıtır
     settle.stock = settle.maxStock; settle.pool = []; refillSettlementPool(settle);
     wnews(`🏰 ${settle.name} düştü! ${names[vs]}, ${KINGDOMS[lg].n} adına aldı; artık onun tımarı. (${KINGDOMS[prev].n} kaybetti)`, 1);
     mercWin(prev, slots);
@@ -820,6 +822,7 @@ function finalizeBattleRewards(win, retreat) {
       res = gainCmdXp(s, xpGain);
       ps.renown += Math.round(renown * (1 + cmpB(s, 'soylu'))); // 1.48.0: soylu yoldaş
       // 1.8: krallığa bağlıysan zafer nüfuz getirir
+      if (ps.sworn) ps.vm = Math.min(60, (ps.vm || 0) + (enc && enc.kind === 'siege' ? 15 : enc && enc.kind === 'lord' ? 8 : 1)); // 1.91.0: kralın gördüğü emek
       if (ps.sworn || worldState.realm) ps.inf = r2((ps.inf || 0) + (enc && enc.kind === 'siege' ? 5 : enc && enc.kind === 'lord' ? 3 : 1));
       // Sağ kalan askerlere zafer deneyimi
       const p = worldState.parties[s];

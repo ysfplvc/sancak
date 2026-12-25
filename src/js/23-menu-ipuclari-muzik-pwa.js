@@ -111,13 +111,13 @@ function kgHtml() { // { me: kendi satırın, k: { krallık: satırı } }
   const seatList = o => sOf(o).filter(s => s.type !== 'village').map(s => (s.type === 'city' ? '🏛️ ' : '🏰 ') + s.name + (s.bs ? ' <span style="color:var(--kir)">(kuşatmada)</span>' : '')).join(', ') || '<span style="opacity:.6">yok</span>';
   const ST = { siege: '🔥 kuşatıyor', raid: '🔥 yağmalıyor', march: '➡️ sefere çıktı', flee: '🏃 çekiliyor', home: '🏠 evine dönüyor', idle: '🏠 evinde, asker topluyor', chase: '⚔️ birini kovalıyor' };
   const row = (title, col, body) => `<div class="troop-row" style="display:block;border-left:4px solid ${col}"><div style="font-family:var(--hf);font-weight:800;color:${txCol(col)};font-size:15px">${title}</div>${body}</div>`;
-  const inc = Math.round(SETTLEMENTS.filter(s => s.type !== 'village' && s.owner === 0).reduce((a, s) => a + seatGross(s) * (beyOf(s) ? BEY_TAX : 1), 0)); // 1.81.0
+  const inc = Math.round(SETTLEMENTS.filter(s => s.owner === 0 && !s.fief).reduce((a, s) => a + plcGross(s) * (plcLord(s) ? BEY_TAX : 1), 0)); // 1.81.0
   const mercTxt = s => {
     const p = PL(s);
     if (p.sworn) { const f = fiefsOf(s).map(x => x.name).join(', '); return `👑 ${KINGDOMS[p.sworn].n} vasalı · 🌾 tımar: ${f || 'yok'}`; }
     return p.merc ? `📜 ${KINGDOMS[p.merc].n} paralı askeri (${gunTxt(p.mercT)})` : 'bağımsız';
   };
-  const myLords = realmLords().map(l => `<div style="font-size:12px">🛡️ <b>${l.n}</b>: ${l.dead ? 'ordusu dağıldı, toparlanıyor' : `${l.count !== undefined ? l.count : partyCount(l)} asker · ⚡${l.power} · ${ST[l.st] || ''}`}</div>`).join('');
+  const myLords = realmLords().map(l => `<div style="font-size:12px">🛡️ <b>${l.n}</b> <span style="opacity:.75">(${estShort(l)})</span>: ${l.dead ? 'ordusu dağıldı, toparlanıyor' : `${l.count !== undefined ? l.count : partyCount(l)} asker · ⚡${l.power} · ${ST[l.st] || ''}`}</div>`).join('');
   const canDip = W.realm && !ps.sworn;
   // 1.36.6: kendi hanen de kiminle savaşta olduğunu yazar (krallık ilan etmemiş olsan da): hanene savaş açanlar ve hükümdarının/işvereninin düşmanları
   const myWars = AI_KS.filter(k => W.kw[k] || hostileToPlayer(k, ms)), myPeace = AI_KS.filter(k => !myWars.includes(k));
@@ -138,11 +138,11 @@ function kgHtml() { // { me: kendi satırın, k: { krallık: satırı } }
     const wars = others.filter(o => atWar(k, o)).map(o => KINGDOMS[o].n);
     const peace = others.filter(o => !atWar(k, o)).map(o => KINGDOMS[o].n);
     const lords = W.lords.filter(l => l.k === k && !l.cu).map(l => {
-      if (l.dead) return `<div style="font-size:12px;opacity:.6">🛡️ ${l.n}: ordusu dağıldı, toparlanıyor</div>`;
+      if (l.dead) return `<div style="font-size:12px;opacity:.6">🛡️ ${l.n} (${estShort(l)}): ordusu dağıldı, toparlanıyor</div>`;
       const t = SETTLEMENTS.find(s => s.id === l.tgt);
       const st = (l.st === 'siege' || l.st === 'raid' || l.st === 'march') && t ? `${ST[l.st]} → ${t.name}` : (ST[l.st] || '');
       const r = lrel(ms, l.id);
-      return `<div style="font-size:12px">🛡️ <b>${l.n}</b>: ${l.count !== undefined ? l.count : partyCount(l)} asker · ⚡${l.power} · ${st} · <span style="color:${r > 0 ? 'var(--green)' : (r < 0 ? 'var(--kir)' : 'inherit')}">❤️ ${r > 0 ? '+' : ''}${r}</span>${r >= 30 && hostileToPlayer(l.k, ms) ? ' (seni kovalamaz)' : ''}</div>`;
+      return `<div style="font-size:12px">🛡️ <b>${l.n}</b> <span style="opacity:.75">(${estShort(l)})</span>: ${l.count !== undefined ? l.count : partyCount(l)} asker · ⚡${l.power} · ${st} · <span style="color:${r > 0 ? 'var(--green)' : (r < 0 ? 'var(--kir)' : 'inherit')}">❤️ ${r > 0 ? '+' : ''}${r}</span>${r >= 30 && hostileToPlayer(l.k, ms) ? ' (seni kovalamaz)' : ''}</div>`;
     }).join('');
     const fallen = !sOf(k).some(s => s.type !== 'village') && W.lords.filter(l => l.k === k).every(l => l.dead);
     const truce = (W.truce || [])[k] > 0 ? ` · 🕊️ ateşkes ${gunTxt(W.truce[k])}` : '';
