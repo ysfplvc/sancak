@@ -430,6 +430,6 @@ function hunterAid(kind, target, slot) {
 }
 // --- Hikâyeyi bırakma (görev ekranından) ---
 function stQuit() {
-  if (mode === 'client' || !confirm('Hikâyeyi bırakırsan ana görevler ve ödülleri kapanır; bu geri alınamaz. Serbest oyuna geçilsin mi?')) return;
-  const q = worldState.quest; q.skip = 1; q.dl = q.rdy = null; showToast('🗺️ Serbest oyun: diyar senin.'); renderQuests(); saveCampaign();
+  if (mode === 'client') return;
+  onay('Hikâyeyi bırakırsan ana görevler ve ödülleri kapanır; bu geri alınamaz. Serbest oyuna geçilsin mi?', () => { const q = worldState.quest; q.skip = 1; q.dl = q.rdy = null; showToast('🗺️ Serbest oyun: diyar senin.'); renderQuests(); saveCampaign(); }, { t: 'Hikâyeyi bırak', y: 'Bırak', d: 1 });
 }

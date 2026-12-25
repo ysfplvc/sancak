@@ -9,8 +9,8 @@ function updateStatBar(me) {
   nEl.className = net < 0 ? 'neg' : 'pos';
   setTxt('hudRen', me.renown);
   setTxt('hudInf', Math.floor(me.inf || 0));
-  setTxt('hudXp', `Sv${me.lvl}` + (me.pts ? ` (+${me.pts})` : ''));
-  setTxt('hudTier', clanTier());
+  { const h = Math.round(hpfOf(sl) * 100); setTxt('hudHp', h); $('hudHp').parentElement.className = h < 40 ? 'neg' : ''; } // 1.87.0: kalıcı yaralar
+  setTxt('charBadge', '+' + me.pts); $('charBadge').classList.toggle('hidden', !me.pts); // dağıtılmamış komutan puanı
   if (p) {
     setTxt('hudTroops', partyCount(p) + '/' + (p.cap || partyCap(sl)));
     { const n = promoN(sl); setTxt('partyBadge', n); $('partyBadge').classList.toggle('hidden', !n); } // 1.74.0
@@ -18,7 +18,7 @@ function updateStatBar(me) {
     const days = Math.floor(me.food / foodNeed(p));
     setTxt('hudFood', me.test ? '∞' : (me.food || 0)); setTxt('hudFoodD', '(' + days + 'g)'); // 1.58.0: erzak sayısı artık güncellenir
     $('hudFoodD').className = days <= 3 ? 'neg' : '';
-    setTxt('hudSpd', mapSpeed(p).toFixed(1)); $('hudSpd').parentElement.title = `Harita hızı (${spdName(partyBaseSpd(p))}${overLoad(sl) ? ' · aşırı yük −%25' : ''})`; $('hudSpd').className = overLoad(sl) ? 'neg' : '';
+    setTxt('hudSpd', mapSpeed(p).toFixed(1)); $('hudSpd').closest('span').title = `Harita hızı (${spdName(partyBaseSpd(p))}${overLoad(sl) ? ' · aşırı yük −%25' : ''})`; $('hudSpd').className = overLoad(sl) ? 'neg' : '';
   }
   setTxt('hudMorale', me.morale);
   // zaman düğmeleri: hangisi etkin
@@ -31,7 +31,7 @@ function updateStatBar(me) {
   const a = me.army, ab = $('btnArmy');
   ab.classList.toggle('on', !!a); setTxt('armyTxt', a ? 'Ordun' : 'Ordu kur');
   ab.classList.toggle('dim', !armyOk(sl));
-  ab.title = a ? `Ordu: ${a.l.length} lord · birlik %${Math.round(a.coh)}` : (armyOk(sl) ? 'Ordu kur (nüfuzla lord çağır)' : 'Ordu kurmak için bir krallığa bağlı olmalısın');
+  ab.title = a ? `Ordu: ${a.l.length} lord · birlik %${Math.round(a.coh)}` : (armyOk(sl) ? 'Ordu kur (itibarla lord çağır)' : 'Ordu kurmak için bir krallığa bağlı olmalısın');
   if (clock - modalT > 0.6) {
     modalT = clock;
     if (!$('armyModal').classList.contains('hidden')) renderArmy();
@@ -49,6 +49,7 @@ function promoN(sl) {
 }
 // Görevler: rozet etkin görev sayısını gösterir, yeni bir şey olunca kırmızı yanıp söner
 let questSeenKey = '', questKey = '';
+const cap1 = t => t.replace(/^(<[^>]*>)?(.)/, (m, a, c) => (a || '') + c.toLocaleUpperCase('tr'));
 function questItems() {
   const q = worldState.quest || { step: 0 };
   const ps = PL(mySlot());
@@ -57,10 +58,10 @@ function questItems() {
   if (ob) items.push(['m' + q.step, `📜 Hikâye: ${storyFill(stepOf(q.step).title)}`, storyFill(ob) + (q.hint ? `<br>💡 ${q.hint}` : '') + (stTarget() ? '<br><button class="btn xs primary" style="margin-top:6px" data-stmap>🗺️ Haritada göster</button>' : '')]);
   if (ps.call) {
     const L = lordById(ps.call.lid), s = SETTLEMENTS.find(x => x.id === ps.call.sid);
-    items.push(['c' + ps.call.lid + '.' + ps.call.sid, '📯 Çağrı', `${L ? L.n : ''} seni ${s ? s.name : ''} kuşatmasına çağırıyor. Kalan: ${Math.ceil(ps.call.t)} sn`]);
+    items.push(['c' + ps.call.lid + '.' + ps.call.sid, '📯 Çağrı', `${L ? L.n : ''} seni ${s ? yerBag(s) : ''} kuşatmasına çağırıyor. Kalan süre: ${gunTxt(ps.call.t)}`]);
   }
-  if (ps.task) items.push(['t' + ps.task.gn + taskText(ps.task).length, `📜 Görev (${ps.task.gn})`, `${taskText(ps.task)} Kalan: ${Math.ceil(ps.task.t)} sn`]);
-  if (ps.merc && KINGDOMS[ps.merc]) items.push(['p' + ps.merc, '🗡️ Paralı askerlik', `${KINGDOMS[ps.merc].n} için savaşıyorsun. Kalan: ${Math.ceil(ps.mercT)} sn · Ücret ${mercWage(worldState.parties[mySlot()])}🪙 / gün`]);
+  if (ps.task) items.push(['t' + ps.task.gn + taskText(ps.task).length, `📜 Görev (${ps.task.gn})`, `${cap1(taskText(ps.task, 1))}. Kalan süre: ${gunTxt(ps.task.t)}`]);
+  if (ps.merc && KINGDOMS[ps.merc]) items.push(['p' + ps.merc, '🗡️ Paralı askerlik', `${KINGDOMS[ps.merc].n} için savaşıyorsun. Kalan süre: ${gunTxt(ps.mercT)} · Ücret ${mercWage(worldState.parties[mySlot()])}🪙 / gün`]);
   return items;
 }
 function renderQuestLine() {
@@ -128,7 +129,7 @@ function renderClan() {
     const ps = PL(sl), p = worldState.parties[sl];
     h += `<div class="list-row"><div class="rh"><b>${names[sl]}</b><span>Sv${ps.lvl} · ün ${ps.renown} · 🔷${Math.floor(ps.inf || 0)}</span></div><div style="font-size:11.5px;opacity:.85">👥 ${partyCount(p)}/${p.cap || partyCap(sl)} asker · ⚡${calcRosterPower(p.roster, moraleOf(sl))}${ps.sworn ? ' · ' + KINGDOMS[ps.sworn].n + ' vasalı' : ''}${ps.merc ? ' · ' + KINGDOMS[ps.merc].n + ' paralı askeri' : ''}${ps.captive > 0 ? ' · ⛓️ esir' : ''}</div></div>`;
   }
-  { const sp = PL(ms).spouse; if (sp) h += `<div class="list-row"><div class="rh"><b>💍 ${sp.n}</b><span>eşin · ${sp.from} ailesinden</span></div><div style="font-size:11.5px;opacity:.85">Hanene itibar katar: günde +0.2🔷 nüfuz.</div></div>`; } // 1.55.0
+  { const sp = PL(ms).spouse; if (sp) h += `<div class="list-row"><div class="rh"><b>💍 ${sp.n}</b><span>eşin · ${sp.from} ailesinden</span></div><div style="font-size:11.5px;opacity:.85">Hanene itibar katar: günde +0.2🔷.</div></div>`; } // 1.55.0
   for (const L of realmLords()) h += `<div class="list-row"><div class="rh"><b>🛡️ ${L.n}</b><span>${landsOf(L).map(s => s.name).join(', ') + (landsOf(L).length ? ' beyi' : 'toprağı yok')} · ⚡${L.power}</span></div></div>`;
   // Tımarlar ve yerler
   h += '<div class="sec-h">Tımarlar ve yerler</div>';
@@ -144,8 +145,8 @@ function renderClan() {
   h += `${led.fief ? `<span>🏘️ Tımar geliri</span><b class="pos">+${led.fief}</b>` : ''}<span>🏰 Kale ve şehirlerin</span><b class="pos">+${led.seat}</b><span>🌾 Bağlı köyler</span><b class="pos">+${led.vil}</b><span>👑 Beylerden gelen pay (%${BEY_TAX * 100})</span><b class="pos">+${led.tax}</b><span>🗡️ Paralı asker ücreti</span><b class="pos">+${merc}</b><span>👥 Asker maaşı (${partyCount(p)} asker)</span><b class="neg">-${wage.toFixed(1)}</b><span>🛡️ Garnizon maaşı, yarım (${led.gn} asker)</span><b class="neg">-${led.gar.toFixed(1)}</b><span>🧭 Yoldaş ücreti (${cmpCnt(ms)} kişi)</span><b class="neg">-${cw}</b><span>🍖 Erzak tüketimi</span><b>${foodNeed(p)} erzak</b>` + (ps.debt ? `<span>💸 Maaş borcu (${ps.owe} gün)</span><b class="neg">-${ps.debt}</b>` : '');
   const est = led.fief + led.seat + led.vil + led.tax + merc - wage - led.gar - cw;
   h += `<span><b>Tahmini net</b></span><b class="${est < 0 ? 'neg' : 'pos'}">${est >= 0 ? '+' : ''}${est.toFixed(1)}</b><span>Son gün gerçekleşen</span><b>${(ps.net || 0) >= 0 ? '+' : ''}${ps.net || 0}</b>`;
-  h += `<span>🔷 Nüfuz</span><b>${(ps.inf || 0).toFixed(1)} (+${infDay.toFixed(1)}/gün)</b></div>
-    <div style="font-size:11px;opacity:.7;margin-top:6px">Bir sefer günü 15 saniyedir. Altın yetmezse maaş borcu birikir; 3 gün içinde ödenmezse moral düşer ve askerler birlikten ayrılır. Nüfuz yemin etmişken ya da krallık kurmuşken zaferlerden ve tımarlardan gelir.</div></div>`;
+  h += `<span>🔷 İtibar</span><b>${(ps.inf || 0).toFixed(1)} (+${infDay.toFixed(1)}/gün)</b></div>
+    <div style="font-size:11px;opacity:.7;margin-top:6px">Bir sefer günü 15 saniyedir. Altın yetmezse maaş borcu birikir; 3 gün içinde ödenmezse moral düşer ve askerler birlikten ayrılır. İtibar yemin etmişken ya da krallık kurmuşken zaferlerden ve tımarlardan gelir.</div></div>`;
   // 1.48.0: yoldaşlar
   h += cmpClanHtml(ms); // 1.83.0: konuş, teçhizat, birlik (12i)
   h += lawHtml(ms); // 1.55.0: krallık yasaları
@@ -158,9 +159,9 @@ function renderClan() {
 // ---- Ordu ----
 function renderArmy() {
   const ms = mySlot(), ps = PL(ms), a = ps.army;
-  let h = `<div class="list-row"><div class="rh"><span>🔷 Nüfuz: <b>${(ps.inf || 0).toFixed(1)}</b></span><span>${armyK(ms) >= 0 ? KINGDOMS[armyK(ms)].n + ' adına' : ''}</span></div></div>`;
+  let h = `<div class="list-row"><div class="rh"><span>🔷 İtibar: <b>${(ps.inf || 0).toFixed(1)}</b></span><span>${armyK(ms) >= 0 ? KINGDOMS[armyK(ms)].n + ' adına' : ''}</span></div></div>`;
   if (!armyOk(ms)) {
-    h += '<div class="list-row" style="opacity:.85">Ordu kurmak için bir krallığa yemin etmiş ya da kendi krallığını kurmuş olmalısın. Krallığının lordlarını nüfuz harcayarak ordunu çağırırsın; seni haritada izler ve savaşlarına askerleriyle katılırlar.</div>';
+    h += '<div class="list-row" style="opacity:.85">Ordu kurmak için bir krallığa yemin etmiş ya da kendi krallığını kurmuş olmalısın. Krallığının lordlarını itibar harcayarak ordunu çağırırsın; seni haritada izler ve savaşlarına askerleriyle katılırlar.</div>';
     $('armyBody').innerHTML = h; return;
   }
   if (a) {
@@ -170,7 +171,7 @@ function renderArmy() {
       const d = Math.hypot(L.x - worldState.parties[ms].x, L.z - worldState.parties[ms].z);
       h += `<div class="list-row"><div class="rh"><b>🛡️ ${L.n}</b><span>👥 ${partyCount(L)} · ⚡${L.power}${d > 15 ? ' · yolda' : ''} <button class="btn xs" data-kick="${L.id}">Gönder</button></span></div></div>`;
     }
-    h += `<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm primary" id="armCoh" ${ps.inf < COH_COST || a.coh >= 100 ? 'disabled' : ''}>🔷 Birliği tazele (${COH_COST} nüfuz, +${COH_GAIN})</button><button class="btn sm danger" id="armEnd">Orduyu dağıt</button></div>`;
+    h += `<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm primary" id="armCoh" ${ps.inf < COH_COST || a.coh >= 100 ? 'disabled' : ''}>🔷 Birliği tazele (${COH_COST} itibar, +${COH_GAIN})</button><button class="btn sm danger" id="armEnd">Orduyu dağıt</button></div>`;
   }
   h += '<div class="sec-h">Çağrılabilecek lordlar</div>';
   const cl = callableLords(ms);

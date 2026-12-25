@@ -174,7 +174,7 @@ function cuOpen(i) {
       if (a === '@gear') return cgOpen(cuUI.i);
       cuSend(a); cuSig = ''; setTimeout(cuRender, mode === 'client' ? 250 : 0);
     });
-    $('cuE').onclick = () => { if (cuUI && confirm('Birlik dağılacak; askerleri ve altını sana gelecek, yoldaşın yanına dönecek. Emin misin?')) { cuSend('end:' + cuUI.i); setTimeout(cuRender, mode === 'client' ? 250 : 0); } };
+    $('cuE').onclick = () => { if (cuUI) onay('Birlik dağılacak; askerleri ve altını sana gelecek, yoldaşın yanına dönecek.', () => { if (!cuUI) return; cuSend('end:' + cuUI.i); setTimeout(cuRender, mode === 'client' ? 250 : 0); }, { t: 'Birliği dağıt', y: 'Dağıt', d: 1 }); };
   }
   cuUI = { i, t: performance.now() }; cuSig = ''; m.classList.remove('hidden'); cuRender(); clearInterval(cuTm); cuTm = setInterval(cuRender, 400);
 }

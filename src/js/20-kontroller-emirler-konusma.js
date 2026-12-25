@@ -369,8 +369,6 @@ cvs.addEventListener('wheel', e => {
   }
 }, { passive: true });
 
-$('btnZoomIn').onclick = () => { worldZoom = editMode ? clamp(worldZoom / 1.35, zMin(), zMax()) : clamp(worldZoom - 0.22, 0.7, 2.2); };
-$('btnZoomOut').onclick = () => { worldZoom = editMode ? clamp(worldZoom * 1.35, zMin(), zMax()) : clamp(worldZoom + 0.22, 0.7, 2.2); };
 const nextTs = t => t === 1 ? 2 : (t === 2 ? 4 : 1);
 $('btnPause').onclick = () => requestTime(0);
 $('btnPlay').onclick = () => requestTime(1);
@@ -601,7 +599,7 @@ function renderTalk() {
   $('talkText').textContent = full;
   $('talkInfo').innerHTML = info ? info.map(([a, b]) => `<div class="ti">${a}<b>${b}</b></div>`).join('') : '';
   const box = $('talkBtns'); box.innerHTML = '';
-  const ask = { marry: 'Evlilik ömürlüktür; bir kez evlenebilirsin. Emin misin?', riot: 'İsyan başarısız olursa casusun yakalanır ve bu krallık sana öfkelenir. Emin misin?', jail: 'Lordu zindana atarsan kralı ve kendisi sana öfkelenir; fidyesi her gün artar. Emin misin?', attack: 'Saldırmak istediğine emin misin?', swear: 'Yemin edeceksin: paralı askerlik biter, bu krallığın düşmanları senin de düşmanın olur. Emin misin?', renounce: 'Yeminden dönersen bütün tımarların krala döner ve bu krallıkla ilişkin düşer. Emin misin?', ...winAsk };
+  const ask = { marry: 'Evlilik ömürlüktür; bir kez evlenebilirsin. Emin misin?', riot: 'İsyan başarısız olursa casusun yakalanır ve bu krallık sana öfkelenir. Emin misin?', jail: 'Lordu zindana atarsan kralı ve kendisi sana öfkelenir; fidyesi her gün artar. Emin misin?', attack: 'Kılıçlar çekilecek; bundan dönüş yok.', swear: 'Yemin edeceksin: paralı askerlik biter, bu krallığın düşmanları senin de düşmanın olur. Emin misin?', renounce: 'Yeminden dönersen bütün tımarların krala döner ve bu krallıkla ilişkin düşer. Emin misin?', ...winAsk };
   for (const [l, a, dis, cls] of btn) {
     const b = document.createElement('button'); b.className = cls || 'btn'; b.textContent = l; b.disabled = !!dis;
     b.onclick = () => {
@@ -612,7 +610,8 @@ function renderTalk() {
       if (a === '@don') { const L = lordById(talkUI.id); closeTalk(); return gwOpen({ m: 'don', L }); } // 1.81.0
       const TL = a === 'dism' || a === 'expel' ? lordById(talkUI.id) : null;
       const q = TL ? (a === 'dism' ? dismissQ(TL) : expelQ(TL)) : tk > 0 && (hasAlly(tk) || hasPact(tk)) ? pactWarn(tk) : ask[a];
-      if (q && !confirm(q)) return; sendTalk(a); if (a === 'attack' || a === 'march' || a === 'dism' || a === 'expel') closeTalk(); };
+      const go = () => { if (!talkUI) return; sendTalk(a); if (a === 'attack' || a === 'march' || a === 'dism' || a === 'expel') closeTalk(); };
+      if (q) onay(q, go, a === 'attack' ? { t: '⚔️ Saldırı', y: 'Saldır', d: 1 } : {}); else go(); };
     box.appendChild(b);
   }
   if (noBye) return; // esir kararı verilmeden pencere kapanmaz

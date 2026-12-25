@@ -423,6 +423,7 @@ function stepWorld(dt) {
   }
   // 1.28: yaralılar iyileşip birliğe döner (yerleşkede iki kat hızlı)
   for (const sl of [0, 1]) {
+    healDay(sl, dt); // 1.87.0
     const ps = PL(sl), w = ps.wnd;
     if (!w) continue;
     const ks = ALL_TROOP_KEYS.filter(k => w[k] > 0);
@@ -531,7 +532,7 @@ function stepWorld(dt) {
         else if (ps.captive > 0) disbandArmy(p.slot, 'komutan esir düştü');
         else if (!armyOk(p.slot)) disbandArmy(p.slot, 'artık bir krallığa bağlı değilsin');
         else if (a.coh <= 0) disbandArmy(p.slot, 'ordunun birliği tükendi');
-        else if (a.coh <= 20 && a.coh + 1 + 0.5 * a.l.length > 20) ev(['k', `🚩 ${names[p.slot]}: ordunun birliği azalıyor. Nüfuzla tazelemezsen dağılacak.`]);
+        else if (a.coh <= 20 && a.coh + 1 + 0.5 * a.l.length > 20) ev(['k', `🚩 ${names[p.slot]}: ordunun birliği azalıyor. İtibarla tazelemezsen dağılacak.`]);
       }
       ps.net = ps.gold - gold0[p.slot];
     }

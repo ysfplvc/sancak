@@ -15,7 +15,7 @@
 <!-- 1.8: BANNERLORD TARZI ALT BAR (dünya haritası; açılır-kapanır) -->
 <div id="statBar" class="hidden">
   <div class="sb-panel sb-left">
-    <button class="mbtn" id="btnChar" title="Karakter (C)">👤<span class="kb">C</span></button>
+    <button class="mbtn" id="btnChar" title="Karakter (C)">👤<span class="kb">C</span><span id="charBadge" class="qbadge hidden"></span></button>
     <button class="mbtn" id="btnInv" title="Envanter (I)">🎒<span class="kb">I</span></button>
     <button class="mbtn" id="btnOpenParty" title="Parti (P)">🛡️<span class="kb">P</span><span id="partyBadge" class="qbadge hidden"></span></button>
     <button class="mbtn" id="btnClan" title="Klan (L)">🏰<span class="kb">L</span></button>
@@ -37,19 +37,20 @@
   <!-- 1.85.0: kaynak şeridi: haritada sol üstte, yerleşke penceresi açıkken alt sırada -->
   <div id="resBar">
     <i class="res-arma"></i>
+    <div class="res-b">
     <div class="res-1">
-      <span title="Altın ve günlük gelir-gider">🪙 <b id="hudGold">260</b> <small id="hudNet"></small></span>
-      <span title="Asker / kapasite">👥 <b id="hudTroops">0</b></span>
-      <span title="Erzak (kaç gün yeter)">🌾 <b id="hudFood">45</b> <small id="hudFoodD"></small></span>
-      <span title="Moral">❤️ <b>%<i id="hudMorale">75</i></b></span>
+      <span title="Altın ve günlük gelir-gider"><b><i class="ri para">🪙</i><u id="hudGold">260</u> <small id="hudNet"></small></b><em>Para</em></span>
+      <span title="Asker / kapasite"><b><i class="ri ">👥</i><u id="hudTroops">0</u></b><em>Asker</em></span>
+      <span title="Erzak (kaç gün yeter)"><b><i class="ri yemek">🌾</i><u id="hudFood">45</u> <small id="hudFoodD"></small></b><em>Yemek</em></span>
+      <span title="Birliğin morali"><b><i class="ri ">😊</i>%<u id="hudMorale">75</u></b><em>Moral</em></span>
+      <span title="Komutanın sağlığı: her gün iyileşir, yerleşkede daha hızlı"><b><i class="ri can">❤️</i>%<u id="hudHp">100</u></b><em>Sağlık</em></span>
     </div>
     <div class="res-2">
-      <span title="Komutan seviyesi">⭐ <span id="hudXp">Sv1</span></span>
-      <span title="Ün (itibar)">🏅 <span id="hudRen">0</span></span>
-      <span title="Nüfuz">🔷 <span id="hudInf">0</span></span>
-      <span title="Güç">⚡ <span id="hudPow">0</span></span>
-      <span title="Harita hızı">🐎 <span id="hudSpd">0</span></span>
-      <span title="Klan kademesi">🏰 <span id="hudTier">0</span></span>
+      <span title="Birliğinin gücü"><b><i class="ri ">⚡</i><u id="hudPow">0</u></b><em>Güç</em></span>
+      <span title="Harita hızı"><b><i class="ri ">🐎</i><u id="hudSpd">0</u></b><em>Hız</em></span>
+      <span title="Ün"><b><i class="ri ">🏅</i><u id="hudRen">0</u></b><em>Ün</em></span>
+      <span title="İtibar: lordları orduna çağırmak, yasa koymak ve lord kazanmak için harcanır"><b><i class="ri ">🔷</i><u id="hudInf">0</u></b><em>İtibar</em></span>
+    </div>
     </div>
   </div>
 </div>
@@ -60,8 +61,6 @@
 <div id="worldUI" class="hidden">
   <div id="minimapWrap">
     <div class="tr-row">
-      <button class="mbtn" id="btnZoomIn" title="Yakınlaştır">➕</button>
-      <button class="mbtn" id="btnZoomOut" title="Uzaklaştır">➖</button>
       <button class="mbtn" id="btnMap" title="Mini harita aç / kapat (M)">🗺️</button>
       <button class="mbtn" id="btnHam" title="Menü">☰</button>
     </div>
@@ -102,7 +101,7 @@
     <div id="spTrade"></div>
   </div>
   <div id="worldBottom">
-    <div class="world-hint hidden" id="captiveBox" style="border-color:var(--kir);color:var(--kir)">⛓️ Esirsin. <span id="captiveTime">0</span> sn sonra serbest kalacaksın.</div>
+    <div class="world-hint hidden" id="captiveBox" style="border-color:var(--kir);color:var(--kir)">⛓️ Esirsin. <span id="captiveTime">1 gün</span> sonra serbest kalacaksın.</div>
     <div class="world-hint hidden" id="worldHint"></div>
   </div>
 </div>
@@ -382,9 +381,19 @@
   </div>
 </div>
 
+<!-- 1.87.0: OYUNUN ONAY PENCERESİ -->
+<div class="screen hidden" id="askModal" style="z-index:9990">
+  <div class="card ask">
+    <h2 id="askT">Emin misin?</h2>
+    <p class="sub" id="askM"></p>
+    <div class="ask-b"><button class="btn primary" id="askY">Evet</button><button class="btn" id="askN">Vazgeç</button></div>
+  </div>
+</div>
+
 <!-- SAVAŞ SONU ÖZETİ -->
 <div id="banner" class="hidden">
   <div class="card">
+    <div class="ban-body">
     <h1 id="banTitle">ZAFER</h1>
     <p class="sub" id="banSub">Düşman birliği dağıtıldı.</p>
     <div class="stats-grid">
@@ -394,8 +403,8 @@
     </div>
     <div id="resTable"></div>
     <div id="resAllySurv" style="font-size:11.5px;opacity:.85;margin:-4px 0 10px"></div>
-    <button class="btn primary" id="btnReturnMap">🗺️ Dünya Haritasına Dön</button>
-    <button class="btn" id="btnMenu">Ana Menü</button>
+    </div>
+    <div class="ban-foot"><button class="btn primary" id="btnReturnMap">🗺️ Dünya Haritasına Dön</button><button class="btn" id="btnMenu">Ana Menü</button></div>
   </div>
 </div>
 

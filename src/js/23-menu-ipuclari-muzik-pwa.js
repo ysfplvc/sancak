@@ -41,8 +41,7 @@ function renderEncounter() {
     talkPortrait('encPic', L ? lordSpec(L) : cv ? { k: 'cvx', t: 'civ', seed: 7 } : pd.ka ? { k: 'ksb', t: 'inf4', team: 1, seed: 17, dk: 1 } : { k: 'b' + (pd.id % 6), t: pd.ePow > 400 ? 'inf3' : 'inf2', team: 1, seed: pd.id * 3 + 1 });
   }
   const bv = pd.kind === 'field' && pd.ph ? banditView(pd, PL(ms).gold) : null; // 1.77.0: haydutla konuşma
-  let txt = bv ? bv[0] : `“${pd.kind === 'lord' ? (pd.att ? 'Pusu mu bu?! Mızrakları kaldırın!' : 'Sonunda yakaladık seni!') : pd.kind === 'caravan' ? 'Muhafızlar, kervanı koruyun!' : 'Kim var orada?!'}”\n${pd.eCount} asker · ⚡${pd.ePow}  —  sizin gücünüz ⚡${pd.myPow}\n`
-    + (pd.att ? 'Seni henüz fark etmediler ya da kaçıyorlar.' : 'Seni kovalıyorlar ve yetiştiler.');
+  let txt = bv ? bv[0] : `“${pd.kind === 'lord' ? (pd.att ? 'Pusu mu bu?! Mızrakları kaldırın!' : 'Sonunda yakaladık seni!') : pd.kind === 'caravan' ? 'Muhafızlar, kervanı koruyun!' : 'Kim var orada?!'}”\n${pd.eCount} asker · ⚡${pd.ePow}  —  sizin gücünüz ⚡${pd.myPow}` + (pd.att ? '' : '\nSeni kovalıyorlar ve yetiştiler.');
   { // 1.60.0: karşılaşma sohbeti
     const L = pd.kind === 'lord' && worldState.lords.find(l => l.id === pd.id);
     if (L) txt += `\n\n🛡️ ${L.n} (${perTag(L)}): "${perOf(L) === 'onurlu' ? 'Sancağını tanıyorum. Konuşacak mıyız, yoksa kılıçlar mı konuşacak?' : perOf(L) === 'acgozlu' ? 'Savaşın bedeli ağırdır. Belki başka bir yolu vardır…' : 'Karşımda durmaya cesaretin var demek.'}"`;
@@ -113,7 +112,7 @@ function renderKingdoms() {
   const mercTxt = s => {
     const p = PL(s);
     if (p.sworn) { const f = fiefsOf(s).map(x => x.name).join(', '); return `👑 ${KINGDOMS[p.sworn].n} vasalı · 🌾 tımar: ${f || 'yok'}`; }
-    return p.merc ? `📜 ${KINGDOMS[p.merc].n} paralı askeri (${Math.ceil(p.mercT)} sn)` : 'bağımsız';
+    return p.merc ? `📜 ${KINGDOMS[p.merc].n} paralı askeri (${gunTxt(p.mercT)})` : 'bağımsız';
   };
   const myLords = realmLords().map(l => `<div style="font-size:12px">🛡️ <b>${l.n}</b>: ${l.dead ? 'ordusu dağıldı, toparlanıyor' : `${l.count !== undefined ? l.count : partyCount(l)} asker · ⚡${l.power} · ${ST[l.st] || ''}`}</div>`).join('');
   const canDip = W.realm && !ps.sworn;
@@ -130,7 +129,7 @@ function renderKingdoms() {
   for (const k of AI_KS) {
     const fav = kFavor(ms, k);
     const rel = (ps.sworn === k ? '<span style="color:var(--green)">👑 Hükümdarın</span>' : ps.merc === k ? '<span style="color:var(--green)">📜 İşverenin</span>' : (hostileToPlayer(k, ms) ? '<span style="color:var(--kir)">⚔️ Sana düşman</span>' : '<span style="opacity:.85">🤝 Tarafsız</span>'))
-      + ` · itibarın <b style="color:${fav > 0 ? 'var(--green)' : (fav < 0 ? 'var(--kir)' : 'inherit')}">${fav > 0 ? '+' : ''}${fav}</b>`;
+      + ` · ilişkin <b style="color:${fav > 0 ? 'var(--green)' : (fav < 0 ? 'var(--kir)' : 'inherit')}">${fav > 0 ? '+' : ''}${fav}</b>`;
     const others = AI_KS.filter(o => o !== k);
     const wars = others.filter(o => atWar(k, o)).map(o => KINGDOMS[o].n);
     const peace = others.filter(o => !atWar(k, o)).map(o => KINGDOMS[o].n);
@@ -142,7 +141,7 @@ function renderKingdoms() {
       return `<div style="font-size:12px">🛡️ <b>${l.n}</b>: ${l.count !== undefined ? l.count : partyCount(l)} asker · ⚡${l.power} · ${st} · <span style="color:${r > 0 ? 'var(--green)' : (r < 0 ? 'var(--kir)' : 'inherit')}">❤️ ${r > 0 ? '+' : ''}${r}</span>${r >= 30 && hostileToPlayer(l.k, ms) ? ' (seni kovalamaz)' : ''}</div>`;
     }).join('');
     const fallen = !sOf(k).some(s => s.type !== 'village') && W.lords.filter(l => l.k === k).every(l => l.dead);
-    const truce = (W.truce || [])[k] > 0 ? ` · 🕊️ ateşkes ${Math.ceil(W.truce[k])} sn` : '';
+    const truce = (W.truce || [])[k] > 0 ? ` · 🕊️ ateşkes ${gunTxt(W.truce[k])}` : '';
     const wsc = W.kw[k] ? warScore(k) : 0;
     const dip = !canDip || fallen ? '' : `<div style="display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap"><button class="btn xs" data-dipk="${k}">🤝 Diplomasi</button>`
       + (W.kw[k] ? `<span style="font-size:12px">Savaş durumu: <b style="color:${wsc > 0 ? 'var(--green)' : wsc < 0 ? 'var(--kir)' : 'inherit'}">${wsc > 0 ? '+' : ''}${wsc}</b>${(W.offer || [])[k] ? ' · ✉️ <b style="color:var(--sari)">barış teklifi var</b>' : ''}</span>` : '') + '</div>';
@@ -173,7 +172,7 @@ function renderDip() {
   const pactLeft = Math.max(0, Math.ceil(((W.pact || [])[k] || 0) - (W.day || 0)));
   const isAlly = hasAlly(k);
   $('dipTitle').innerHTML = `${flagImg(k)} ${KINGDOMS[k].n}`;
-  let h = `<div style="font-size:12px">👑 ${KINGS[k].n}${kpInfo ? ` · <b>${kpInfo.n}</b> <span style="opacity:.75">(${kpInfo.d})</span>` : ''} · sana bakışı <b>${op}</b> · lordların itibarın <b>${fav > 0 ? '+' : ''}${fav}</b>${(W.truce || [])[k] > 0 ? ` · 🕊️ ateşkes ${Math.ceil(W.truce[k])} sn` : ''}${pactLeft > 0 ? ` · 📜 pakt ${pactLeft} gün` : ''}${isAlly ? ' · 🤝 ittifak' : ''}</div>`;
+  let h = `<div style="font-size:12px">👑 ${KINGS[k].n}${kpInfo ? ` · <b>${kpInfo.n}</b> <span style="opacity:.75">(${kpInfo.d})</span>` : ''} · sana bakışı <b>${op}</b> · lordlarıyla ilişkin <b>${fav > 0 ? '+' : ''}${fav}</b>${(W.truce || [])[k] > 0 ? ` · 🕊️ ateşkes ${gunTxt(W.truce[k])}` : ''}${pactLeft > 0 ? ` · 📜 pakt ${pactLeft} gün` : ''}${isAlly ? ' · 🤝 ittifak' : ''}</div>`;
   h += `<div style="font-size:12px;margin-top:6px">🤝 Güven: <b>${tr}/100</b></div>` + bar(tr, 0, 100, 'güvensiz', 'güvenilir');
   h += `<div style="font-size:12px;margin-top:6px">⚖️ Güç dengesi: ${KINGDOMS[0].n} ⚡${mp} · ${KINGDOMS[k].n} ⚡${kp}</div>` + bar(mp / Math.max(1, mp + kp) * 2 - 1, -1, 1, 'onlar güçlü', 'biz güçlüyüz');
   const canDip = W.realm && !ps.sworn;
@@ -192,7 +191,7 @@ function renderDip() {
       h += '<div style="font-family:var(--hf);font-weight:800;margin-top:8px">🕊️ BARIŞ ŞARTLARI</div><div style="display:flex;flex-direction:column;gap:5px;margin-top:4px">';
       for (const t of peaceTerms(k)) h += `<button class="btn xs" style="text-align:left;${t.ok ? '' : 'opacity:.78'}" data-dipa="peace" data-dipx="${t.id}">${t.txt} · ${t.ok ? '<span style="color:var(--green)">kabul ederler</span>' : '<span style="color:var(--kir)">reddederler</span>'}</button>`;
       h += '</div>';
-      if (W.dipCd[k] > 0) h += `<div style="font-size:11px;opacity:.7;margin-top:3px">Elçin yeni döndü: ${Math.ceil(W.dipCd[k])} sn sonra yeniden teklif edebilirsin.</div>`;
+      if (W.dipCd[k] > 0) h += `<div style="font-size:11px;opacity:.7;margin-top:3px">Elçin yeni döndü: ${gunTxt(W.dipCd[k])} sonra yeniden teklif edebilirsin.</div>`;
     }
   } else {
     h += `<div style="font-size:12px;margin-top:8px">🕊️ Barıştayız.${isAlly ? ' <span style="color:var(--green)">🤝 İttifak</span>' : ''}${pactLeft > 0 ? ` <span style="color:var(--green)">📜 Saldırmazlık paktı (${pactLeft} gün kaldı)</span>` : ''}</div>`;
@@ -227,7 +226,7 @@ function renderDip() {
         } else h += `<button class="btn xs danger" style="margin-top:6px" data-dipa="war" data-dipx="${dipGoal}">⚔️ Savaş ilan et — ${WAR_GOALS[dipGoal][0]}</button>`;
         if (isAlly) h += '<div style="font-size:11px;color:var(--kir);margin-top:3px">⚠️ İttifak sürüyor: bozarsan bu krallıkta güven −60, diğerlerinde −15 düşer.</div>';
         else if (pactLeft > 0) h += '<div style="font-size:11px;color:var(--kir);margin-top:3px">⚠️ Saldırmazlık paktı sürüyor: bozarsan bu krallıkta güven −40, diğerlerinde −10 düşer.</div>';
-        else if ((W.truce || [])[k] > 0) h += '<div style="font-size:11px;color:var(--kir);margin-top:3px">⚠️ Ateşkes sürüyor: bozarsan bütün krallıklarda itibarın düşer.</div>';
+        else if ((W.truce || [])[k] > 0) h += '<div style="font-size:11px;color:var(--kir);margin-top:3px">⚠️ Ateşkes sürüyor: bozarsan bütün krallıklarla ilişkin bozulur.</div>';
       }
     }
   }
@@ -237,16 +236,16 @@ $('dipBody').addEventListener('click', e => {
   const g = e.target.closest('[data-dipg]');
   if (g) { dipGoal = g.dataset.dipg; renderDip(); return; }
   const b = e.target.closest('[data-dipa]'); if (!b) return;
-  const a = b.dataset.dipa, x = b.dataset.dipx;
+  const a = b.dataset.dipa, x = b.dataset.dipx, k = dipK;
+  const go = () => { sendDip(a, k, x); setTimeout(() => { renderDip(); dipT = clock; }, 150); };
   if (a === 'war') {
     const msg = (hasAlly(dipK) || hasPact(dipK))
       ? pactWarn(dipK)
-      : `${KINGDOMS[dipK].n} krallığına savaş ilan edilecek. Emin misin?`;
-    if (!confirm(msg)) return;
+      : `${KINGDOMS[dipK].n} ile savaşa girilecek. Emin misin?`;
+    return onay(msg, go, { t: '⚔️ Savaş ilanı', y: 'Savaş ilan et', d: 1 });
   }
-  if (a === 'ally_end' && !confirm(`${KINGDOMS[dipK].n} ile ittifak sonlandırılacak (güven −15). Emin misin?`)) return;
-  sendDip(a, dipK, x);
-  setTimeout(() => { renderDip(); dipT = clock; }, 150);
+  if (a === 'ally_end') return onay(`${KINGDOMS[dipK].n} ile ittifak sonlandırılacak (güven −15).`, go, { y: 'Bitir', d: 1 });
+  go();
 });
 
 // ---------- MÜZİK ----------
@@ -307,7 +306,7 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instal
 if (isIOS && !standalone) $('btnInstall').classList.remove('hidden');
 $('btnInstall').onclick = async () => {
   if (installEvt) { installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { } installEvt = null; $('btnInstall').classList.add('hidden'); }
-  else alert('iPhone / iPad: Safari\'de alttaki Paylaş (□↑) düğmesine dokun, ardından "Ana Ekrana Ekle"yi seç.');
+  else onay('iPhone / iPad: Safari\'de alttaki Paylaş (□↑) düğmesine dokun, ardından "Ana Ekrana Ekle"yi seç.', null, { t: '📲 Ana ekrana ekle', tek: 1 });
 };
 window.addEventListener('appinstalled', () => $('btnInstall').classList.add('hidden'));
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
@@ -350,7 +349,7 @@ function updateTopHud() {
   $('compassIco').style.transform = `rotate(${(worldYaw * 180 / Math.PI).toFixed(1)}deg)`;
   const cap = me.captive > 0;
   $('captiveBox').classList.toggle('hidden', !cap || gameState !== 'world');
-  if (cap) $('captiveTime').textContent = Math.ceil(me.captive);
+  if (cap) $('captiveTime').textContent = gunTxt(me.captive);
 }
 
 // 1.36.7: kare hızı sayacı ve sol üst gösterge yerleşimi (yarım saniyede bir)

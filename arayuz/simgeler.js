@@ -10,7 +10,8 @@ const kilic = '<path d="M16 .8l2 3.2v15.500h-4V4z"/><path d="M10 19.600q6 1.300 
 const migfer = P('M16 1.500l1.100 3.300C22.600 7.300 25.600 11.500 26 17.500v2.300H6v-2.300C6.400 11.500 9.400 7.300 14.900 4.800zM5 21.400h22v2.900H5zM14.600 24.300h2.800v5h-2.800zM6.800 25.600h6.200v4.600c-3-.4-5.200-2-6.200-4.600zM25.200 25.600H19v4.600c3-.4 5.200-2 6.200-4.600z');
 const yp = (x, y, a, l = 5.2, w = 2) => `<path transform="translate(${x} ${y}) rotate(${a})" d="M0 0C${w} ${-l * .35} ${w} ${-l * .7} 0 ${-l}C${-w} ${-l * .7} ${-w} ${-l * .35} 0 0z"/>`;
 const defne = () => { let s = ''; for (const m of [1, -1]) for (let i = 0; i < 6; i++) { const a = (28 + i * 25) * Math.PI / 180, x = 16 + m * Math.sin(a) * 10.5, y = 17 + Math.cos(a) * 10.5; s += yp(x, y, m * (62 - i * 25), 6.4, 2.1) + yp(x, y, m * (10 - i * 25), 5.2, 1.7); } return s + P(st8(16, 16, 5)); };
-const basak = () => { let s = '<path d="M15 31L15.300 8h1.400l.3 23z"/>' + yp(16, 9, 0, 8, 2.4); for (let i = 0; i < 4; i++) for (const m of [1, -1]) s += yp(16 + m * .4, 14.5 + i * 4.3, m * 38, 8, 2.5); return s; };
+// 1.87.0: küçük boyda da okunsun diye az sayıda iri tane, aralarında boşluk
+const basak = () => { let s = S('M16 30.800V19', 2.4) + yp(16, 9.4, 0, 9.2, 3.7); for (let i = 0; i < 3; i++) for (const m of [1, -1]) s += yp(16 + m * 1.1, 13.6 + i * 5.8, m * 34, 9.2, 3.7); return s; };
 const kalp = P('M16 29C7 22 2.500 17 2.500 11a7 7 0 0 1 13.500-2.500A7 7 0 0 1 29.500 11C29.500 17 25 22 16 29z');
 const ev = P('M16 3L1.500 15.500h4V29h21V15.500h4z'), para = (x, y, r) => C(x, y, r) + O(x, y, r * .8) + P(st8(x, y, r * .62));
 const kale = P('M2.500 29.500V10h-1V4h2.600v2.200h2V4h2.600v2.200h1.200V4h.900v6h-1v5h1.800v-2.200h2.200V15h2.400v-2.200h2.200V15h1.800v-5h-1V4h.9v2.200H22V4h2.600v2.200h2V4h2.900v6h-1v19.500h-8.600v-5.300a3.900 3.900 0 0 0-7.800 0v5.300zM5.700 13h2v4.400h-2zM24.300 13h2v4.400h-2z');

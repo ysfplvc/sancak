@@ -540,15 +540,15 @@ function aedExport() {
   showToast('📤 sancak-avlu.json indirildi (ekrandaki düzen dahil). Herkes için varsayılan yapmak için dosyayı Claude\'a gönder.', 6000);
 }
 function aedReset() {
-  if (!confirm(`Bu bilgisayarda kayıtlı ${AED.city ? 'şehir' : 'kale'} düzeni silinsin ve oyundaki varsayılana dönülsün mü?`)) return;
+  onay(`Bu bilgisayarda kayıtlı ${AED.city ? 'şehir' : 'kale'} düzeni silinsin ve oyundaki varsayılana dönülsün mü?`, () => {
   const s = aedStored(); delete s[AED.ck]; localStorage.setItem(AVLU_KEY, JSON.stringify(s));
   AVLU = avluLoad(); sgLayoutApply(AED.ck); sgVenuesApply(AED.ck);
   aedFromCurrent(); AED.sel = null; AED.dirty = false; aedApply(); aedSyncInputs();
-  showToast('↺ Varsayılan düzene dönüldü.');
+  showToast('↺ Varsayılan düzene dönüldü.'); }, { y: 'Sıfırla', d: 1 });
 }
-function aedClose() {
+function aedClose(zorla) {
   if (!AED.on) return;
-  if (AED.dirty && !confirm('Kaydedilmemiş değişiklikler var. Kaydetmeden çıkılsın mı?')) return;
+  if (AED.dirty && zorla !== 1) return onay('Kaydedilmemiş değişiklikler var. Kaydetmeden çıkılsın mı?', () => aedClose(1), { y: 'Çık', d: 1 });
   AED.on = false; AED.drag = AED.pan = AED.rot = null;
   if (AED.ui) AED.ui.remove(); if (AED.ov) AED.ov.remove(); AED.ui = AED.ov = null;
   if (AED.lines) { scene.remove(AED.lines); AED.lines = null; } aedGhost(null);

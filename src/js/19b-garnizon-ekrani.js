@@ -17,7 +17,8 @@ function gwOpen(o) {
 }
 function gwClose() { gwUI = null; clearInterval(gwTm); const m = $('garModal'); if (m) m.classList.add('hidden'); }
 function gwAct(a, q) {
-  if (!gwUI || (q && !confirm(q))) return;
+  if (!gwUI) return;
+  if (q) return onay(q, () => gwAct(a));
   if (gwUI.m === 'don') { // seçim yalnız ekranda tutulur; "Bağışla" deyince hepsi birden gider
     const { L, sel } = gwUI, R = worldState.parties[mySlot()].roster, [m, k, x] = a.split(':');
     if (m === 'give') { const l = Object.keys(sel).filter(q => sel[q] > 0).map(q => q + '=' + sel[q]).join(); if (!l) return; gwClose(); openTalk('L', L.id); return sendTalk('ds:' + l); }

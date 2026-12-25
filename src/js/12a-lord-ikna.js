@@ -29,7 +29,7 @@ function winErr(slot, L, land) {
   if (land && !lordLand(L)) return 'Bu lordun kendi toprağı yok.';
   const [g, i] = winCost(L, land);
   if (ps.gold < g) return `${g}🪙 gerekir.`;
-  if ((ps.inf || 0) < i) return `${i}🔷 nüfuz gerekir.`;
+  if ((ps.inf || 0) < i) return `${i}🔷 itibar gerekir.`;
   return '';
 }
 // konuşma penceresine eklenen düğmeler (renderTalk içinden)

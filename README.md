@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.86.0**
+**Version: 1.87.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -56,6 +56,16 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.87.0
+- **Map labels:** every city, castle and village is framed in its kingdom's colour; places you are at war with get a red background. Your own label shows only your name, which can be changed on the commander screen. The + and − buttons are gone (pinch or wheel still zoom).
+- **Resource bar:** money, soldiers, food, morale, health, power, speed, renown and influence, each with a short name under its icon. Level and clan tier left the bar; unspent commander points show as a badge on the commander button. New wheat icon.
+- **Lasting wounds:** the commander's health carries over after a battle and heals every day (8% on the road, 20% while staying in a settlement, more with a healer). A badly wounded commander enters battle with at least a quarter of his health.
+- **Own confirmation window** instead of the browser's box, everywhere.
+- **Battle result:** the two buttons stay at the bottom while the content scrolls.
+- **Settlements:** staying and walking around are separate buttons; walking or visiting the inn no longer requires staying first.
+- **Quests:** "Korint Kalesi'ne malları götür" with a tappable place name that centres the map; remaining times are in days.
+- "Nüfuz" is now called "İtibar"; the old "itibar" with kingdoms is "ilişki". Several long labels shortened, notification box slightly transparent.
 
 ### 1.86.0
 - **Village walks:** you can now walk around villages. Five cultures each have their own Blender-built village, and fishing, milling, lumber, mining and livestock villages have a work area. Talk to the elder, the trader and the volunteers face to face. Village models load only when you enter one.

@@ -330,7 +330,7 @@ function renderVenue() {
   } else if (v.id === 'guild') {
     sub += ` · Klan kademesi: ${clanTier()} · Ün: ${Math.round(clanRen())}`;
     h += row('📜 Lonca kontratı', ps.task ? 'Elindeki görev: ' + taskText(ps.task) : 'Eşkıya temizliği ya da sefer kontratı üstlen.', ps.task ? bt('Görev var', '', '', '', true) : bt('Kontrat al', 'task', 1));
-    h += row('🏅 Lonca kasasına bağış (+5 ün)', 'Şehirdeki nüfuzunu artırır.', bt(`Bağış (${priceOf(sl, 150)}🪙)`, 'donate', 1, 'btn xs'));
+    h += row('🏅 Lonca kasasına bağış (+5 ün)', 'Şehirde ününü artırır.', bt(`Bağış (${priceOf(sl, 150)}🪙)`, 'donate', 1, 'btn xs'));
   } else if (v.id === 'arena') {
     const pp = walkPlayersIn(), coop = mode !== 'solo' && !!(pp[0] && pp[1]) && isCoopConnected();
     sub = 'Tahta talim silahlarıyla dövüş. Canı biten bayılır, kalkıp arenadan çıkar; kimse ölmez. Kazanan silah ustalığı alır. Gerçek teçhizatın yerinde kalır.';
@@ -577,6 +577,7 @@ function walkGuard(u, dt) {
 }
 function endWalk() {
   const enc = worldState.activeEncounter;
+  for (const p of worldState.parties) if (p.wlk) { p.inS = 0; p.x = p.tx = p.wlk.x; p.z = p.tz = p.wlk.z; p.wlk = null; } // 1.87.0: konaklamadan gezen dışarı döner
   gameState = 'world'; result = '';
   units = []; horses = []; arrows = [];
   siegeState = { active: false, sw: 1, at: 0 };

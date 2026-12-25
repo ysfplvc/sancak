@@ -163,7 +163,7 @@ function settleCards(s, ms) {
   const mood = srel <= -20 ? 'Düşmanca' : srel <= -10 ? 'Şüpheci' : srel < 0 ? 'Soğuk' : srel < 30 ? 'Tarafsız' : 'Dost';
   const bar = (p, cls) => `<div class="sp-bar ${cls}"><i style="width:${clamp(p, 2, 100)}%"></i></div>`;
   $('spRel').innerHTML = `<div class="sp-big">🤝 İlişki: ${srel > 0 ? '+' : ''}${srel} <small>(${mood})</small></div>${bar((srel + 100) / 2, 'rel')}`
-    + (s.owner !== 0 ? `<div class="sp-row">İtibar: ${kFavor(ms, s.owner)}</div>` : '');
+    + (s.owner !== 0 ? `<div class="sp-row">Krallıkla ilişki: ${kFavor(ms, s.owner)}</div>` : '');
   const gp = seat ? garPowShown(s) : 0;
   if (!seat) { $('spMil').innerHTML = `<div class="sp-big">🌾 Köy halkı</div>`; return; }
   // 1.51.0: garnizonun piyade / okçu / atlı sayısı ve "Detay" ile birlik birlik dökümü (misafirde yalnız yakındaysa bilinir)

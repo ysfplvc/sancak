@@ -19,7 +19,7 @@ function openSiegeChoice(s, j = 0, noStarve = 0) {
   for (const [m, l, d] of opts) {
     const b = document.createElement('button'); b.className = m === 'starve' ? 'btn' : 'btn danger';
     b.innerHTML = `${l}<br><span style="font-size:11px;opacity:.85;font-weight:400">${d}</span>`;
-    b.onclick = () => { const o = siegePick.s.owner; if (o > 0 && !worldState.kw[o] && (hasAlly(o) || hasPact(o)) && !confirm(pactWarn(o))) return; $('siegeModal').classList.add('hidden'); requestSiege(siegePick.s, siegePick.j, m); siegePick = null; };
+    b.onclick = () => { const o = siegePick.s.owner, go = () => { $('siegeModal').classList.add('hidden'); if (siegePick) requestSiege(siegePick.s, siegePick.j, m); siegePick = null; }; if (o > 0 && !worldState.kw[o] && (hasAlly(o) || hasPact(o))) onay(pactWarn(o), go, { t: '⚔️ Savaş', y: 'Kuşat', d: 1 }); else go(); };
     box.appendChild(b);
   }
   const c = document.createElement('button'); c.className = 'btn'; c.textContent = 'Vazgeç'; c.onclick = () => $('siegeModal').classList.add('hidden'); box.appendChild(c);
@@ -176,8 +176,8 @@ function updateSettlementPanel(s) {
   panel.classList.remove('hidden');
   const ms = mySlot(), ps = PL(ms);
   if (spFor !== s.id) { spFor = s.id; spPage = 'main'; spMin = false; cvPickCity = -1; bizPickSid = -1; }
-  const timerTxt = s.raid > 0 ? (s.id === 7 && stBurnt() ? '🔥 Yakıldı' : `🔥 Yağmalandı (${Math.ceil(s.raid)} sn)`) : (s.stock < s.maxStock ? `Yenilenme: ${Math.ceil(s.regenCd)}sn` : 'Stok Tam');
-  $('settleTimer').textContent = `${s.stock}/${s.maxStock} · ${timerTxt}`;
+  const timerTxt = s.raid > 0 ? (s.id === 7 && stBurnt() ? '🔥 Yakıldı' : `🔥 Yağmalandı (${gunTxt(s.raid)})`) : (s.stock < s.maxStock ? `yenisi ${gunTxt(s.regenCd)} içinde` : '');
+  $('settleTimer').textContent = `Gönüllü ${s.stock}/${s.maxStock}` + (timerTxt ? ' · ' + timerTxt : '');
   // Kuşatma ilerlemesi başlıkta durur: panel küçültülse de yöntem, yüzde ve kalan gün görünür
   const myP = worldState.parties[ms], bd0 = inSiege(ms, s) ? s.bld : null;
   const bldNow = bd0 ? s.id + bd0.m : '';
@@ -266,7 +266,7 @@ function updateSettlementPanel(s) {
   // 1.4: konaklama — içerideysen çık, dışarıdaysan (izin varsa) gir
   const inside = worldState.parties[ms].inS === s.id + 1;
   if (inside) for (const l of lordsIn) addAct(`💬 ${l.n} ile konuş`, 0, false, () => openTalk('L', l.id));
-  else if (canEnter(ms, s)) addAct('🏠 İçeri gir ve konakla', 0, false, () => sendSettleAction(s.id, 'enter'), 'btn primary sm');
+  else if (canEnter(ms, s)) addAct('🏠 Konakla', 0, false, () => sendSettleAction(s.id, 'enter'), 'btn primary sm');
   else { // 1.38.6: kapılar kapalıyken yalnız lord ya da kralla görüşme istenebilir
     for (const l of lordsIn) addAct(`💬 ${l.n} ile görüşme talep et`, 0, false, () => openTalk('L', l.id));
     const kg = seat && hostileToPlayer(s.owner, ms) ? kingAt(s) : 0; // savaşta değilse kral düğmesi zaten aşağıda
@@ -372,7 +372,7 @@ function updateSettlementPanel(s) {
   }
 
   // 1.86.0: köyde gez (muhtar, tüccar ve gönüllülerle yüz yüze)
-  if (!seat && enterOk && !hostileToPlayer(s.owner, ms)) addAct('🏡 Köyde gez', 0, false, () => koyGoFrom(s), 'btn primary sm');
+  if (!seat && enterOk && !hostileToPlayer(s.owner, ms)) addAct('🚶 Köyü gez', 0, false, () => koyGoFrom(s), 'btn primary sm');
   // 1.5: köy muhtarından görev
   if (!seat && !hostileToPlayer(s.owner, ms)) {
     if (!ps.task && enterOk) addAct('📜 Muhtardan görev al', 0, false, () => sendSettleAction(s.id, 'vtask'));
@@ -382,38 +382,38 @@ function updateSettlementPanel(s) {
   if (seat && s.owner === 0 && !worldState.realm && !ps.sworn) {
     const ok = clanRen() >= FOUND_RENOWN;
     addAct(ok ? `👑 Krallık ilan et (${FOUND_COST}🪙)` : `👑 Krallık için ${FOUND_RENOWN} ün gerekir (klan ünü ${clanRen()})`, FOUND_COST, !ok, () => {
-      if (confirm(`${dynName()} Krallığı ilan edilecek. Krallıklar sana savaş açabilir; sen de savaş ve barış ilan edebilirsin. Emin misin?`)) sendSettleAction(s.id, 'found');
+      onay(`${dynName()} Krallığı ilan edilecek. Krallıklar sana savaş açabilir; sen de savaş ve barış ilan edebilirsin. Emin misin?`, () => sendSettleAction(s.id, 'found'), { t: '👑 Krallık ilanı', y: 'İlan et' });
     }, 'btn primary sm');
   }
   if (seat && s.fief === ms + 1 && ps.sworn) {
     addAct(`🚩 İsyan et${worldState.realm ? ' ve krallığına katıl' : ', krallık ilan et'}`, 0, false, () => {
-      if (confirm(`${kn} hükümdarına isyan edeceksin. Tımar kale ve şehirlerin ${worldState.realm ? 'krallığına' : 'yeni krallığına'} geçer, ${kn} sana savaş açar ve lordlarıyla itibarın −40 düşer. Emin misin?`)) sendSettleAction(s.id, 'rebel');
+      onay(`${kn} hükümdarına isyan edeceksin. Tımar kale ve şehirlerin ${worldState.realm ? 'krallığına' : 'yeni krallığına'} geçer, ${kn} sana savaş açar ve lordlarıyla ilişkin 40 düşer. Emin misin?`, () => sendSettleAction(s.id, 'rebel'), { t: '🚩 İsyan', y: 'İsyan et', d: 1 });
     }, 'btn danger sm');
   }
   if (seat && s.owner === 0 && worldState.realm) {
     const bey = beyOf(s); // 1.81.0: atama bedava; yoldaş bey görevden alınır, yerleşik lord ancak krallıktan atılır
     if (!bey) addAct('👑 Bey ata', 0, !!appointErr(ms, s), () => gwOpen({ m: 'bey', s }), 'btn primary sm');
     else {
-      if (bey.npc !== undefined) addAct(`🔁 ${bey.n} beylikten alınsın`, 0, !!dismissErr(bey), () => { if (confirm(dismissQ(bey))) sendSettleAction(s.id, 'dism'); });
-      else addAct(`🔁 ${bey.n} krallıktan atılsın`, 0, !!expelErr(bey), () => { if (confirm(expelQ(bey))) sendSettleAction(s.id, 'expel'); }, 'btn danger sm');
+      if (bey.npc !== undefined) addAct(`🔁 ${bey.n} beylikten alınsın`, 0, !!dismissErr(bey), () => { onay(dismissQ(bey), () => sendSettleAction(s.id, 'dism'), { y: 'Görevden al' }); });
+      else addAct(`🔁 ${bey.n} krallıktan atılsın`, 0, !!expelErr(bey), () => { onay(expelQ(bey), () => sendSettleAction(s.id, 'expel'), { y: 'At', d: 1 }); }, 'btn danger sm');
     }
   }
   // 1.34: gezinti — 1.38.1: girilebilen her kale ve şehirde
-  if (seat && canEnter(ms, s) && inS0) addAct(s.type === 'city' ? '🚶 Şehirde gez' : '🚶 Kalede gez', 0, false, () => sendSettleAction(s.id, 'walk'), 'btn primary sm');
+  if (seat && canEnter(ms, s)) addAct(s.type === 'city' ? '🚶 Şehri gez' : '🚶 Kaleyi gez', 0, false, () => sendSettleAction(s.id, 'walk'), 'btn primary sm');
   // 0.9: kendi kalende (Sancak ya da tımar) garnizonu yönet
   if (seat && (s.owner === 0 || s.fief === ms + 1)) {
     addAct(canTakeGar(ms, s) ? `🛡️ Garnizonu yönet (⚡${gp})` : `🛡️ Garnizona asker bırak (⚡${gp})`, 0, !canGiveGar(ms, s), () => gwOpen({ m: 'gar', s }), 'btn primary sm'); // 1.81.0
   } else if (seat && enterOk && canGiveGar(ms, s)) addAct(`🛡️ Garnizona asker bırak (⚡${gp})`, 0, false, () => gwOpen({ m: 'gar', s }));
   // 0.9: görevler — bu krallığın lordlarından
   if (seat && s.owner !== 0) {
-    if (ps.task) addAct('✖️ Görevi bırak (itibar −5)', 0, false, () => sendSettleAction(s.id, 'task_drop'));
-    else if (enterOk) addAct(`📜 Komutandan görev al (itibarın ${kFavor(ms, s.owner)})`, 0, false, () => sendSettleAction(s.id, 'task'));
+    if (ps.task) addAct('✖️ Görevi bırak (ilişki −5)', 0, false, () => sendSettleAction(s.id, 'task_drop'));
+    else if (enterOk) addAct(`📜 Komutandan görev al (ilişkin ${kFavor(ms, s.owner)})`, 0, false, () => sendSettleAction(s.id, 'task'));
   }
   // 0.9: yemin — krallığın bir şehrinde hükümdara
   if (seat && s.owner !== 0) {
     if (ps.sworn === s.owner) {
       addAct(`💔 Yeminden dön (tımarların krala döner)`, 0, false, () => {
-        if (confirm(`${kn} yemininden dönersen bütün tımarların krala döner ve bu krallığın lordlarıyla itibarın −30 düşer. Emin misin?`)) sendSettleAction(s.id, 'renounce');
+        onay(`${kn} yemininden dönersen bütün tımarların krala döner ve bu krallığın lordlarıyla ilişkin 30 düşer. Emin misin?`, () => sendSettleAction(s.id, 'renounce'), { t: '💔 Yeminden dön', y: 'Dön', d: 1 });
       });
     }
     // 1.51.0: yerleşkenin sahibiyle görüşme — kralın oturduğu yerde kral, öbürlerinde yerin lordu
@@ -426,7 +426,7 @@ function updateSettlementPanel(s) {
   // Tarafsız krallık kalesi: paralı askerlik sözleşmesi ya da savaş ilanı
   if (seat && s.owner !== 0 && !ps.sworn) {
     if (ps.merc === s.owner && enterOk) {
-      addAct(`📜 Sözleşmeyi yenile (${Math.ceil(ps.mercT)} sn kaldı)`, 0, ps.mercT > 300, () => sendSettleAction(s.id, 'merc'));
+      addAct(`📜 Sözleşmeyi yenile (${gunTxt(ps.mercT)} kaldı)`, 0, ps.mercT > 300, () => sendSettleAction(s.id, 'merc'));
       addAct('✖️ Sözleşmeyi bitir', 0, false, () => sendSettleAction(s.id, 'merc_end'));
     } else if (ps.merc === s.owner) addAct('✖️ Sözleşmeyi bitir', 0, false, () => sendSettleAction(s.id, 'merc_end'));
     else if (!ps.merc && enterOk) {
@@ -434,13 +434,13 @@ function updateSettlementPanel(s) {
       addAct(ok ? `📜 ${kn} için paralı asker ol (${mercWage(worldState.parties[ms])}🪙 / gün)` : `📜 Paralı askerlik (${MERC_RENOWN} ün gerekir · klan ünü ${clanRen()})`, 0, !ok, () => sendSettleAction(s.id, 'merc'));
     }
     if (playerCanSiege(ms, s.owner)) addAct(`⚔️ Kuşat (${kn} ile savaş!)`, 0, false, () => {
-      if (confirm(`${kn} ile savaşa girilecek. Lordları sana ve Sancak'ın yerlerine saldıracak. Emin misin?`)) openSiegeChoice(s);
+      onay(`${kn} ile savaşa girilecek. Lordları sana ve Sancak'ın yerlerine saldıracak. Emin misin?`, () => openSiegeChoice(s), { t: '⚔️ Kuşatma', y: 'Kuşat', d: 1 });
     }, 'btn danger sm');
   }
   // 1.51.0: ticaret, kervan ve işletme düğmeleri yalnız kendi sayfasını açar
   const go = pg => () => { spPage = pg; lastRenderedSettleKey = ''; };
   // 1.75.0: Pazar yiyecek ve ticaret mallarını tek ekranda toplar; Han doğrudan han içine götürür (köyde gezinti yok, ziyafet kalır)
-  if (mktOk) addAct(s.type === 'city' ? '⚖️ Pazar (yiyecek ve ticaret malları)' : '⚖️ Pazar (yiyecek)', 0, false, go('trade'), 'btn primary sm');
+  if (mktOk) addAct('⚖️ Pazar', 0, false, go('trade'), 'btn primary sm');
   if (enterOk && seat) addAct('🍺 Han', 0, false, () => innGoFrom(s), 'btn primary sm');
   else if (enterOk) addAct(`🍗 Köy ziyafeti: moral +20 (${pr(40)}🪙)`, pr(40), false, () => sendSettleAction(s.id, 'feast'));
   if (tradeOk) addAct(`🐫 Kervanlar (${myCvs.length}/${PCARAVAN_MAX} kervan)`, 0, false, go('cv'), 'btn primary sm');
@@ -493,7 +493,7 @@ function renderCvPage(s, ms, myCvs, addAct) {
     const st = cv.atk ? '⚠️ saldırı altında' : cv.wait ? '⏳ bekliyor' : `→ ${to ? to.name : '?'}`;
     addAct(`🐫 ${cv.name} (${st} · ${caravanCargoText(cv)} · sermaye ${cv.cap || 0}🪙 · merkez ${home ? home.name : '?'} · dağıt)`, 0, false, () => {
       const ret = PCARAVAN_REFUND + (cv.cap || 0) + (cv.cargo ? cv.cargo.cost || 0 : 0);
-      if (confirm(`${cv.name} dağıtılacak ve ${ret}🪙 iade edilecek. Emin misin?`)) sendSettleAction(s.id, 'cv_dis_' + cv.id);
+      onay(`${cv.name} dağıtılacak ve ${ret}🪙 iade edilecek. Emin misin?`, () => sendSettleAction(s.id, 'cv_dis_' + cv.id), { y: 'Dağıt' });
     }, 'btn sm', L);
   }
   const ok = cvAllowed({ owner: ms }, s), ring = cvRing(s);
@@ -513,7 +513,7 @@ function renderBizPage(s, ms, addAct) {
     if (b.own === ms) {
       const val = Math.round(bt.cost * 0.5);
       addAct(`${bt.ic} ${bt.n} — Sat (geçen dönem ${lastStr} · ${daysLeft} gün · +${val}🪙)`, 0, false, () => {
-        if (confirm(`${s.name} — ${bt.n} işletmesi ${val}🪙 karşılığında satılacak. Emin misin?`)) sendSettleAction(s.id, 'biz_x_' + b.ty);
+        onay(`${s.name} — ${bt.n} işletmesi ${val}🪙 karşılığında satılacak. Emin misin?`, () => sendSettleAction(s.id, 'biz_x_' + b.ty), { y: 'Sat' });
       }, 'btn sm', L);
     } else addAct(`${bt.ic} ${bt.n} (${names[b.own]} · geçen dönem ${lastStr})`, 0, true, () => { }, 'btn sm', L);
   }
@@ -536,6 +536,17 @@ function sendSettleAction(settleId, action) {
   else handleSettlementAction(0, settleId, action);
 }
 
+// 1.87.0: gezmek ya da hana gitmek için konaklamak gerekmez; konaklamıyorsan gezinti bitince kapının önüne, eski yerine dönersin
+function visitWalk(slot, party, s) {
+  party.wlk = null;
+  if (party.inS !== s.id + 1) {
+    if (!nearEntrance(party, s)) return;
+    const w = { x: party.x, z: party.z };
+    handleSettlementAction(slot, s.id, 'enter'); if (party.inS !== s.id + 1) return;
+    party.wlk = w;
+  }
+  beginWalk(s, slot);
+}
 function handleSettlementAction(slot, settleId, action) {
   const s = SETTLEMENTS.find(x => x.id === settleId);
   const party = worldState.parties[slot];
@@ -553,13 +564,11 @@ function handleSettlementAction(slot, settleId, action) {
   if (action === 'spy') return spyAct(slot, s, action, notify); // 1.55.0
   if (action === 'inn') { // 1.75.0: yerleşke ekranından doğrudan hana
     if (s.type === 'village' || !canEnter(slot, s)) return notify('🚫 Kapılar sana kapalı.');
-    if (party.inS !== s.id + 1) handleSettlementAction(slot, settleId, 'enter');
-    if (party.inS === s.id + 1) beginWalk(s, slot);
-    return;
+    return visitWalk(slot, party, s);
   }
   if (action === 'walk') {
     if (s.type === 'village') { if (canEnter(slot, s) && !hostileToPlayer(s.owner, slot) && !(s.raid > 0) && nearEntrance(party, s)) koyWalkReq(s, slot); } // 1.86.0: köy gezintisi
-    else if (canEnter(slot, s) && party.inS === s.id + 1) beginWalk(s, slot);
+    else if (canEnter(slot, s)) visitWalk(slot, party, s);
     return;
   }
   // 1.45: kuran vazgeçerse kuşatma herkes için kalkar; katılan yalnız kendisi ayrılır
@@ -615,7 +624,7 @@ function handleSettlementAction(slot, settleId, action) {
   if (s.bs && action !== 'merc_end') return notify('⚔️ Kuşatma sürerken kapılar kapalı.');
   if (action === 'swear') {
     if (!s.owner || kingAt(s) !== s.owner || ps.sworn) return;
-    if (clanRen() < VASSAL_RENOWN || kFavor(slot, s.owner) < 0) return notify(`Yemin için ${VASSAL_RENOWN} ün ve eksi olmayan itibar gerekir.`);
+    if (clanRen() < VASSAL_RENOWN || kFavor(slot, s.owner) < 0) return notify(`Yemin için ${VASSAL_RENOWN} ün ve eksi olmayan ilişki gerekir.`);
     swearOath(slot, s.owner, s); lastRenderedSettleKey = '';
     return;
   }
@@ -821,6 +830,10 @@ function handlePartyManage(slot, act) {
   if (act === 'killall') return testKillAll(slot); // test modu: savaşı hızlı geçmek için
   if (act === 'test') { if (!DEV) return; // 1.63.0: yalnız geliştirici
  ps.test = ps.test ? 0 : 1; ev(['k', `🧪 ${names[slot]}: test modu ${ps.test ? 'açık (sınırsız para, ölümsüz komutan)' : 'kapalı'}`]); return; }
+  if (act.startsWith('ad_')) { // 1.87.0: komutanın adı
+    const [fn, ln] = act.slice(3).split('|').map(x => cleanName(x, 12)); if (!fn) return;
+    ps.ch = { ...ps.ch, fn, ln: ln || '' }; names[slot] = fullName(ps.ch); return;
+  }
   if (act.startsWith('cg_')) return cmpGear(slot, act.slice(3)); // 1.82.0: yoldaş teçhizatı
   if (act.startsWith('cu_')) return cuAct(slot, act.slice(3)); // 1.83.0: yoldaş birliği
   if (act.startsWith('cf_')) { if (gameState === 'world' || siegeState.walk) cmpAct(slot, 'fire', act.slice(3), t => ev(['k', t])); return; }
@@ -878,10 +891,10 @@ function renderCommander(slot) {
   const ps = PL(slot);
   const box = $('cmdView');
   const need = xpNeed(ps.lvl);
-  let h = `<div class="troop-row" style="display:block"><b>${names[slot]}</b> · Seviye ${ps.lvl} · Ün ${ps.renown}
+  let h = `<div class="troop-row" style="display:block"><b>${names[slot]}</b> <button class="btn xs" id="cmdAd">✏️ Adını değiştir</button> · Seviye ${ps.lvl} · Ün ${ps.renown}
     <div style="height:8px;background:var(--cukur);border:1px solid var(--line);border-radius:3px;margin:6px 0;overflow:hidden"><div style="height:100%;width:${Math.round(ps.xp / need * 100)}%;background:var(--purple)"></div></div>
     <div style="font-size:11px;opacity:.8">XP ${ps.xp} / ${need} · Dağıtılacak puan: <b class="g">${ps.pts}</b> · Kaçma şansı %${Math.round(escapeChance(slot) * 100)}</div>
-    <div style="font-size:11px;opacity:.8;margin-top:3px">⚔️ Komutanlık: savaşta can ${170 + (ps.lvl - 1) * 10}, hasar +%${(ps.lvl - 1) * 3}; yanındaki (14 m) askerlerin hasarı +%${Math.round(cmdAuraPct(slot) * 100)}</div></div>`;
+    <div style="font-size:11px;opacity:.8;margin-top:3px">⚔️ Komutanlık: sağlık %${Math.round(hpfOf(slot) * 100)}, savaşta can ${170 + (ps.lvl - 1) * 10}, hasar +%${(ps.lvl - 1) * 3}; yanındaki (14 m) askerlerin hasarı +%${Math.round(cmdAuraPct(slot) * 100)}</div></div>`;
   for (const t of TRAITS) {
     const v = ps.tr[t.k];
     h += `<div class="troop-row"><div><b>${t.name}</b> <span class="g">${v}/${TRAIT_MAX}</span><div style="opacity:.78;font-size:11px">${t.desc} (puan başına)</div></div><button class="btn xs primary" data-tr="${t.k}" ${ps.pts > 0 && v < TRAIT_MAX ? '' : 'disabled'}>+1</button></div>`;
@@ -899,6 +912,17 @@ function renderCommander(slot) {
   h += `<div style="margin-top:9px;font-size:12px"><b>Yakın dövüş silahın</b> <span style="opacity:.7">(sonraki savaşta geçerli)</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">`
     + Object.entries(WSEL).map(([k, n]) => `<button class="btn xs ${k === sel ? 'primary' : ''}" data-wsel="${k}" ${own(k) ? '' : 'disabled'}>${n}${own(k) ? '' : ' 🔒'}</button>`).join('') + `</div>${own('w2') && own('sp') ? '' : '<div style="font-size:11px;opacity:.75;margin-top:4px">Kilitli silah türlerini demirciden satın alırsın.</div>'}</div>`;
   box.innerHTML = h;
+  $('cmdAd').onclick = () => { // 1.87.0
+    const ch = ps.ch || {}, r = document.createElement('div'); r.className = 'ad-row';
+    r.innerHTML = '<input id="adF" maxlength="12" placeholder="Ad"><input id="adL" maxlength="12" placeholder="Soyad"><button class="btn xs primary" id="adOk">Kaydet</button>';
+    $('cmdAd').replaceWith(r); $('adF').value = ch.fn === 'Komutan' ? '' : ch.fn || ''; $('adL').value = ch.ln || ''; $('adF').focus();
+    $('adOk').onclick = () => {
+      const fn = cleanName($('adF').value, 12), ln = cleanName($('adL').value, 12); if (!fn) return showToast('Önce adını yaz.');
+      try { localStorage.setItem('sancak-char', JSON.stringify({ ...JSON.parse(localStorage.getItem('sancak-char') || '{}'), fn, ln })); } catch (e) { }
+      const act = 'ad_' + fn + '|' + ln; if (mode === 'client') send({ t: 'partyAct', act }); else { handlePartyManage(0, act); saveCampaign(); }
+      setTimeout(renderPartyModal, mode === 'client' ? 700 : 60);
+    };
+  };
   box.querySelectorAll('[data-wsel]').forEach(b => b.onclick = () => {
     const act = 'wsel_' + b.dataset.wsel;
     if (mode === 'client') send({ t: 'partyAct', act }); else handlePartyManage(0, act);

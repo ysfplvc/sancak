@@ -70,7 +70,7 @@ const newPlayerState = () => ({
   gold: 260, food: 45, morale: 75,
   xp: 0, lvl: 1, pts: 0, tr: { guc: 0, bin: 0, ok: 0, lid: 0, tic: 0, tak: 0 },
   test: 0, ws: { t1: 0, t2: 0, mz: 0, kg: 0, ok: 0 }, wsel: 'w1', // 1.10: test modu, silah yetenekleri, seçili silah
-  sworn: 0, captive: 0, renown: 0,
+  sworn: 0, captive: 0, renown: 0, hpf: 1, // 1.87.0: komutanın sağlığı (0-1)
   merc: 0, mercT: 0, // 0.8: paralı askerlik (krallık no, kalan sn)
   eq: { w: '', k: '', a: '', h: '', b: '' }, own: {}, inv: [], // 0.8: ganimet teçhizatı; 1.76.0: k kalkan, own alınan silah türleri (başta basit kılıç, düz kıyafet, standart at)
   last: { loot: 0, xp: 0, mor: 0, out: '' },
@@ -322,7 +322,7 @@ function armyAction(slot, a, id) {
   if (a === 'call') {
     const L = callableLords(slot).find(x => x.id === id); if (!L) return;
     const c = callCost(slot, L);
-    if (ps.inf < c) return armyNote(slot, `🔷 Nüfuz yetmiyor (${c} gerekir).`);
+    if (ps.inf < c) return armyNote(slot, `🔷 İtibar yetmiyor (${c} gerekir).`);
     ps.inf -= c;
     ps.army = ps.army || { l: [], coh: 100 };
     ps.army.l.push(L.id);
@@ -331,7 +331,7 @@ function armyAction(slot, a, id) {
     wnews(`🚩 ${L.n}, ${names[slot]} ordusuna katılmak için yola çıktı.`, 1);
   } else if (a === 'coh') {
     if (!ps.army || ps.army.coh >= 100) return;
-    if (ps.inf < COH_COST) return armyNote(slot, `🔷 Nüfuz yetmiyor (${COH_COST} gerekir).`);
+    if (ps.inf < COH_COST) return armyNote(slot, `🔷 İtibar yetmiyor (${COH_COST} gerekir).`);
     ps.inf -= COH_COST; ps.army.coh = Math.min(100, ps.army.coh + COH_GAIN);
   } else if (a === 'kick') {
     if (!ps.army) return;

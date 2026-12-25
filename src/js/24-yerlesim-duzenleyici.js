@@ -180,7 +180,7 @@ function edUI() {
   $('edExp').onclick = edExport;
   $('edIso').onclick = edToggleIso;
   $('edSave').onclick = edSave;
-  $('edReset').onclick = () => { if (confirm('Düzenlemeler silinsin ve yerleşkeler varsayılan yerlerine dönsün? Oyun yeniden açılır.')) { localStorage.removeItem(SETTLE_LAYOUT_KEY); edReload(); } };
+  $('edReset').onclick = () => onay('Düzenlemeler silinsin ve yerleşkeler varsayılan yerlerine dönsün? Oyun yeniden açılır.', () => { localStorage.removeItem(SETTLE_LAYOUT_KEY); edReload(); }, { y: 'Sıfırla', d: 1 });
   $('edExit').onclick = () => edExit();
 }
 // Düzeni bir JSON dosyası olarak indirir ve panoya da kopyalar (nihai haritaya çevirmek için)
@@ -194,9 +194,9 @@ async function edReload() { try { if (typeof saveCampaign === 'function') await 
 function edSave() {
   const c = edCounts();
   if (!ED.list.some(e => e.id === 7)) return showToast('Yeşilova silinmiş olamaz.');
-  if (!confirm(`Düzen kaydedilsin mi? (${c.city} şehir, ${c.castle} kale, ${c.village} köy)\nOyun otomatik kaydedilip yeniden açılacak; "Devam" ile kaldığın yerden sürdürebilirsin.`)) return;
+  onay(`Düzen kaydedilsin mi? (${c.city} şehir, ${c.castle} kale, ${c.village} köy)\nOyun otomatik kaydedilip yeniden açılacak; "Devam" ile kaldığın yerden sürdürebilirsin.`, () => {
   localStorage.setItem(SETTLE_LAYOUT_KEY, JSON.stringify({ v: 1, rev: DEFAULT_SETTLE_REV, list: ED.list.map(e => ({ id: e.id, type: e.type, k: e.k, x: e.x, z: e.z, name: e.name, st: e.st || undefined, r: e.r, nf: e.nf ? 1 : undefined, pid: e.pid })) }));
-  edReload();
+  edReload(); }, { t: 'Düzeni kaydet', y: 'Kaydet' });
 }
 async function edLoadSloped() {
   const miss = Object.values(WORLD_KINGDOM_NAMES).map(k => 'City_' + k + '_Sloped').filter(k => !MODELS[k]);

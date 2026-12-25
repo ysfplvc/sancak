@@ -529,7 +529,7 @@ function clearViews() {
   labelEls.clear();
 }
 
-function projectWorldLabel(key, wx, wy, wz, html, borderCol) {
+function projectWorldLabel(key, wx, wy, wz, html, borderCol, cls = '') {
   let el = labelEls.get(key);
   if (editMode && worldZoom > 9 && !key.startsWith('ed')) { if (el) el.style.display = 'none'; return; } // 1.47: uzaktan bakışta yalnız yerleşke adları
   if (!el) {
@@ -538,6 +538,7 @@ function projectWorldLabel(key, wx, wy, wz, html, borderCol) {
     $('worldLabels').appendChild(el);
     labelEls.set(key, el);
   }
+  if ((el._cl || '') !== cls) { el._cl = cls; el.className = 'wlabel ' + cls; }
   if (borderCol && el._bc !== borderCol) { el._bc = borderCol; el.style.setProperty('--bc', borderCol); } // 1.74.0: işaret kalkınca renk de döner
   if (el._h !== html) { el._h = html; el.innerHTML = html; } // 1.85.0: yalnız değişince yazılır; konum transform ile verilir (daha az iş)
   const v = new THREE.Vector3(wx, wy, wz).project(camera);
@@ -699,23 +700,23 @@ function renderWorldMap(elapsed) {
     const k = 'settle' + s.id;
     seen.add(k);
     const icon = s.type === 'city' ? '🏛️' : (s.type === 'castle' ? '🏰' : '🏡');
-    const col = s.type === 'village' ? '#d8b25a' : ownerCol(s.owner);
-    let sub, hos = 0;
+    const col = ownerCol(s.owner); // 1.87.0: köyler de ülkesinin renginde; savaşta olunan yer kırmızı zeminli
+    const hos = s.owner !== 0 && hostileToPlayer(s.owner, ms) ? 1 : 0, war = '<span style="color:var(--kir)">⚔️ Savaşta</span>';
+    let sub;
     if (s.type === 'village') {
       const st = vilSeat(s);
-      sub = (s.raid > 0 ? '<span style="color:var(--kir)">🔥 Yağmalandı</span>' : `${s.stock}/${s.maxStock} gönüllü`) + (s.fief ? ` · 🌾 ${names[s.fief - 1]}` : '')
+      sub = (hos ? war + ' · ' : '') + (s.raid > 0 ? '<span style="color:var(--kir)">🔥 Yağmalandı</span>' : `${s.stock}/${s.maxStock} gönüllü`) + (s.fief ? ` · 🌾 ${names[s.fief - 1]}` : '')
         + (st ? `<br><span>${st.type === 'city' ? '🏛️' : '🏰'} ${st.name} · ${KINGDOMS[s.owner].n}</span>` : '');
     }
     else {
-      const hostile = hos = s.owner !== 0 && hostileToPlayer(s.owner, ms);
-      sub = `${KINGDOMS[s.owner].n}` + (s.fief ? ` · 🌾 ${names[s.fief - 1]}` : '') + (s.bs ? ' <span style="color:var(--kir)">⚔️ Kuşatmada</span>' : (hostile ? ' <span style="color:var(--kir)">[Düşman]</span>' : ''));
+      sub = `${KINGDOMS[s.owner].n}` + (s.fief ? ` · 🌾 ${names[s.fief - 1]}` : '') + (s.bs ? ' <span style="color:var(--kir)">⚔️ Kuşatmada</span>' : (hos ? ' · ' + war : ''));
     }
     const hOff = s.type === 'city' ? 15.0 : (s.type === 'castle' ? 13.0 : 3.6); // 1.24: etiket sancağın üstünde
     const ins = worldState.parties.filter(p => p.inS === s.id + 1).map(p => names[p.slot]).concat(worldState.lords.filter(l => !l.dead && l.inS === s.id + 1).map(l => l.n));
     if (ins.length) sub += `<br>🏠 ${ins.join(', ')}`;
     const kk = s.type !== 'village' ? kingAt(s) : 0;
     if (kk) sub += `<br><span style="color:var(--sari)">👑 ${KINGS[kk].n}</span>`;
-    projectWorldLabel(k, s.x, HW(s.x, s.z) + hOff, s.z, `<b class="wn${hos ? ' wd' : ''}">${icon} ${s.name}</b><br><small>${sub}</small>`, col);
+    projectWorldLabel(k, s.x, HW(s.x, s.z) + hOff, s.z, `<b class="wn${hos ? ' wd' : ''}"${hos ? '' : ` style="color:${txCol(col)}"`}>${icon} ${s.name}</b><br><small>${sub}</small>`, col, hos ? 'wst whos' : 'wst');
   }
 
   for (const p of worldState.parties) {
@@ -733,9 +734,9 @@ function renderWorldMap(elapsed) {
     const captive = PL(p.slot).captive > 0;
     pawn.visible = !captive;
     const merc = PL(p.slot).merc ? ` <small>📜</small>` : '';
-    const title = (p.slot === 0 ? names[0] : names[1]) + ` <small>Sv${PL(p.slot).lvl}</small>` + merc;
+    const title = (p.slot === 0 ? names[0] : names[1]) + merc; // 1.87.0: yalnız ad
     const col = p.slot === 0 ? KINGDOMS[0].c : allyCol;
-    projectWorldLabel(k, p.x, y + 4.2, p.z, captive ? `<b class="wn">${title}</b><br><small style="color:var(--kir)">⛓️ Esir · ${Math.ceil(PL(p.slot).captive)} sn</small>` : `<b class="wn">${title}</b> <span class="wi">👥 ${total} ⚡ ${pow}</span>`, col);
+    projectWorldLabel(k, p.x, y + 4.2, p.z, captive ? `<b class="wn">${title}</b><br><small style="color:var(--kir)">⛓️ Esir · ${gunTxt(PL(p.slot).captive)}</small>` : `<b class="wn">${title}</b> <span class="wi">👥 ${total} ⚡ ${pow}</span>`, col);
   }
 
   const LST = { army: '🚩 Orduda', siege: '🔥 Kuşatıyor', raid: '🔥 Yağmalıyor', march: '➡️ Seferde', flee: '🏃 Çekiliyor', home: '🏠 Dönüyor' };

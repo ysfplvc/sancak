@@ -225,7 +225,13 @@ function answerCall(slot, L) {
   worldState.quest.called = 1;
   wnews(`📯 ${names[slot]} çağrıya uydu ve ${L.n} yanında hücuma kalktı (+120🪙, +6 ün).`, 1);
 }
-const taskText = t => t.ty === 'bandit' ? `eşkıyaları dağıt: ${t.nm}` : t.ty === 'lord' ? `${t.nm} ordusunu sahada yen` : t.ty === 'msg' ? `${t.nm} yerine ${t.carry === 'mal' ? 'malları' : 'mektubu'} götür` : `${t.nm} köyüne 20 erzak götür`;
+// 1.87.0: yerin türü yazılır ("Korint Kalesi'ne malları götür"); bag açıkken yer adı dokunulabilir
+const taskText = (t, bag) => {
+  if (t.ty === 'bandit') return `eşkıyaları dağıt: ${t.nm}`;
+  if (t.ty === 'lord') return `${t.nm} ordusunu sahada yen`;
+  const s = SETTLEMENTS.find(x => x.id === t.tgt), y = s ? (bag ? yerBag(s, yerE(s)) : yerE(s)) : t.nm;
+  return `${y} ${t.ty === 'msg' ? (t.carry === 'mal' ? 'malları' : 'mektubu') : '20 erzak'} götür`;
+};
 // 1.5: kale ve şehir görevlerini oranın komutanı verir
 function takeTask(slot, s) {
   const k = s.owner;
@@ -239,7 +245,7 @@ function completeTask(slot) {
   ps.gold += t.gold; ps.renown += 4; gainCmdXp(slot, 40); taskRel(slot, t, 12);
   if (t.gk === 'v') addSRel(SETTLEMENTS.find(x => x.id === t.giver), 12);
   ps.ql = (ps.ql || []).concat([`${dateText(worldState.day)} · Görev (${t.gn}): ${taskText(t)}`]).slice(-25);
-  wnews(`✅ ${names[slot]}, ${t.gn} için görevi tamamladı: +${t.gold}🪙, +4 ün, itibar +12.`, 1);
+  wnews(`✅ ${names[slot]}, ${t.gn} için görevi tamamladı: +${t.gold}🪙, +4 ün, ilişki +12.`, 1);
 }
 function stepVassal(dt) {
   if (worldState.qcd > 0) worldState.qcd -= dt;
@@ -252,7 +258,7 @@ function stepVassal(dt) {
       const live = L && !L.dead && L.st === 'siege' && L.tgt === ps.call.sid;
       if (!live || ps.call.t <= 0) {
         addRel(sl, ps.call.lid, -8); ps.renown = Math.max(0, ps.renown - 2);
-        wnews(`📯 ${names[sl]} çağrıya uymadı; ${L ? L.n : 'lord'} bunu unutmayacak (itibar −8).`, 1);
+        wnews(`📯 ${names[sl]} çağrıya uymadı; ${L ? L.n : 'lord'} bunu unutmayacak (ilişki −8).`, 1);
         ps.call = null;
       }
     }
@@ -260,7 +266,7 @@ function stepVassal(dt) {
       ps.task.t -= dt;
       if (ps.task.t <= 0) {
         taskRel(sl, ps.task, -5);
-        wnews(`⌛ ${names[sl]}: ${ps.task.gn} için görevin süresi doldu (itibar −5).`, 1);
+        wnews(`⌛ ${names[sl]}: ${ps.task.gn} için görevin süresi doldu (ilişki −5).`, 1);
         ps.task = null;
       }
     }
@@ -579,7 +585,7 @@ function handleDip(slot, a, k, x) {
     wnews(`📜 ${KINGDOMS[0].n} ile ${KINGDOMS[k].n} arasında ${+x} günlük saldırmazlık paktı imzalandı.`, 1);
   } else if (a === 'gift') {
     if (ps.gold < 200) return notify('Hediye için 200🪙 gerekir.');
-    if (W.dipCd[k] > 0) return notify(`Elçin yeni döndü; ${Math.ceil(W.dipCd[k])} sn bekle.`);
+    if (W.dipCd[k] > 0) return notify(`Elçin yeni döndü; ${gunTxt(W.dipCd[k])} bekle.`);
     const mult = KINGS[k] && KINGS[k].p === 'tuccar' ? 2 : 1; // tüccar kral hediyeye iki kat sevinir
     ps.gold -= 200; addKRel(slot, k, 6 * mult); addRel(slot, KING_ID(k), 8 * mult); addTrust(k, 3 * mult); W.dipCd[k] = 30;
     notify(`🎁 ${KINGS[k].n} hediyeni kabul etti. İlişki ve güven arttı.`);
@@ -588,7 +594,7 @@ function handleDip(slot, a, k, x) {
     ps.gold += o.g; endWar(`${KINGDOMS[k].n} ${o.g}🪙 haraç ödedi`);
   } else if (a === 'peace') {
     if (!W.kw[k]) return;
-    if (W.dipCd[k] > 0) return notify(`${KINGDOMS[k].n} elçini yeni geri çevirdi; ${Math.ceil(W.dipCd[k])} sn bekle.`);
+    if (W.dipCd[k] > 0) return notify(`${KINGDOMS[k].n} elçini yeni geri çevirdi; ${gunTxt(W.dipCd[k])} bekle.`);
     const term = peaceTerms(k).find(q => q.id === x);
     if (!term) return;
     if (!term.ok) { W.dipCd[k] = 45; return wnews(`✉️ ${KINGDOMS[k].n} barışı reddetti. ${term.why || ''}`, 1); }
@@ -655,7 +661,7 @@ function finalizeBattleRewards(win, retreat) {
   const ag = (enc && enc.auto) ? [] : allyReport(enc);
   if (win && !retreat) for (const s of slots) { const ps = PL(s); ps.bw = (ps.bw || 0) + 1; if (enc && enc.kind === 'siege') ps.sw = (ps.sw || 0) + 1; } // 1.57.0: başarım sayaçları
   if (!win) breakSiegesOf(slots); // 1.45: yenilen ya da çekilen kuşatanın kuşatması dağılır
-  if (!(enc && enc.auto)) for (const s of slots) syncSurvivingRoster(worldState.parties[s], s);
+  if (!(enc && enc.auto)) for (const s of slots) { syncSurvivingRoster(worldState.parties[s], s); woundOut(s); }
   // 1.8: ordudaki lordların sağ kalan askerleri kendi birliklerine döner
   if (enc && enc.al && !enc.auto) for (const id of enc.al) {
     const L = lordById(id); if (!L) continue;

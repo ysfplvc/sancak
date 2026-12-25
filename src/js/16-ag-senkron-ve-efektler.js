@@ -6,7 +6,7 @@ function worldSnap() {
   const full = (farCounter++ % 8) === 0;
   const W = worldState;
   return {
-    pl: W.pl,
+    pl: W.pl, nm: full ? names : 0, // 1.87.0: ad oyun içinde değişebilir
     q: W.quest,
     won: W.won,
     lost: W.lost || 0,
@@ -86,6 +86,7 @@ function applySnapshot(s) {
 
   if (s.w) {
     if (s.w.pl) worldState.pl = s.w.pl;
+    if (Array.isArray(s.w.nm)) names = s.w.nm.map((x, i) => cleanName(x) || names[i]);
     if (s.w.q) worldState.quest = s.w.q;
     worldState.won = s.w.won || 0;
     worldState.lost = s.w.lost || 0;

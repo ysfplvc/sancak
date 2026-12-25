@@ -62,7 +62,7 @@ function tradeFood(slot, s, k, n, buy, say) {
   }
   lastRenderedSettleKey = '';
 }
-const foodVarTxt = ps => { const v = foodVar(ps); return `${v} çeşit yiyecek: moral her gün kendiliğinden artar, sınırı %${FOOD_CAP[v]}` + (v < 5 ? ` (${Math.max(v, 1) + 1} çeşitle %${FOOD_CAP[Math.max(v, 1) + 1]})` : ''); };
+const foodVarTxt = () => 'Yiyecek çeşitliliği morali artırır'; // 1.87.0
 // Erzak ekler; yer yoksa sığanı alır. Kaç erzak alındığını döndürür. kd: yiyecek türü
 function addFood(slot, n, kd = 'ek') { const ps = PL(slot), f = foodsOf(ps), k = Math.max(0, Math.min(n, foodRoom(slot))); ps.food = (ps.food || 0) + k; f[kd] += k; return k; }
 function loadHtml(slot) {

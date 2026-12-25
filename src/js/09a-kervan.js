@@ -310,7 +310,7 @@ function stepCaravans(dt) {
       if (Math.hypot(L.x - cv.x, L.z - cv.z) < 4.2 && cv.calm <= 0) {
         if (isPl) {
           cv.atk = { kind: 'lord', id: L.id, t: 20 };
-          wnews(`⚠️ ${cv.name} saldırı altında! ${L.n} (${KINGDOMS[L.k].n}) yolunu kesti — 20 sn içinde yetiş!`, 1);
+          wnews(`⚠️ ${cv.name} saldırı altında! ${L.n} (${KINGDOMS[L.k].n}) yolunu kesti — 1 gün içinde yetiş!`, 1);
           break;
         }
         const res = autoResolve(L.power, cv.power);
@@ -334,7 +334,7 @@ function stepCaravans(dt) {
       if (Math.hypot(b.x - cv.x, b.z - cv.z) < 4.2 && b.power >= cv.power * 0.85 && cv.calm <= 0) {
         if (isPl) {
           cv.atk = { kind: 'field', id: b.id, t: 20 };
-          wnews(`⚠️ ${cv.name} saldırı altında! ${b.name} yolunu kesti — 20 sn içinde yetiş!`, 1);
+          wnews(`⚠️ ${cv.name} saldırı altında! ${b.name} yolunu kesti — 1 gün içinde yetiş!`, 1);
           break;
         }
         const res = autoResolve(b.power, cv.power);

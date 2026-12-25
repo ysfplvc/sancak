@@ -171,6 +171,7 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
 
   addPlayer(lead, isSiege);
   if (allyJoined) addPlayer(other, isSiege);
+  woundIn(); // 1.87.0: savaşa o anki sağlığıyla girer
   for (const sl of allyJoined ? [0, 1] : [lead]) spawnCompanions(sl); // 1.57.0: yoldaşlar komutanın yanında
 
   const z0 = opt.def ? -30 : (isSiege ? -20 : -45); // 1.56: açık arazide ordular 90 m arayla başlar // savunmada (aynalı) avlunun içi

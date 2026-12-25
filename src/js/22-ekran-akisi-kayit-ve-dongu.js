@@ -271,7 +271,7 @@ async function openSlots(kind) {
     const b = document.createElement('button'); b.className = 'btn sm' + (kind === 'load' ? ' primary' : ''); b.style.cssText = 'margin:0;width:auto;padding:8px 14px';
     if (kind === 'load') { b.textContent = '▶ Aç'; b.disabled = !sv; b.onclick = () => { $('slotModal').classList.add('hidden'); mode = 'solo'; startCampaign(sv); }; }
     else if (n === 0) { b.textContent = '💾 Şimdi'; b.onclick = () => { saveCampaign(); showToast('💾 Otomatik kayıt yenilendi.'); setTimeout(() => openSlots('save'), 300); }; }
-    else { b.textContent = sv ? '💾 Üstüne yaz' : '💾 Kaydet'; b.onclick = () => { if (sv && !confirm(`${SLOT_N[n]} yuvasındaki kaydın üstüne yazılsın mı?`)) return; saveSlot(n); }; }
+    else { b.textContent = sv ? '💾 Üstüne yaz' : '💾 Kaydet'; b.onclick = () => { if (sv) onay(`${SLOT_N[n]} yuvasındaki kaydın üstüne yazılsın mı?`, () => saveSlot(n), { t: 'Üstüne yaz', y: 'Yaz' }); else saveSlot(n); }; }
     row.appendChild(b);
     box.appendChild(row);
   }
@@ -357,7 +357,7 @@ function showResult() {
     ? (siegeState.active ? 'Kale surları aşıldı ve yerleşke fethedildi!' : 'Düşman birliği dağıtıldı.')
     : 'Birliğin ağır kayıp verdi ve geri çekildi.';
   const L = PL(mySlot()).last || {};
-  const OUT = { escape: '🏃 Kaçtın; dağılan askerlerin bir kısmı geri toplandı.', lost: '💔 Birliğin dağıldı. En yakın dost yerleşkeden yeniden başlıyorsun.', captive: `⛓️ Esir düştün. ${Math.ceil(PL(mySlot()).captive)} sn sonra serbest kalacaksın.` };
+  const OUT = { escape: '🏃 Kaçtın; dağılan askerlerin bir kısmı geri toplandı.', lost: '💔 Birliğin dağıldı. En yakın dost yerleşkeden yeniden başlıyorsun.', captive: `⛓️ Esir düştün. ${gunTxt(PL(mySlot()).captive)} sonra serbest kalacaksın.` };
   if (!win && OUT[L.out]) $('banSub').textContent = OUT[L.out];
   if (result === 'retreat') { $('banTitle').textContent = 'GERİ ÇEKİLDİN'; $('banSub').textContent = '🏃 Birliğin savaş alanından çekildi; kurtulan askerler seninle.'; }
   if (win && worldState.won) { $('banTitle').textContent = 'SEFER KAZANILDI'; $('banSub').textContent = 'Bütün kale ve şehirler sancağının altında!'; }
@@ -394,7 +394,8 @@ function showResult() {
     }
   }
   $('resTable').innerHTML = `<table><tr><th>Asker</th><th>XP</th><th>⚔ Öldürdü</th><th>☠ Öldü</th><th>🤕 Yaralı</th><th>Kalan</th></tr>${rows}</table>`;
-  $('resAllySurv').textContent = tot[3] ? `🤕 Yaralılar dinlenince birliğe döner (yerleşkede daha hızlı).` : '';
+  { const h = Math.round(hpfOf(mySlot()) * 100); // 1.87.0
+    $('resAllySurv').textContent = [h < 100 ? `❤️ Sağlığın %${h}. Her gün iyileşirsin, yerleşkede daha hızlı.` : '', tot[3] ? '🤕 Yaralılar dinlenince birliğe döner (yerleşkede daha hızlı).' : ''].filter(Boolean).join(' '); }
   $('resMoralChange').textContent = ((L.mor || 0) >= 0 ? '+' : '') + (L.mor || 0) + ' Moral';
   // 1.44: seyirci (bu savaşta birliği yoktu): ortağın sonucu, kendi hanesine bir şey yazılmaz
   if (!myId && mode !== 'solo') {
@@ -410,8 +411,7 @@ function showResult() {
 
 $('btnSolo').onclick = () => {
   const sv = localSave();
-  if (sv && !confirm('Yeni sefer başlarsa otomatik kayıt bu seferle değişir (elle kayıtların durur). Başlasın mı?')) return;
-  openChar('solo', 'menu');
+  if (sv) onay('Yeni sefer başlarsa otomatik kayıt bu seferle değişir (elle kayıtların durur). Başlasın mı?', () => openChar('solo', 'menu'), { t: 'Yeni sefer', y: 'Başla' }); else openChar('solo', 'menu');
 };
 $('btnSoloCont').onclick = () => { mode = 'solo'; openSlots('load'); };
 { const any = [0, 1, 2].some(n => soloSlot(n)); $('btnSoloCont').classList.toggle('hidden', !any); }
