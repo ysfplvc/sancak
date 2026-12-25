@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 25 Aralık 2026 · Şu anki sürüm: 1.85.1 (hazır, yayın onayı bekliyor; yayında 1.81.0) · Sıradaki: telefonda ve iki oyunculu deneme*
+*Son güncelleme: 25 Aralık 2026 · Şu anki sürüm: 1.85.2 (hazır, yayın onayı bekliyor; yayında 1.81.0) · Sıradaki: telefonda ve iki oyunculu deneme*
 
 ## Temel kararlar
 
@@ -48,6 +48,7 @@
 - ✅ Harita ekranı ve yoldaş teçhizatı penceresi yeniden düzenlendi; eşyalar resimle görünür, vermeden önce değişim sayıyla yazılır.
 - ✅ Dokular önceden resme çevrildi (`arayuz/` → `assets/ui/`, toplam ~180 KB). Hız (844×390, sınırsız kare, bu bilgisayar): harita 219 → 273, birlik penceresi 225 → 321, klan 203 → 357, savaş aynı.
 - ✅ 1.85.1: Yazı tipleri oyunla gelir (Alegreya başlık, Alegreya Sans metin; `assets/yazi/`, 184 KB, serbest lisans). Her cihazda aynı görünür, Google'dan yazı tipi çekilmez.
+- ✅ 1.85.2: Yavaş ağda modeller 12 saniyede bırakılmaz; veri geldikçe beklenir (eski insan modellerine düşme düzeltildi).
 - 🟡 Gerçek telefonda denenmedi.
 - 🟡 Oyuncunun kendi Teçhizat sekmesi eski liste düzeninde; istenirse o da resimli kareye çevrilir.
 

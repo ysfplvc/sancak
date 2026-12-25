@@ -202,7 +202,7 @@ async function edLoadSloped() {
   const miss = Object.values(WORLD_KINGDOM_NAMES).map(k => 'City_' + k + '_Sloped').filter(k => !MODELS[k]);
   if (!miss.length) return;
   showToast('⏳ Eğimli şehir modelleri yükleniyor…', 4000);
-  await Promise.all(miss.map(k => loadModel(k, 'assets/' + k + '.glb', 12000)));
+  await Promise.all(miss.map(k => loadModel(k, 'assets/' + k + '.glb')));
 }
 async function edEnter() {
   if (editMode || !DEV || !DESKTOP) return; // 1.63.0: yalnız geliştirici, masaüstü

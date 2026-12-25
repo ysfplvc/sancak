@@ -1,6 +1,6 @@
 // ---------- 1.36.12: BLENDER MODELLERİ (GLB) ----------
 // Modeller assets/ klasöründen yüklenir. Yüklenemezse (ağ yok, dosya yok) oyun kodla çizilen eski yapılarla çalışmaya devam eder.
-// Üst düzey await: oyun, modeller hazır olunca (en çok 8-12 sn) başlar; sahne kurucular modeli eşzamanlı kullanabilsin diye.
+// Üst düzey await: oyun, modeller hazır olunca (yavaş ağda beklenir; ağ LD_STALL kadar susarsa vazgeçilir) başlar; sahne kurucular modeli eşzamanlı kullanabilsin diye.
 const MODELS = {};
 // 1.60.1: yükleme ekranındaki ilerleme çubuğu
 let ldN = 0, ldTot = 1;
@@ -9,9 +9,26 @@ function ldStep() {
   const t = document.getElementById('ldTxt'), b = document.getElementById('ldBar');
   if (t && !document.getElementById('loading').classList.contains('done')) { t.textContent = `Modeller yükleniyor… ${Math.min(ldN, ldTot)} / ${ldTot}`; if (b) b.style.width = Math.min(96, 8 + 88 * ldN / ldTot) + '%'; }
 }
-async function loadModel(key, url, ms = 8000) {
+// 1.85.2: sabit süre sınırı yok. Yavaş ama akan indirme beklenir; hiçbir dosyadan LD_STALL boyunca veri gelmezse o dosya bir kez daha denenir.
+// (Eskiden 12 sn'de inmeyen dosya bırakılıyor, yeni insanların yerine eski modeller çıkıyordu.)
+const LD_STALL = 15000, LD_MAX = 180000;
+let ldByte = performance.now();
+async function getBin(url, left = 1) {
+  const ac = new AbortController(), t0 = performance.now(); ldByte = Math.max(ldByte, t0);
+  const iv = setInterval(() => { const n = performance.now(); if (n - ldByte > LD_STALL || n - t0 > LD_MAX) ac.abort(); }, 1000);
   try {
-    const gltf = await Promise.race([new GLTFLoader().loadAsync(url), new Promise((_, no) => setTimeout(() => no(new Error('zaman aşımı')), ms))]);
+    const r = await fetch(url, { signal: ac.signal }); if (!r.ok) throw Object.assign(new Error(r.status), { yok: 1 });
+    ldByte = performance.now(); if (!r.body) return await r.arrayBuffer();
+    const rd = r.body.getReader(), L = []; let n = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; ldByte = performance.now(); L.push(value); n += value.length; }
+    const o = new Uint8Array(n); n = 0; for (const v of L) { o.set(v, n); n += v.length; } return o.buffer;
+  } catch (e) {
+    clearInterval(iv); if (left > 0 && !e.yok && performance.now() - t0 < LD_MAX) { ldByte = performance.now(); return getBin(url, left - 1); } throw e;
+  } finally { clearInterval(iv); }
+}
+async function loadModel(key, url) {
+  try {
+    const gltf = await new GLTFLoader().parseAsync(await getBin(url), 'assets/');
     gltf.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     MODELS[key] = gltf.scene;
   } catch (e) { console.warn('model yüklenemedi:', key, e); }
@@ -20,7 +37,7 @@ async function loadModel(key, url, ms = 8000) {
 // 1.80.0: insan parçaları (06b okur)
 let KISI_BIN = null;
 async function loadKisi() {
-  try { KISI_BIN = await Promise.race([fetch('assets/Kisi.bin').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }), new Promise((_, no) => setTimeout(() => no(new Error('zaman aşımı')), 12000))]); } catch (e) { console.warn('insan modelleri yüklenemedi', e); }
+  try { KISI_BIN = await getBin('assets/Kisi.bin'); } catch (e) { console.warn('insan modelleri yüklenemedi', e); }
   ldStep();
 }
 // 1.46.1: şehirlerin "_Sloped" (eğimli zemin) modelleri yüklenmez: haritada her yerleşkenin zemini düz. Gerekirse WORLD_MODEL_KEYS'e eklenir.
@@ -51,7 +68,7 @@ const LAYOUT_MODEL_KEYS = (() => {
   } catch (err) { return []; }
 })();
 ldTot = 3 + WORLD_MODEL_KEYS.length + HIDEOUT_MODEL_KEYS.length + WALK_MODEL_KEYS.length + LAYOUT_MODEL_KEYS.length;
-await Promise.all([loadKisi(), loadModel('tasev', 'assets/tasev.glb'), loadModel('At', 'assets/At.glb', 12000), ...[...WORLD_MODEL_KEYS, ...HIDEOUT_MODEL_KEYS, ...WALK_MODEL_KEYS, ...LAYOUT_MODEL_KEYS].map(k => loadModel(k, 'assets/' + k + '.glb', 12000))]);
+await Promise.all([loadKisi(), loadModel('tasev', 'assets/tasev.glb'), loadModel('At', 'assets/At.glb'), ...[...WORLD_MODEL_KEYS, ...HIDEOUT_MODEL_KEYS, ...WALK_MODEL_KEYS, ...LAYOUT_MODEL_KEYS].map(k => loadModel(k, 'assets/' + k + '.glb'))]);
 // 1.72.0: burçlar ve demir parmaklık tek dosyada (dokular bir kez iner); her nesne kendi adıyla ayrı model olur
 if (MODELS.Castle_Burclar) for (const o of MODELS.Castle_Burclar.children.slice()) MODELS[o.name] = o;
 if (MODELS.Prop_Agaclar) for (const o of MODELS.Prop_Agaclar.children.slice()) MODELS[o.name] = o; // 1.73.0: ağaç türleri

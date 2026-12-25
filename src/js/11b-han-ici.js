@@ -183,7 +183,7 @@ function innGoFrom(s) {
 let innBusy = 0, innLoading = null;
 function innLoad() {
   if (MODELS.Tavern_Interior) return Promise.resolve();
-  return innLoading || (innLoading = loadModel('Tavern_Interior', 'assets/Tavern_Interior.glb', 25000).finally(() => { innLoading = null; }));
+  return innLoading || (innLoading = loadModel('Tavern_Interior', 'assets/Tavern_Interior.glb').finally(() => { innLoading = null; }));
 }
 function innFade(on, txt = '') {
   let el = $('innFade');
