@@ -352,9 +352,11 @@ function makeArrowMesh() {
   return g;
 }
 
+const NAME_FONT = '700 30px SancakSimge, "Alegreya Sans", sans-serif'; // 1.85.1: kanvas yazı tipini kendisi yüklemez, önceden istenir
+try { document.fonts.load(NAME_FONT, 'aış⚔'); } catch (e) { }
 function nameSprite(text) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64;
-  const g = c.getContext('2d'), F = '700 28px Inter, sans-serif'; g.font = F;
+  const g = c.getContext('2d'), F = NAME_FONT; g.font = F;
   const w = Math.max(256, Math.ceil(g.measureText(text).width) + 20); c.width = w; g.font = F; // 1.50.0: uzun adlar kesilmez
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,.75)'; g.strokeText(text, w / 2, 32); g.fillStyle = '#f3ead7'; g.fillText(text, w / 2, 32);

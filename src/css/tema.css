@@ -2,13 +2,22 @@
 /* ===== 1.85.0: GÖRÜNÜM. Koyu deri (karanlık) ve parşömen deri (aydınlık) + demir çerçeve + çini =====
    Renkler ve resimler değişkende durur: aydınlık mod yalnız değişkenleri değiştirir, yerleşim iki modda aynıdır.
    Resimler arayuz/uret.js ile üretilir (assets/ui). Resim gelmezse aynı renkte düz kutular görünür. */
+/* yazı tipleri (1.85.1): Alegreya başlık, Alegreya Sans metin; her cihazda aynı görünür (assets/yazi, OFL lisansı) */
+@font-face{font-family:"Alegreya";font-weight:100 900;src:url(assets/yazi/alegreya-700.woff2) format("woff2");font-display:swap;size-adjust:112%;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+2215}
+@font-face{font-family:"Alegreya";font-weight:100 900;src:url(assets/yazi/alegreya-700-ext.woff2) format("woff2");font-display:swap;size-adjust:112%;unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C4}
+@font-face{font-family:"Alegreya Sans";font-weight:100 500;src:url(assets/yazi/alegreya-sans-500.woff2) format("woff2");font-display:swap;size-adjust:107%;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+2215}
+@font-face{font-family:"Alegreya Sans";font-weight:100 500;src:url(assets/yazi/alegreya-sans-500-ext.woff2) format("woff2");font-display:swap;size-adjust:107%;unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C4}
+@font-face{font-family:"Alegreya Sans";font-weight:100 900;font-style:italic;src:url(assets/yazi/alegreya-sans-500i.woff2) format("woff2");font-display:swap;size-adjust:107%;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+2215}
+@font-face{font-family:"Alegreya Sans";font-weight:100 900;font-style:italic;src:url(assets/yazi/alegreya-sans-500i-ext.woff2) format("woff2");font-display:swap;size-adjust:107%;unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C4}
+@font-face{font-family:"Alegreya Sans";font-weight:600 900;src:url(assets/yazi/alegreya-sans-700.woff2) format("woff2");font-display:swap;size-adjust:107%;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+2215}
+@font-face{font-family:"Alegreya Sans";font-weight:600 900;src:url(assets/yazi/alegreya-sans-700-ext.woff2) format("woff2");font-display:swap;size-adjust:107%;unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C4}
 @font-face{font-family:SancakSimge;src:url(assets/ui/simge.woff2) format("woff2");font-display:block;unicode-range:U+2190-2BFF,U+1F000-1FAFF}
 :root,html.aydinlik :is(#loading,#rotateMsg,#arenaBan,#lesBox,#innFade,.settlement-header,#hud .tbtn,#touch .tbtn,#specBox,#actHint,#sitHint){
   --ink:#ecdfc8;--ink2:#c9b592;--gold:#f0cd86;--line:rgba(199,154,98,.42);--panel:#2c1b10;--kutu:rgba(12,7,4,.5);--cukur:rgba(8,4,2,.58);
   --blue:#8fb6ee;--cyan:#62d3ce;--red:#f29a88;--green:#8fe08a;--purple:#cbb0f7;--kir:#ff9c8c;--sari:#f6dc78;--tur:#fbcf8d;--mav:#9accf2
 }
 :root{
-  --hf:SancakSimge,"Palatino Linotype",Palatino,"Book Antiqua",Cinzel,serif;--bf:SancakSimge,Candara,Inter,system-ui,sans-serif;
+  --hf:SancakSimge,Alegreya,"Palatino Linotype",Palatino,serif;--bf:SancakSimge,"Alegreya Sans",Candara,system-ui,sans-serif;
   --pir:#c79a62;--bg:#160f0a;--deri:url(assets/ui/k-deri.webp);--derir:#4a2d1a;--etk:url(assets/ui/k-etiket.webp);
   --dolgu:linear-gradient(rgba(255,214,150,.09),rgba(0,0,0,.14));--bas:linear-gradient(rgba(14,9,6,.62),rgba(14,9,6,.44));--nis:radial-gradient(ellipse at 50% 34%,#7a5732 0%,#3b2614 58%,#1b120b 100%)
 }
