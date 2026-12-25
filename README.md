@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.85.2**
+**Version: 1.86.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -56,6 +56,9 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.86.0
+- **Village walks:** you can now walk around villages. Five cultures each have their own Blender-built village, and fishing, milling, lumber, mining and livestock villages have a work area. Talk to the elder, the trader and the volunteers face to face. Village models load only when you enter one.
 
 ### 1.85.2
 - **Slow connections:** models no longer give up after 12 seconds. The loading screen waits while data keeps coming and retries a file once if the network goes silent for 15 seconds, so the new people no longer fall back to the old models.

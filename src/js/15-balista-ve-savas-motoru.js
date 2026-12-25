@@ -920,6 +920,7 @@ function wallStep(u, g, dt) {
 function enforceSiegeCollision(u, dt = 0.05) {
   const S = siegeState, W = SG;
   if (!S.active || u.climb) return;
+  if (S.koy) return koyCollide(u); // 1.86.0: köy gezintisi (sur yok)
   if (S.walk && innIn(u)) return innCollide(u); // 1.50.0: han içi
   let lz = u.z * S.sw;
   const plz = u.plz ?? lz, set = z => { u.z = z * S.sw; u.plz = z; };

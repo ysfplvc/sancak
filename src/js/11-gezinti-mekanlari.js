@@ -193,11 +193,11 @@ function animWalkLife(dt, ulist) {
   }
 }
 function syncWalkVenues(dt, ulist) {
-  const S = siegeState, on = S.active && S.walk, city = !!SG.city;
+  const S = siegeState, on = S.active && S.walk && !S.koy, city = !!SG.city; // 1.86.0: köyde şehir mekânları kurulmaz (köyün kendi kişileri var)
   if (on && (!walkVenueGroup || walkVenueGroup.userData.city !== city)) buildWalkVenues(city);
   else if (!on && walkVenueGroup) clearWalkVenues();
   if (walkVenueGroup) animWalkLife(dt, ulist);
-  if (venueOpen && !on) closeVenue();
+  if (venueOpen && !(S.active && S.walk)) closeVenue();
 }
 // Mekânların esnafı ve canlı şehir: örs başında demirci, tezgâhta satıcı ve müşteri, han önünde sohbet, çuval taşıyan hamal
 function spawnVenueLife(city) {
@@ -339,7 +339,7 @@ function renderVenue() {
     h += row('🛡️ Grup talimi (sen + 2 muhafız, 3 gladyatöre karşı)', `${prizeTxt("solo3")}silah ustalığı`, bt('Başla', 'arena', 'solo3'));
     h += row(`🤝 Co-op düello: ${names[0]} ↔ ${names[1] || 'Müttefik'}`, `İki oyuncu karşı karşıya. ${ARENA_PRIZE.coopPvp ? "Kazanana " + ARENA_PRIZE.coopPvp + "🪙" : "Kazanan silah ustalığı alır"}`, bt(coop ? 'Düelloyu başlat' : '2P co-op gerekir', 'arena', 'coopPvp', 'btn xs info', !coop));
     h += row('👑 Co-op turnuva (2 oyuncu, 4 şampiyona karşı)', `${ARENA_PRIZE.coopTeam ? "Kişi başı " + ARENA_PRIZE.coopTeam + "🪙 + " : ""}Silah ustalığı kazanılır`, bt(coop ? 'Turnuvaya gir' : '2P co-op gerekir', 'arena', 'coopTeam', 'btn xs info', !coop));
-  }
+  } else if (v.koy) [sub, h] = koyVenueHtml(v.id, sl, ps, row, bt); // 1.86.0: muhtar, köy tüccarı, gönüllüler
   renderNpc();
   const P = VENUE_PPL[v.id] || { n: v.n, say: [''] };
   $('venTitle').textContent = v.n; $('venFace').textContent = v.ic; $('venWho').textContent = P.n; $('venSayWho').textContent = P.n + ':';
@@ -357,6 +357,7 @@ window.venueDo = venueDo;
 function venueAct(slot, act, arg) {
   if (act === 'story') { if (gameState === 'battle' && siegeState.walk) stVenue(slot, String(arg).replace('!', ''), String(arg).endsWith('!')); return; } // 1.68.0
   if (act === 'inn') { if (gameState === 'battle' && siegeState.walk) innAct(slot, arg); return; } // 1.50.0: hana gir / çık / otur
+  if (act === 'kv') { if (gameState === 'battle' && siegeState.koy) koyVenueAct(slot, arg); return; } // 1.86.0: köydeki kişilerle işlem
   const S = siegeState; if (gameState !== 'battle' || !S.walk || S.arena && act !== 'x') return;
   const ps = PL(slot), p = worldState.parties[slot], enc = worldState.activeEncounter || {}, s = SETTLEMENTS.find(x => x.id === enc.targetId);
   if (!p || !s) return;
@@ -537,6 +538,7 @@ function walkGo(u, gx, gz, dt, spd) {
 // Nöbetçi davranışı: devriye noktaları arasında yürür ya da yerinde durur
 function walkGuard(u, dt) {
   if (u.inn) return innNpcStep(u, dt); // 1.50.0: han halkı
+  if (u.koy) return koyNpcStep(u, dt); // 1.86.0: köy halkı
   if (u.work) { // 1.36.10: esnaf yerinde çalışır: demirci örse vurur, satıcı ve müşteri konuşurken döner
     u.vx = u.vz = 0; u.tgt = null; u.block = 0;
     if (u.work === 1) { u.atk = 0; u.yaw = u.aim = u.wy; } // demirci: çekiç vuruşu yalnız görüntüde (smithPhase)
@@ -579,6 +581,7 @@ function endWalk() {
   units = []; horses = []; arrows = [];
   siegeState = { active: false, sw: 1, at: 0 };
   clearWalkVenues(); // 1.36.10
+  koyClear(); // 1.86.0
   walkKingdom = 0;
   worldState.activeEncounter = null; worldState.allyReinforced = false;
   enterWorldUI();

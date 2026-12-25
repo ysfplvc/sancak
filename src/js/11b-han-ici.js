@@ -269,21 +269,23 @@ function innCam(me, dirX, dirY, dirZ) {
 }
 // oturma duruşu: dizler bükük, kollar masada; arada kupasından içer, yanına gelene başını çevirir
 function innSitPose(v, u, yaw) {
-  const t = v.tm + u.id * 2.3, ph = (t / 9) % 1, dr = ph > 0.72 ? Math.sin((ph - 0.72) / 0.28 * Math.PI) : 0, br = Math.sin(v.tm * 1.9 + u.id) * 0.018;
+  const ins = innIn(u), t = v.tm + u.id * 2.3, ph = (t / 9) % 1, dr = ins && ph > 0.72 ? Math.sin((ph - 0.72) / 0.28 * Math.PI) : 0, br = Math.sin(v.tm * 1.9 + u.id) * 0.018; // 1.86.0: köyde bankta oturan: kupa yok, eller dizlerde
   if (!v.mug) { v.mug = mesh(CYL(0.05, 0.045, 0.12, 8), mat.wood, 0, -0.07, 0.07); v.mug.rotation.x = Math.PI / 2; v.wristR.add(v.mug); }
-  v.mug.visible = true; v.sh.visible = v.swordGroup.visible = v.bowGroup.visible = false; // silahlar kenara bırakılır
+  v.mug.visible = ins; v.sh.visible = v.swordGroup.visible = v.bowGroup.visible = false; // silahlar kenara bırakılır
   v.body.position.set(0, -0.32 - (v.hipD || 0), 0); v.body.rotation.set(0, 0, 0);
   v.legL.rotation.set(-1.48, 0, 0.1); v.legR.rotation.set(-1.48, 0, -0.1); v.shinL.rotation.x = 1.42; v.shinR.rotation.x = 1.5;
   v.upper.rotation.set(0.1 - 0.1 * dr + br, 0, 0);
   v.armR.rotation.set(-0.6 - 0.45 * dr, -0.25 * dr, 0); v.foreR.rotation.set(-0.95 - 1.05 * dr, 0, 0); v.wristR.rotation.set(0.1 + 0.2 * dr, 0, 0);
   v.armL.rotation.set(-0.55, 0.15, 0); v.foreL.rotation.set(-1.0, 0.35, 0); v.wristL.rotation.set(0, 0, 0);
+  if (!ins) { v.armR.rotation.set(-0.28, 0, 0.12); v.foreR.rotation.set(-0.75, 0, 0); v.armL.rotation.set(-0.28, 0, -0.12); v.foreL.rotation.set(-0.75, 0, 0); }
   const me = myUnitNow(); let look = Math.sin(t * 0.5) * 0.25;
-  if (me && me !== u && innIn(me)) { const dx = me.x - u.x, dz = me.z - u.z; if (dx * dx + dz * dz < 9) look = clamp(angDiff(Math.atan2(dx, dz), yaw), -1.1, 1.1); }
+  if (me && me !== u && innIn(me) === ins) { const dx = me.x - u.x, dz = me.z - u.z; if (dx * dx + dz * dz < 9) look = clamp(angDiff(Math.atan2(dx, dz), yaw), -1.1, 1.1); }
   v.hLook = (v.hLook || 0) + (look - (v.hLook || 0)) * 0.08;
   v.head.rotation.set(-0.08 - 0.18 * dr, v.hLook, 0);
 }
 const innTag = u => {
-  if (!innIn(u) || u.player >= 0) return '';
+  if (u.player >= 0) return '';
+  if (!innIn(u)) return koyTag(u); // 1.86.0: köyde muhtar, tüccar, gönüllü
   const k = u.troopKey || '';
   if (k === 'civb') return '🍺 Hancı'; if (k === 'inf3') return '🗡️ Paralı asker';
   if (k.startsWith('civn')) { const d = npcDef(+k.slice(4)); return d ? `${d.P.ic} ${d.n}` : ''; }

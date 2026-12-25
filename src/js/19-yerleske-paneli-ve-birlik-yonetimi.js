@@ -371,6 +371,8 @@ function updateSettlementPanel(s) {
     addAct(`🐎 Acemi Atlı [${cntCav1}] · ${pr(45)}🪙`, pr(45), cntCav1 <= 0 || !!recBlock, () => sendSettleAction(s.id, 'rec_cav1'), 'btn sm', rb);
   }
 
+  // 1.86.0: köyde gez (muhtar, tüccar ve gönüllülerle yüz yüze)
+  if (!seat && enterOk && !hostileToPlayer(s.owner, ms)) addAct('🏡 Köyde gez', 0, false, () => koyGoFrom(s), 'btn primary sm');
   // 1.5: köy muhtarından görev
   if (!seat && !hostileToPlayer(s.owner, ms)) {
     if (!ps.task && enterOk) addAct('📜 Muhtardan görev al', 0, false, () => sendSettleAction(s.id, 'vtask'));
@@ -555,7 +557,11 @@ function handleSettlementAction(slot, settleId, action) {
     if (party.inS === s.id + 1) beginWalk(s, slot);
     return;
   }
-  if (action === 'walk') { if (s.type !== 'village' && canEnter(slot, s) && party.inS === s.id + 1) beginWalk(s, slot); return; }
+  if (action === 'walk') {
+    if (s.type === 'village') { if (canEnter(slot, s) && !hostileToPlayer(s.owner, slot) && !(s.raid > 0) && nearEntrance(party, s)) koyWalkReq(s, slot); } // 1.86.0: köy gezintisi
+    else if (canEnter(slot, s) && party.inS === s.id + 1) beginWalk(s, slot);
+    return;
+  }
   // 1.45: kuran vazgeçerse kuşatma herkes için kalkar; katılan yalnız kendisi ayrılır
   if (action === 'bld_end') { if (inSiege(slot, s)) leaveSiege(slot, s); lastRenderedSettleKey = ''; return; }
   if (action === 'bld_join') { if (s.bld) joinSiege(slot, s); return; }

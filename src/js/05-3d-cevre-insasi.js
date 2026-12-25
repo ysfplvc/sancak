@@ -612,7 +612,7 @@ function updateTerrainGeometry() {
     const x = p.getX(i), z = p.getZ(i);
     p.setY(i, H(x, z));
     let r = terrainOrigC[i * 3], g = terrainOrigC[i * 3 + 1], b = terrainOrigC[i * 3 + 2];
-    if (isSiegeMode) { const c = dogaZemin(x, z, sgPolyIn(x, z * (siegeState.sw || 1))); r = c.r; g = c.g; b = c.b; } // 1.73.0: kuşatma ve gezintide doğal çayır
+    if (isSiegeMode) { const c = dogaZemin(x, z, !koyZemin && sgPolyIn(x, z * (siegeState.sw || 1))); r = c.r; g = c.g; b = c.b; } // 1.73.0: kuşatma ve gezintide doğal çayır (1.86.0: köyde avlu toprağı yok)
     else {
       // 1.7: dere yatağı kum/çakıl, orman zemini koyu
       let w = 0, tr = 0, tg = 0, tb = 0;

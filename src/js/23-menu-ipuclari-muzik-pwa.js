@@ -336,7 +336,7 @@ function updateTopHud() {
     }
   }
   if (bfOn) {
-    const t = `${isSiegeMode ? (siegeState.walk ? (arenaUI ? '🤺 Arena Dövüşü' : '🚶 Gezinti') : '🏰 Kuşatma') : BF_N[BF.k]} · ${WX_N[BF.w]}` + (waveInfo[0] || waveInfo[1] ? ` · Yedek 🟦${waveInfo[0]} 🟥${waveInfo[1]}` : '');
+    const t = `${isSiegeMode ? (siegeState.walk ? (arenaUI ? '🤺 Arena Dövüşü' : siegeState.koy ? '🏡 Köy' : '🚶 Gezinti') : '🏰 Kuşatma') : BF_N[BF.k]} · ${WX_N[BF.w]}` + (waveInfo[0] || waveInfo[1] ? ` · Yedek 🟦${waveInfo[0]} 🟥${waveInfo[1]}` : '');
     if (bfEl.textContent !== t) bfEl.textContent = t;
   }
   const me = PL(mySlot());
@@ -560,7 +560,8 @@ function frame(now) {
       const S = siegeState, P = (a, b) => Math.max(0, Math.round(a / b * 100)), mine0 = ulist.find(u => u.id === myId);
       let pct = P(S.gateHp, S.gateMax), txt;
       const over = S.gateBroken || S.brOpen;
-      if (S.walk) { pct = 100; txt = `🚶 ${(worldState.activeEncounter || {}).name || 'Kale'}: gezinti · surlara taş merdivenlerden çık · 🏃 ÇEKİL ile çık`; }
+      if (S.koy) { pct = 100; txt = `🏡 ${(worldState.activeEncounter || {}).name || 'Köy'}: köy gezintisi · muhtar, tüccar ve gönüllülerle konuş · 🏃 ÇEKİL ile çık`; } // 1.86.0
+      else if (S.walk) { pct = 100; txt = `🚶 ${(worldState.activeEncounter || {}).name || 'Kale'}: gezinti · surlara taş merdivenlerden çık · 🏃 ÇEKİL ile çık`; }
       else if (S.def) {
         if (over) txt = '💥 Düşman avluya girdi! Onları geri püskürt!';
         else if (S.meth === 'lad') txt = '🪜 Düşman merdivenlerle surlara tırmanıyor! Merdiven diplerini tut.';

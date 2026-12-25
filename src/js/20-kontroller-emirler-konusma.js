@@ -21,6 +21,7 @@ function sgRoomAt(x, lz, y) {
 const sgOnTowerTop = u => { const W = SG, lz = u.z * siegeState.sw, y = u.yOffset || 0; return (W.tt || []).some(T => Math.abs(y - T.ry) < 0.4 && twIn(T, u.x, lz)); };
 function siegeCamIn(x, y, z) {
   const S = siegeState, W = SG, lz = z * S.sw;
+  if (S.koy) return koyCamIn(x, y, z); // 1.86.0
   const inB = (cx, cz, hx, hz, h) => y < h && Math.abs(x - cx) < hx && Math.abs(lz - cz) < hz;
   const wallH = W.WH + 1.3;
   for (const T of W.tt || []) if (twIn(T, x, lz, 0.25) && y < T.ry + 1.0) { // 1.36.2: içi boş burç
@@ -223,7 +224,7 @@ function setSquadCommand(cmd) {
 
 // ---------- 1.2: SAVAŞ HARİTASI (dokun: seçili grup oraya gidip tutar) ----------
 // 1.70.0: gezintide harita bütün yerleşkeyi gösterir; kuşatmada oyuncu avlunun içine ilerledikçe harita onunla kayar
-const bmapWalk = () => siegeState.active && siegeState.walk && !siegeState.arena && SG.poly;
+const bmapWalk = () => siegeState.active && siegeState.walk && !siegeState.arena && !siegeState.koy && SG.poly; // 1.86.0: köyde şehrin haritası çizilmez
 const BMAP_R = () => bmapWalk() ? Math.max(SG.BZ + 16, ...SG.poly.map(p => Math.abs(p[0]) * 2)) / 2 + 6 : siegeState.active ? 44 : 76; // 1.56: meydan büyüdü
 function BMAP_C() {
   if (bmapWalk()) return [0, (SG.BZ - 16) / 2 * (siegeState.sw || 1)];
@@ -263,7 +264,12 @@ function renderBattleMap() {
   // Diziliş alanı (kendi yarımız)
   if (!siegeState.active) ctx.drawImage(bmapRelief(W), 0, 0, W, W); // 1.56: tepeler açık, çukurlar koyu
   if (deployT > 0) { ctx.fillStyle = 'rgba(99,179,237,.12)'; const [, y0] = toM(0, DEP_Z); ctx.fillRect(0, y0, W, W - y0); }
-  if (siegeState.active && !siegeState.arena) { // 1.70.0: ön sur, yan ve iç surlar, yapılar
+  if (siegeState.koy) { if (KOY) for (const o of KOY.obs) { // 1.86.0: köyün yapıları (döndürülmüş kutular), göl mavi
+    ctx.fillStyle = o[8] ? 'rgba(203,170,120,.32)' : 'rgba(79,134,168,.55)'; ctx.beginPath();
+    [[o[4], o[6]], [o[5], o[6]], [o[5], o[7]], [o[4], o[7]]].forEach(([a, b], i) => { const p = toM(o[0] + a * o[2] + b * o[3], o[1] - a * o[3] + b * o[2]); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); });
+    ctx.fill();
+  } }
+  else if (siegeState.active && !siegeState.arena) { // 1.70.0: ön sur, yan ve iç surlar, yapılar
     const sw = siegeState.sw || 1, D = sgWallD(SG.city), ln = (a, b, e, f) => { const p = toM(a, b * sw), q = toM(e, f * sw); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); };
     ctx.fillStyle = 'rgba(203,170,120,.28)';
     for (const o of [...SG.obs.filter(o => o[4] !== 'yd'), ...VENUES[SG.city ? 't' : 'c'].map(v => [v.x, v.z, v.hx, v.hz])]) { const p = toM(o[0] + o[2], o[1] * sw + o[3]), k = W / R; ctx.fillRect(p[0], p[1], o[2] * k, o[3] * k); }

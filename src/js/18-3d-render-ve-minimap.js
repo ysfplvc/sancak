@@ -869,6 +869,7 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
     syncWalkVenues(dt, ulist); // 1.36.10: gezinti mekânları, meşale, duman
     animSeyirci(dt, ulist); // 1.73.0: arena seyircisi
     innSync(); // 1.50.0: han içi
+    koySync(dt); // 1.86.0: köy gezintisi (şehir sahnesi gizlenir, köy kurulur)
     if (breachSeg) { breachSeg.visible = !S.brOpen; breachRubble.visible = !!S.brOpen; }
     if (wallSetC) { wallSetC.visible = !S.inner; wallSetT.visible = !!S.inner; if (innerGate) innerGate.visible = !S.igOpen; }
     if (kuleGroup) kuleGroup.visible = !!S.kule;
