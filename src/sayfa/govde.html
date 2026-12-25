@@ -17,12 +17,12 @@
   <div class="sb-panel sb-left">
     <button class="mbtn" id="btnChar" title="Karakter (C)">👤<span class="kb">C</span><span id="charBadge" class="qbadge hidden"></span></button>
     <button class="mbtn" id="btnInv" title="Envanter (I)">🎒<span class="kb">I</span></button>
-    <button class="mbtn" id="btnOpenParty" title="Parti (P)">🛡️<span class="kb">P</span><span id="partyBadge" class="qbadge hidden"></span></button>
+    <button class="mbtn" id="btnOpenParty" title="Birlik (P)">🛡️<span class="kb">P</span><span id="partyBadge" class="qbadge hidden"></span></button>
     <button class="mbtn" id="btnClan" title="Klan (L)">🏰<span class="kb">L</span></button>
     <button class="mbtn" id="btnKingdoms" title="Krallık (K)">👑<span class="kb">K</span></button>
     <button class="mbtn" id="btnQuest" title="Görevler (J)">📜<span class="kb">J</span><span id="questBadge" class="qbadge">1</span></button>
     <button class="mbtn" id="btnEncy" title="Ansiklopedi (N)">📖<span class="kb">N</span></button>
-    <button class="mbtn" id="btnSbToggle" title="Düğmeleri aç / kapat">▾</button>
+    <button class="mbtn okd" id="btnSbToggle" title="Düğmeleri aç / kapat" aria-label="Düğmeleri aç / kapat"></button>
   </div>
   <div class="sb-panel sb-mid">
     <div id="dateTxt">İlkbahar 1, 1250</div>
@@ -53,8 +53,8 @@
       <span title="Nüfuz: lordları orduna çağırmak, yasa koymak ve lord kazanmak için harcanır"><b><i class="ri ">🔷</i><u id="hudInf">0</u></b></span>
     </div>
     </div>
-    <button id="btnRes" title="Güç, hız, ün ve nüfuzu aç / kapat" aria-label="Şeridin ikinci satırı" aria-expanded="false"></button>
     </div>
+    <button class="mbtn okd" id="btnRes" title="Güç, hız, ün ve nüfuzu aç / kapat" aria-label="Şeridin ikinci satırı" aria-expanded="false"></button>
   </div>
 </div>
 <!-- 1.7.1: dikey ekran uyarısı -->
@@ -109,26 +109,18 @@
   </div>
 </div>
 
-<!-- BİRLİK YÖNETİMİ & BİRLİK AĞACI MODALI -->
-<div class="screen hidden" id="partyModal">
+<!-- 1.88.0: KOMUTAN ve BİRLİK ayrı pencereler (teçhizat: 11f) -->
+<div class="screen hidden" id="cmdModal" style="z-index:40">
+  <div class="card wide" style="text-align:left">
+    <h2 style="text-align:center">👤 Komutan</h2>
+    <div id="cmdView"></div>
+  </div>
+</div>
+<div class="screen hidden" id="partyModal" style="z-index:40">
   <div class="card wide">
-    <h2>Komutan ve Birlik</h2>
-    <p class="sub" id="partySummary">Toplam Güç: 6 / 30 Asker · Güç Puanı: 0</p>
-    <div class="tabs">
-      <button class="tab-btn active" id="tabRoster">🛡️ Mevcut Birliğim & Terfi</button>
-      <button class="tab-btn" id="tabTree">🌳 Birlik Ağacı</button>
-      <button class="tab-btn" id="tabCmd">👤 Komutan</button>
-      <button class="tab-btn" id="tabEq">🎒 Teçhizat</button>
-    </div>
-    <div id="rosterView">
-      <div class="troop-list" id="troopList"></div>
-    </div>
-    <div id="treeView" class="hidden">
-      <div class="tree-grid" id="treeGrid"></div>
-    </div>
-    <div id="cmdView" class="hidden troop-list"></div>
-    <div id="eqView" class="hidden troop-list"></div>
-    <button class="btn primary" id="btnCloseParty" style="margin-top:8px">Kapat</button>
+    <h2>🛡️ Birlik</h2>
+    <p class="sub" id="partySummary"></p>
+    <div class="troop-list" id="troopList"></div>
   </div>
 </div>
 
@@ -204,7 +196,6 @@
     <h2 id="slotTitle">💾 Kayıtlar</h2>
     <p class="sub" id="slotSub"></p>
     <div id="slotList" style="display:flex;flex-direction:column;gap:8px"></div>
-    <button class="btn" id="slotClose" style="margin-top:10px">Kapat</button>
   </div>
 </div>
 
@@ -244,7 +235,6 @@
     <button class="btn" id="btnMusic">🎵 Müzik: Açık</button>
     <label class="set-l" for="musVol">🔊 Müzik sesi: <b id="musVolVal">%40</b></label>
     <input type="range" id="musVol" min="0" max="100" step="5" value="40">
-    <button class="btn primary" id="btnSetClose">Kapat</button>
   </div>
 </div>
 
@@ -317,14 +307,20 @@
   <div class="card wide" style="text-align:left">
     <h2 style="text-align:center" id="dipTitle">🤝 Diplomasi</h2>
     <div id="dipBody"></div>
-    <button class="btn primary" id="btnCloseDip" style="margin-top:8px;width:100%">Geri</button>
   </div>
 </div>
 <div class="screen hidden" id="kingModal" style="z-index:40">
   <div class="card wide" style="text-align:left">
     <h2 style="text-align:center">👑 Krallıklar</h2>
+    <button class="btn primary" id="btnRealm">🏰 Krallığım</button>
     <div id="kingBody"></div>
-    <button class="btn primary" id="btnCloseKing" style="margin-top:8px;width:100%">Kapat</button>
+  </div>
+</div>
+
+<div class="screen hidden" id="realmModal" style="z-index:41">
+  <div class="card wide" style="text-align:left">
+    <h2 style="text-align:center" id="realmTitle">🏰 Krallığım</h2>
+    <div id="realmBody"></div>
   </div>
 </div>
 
@@ -333,7 +329,6 @@
   <div class="card wide" style="text-align:left">
     <h2 style="text-align:center">🏰 Klan</h2>
     <div id="clanBody"></div>
-    <button class="btn primary" data-close="clanModal" style="margin-top:8px">Kapat</button>
   </div>
 </div>
 <div class="screen hidden" id="encyModal" style="z-index:40">
@@ -348,28 +343,24 @@
       <button class="tab-btn" data-ency="T">🌳 Birlikler</button>
     </div>
     <div id="encyBody"></div>
-    <button class="btn primary" data-close="encyModal" style="margin-top:8px">Kapat</button>
   </div>
 </div>
 <div class="screen hidden" id="questModal" style="z-index:40">
   <div class="card wide" style="text-align:left">
     <h2 style="text-align:center">📜 Görevler</h2>
     <div id="questBody"></div>
-    <button class="btn primary" data-close="questModal" style="margin-top:8px">Kapat</button>
   </div>
 </div>
 <div class="screen hidden" id="eventsModal" style="z-index:40">
   <div class="card wide" style="text-align:left">
     <h2 style="text-align:center">📰 Olaylar</h2>
     <div id="eventsBody"></div>
-    <button class="btn primary" data-close="eventsModal" style="margin-top:8px">Kapat</button>
   </div>
 </div>
 <div class="screen hidden" id="armyModal" style="z-index:40">
   <div class="card wide" style="text-align:left">
     <h2 style="text-align:center">🚩 Ordu</h2>
     <div id="armyBody"></div>
-    <button class="btn primary" data-close="armyModal" style="margin-top:8px">Kapat</button>
   </div>
 </div>
 

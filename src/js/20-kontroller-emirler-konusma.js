@@ -327,10 +327,10 @@ const inBattle = () => gameState === 'battle' || gameState === 'end';
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
   keys.add(e.code);
+  if (e.code === 'Escape' && escKapat()) return;
   if (gameState === 'world') {
-    const PANELS = { KeyC: 'partyModal', KeyI: 'partyModal', KeyP: 'partyModal', KeyL: 'clanModal', KeyK: 'kingModal', KeyJ: 'questModal', KeyN: 'encyModal' };
-    const open = ['partyModal', 'clanModal', 'kingModal', 'questModal', 'encyModal', 'eventsModal', 'armyModal'].find(id => !$(id).classList.contains('hidden'));
-    if (open && (e.code === 'Escape' || PANELS[e.code] === open)) { $(open).classList.add('hidden'); return; }
+    const PANELS = { KeyC: 'cmdModal', KeyI: 'cgModal', KeyP: 'partyModal', KeyL: 'clanModal', KeyK: 'kingModal', KeyJ: 'questModal', KeyN: 'encyModal' };
+    const m = PANELS[e.code] && $(PANELS[e.code]); if (m && !m.classList.contains('hidden')) return pencereKapat(m.id);
   }
   if (gameState === 'world' && !document.querySelector('.screen:not(.hidden)')) {
     if (e.code === 'Space') { e.preventDefault(); toggleWait(); }
@@ -614,6 +614,7 @@ function renderTalk() {
       if (q) onay(q, go, a === 'attack' ? { t: '⚔️ Saldırı', y: 'Saldır', d: 1 } : {}); else go(); };
     box.appendChild(b);
   }
+  xGoster('talkModal', !noBye);
   if (noBye) return; // esir kararı verilmeden pencere kapanmaz
   const bye = document.createElement('button'); bye.className = 'btn'; bye.textContent = (talkUI.kd === 'P' || talkUI.kd === 'E') && !btn.length ? 'Tamam' : '🚶 Ayrıl'; bye.onclick = closeTalk; box.appendChild(bye);
 }
@@ -820,7 +821,6 @@ setCtlMode(ctlMode); setCamFar(camFar); setTempo(tempo); setLook(lookK); perfLab
 const openSettings = () => $('setScreen').classList.remove('hidden');
 $('btnSettings').onclick = openSettings;
 $('btnGmSettings').onclick = openSettings;
-$('btnSetClose').onclick = () => $('setScreen').classList.add('hidden');
 $('btnTempo').onclick = () => {
   const n = { n: 'u', u: 'h', h: 'n' }[tempo]; setTempo(n);
   showToast(TEMPO[n][0] + ': ' + TEMPO[n][2] + (mode === 'client' ? ' (ortak oyunda ev sahibinin ayarı geçerli)' : ''));

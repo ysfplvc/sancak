@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 25 Aralık 2026 · Şu anki sürüm: 1.87.1 (hazır, yayın onayı bekliyor; yayında 1.81.0) · Sıradaki: 1.88.0 pencereler*
+*Son güncelleme: 26 Aralık 2026 · Şu anki sürüm: 1.88.0 (hazır, yayın onayı bekliyor; yayında 1.81.0) · Sıradaki: 1.89.0 konuşma, casus, kuşatma*
 
 ## Temel kararlar
 
@@ -52,7 +52,8 @@
 - ✅ 1.86.0: Köyde gezinti: beş kültürün köyü, meslek alanları, muhtar, tüccar ve gönüllüler.
 - ✅ 1.87.0: Harita etiketleri ülke renginde, savaşta kırmızı; yeni bilgi şeridi; kalıcı yaralar; oyunun kendi onay penceresi; Konakla ve gez ayrı; görevlerde yer adı dokunulur, süreler gün.
 - ✅ 1.87.1: Bilgi şeridi tek satır, adsız; ikinci satır sağdaki düğmeyle açılır. İtibar yeniden "Nüfuz".
-- 🔜 1.88.0 pencereler · 1.89.0 konuşma, casus, kuşatma · 1.90.0 arazi ve balıkçı köyleri · 1.91.0 yeni lordlar ve toprak dağıtımı.
+- ✅ 1.88.0: Her pencerede sabit X; Komutan, Teçhizat ve Birlik ayrı pencereler; komutan teçhizatı yoldaş ekranı gibi; klan sırası; Krallığım penceresi ve yasalar; birlik ağacı, kademeler ve düğme açıklamaları ansiklopedide; bilgi şeridinin çerçevesi.
+- 🔜 1.89.0 konuşma, casus, kuşatma · 1.90.0 arazi ve balıkçı köyleri · 1.91.0 yeni lordlar ve toprak dağıtımı.
 - 🟡 Gerçek telefonda denenmedi.
 - 🟡 Oyuncunun kendi Teçhizat sekmesi eski liste düzeninde; istenirse o da resimli kareye çevrilir.
 

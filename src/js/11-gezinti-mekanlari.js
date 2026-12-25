@@ -237,14 +237,12 @@ function openVenue(id) {
   let m = $('venueModal');
   if (!m) {
     m = document.createElement('div'); m.id = 'venueModal'; m.className = 'screen hidden'; m.style.zIndex = '46';
-    m.innerHTML = `<div class="card wide npc-dlg ven-dlg"><div class="npc-top">
+    m.innerHTML = `<div class="card wide npc-dlg ven-dlg">${X_HTML}<div class="npc-top">
         <div class="npc-pic" id="venPic"><div class="npc-face" id="venFace"></div><div class="npc-tag"><b id="venWho"></b><span id="venTitle"></span></div></div>
         <div class="npc-say"><div class="npc-who" id="venSayWho"></div><div id="venSay" style="font-style:italic"></div><p class="sub" id="venSub" style="margin:8px 0 0;text-align:left"></p></div>
       </div>
-      <div id="venBody" style="display:flex;flex-direction:column;gap:2px;margin-top:8px"></div>
-      <button class="btn primary ven-bye" id="btnVenClose">🚶 Ayrıl</button></div>`;
-    document.body.appendChild(m);
-    $('btnVenClose').onclick = closeVenue;
+      <div id="venBody" style="display:flex;flex-direction:column;gap:2px;margin-top:8px"></div></div>`;
+    document.body.appendChild(m); X_DO.venueModal = closeVenue;
   }
   venueOpen = id; m.classList.remove('hidden'); renderVenue(); venuePortrait(); venueDo('story', id);
   clearInterval(venueTimer); venueTimer = setInterval(renderVenue, 600);
@@ -288,7 +286,7 @@ function renderVenue() {
     }
     h += `<div class="sec-h">Usta işi teçhizat</div>`;
     for (const id of SMITH_STOCK[city ? 't' : 'c']) { const it = ITEMS[id]; h += row(it.n, itemDesc(it), bt(`Satın al (${priceOf(sl, it.p)}🪙)`, 'buy', id, 'btn xs')); }
-    h += `<div class="sec-h">Silah türü (bir kez alınır, Komutan sayfasından seçilir)</div>`;
+    h += `<div class="sec-h">Silah türü (bir kez alınır, Teçhizat ekranından seçilir)</div>`;
     for (const k in WBUY) { const w = WBUY[k], c = priceOf(sl, w.p); h += row(w.n, w.d, (ps.own || {})[k] ? bt('Sende var', '', '', '', true) : bt(`Satın al (${c}🪙)`, 'wbuy', k, 'btn xs', ps.gold < c)); }
   } else if (v.id === 'market') {
     const enc = worldState.activeEncounter || {}, st = SETTLEMENTS.find(x => x.id === enc.targetId);
@@ -389,7 +387,7 @@ function venueAct(slot, act, arg) {
     giveItem(slot, arg); say(`⚒️ ${it.n} alındı (çantada).`);
   } else if (act === 'wbuy') { // 1.76.0
     const w = WBUY[arg]; ps.own = ps.own || {}; if (!w || ps.own[arg] || !pay(priceOf(slot, w.p))) return;
-    ps.own[arg] = 1; say(`⚒️ ${w.n} alındı. Komutan sayfasından “Yakın dövüş silahın” bölümünde seç.`);
+    ps.own[arg] = 1; say(`⚒️ ${w.n} alındı. 🎒 Teçhizat ekranından seç.`);
   } else if (act === 'fb' || act === 'fs') { const [k, n] = String(arg || '').split(':'); tradeFood(slot, s, k, +n || 5, act === 'fb', say); }
   else if (act === 'drink') { // 1.75.0
     if (ps.drk === (worldState.day || 0) + 1) return say('🍻 Bugün zaten ısmarladın; yarın yine gel.');

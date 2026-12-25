@@ -7,7 +7,7 @@ function gwOpen(o) {
   let m = $('garModal');
   if (!m) {
     m = document.createElement('div'); m.id = 'garModal'; m.className = 'screen hidden'; m.style.zIndex = '47';
-    m.innerHTML = `<div class="card wide gw"><div class="gw-h"><b id="gwT"></b><small id="gwS"></small><span id="gwF"></span><button class="btn sm" id="gwX">✕</button></div><div class="gw-t" id="gwTop"></div><div class="gw-l" id="gwL"></div></div>`;
+    m.innerHTML = `<div class="card wide gw"><div class="gw-h"><b id="gwT"></b><small id="gwS"></small><span id="gwF"></span><button class="btn xbtn" id="gwX">✕</button></div><div class="gw-t" id="gwTop"></div><div class="gw-l" id="gwL"></div></div>`;
     document.body.appendChild(m); $('gwX').onclick = () => { const L = gwUI && gwUI.m === 'don' && gwUI.L; gwClose(); if (L) { openTalk('L', L.id); } };
     m.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) gwAct(b.dataset.a, b.dataset.q); });
     $('gwF').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { gwF = b.dataset.f; gwSig = ''; gwRender(); } });

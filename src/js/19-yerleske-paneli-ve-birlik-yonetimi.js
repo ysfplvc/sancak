@@ -16,13 +16,12 @@ function openSiegeChoice(s, j = 0, noStarve = 0) {
   const opts = [['ram', '🐏 Koçbaşı (3 gün)', 'Kapıya it ve kır. Dengeli; kapı kırılınca herkes girer.'], ['lad', '🪜 Merdiven (1 gün)', 'Dört merdivenle sura tırman. Tek tek çıkarsın; surdaki nöbetçiler tırmananı yukarıda karşılar. Avluya surdaki taş merdivenlerden inilir.'], ['tow', '🗼 Kuşatma kulesi (8 gün)', 'Kuleyi yavaşça surlara it; oklara kalkan olur. Dayanınca içindeki merdivenle çıkılır, köprüden sur yoluna geçilir.']];
   opts.push(['cat', '🪨 Mancınık (8 gün)', 'Surda gedik açar; askerlerin geride bekler, gedik açılınca hücum. Yavaş ama kayıpsız başlar.']);
   if (!j && !noStarve) opts.push(['starve', '⏳ Aç bırak', 'Savaşmadan çevresini sar. Beklerken (⏳ Bekle) garnizon erir; açlık %100 olunca teslim olur. Uzaklaşırsan kuşatma kalkar.']);
-  for (const [m, l, d] of opts) {
+  for (const [m, l] of opts) {
     const b = document.createElement('button'); b.className = m === 'starve' ? 'btn' : 'btn danger';
-    b.innerHTML = `${l}<br><span style="font-size:11px;opacity:.85;font-weight:400">${d}</span>`;
+    b.textContent = l;
     b.onclick = () => { const o = siegePick.s.owner, go = () => { $('siegeModal').classList.add('hidden'); if (siegePick) requestSiege(siegePick.s, siegePick.j, m); siegePick = null; }; if (o > 0 && !worldState.kw[o] && (hasAlly(o) || hasPact(o))) onay(pactWarn(o), go, { t: '⚔️ Savaş', y: 'Kuşat', d: 1 }); else go(); };
     box.appendChild(b);
   }
-  const c = document.createElement('button'); c.className = 'btn'; c.textContent = 'Vazgeç'; c.onclick = () => $('siegeModal').classList.add('hidden'); box.appendChild(c);
   $('siegeModal').classList.remove('hidden');
 }
 // 1.31: kuşatma aracı yapım süresi (dünya saniyesi; DAY_SEC sn = 1 gün)
@@ -256,8 +255,8 @@ function updateSettlementPanel(s) {
         : foe ? `${lkn} sana düşman. Lorda saldırabilir ya da uzak durabilirsin.`
         : 'Bu savaş seni ilgilendirmiyor; kuşatma bitene kadar kapılar kapalı.');
     const inside = worldState.parties[ms].inS === s.id + 1;
-    if (inside && foe) addAct(`🛡️ Surlarda savun (garnizon ⚡${gp} seninle)`, 0, false, () => sendSettleAction(s.id, 'defend'), 'btn danger sm');
-    if (ally) addAct(`⚔️ Kuşatmaya katıl (${besL.n} yanında)`, 0, false, () => openSiegeChoice(s, besL.id), 'btn danger sm');
+    if (inside && foe) addAct('🛡️ Surlarda savun', 0, false, () => sendSettleAction(s.id, 'defend'), 'btn danger sm');
+    if (ally) addAct('⚔️ Kuşatmaya katıl', 0, false, () => openSiegeChoice(s, besL.id), 'btn danger sm');
     if (foe) addAct(`🛡️ ${besL.n} ordusuna saldır`, 0, false, () => walkTo(besL.x, besL.z), 'btn danger sm');
     if (!inside) addAct('🚶 Karışma', 0, false, closeSettle);
     return;
@@ -275,7 +274,7 @@ function updateSettlementPanel(s) {
   // 1.55.0: casusluk
   if (spyTarget(ms, s)) {
     const sp = spyOf(ms, s), dd = worldState.day || 0;
-    if (!sp) addAct(`🕵️ Casus gönder (${SPY_COST}🪙): garnizon, lordlar, seferler; isyan çıkarabilir`, SPY_COST, false, () => sendSettleAction(s.id, 'spy'));
+    if (!sp) addAct(`🕵️ Casus gönder (${SPY_COST}🪙)`, SPY_COST, false, () => sendSettleAction(s.id, 'spy'));
     else if (sp.a > dd) addAct(`🕵️ Casus yolda (${sp.a - dd} gün sonra rapor)`, 0, true, () => {});
     else addAct('🕵️ Casusla buluş (rapor)', 0, false, () => openTalk('S', s.id));
   }
@@ -305,9 +304,9 @@ function updateSettlementPanel(s) {
       const who = (bd.j || []).length ? ` · katılan: ${bd.j.map(x => names[x]).join(', ')}` : '';
       addAct(ok ? `✅ ${METH_NAME[bd.m]} hazır (${names[bd.o]})${who}` : `🔨 ${METH_NAME[bd.m]} yapılıyor: %${Math.round(bd.t / T * 100)} (${Math.ceil((T - bd.t) / DAY_SEC)} gün) · kuran: ${names[bd.o]}${who}`, 0, true, () => { });
       if (own) {
-        if (ok) addAct('⚔️ Hücum et (katılanlar da savaşır)', 0, false, () => requestSiege(s, 0, bd.m), 'btn danger sm');
+        if (ok) addAct('⚔️ Hücum et', 0, false, () => requestSiege(s, 0, bd.m), 'btn danger sm');
         addAct('🔁 Başka yöntem', 0, false, () => openSiegeChoice(s, 0, 1));
-        addAct('🏳️ Vazgeç (kuşatma herkes için kalkar)', 0, false, () => sendSettleAction(s.id, 'bld_end'));
+        addAct('🏳️ Kuşatmayı kaldır', 0, false, () => sendSettleAction(s.id, 'bld_end'));
       } else if (joined) {
         addAct(`🤝 Kuşatmadasın: ${names[bd.o]} hücum edince birlikte savaşırsınız`, 0, true, () => { });
         addAct('🏳️ Kuşatmadan ayrıl', 0, false, () => sendSettleAction(s.id, 'bld_end'));
@@ -320,7 +319,7 @@ function updateSettlementPanel(s) {
     const stvO = worldState.parties.find(o => o.stv === s.id + 1);
     if (stvO && !partner && playerCanSiege(ms, s.owner)) {
       addAct(`⏳ ${names[stvO.slot]} aç bırakıyor: açlık %${Math.round((worldState.stvH || [0, 0])[stvO.slot] || 0)}`, 0, true, () => { });
-      addAct('⚔️ Kuşatmaya katıl (birlikte sarın)', 0, false, () => sendSettleAction(s.id, 'stv_join'), 'btn danger sm');
+      addAct('⚔️ Kuşatmaya katıl', 0, false, () => sendSettleAction(s.id, 'stv_join'), 'btn danger sm');
       return;
     }
     if (!partner && playerCanSiege(ms, s.owner)) addAct(`🔥 ${s.type === 'city' ? 'Şehri' : 'Kaleyi'} Kuşat`, 0, false, () => openSiegeChoice(s), 'btn danger sm');
@@ -381,7 +380,7 @@ function updateSettlementPanel(s) {
   // 1.0: krallık ilan et / isyan et / bey ata
   if (seat && s.owner === 0 && !worldState.realm && !ps.sworn) {
     const ok = clanRen() >= FOUND_RENOWN;
-    addAct(ok ? `👑 Krallık ilan et (${FOUND_COST}🪙)` : `👑 Krallık için ${FOUND_RENOWN} ün gerekir (klan ünü ${clanRen()})`, FOUND_COST, !ok, () => {
+    addAct(ok ? `👑 Krallık ilan et (${FOUND_COST}🪙)` : `👑 Krallık ilan et (${FOUND_RENOWN} ün gerekir)`, FOUND_COST, !ok, () => {
       onay(`${dynName()} Krallığı ilan edilecek. Krallıklar sana savaş açabilir; sen de savaş ve barış ilan edebilirsin. Emin misin?`, () => sendSettleAction(s.id, 'found'), { t: '👑 Krallık ilanı', y: 'İlan et' });
     }, 'btn primary sm');
   }
@@ -406,13 +405,13 @@ function updateSettlementPanel(s) {
   } else if (seat && enterOk && canGiveGar(ms, s)) addAct(`🛡️ Garnizona asker bırak (⚡${gp})`, 0, false, () => gwOpen({ m: 'gar', s }));
   // 0.9: görevler — bu krallığın lordlarından
   if (seat && s.owner !== 0) {
-    if (ps.task) addAct('✖️ Görevi bırak (ilişki −5)', 0, false, () => sendSettleAction(s.id, 'task_drop'));
-    else if (enterOk) addAct(`📜 Komutandan görev al (ilişkin ${kFavor(ms, s.owner)})`, 0, false, () => sendSettleAction(s.id, 'task'));
+    if (ps.task) addAct('✖️ Görevi bırak', 0, false, () => sendSettleAction(s.id, 'task_drop'));
+    else if (enterOk) addAct('📜 Komutandan görev al', 0, false, () => sendSettleAction(s.id, 'task'));
   }
   // 0.9: yemin — krallığın bir şehrinde hükümdara
   if (seat && s.owner !== 0) {
     if (ps.sworn === s.owner) {
-      addAct(`💔 Yeminden dön (tımarların krala döner)`, 0, false, () => {
+      addAct('💔 Yeminden dön', 0, false, () => {
         onay(`${kn} yemininden dönersen bütün tımarların krala döner ve bu krallığın lordlarıyla ilişkin 30 düşer. Emin misin?`, () => sendSettleAction(s.id, 'renounce'), { t: '💔 Yeminden dön', y: 'Dön', d: 1 });
       });
     }
@@ -431,9 +430,9 @@ function updateSettlementPanel(s) {
     } else if (ps.merc === s.owner) addAct('✖️ Sözleşmeyi bitir', 0, false, () => sendSettleAction(s.id, 'merc_end'));
     else if (!ps.merc && enterOk) {
       const ok = clanRen() >= MERC_RENOWN;
-      addAct(ok ? `📜 ${kn} için paralı asker ol (${mercWage(worldState.parties[ms])}🪙 / gün)` : `📜 Paralı askerlik (${MERC_RENOWN} ün gerekir · klan ünü ${clanRen()})`, 0, !ok, () => sendSettleAction(s.id, 'merc'));
+      addAct(ok ? `📜 ${kn} için paralı asker ol (${mercWage(worldState.parties[ms])}🪙 / gün)` : `📜 Paralı askerlik (${MERC_RENOWN} ün gerekir)`, 0, !ok, () => sendSettleAction(s.id, 'merc'));
     }
-    if (playerCanSiege(ms, s.owner)) addAct(`⚔️ Kuşat (${kn} ile savaş!)`, 0, false, () => {
+    if (playerCanSiege(ms, s.owner)) addAct('⚔️ Kuşat', 0, false, () => {
       onay(`${kn} ile savaşa girilecek. Lordları sana ve Sancak'ın yerlerine saldıracak. Emin misin?`, () => openSiegeChoice(s), { t: '⚔️ Kuşatma', y: 'Kuşat', d: 1 });
     }, 'btn danger sm');
   }
@@ -442,7 +441,7 @@ function updateSettlementPanel(s) {
   // 1.75.0: Pazar yiyecek ve ticaret mallarını tek ekranda toplar; Han doğrudan han içine götürür (köyde gezinti yok, ziyafet kalır)
   if (mktOk) addAct('⚖️ Pazar', 0, false, go('trade'), 'btn primary sm');
   if (enterOk && seat) addAct('🍺 Han', 0, false, () => innGoFrom(s), 'btn primary sm');
-  else if (enterOk) addAct(`🍗 Köy ziyafeti: moral +20 (${pr(40)}🪙)`, pr(40), false, () => sendSettleAction(s.id, 'feast'));
+  else if (enterOk) addAct(`🍗 Köy ziyafeti (${pr(40)}🪙)`, pr(40), false, () => sendSettleAction(s.id, 'feast'));
   if (tradeOk) addAct(`🐫 Kervanlar (${myCvs.length}/${PCARAVAN_MAX} kervan)`, 0, false, go('cv'), 'btn primary sm');
   if (bizOk) addAct(`🏭 İşletmeler (burada ${bizsAt(s.id).filter(b => b.own === ms).length}/${bizAllow(ms, s)} hakkın)`, 0, false, go('biz'), 'btn primary sm');
 }
@@ -732,7 +731,7 @@ function handleSettlementAction(slot, settleId, action) {
   lastRenderedSettleKey = '';
 }
 
-// ---------- BİRLİK YÖNETİMİ & BİRLİK AĞACI MODALI ----------
+// ---------- BİRLİK VE KOMUTAN PENCERELERİ (1.88.0: ayrı pencereler; birlik ağacı ansiklopedide, teçhizat 11f'de) ----------
 function renderPartyModal() {
   const slot = mode === 'client' ? 1 : 0;
   const p = worldState.parties[slot];
@@ -740,10 +739,8 @@ function renderPartyModal() {
   const ps = PL(slot);
   const pow = calcRosterPower(p.roster, ps.morale);
   $('partySummary').textContent = `Birlik: ${total} / ${partyCap(slot)} Asker · ⚡ Güç Puanı: ${pow} · 🪙 ${ps.gold} Dinar`;
-  renderCommander(slot);
-  renderEquip(slot);
+  if (!$('cmdModal').classList.contains('hidden')) renderCommander(slot);
 
-  // 1. Sekme: Mevcut Birlik ve Terfi Listesi
   const list = $('troopList');
   list.innerHTML = '';
 
@@ -789,37 +786,20 @@ function renderPartyModal() {
     div.appendChild(btnBox);
     list.appendChild(div);
   }
-
-  // 2. Sekme: Görsel Birlik Ağacı (Piyade 5 Sv, Okçu 3 Sv, Atlı 5 Sv)
-  const treeGrid = $('treeGrid');
-  treeGrid.innerHTML = '';
-  const branches = [
-    { title: '🛡️ PİYADE AĞACI (5 Seviye)', keys: ['inf1', 'inf2', 'inf3', 'inf4', 'inf5'] },
-    { title: '🔱 MIZRAK DALI (Yaya Er\'den)', keys: ['spr3', 'spr4', 'spr5'], note: 'Damla kalkan, uzun menzil. Atlıya karşı ×1.6 vurur, hücum eden atı durdurur.' },
-    { title: '🏹 OKÇU AĞACI (3 Seviye)', keys: ['rng1', 'rng2', 'rng3'] },
-    { title: '🎯 AĞIR ARBALET DALI (Kıdemli Okçu\'dan)', keys: ['hxb'], note: 'Kurması uzun, oku çok hızlı. Ağır zırhı ve kalkanı deler.' },
-    { title: '🐎 ATLI AĞACI (5 Seviye)', keys: ['cav1', 'cav2', 'cav3', 'cav4', 'cav5'] }
-  ];
-
-  for (const br of branches) {
-    const col = document.createElement('div');
-    col.className = 'tree-col';
-    col.innerHTML = `<h3>${br.title}</h3>` + (br.note ? `<div style="font-size:10px;opacity:.75;margin:-4px 0 6px;text-align:center">${br.note}</div>` : '');
-    for (const k of br.keys) {
-      const t = TROOP_TYPES[k];
-      const cnt = p.roster[k] || 0;
-      const node = document.createElement('div');
-      node.className = 'tree-node' + (cnt > 0 ? ' owned' : '');
-      const costStr = t.next ? `Sonraki: ${priceOf(slot, t.upgGold)}🪙 + ${t.upgXp} asker XP` : '⭐ Maksimum Seviye';
-      node.innerHTML = `
-        <div style="display:flex;justify-content:space-between"><b>${t.name}</b><span class="gr">${cnt > 0 ? 'Mevcut: ' + cnt : ''}</span></div>
-        <div style="opacity:.75;font-size:10px;margin-top:2px">Can ${t.hp} · Hasar ${t.dmg} · Zırh ${t.armor} · ⚡${t.power}</div>
-        <div style="color:var(--gold);font-size:10px;margin-top:2px">${costStr}</div>
-      `;
-      col.appendChild(node);
-    }
-    treeGrid.appendChild(col);
-  }
+}
+// 1.88.0: ansiklopedideki birlik ağacı
+function treeHtml(slot) {
+  const R = worldState.parties[slot].roster;
+  return '<div class="tree-grid">' + [
+    ['🛡️ Piyade', ['inf1', 'inf2', 'inf3', 'inf4', 'inf5']],
+    ['🔱 Mızrakçı (Yaya Er\'den ayrılır)', ['spr3', 'spr4', 'spr5'], 'Uzun menzil. Atlıya 1,6 kat vurur, hücum eden atı durdurur.'],
+    ['🏹 Okçu', ['rng1', 'rng2', 'rng3']],
+    ['🎯 Ağır arbalet (Kıdemli Okçu\'dan ayrılır)', ['hxb'], 'Kurması uzun, oku çok hızlı. Ağır zırhı ve kalkanı deler.'],
+    ['🐎 Atlı', ['cav1', 'cav2', 'cav3', 'cav4', 'cav5']]
+  ].map(([t, ks, n]) => `<div class="tree-col"><h3>${t}</h3>${n ? `<div class="tr-n">${n}</div>` : ''}` + ks.map(k => {
+    const T = TROOP_TYPES[k], c = R[k] || 0;
+    return `<div class="tree-node${c ? ' owned' : ''}"><div class="rh2"><b>${T.name}</b><span class="gr">${c ? 'sende ' + c : ''}</span></div><div class="tr-d">Can ${T.hp} · Hasar ${T.dmg} · Zırh ${T.armor} · Hız ${T.speed}<br>⚡${T.power} · günlük maaş ${WAGE[T.tier]}🪙</div><div class="tr-u">${T.next ? `Terfi: ${priceOf(slot, T.upgGold)}🪙 + ${T.upgXp} deneyim` : 'En üst basamak'}</div></div>`;
+  }).join('') + '</div>').join('') + '</div>';
 }
 
 function handlePartyManage(slot, act) {
@@ -888,29 +868,22 @@ function handlePartyManage(slot, act) {
 }
 
 function renderCommander(slot) {
-  const ps = PL(slot);
-  const box = $('cmdView');
-  const need = xpNeed(ps.lvl);
-  let h = `<div class="troop-row" style="display:block"><b>${names[slot]}</b> <button class="btn xs" id="cmdAd">✏️ Adını değiştir</button> · Seviye ${ps.lvl} · Ün ${ps.renown}
-    <div style="height:8px;background:var(--cukur);border:1px solid var(--line);border-radius:3px;margin:6px 0;overflow:hidden"><div style="height:100%;width:${Math.round(ps.xp / need * 100)}%;background:var(--purple)"></div></div>
-    <div style="font-size:11px;opacity:.8">XP ${ps.xp} / ${need} · Dağıtılacak puan: <b class="g">${ps.pts}</b> · Kaçma şansı %${Math.round(escapeChance(slot) * 100)}</div>
-    <div style="font-size:11px;opacity:.8;margin-top:3px">⚔️ Komutanlık: sağlık %${Math.round(hpfOf(slot) * 100)}, savaşta can ${170 + (ps.lvl - 1) * 10}, hasar +%${(ps.lvl - 1) * 3}; yanındaki (14 m) askerlerin hasarı +%${Math.round(cmdAuraPct(slot) * 100)}</div></div>`;
+  const ps = PL(slot), box = $('cmdView'), need = xpNeed(ps.lvl), S = plStats(slot), ws = wsOf(slot);
+  const bar = (p, c) => `<div class="ko-b"><i style="width:${clamp(p, 0, 100)}%;background:${c}"></i></div>`;
+  let h = `<div class="ko-2"><div class="list-row"><div class="rh"><b class="ko-ad">${names[slot]}</b><button class="btn xs" id="cmdAd">✏️ Adını değiştir</button></div>
+    <div class="ko-s"><span>Seviye <b>${ps.lvl}</b></span><span>XP ${ps.xp} / ${need}</span></div>${bar(ps.xp / need * 100, 'var(--purple)')}
+    <div class="kv"><span>❤️ Sağlık</span><b>%${Math.round(hpfOf(slot) * 100)}</b><span>❤️ Savaşta can</span><b>${S.hp}</b><span>⚔️ Hasar</span><b>${S.dmg}</b><span>🛡️ Zırh</span><b>${S.armor}</b><span>🚩 Yanındaki askerlerin hasarı</span><b>+%${Math.round(cmdAuraPct(slot) * 100)}</b><span>🏃 Kaçma şansı</span><b>%${Math.round(escapeChance(slot) * 100)}</b><span>🏅 Ün</span><b>${ps.renown}</b></div></div>${stPathHtml(slot)}</div>`;
+  h += `<div class="sec-h">Özellikler · dağıtılacak puan: ${ps.pts}</div><div class="ko-2">`;
   for (const t of TRAITS) {
     const v = ps.tr[t.k];
-    h += `<div class="troop-row"><div><b>${t.name}</b> <span class="g">${v}/${TRAIT_MAX}</span><div style="opacity:.78;font-size:11px">${t.desc} (puan başına)</div></div><button class="btn xs primary" data-tr="${t.k}" ${ps.pts > 0 && v < TRAIT_MAX ? '' : 'disabled'}>+1</button></div>`;
+    h += `<div class="list-row ko-t"><div><b>${t.name}</b> <span class="g">${v}/${TRAIT_MAX}</span><small>${t.desc}</small></div><button class="btn xs primary" data-tr="${t.k}" ${ps.pts > 0 && v < TRAIT_MAX ? '' : 'disabled'}>+1</button></div>`;
   }
-  h += stPathHtml(slot); // 1.68.0
-  // 1.10: silah yetenekleri ve yakın dövüş silahı seçimi
-  const ws = wsOf(slot), sel = wselOf(slot), own = k => k === 'w1' || !!(ps.own || {})[k];
-  h += `<div class="troop-row" style="display:block"><b>⚔️ Silah yetenekleri</b><div style="font-size:11px;opacity:.78">Kullandıkça artar (en çok 100). Her puan saldırı hızını %0,4 (okçulukta %0,6), hasarı %0,2 artırır. Karşılaştırma: acemi düşman %86, kıdemli %94, muhafız %102.</div>`;
+  h += '</div><div class="sec-h">Silah ustalıkları</div><div class="ko-2">';
   for (const w of WSK) {
     const v = Math.floor(ws[w.k] || 0);
-    h += `<div style="margin-top:7px;font-size:12px">${w.ic} <b>${w.n}</b> <span class="g">${v}</span> <span style="opacity:.7">· saldırı hızı %${Math.round(wsSpd(w.k, v) * 100)}</span>
-      <div style="height:5px;background:rgba(0,0,0,.5);border-radius:3px;margin-top:3px;overflow:hidden"><div style="height:100%;width:${v}%;background:#d8b25a"></div></div>
-      <div style="opacity:.7;font-size:10.5px">${w.d}</div></div>`;
+    h += `<div class="list-row"><div class="rh"><span>${w.ic} <b>${w.n}</b> <span class="g">${v}</span></span><small>vuruş hızı %${Math.round(wsSpd(w.k, v) * 100)}</small></div>${bar(v, 'var(--gold)')}</div>`;
   }
-  h += `<div style="margin-top:9px;font-size:12px"><b>Yakın dövüş silahın</b> <span style="opacity:.7">(sonraki savaşta geçerli)</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">`
-    + Object.entries(WSEL).map(([k, n]) => `<button class="btn xs ${k === sel ? 'primary' : ''}" data-wsel="${k}" ${own(k) ? '' : 'disabled'}>${n}${own(k) ? '' : ' 🔒'}</button>`).join('') + `</div>${own('w2') && own('sp') ? '' : '<div style="font-size:11px;opacity:.75;margin-top:4px">Kilitli silah türlerini demirciden satın alırsın.</div>'}</div>`;
+  h += '</div>';
   box.innerHTML = h;
   $('cmdAd').onclick = () => { // 1.87.0
     const ch = ps.ch || {}, r = document.createElement('div'); r.className = 'ad-row';
@@ -923,11 +896,6 @@ function renderCommander(slot) {
       setTimeout(renderPartyModal, mode === 'client' ? 700 : 60);
     };
   };
-  box.querySelectorAll('[data-wsel]').forEach(b => b.onclick = () => {
-    const act = 'wsel_' + b.dataset.wsel;
-    if (mode === 'client') send({ t: 'partyAct', act }); else handlePartyManage(0, act);
-    setTimeout(renderPartyModal, mode === 'client' ? 400 : 60);
-  });
   box.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => {
     const act = 'tr_' + b.dataset.tr;
     if (mode === 'client') send({ t: 'partyAct', act });
@@ -935,38 +903,3 @@ function renderCommander(slot) {
     setTimeout(renderPartyModal, 120);
   });
 }
-
-function renderEquip(slot) {
-  const ps = PL(slot), eq = ps.eq || {}, inv = ps.inv || [];
-  const box = $('eqView');
-  let h = '<div class="troop-row" style="display:block"><b>Kuşanılanlar</b>';
-  for (const s of EQ_SLOTS) {
-    const it = ITEMS[eq[s]];
-    h += `<div style="font-size:12px;margin-top:4px">${SLOT_NAMES[s]}: ` + (it
-      ? `<b class="g">${it.n}</b> <span style="opacity:.75">(${itemDesc(it)})</span> <button class="btn xs" data-uneq="${s}">Çıkar</button>`
-      : EQ_BASE[s] ? `<b>${EQ_BASE[s]}</b>` : '<span style="opacity:.6">yok</span>') + '</div>';
-  }
-  h += `</div>` + (cmpAll(slot).length ? `<button class="btn sm info" onclick="cgOpen()" style="margin:6px 0">👥 Yoldaşlarının teçhizatı (${cmpAll(slot).map(c => npcDef(c.i).n.split(' ')[0]).join(', ')})</button>` : '') + loadHtml(slot) + `<div style="font-size:11px;opacity:.75;margin:4px 2px"><b>🎁 Ganimet ve eşya (${inv.length})</b> · Yük doluyken düşen ganimet yarı fiyatına satılır.</div>`;
-  if (!inv.length) h += '<div class="troop-row" style="opacity:.75">Çanta boş. Savaşlardan ganimet olarak silah, kalkan, zırh, at ve yay düşer; demirci de satar.</div>';
-  inv.forEach((id, i) => {
-    const it = ITEMS[id]; if (!it) return;
-    h += `<div class="troop-row"><div><b>${it.n}</b> <span style="opacity:.75">${SLOT_NAMES[it.s]}</span><div style="opacity:.78;font-size:11px">${itemDesc(it)}</div></div><div style="display:flex;gap:6px"><button class="btn xs primary" data-eq="${i}">Kuşan</button><button class="btn xs" data-sell="${i}">Sat (${Math.round(it.p / 2)}🪙)</button></div></div>`;
-  });
-  box.innerHTML = h;
-  const act = a => { if (mode === 'client') send({ t: 'partyAct', act: a }); else handlePartyManage(0, a); setTimeout(renderPartyModal, 120); };
-  box.querySelectorAll('[data-eq]').forEach(b => b.onclick = () => act('eq_' + b.dataset.eq));
-  box.querySelectorAll('[data-sell]').forEach(b => b.onclick = () => act('sell_' + b.dataset.sell));
-  box.querySelectorAll('[data-uneq]').forEach(b => b.onclick = () => act('uneq_' + b.dataset.uneq));
-}
-
-function showPartyTab(which) {
-  for (const [tab, view] of [['tabRoster', 'rosterView'], ['tabTree', 'treeView'], ['tabCmd', 'cmdView'], ['tabEq', 'eqView']]) {
-    $(tab).classList.toggle('active', tab === which);
-    $(view).classList.toggle('hidden', tab !== which);
-  }
-}
-$('tabRoster').onclick = () => showPartyTab('tabRoster');
-$('tabTree').onclick = () => showPartyTab('tabTree');
-$('tabCmd').onclick = () => showPartyTab('tabCmd');
-$('tabEq').onclick = () => showPartyTab('tabEq');
-

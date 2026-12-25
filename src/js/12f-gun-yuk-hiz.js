@@ -65,19 +65,6 @@ function tradeFood(slot, s, k, n, buy, say) {
 const foodVarTxt = () => 'Yiyecek çeşitliliği morali artırır'; // 1.87.0
 // Erzak ekler; yer yoksa sığanı alır. Kaç erzak alındığını döndürür. kd: yiyecek türü
 function addFood(slot, n, kd = 'ek') { const ps = PL(slot), f = foodsOf(ps), k = Math.max(0, Math.min(n, foodRoom(slot))); ps.food = (ps.food || 0) + k; f[kd] += k; return k; }
-function loadHtml(slot) {
-  const ps = PL(slot), cap = loadCap(slot), used = loadUsed(slot), g = plGoods(ps), gt = goodsTotal(ps), inv = ps.inv || [];
-  const pc = Math.min(100, Math.round(used / Math.max(1, cap) * 100)), over = used > cap;
-  let h = `<div class="troop-row" style="display:block"><b>📦 Yük ${used}/${cap}</b>${over ? ' <span class="neg">· aşırı yük: ordu %25 yavaş</span>' : ''}`;
-  h += `<div class="sp-bar" style="margin:5px 0"><i style="width:${Math.max(2, pc)}%;background:${over ? '#e53e3e' : 'var(--gold)'}"></i></div>`;
-  h += `<div style="font-size:12px;margin-top:3px">🍖 Erzak: <b>${ps.food || 0}</b> <span style="opacity:.7">(${foodLoad(ps)} yük · günde ${foodNeed(worldState.parties[slot])} yenir)</span></div>`;
-  h += `<div style="font-size:12px;margin-top:3px">${FOODS.map(F => `${F.ic} ${F.n} <b>${foodsOf(ps)[F.k]}</b>`).join(' · ')}<br><span style="opacity:.7">${foodVarTxt(ps)}</span></div>`;
-  h += `<div style="font-size:12px;margin-top:3px">⚖️ Ticaret malı: <b>${gt}</b> <span style="opacity:.7">(tahıl çuvalı ${g.tahil || 0} · demir ${g.demir || 0} · kumaş ${g.kumas || 0} · ${gt} yük)</span></div>`;
-  h += `<div style="font-size:12px;margin-top:3px">🎁 Ganimet ve eşya: <b>${inv.length}</b> <span style="opacity:.7">(${itemLoad(ps)} yük)</span></div>`;
-  h += `<div style="font-size:11px;opacity:.7;margin-top:5px">Taşıma sınırı: komutan ve yük hayvanları ${LOAD_BASE}, her yaya +${LOAD_FOOT}, her atlı +${LOAD_CAV}. 2 erzak 1 yük, 1 mal 1 yük, 1 eşya ${ITEM_LOAD} yük.</div></div>`;
-  return h;
-}
-
 // Gece-gündüz: gün 06:00'da başlar ve DAY_SEC saniyede 24 saat geçer. Geceler hafif karanlık.
 const dayFrac = () => clamp((worldState.foodTick || 0) / DAY_SEC, 0, 1);
 const dayHour = () => (6 + dayFrac() * 24) % 24;

@@ -167,7 +167,7 @@ function cuOpen(i) {
   let m = $('cuModal');
   if (!m) {
     m = document.createElement('div'); m.id = 'cuModal'; m.className = 'screen hidden'; m.style.zIndex = '47';
-    m.innerHTML = `<div class="card wide gw"><div class="gw-h"><b id="cuT"></b><small id="cuS"></small><button class="btn sm" data-u="@gear">🎒 Teçhizat</button><button class="btn sm danger" id="cuE">Dağıt</button><button class="btn sm" id="cuX">✕</button></div><div class="cu-o" id="cuO"></div><div class="gw-t" id="cuG"></div><div class="gw-l" id="cuL"></div></div>`;
+    m.innerHTML = `<div class="card wide gw"><div class="gw-h"><b id="cuT"></b><small id="cuS"></small><button class="btn sm" data-u="@gear">🎒 Teçhizat</button><button class="btn sm danger" id="cuE">Dağıt</button><button class="btn xbtn" id="cuX">✕</button></div><div class="cu-o" id="cuO"></div><div class="gw-t" id="cuG"></div><div class="gw-l" id="cuL"></div></div>`;
     document.body.appendChild(m); $('cuX').onclick = cuShut;
     m.addEventListener('click', e => {
       const b = e.target.closest('[data-u]'); if (!b || b.disabled || !cuUI) return; const a = b.dataset.u;
@@ -218,10 +218,9 @@ function cuTalkDo(a) { // yalnız pencerede: '@co:emir', '@cu', '@cg'
 }
 // Klan ekranı: yoldaş satırları
 function cmpClanHtml(ms) {
-  const t = clanTier(), l = cmpAll(ms), B = (f, tx, c = '') => `<button class="btn xs${c}" onclick="${f}">${tx}</button>`;
+  const l = cmpAll(ms), B = (f, tx, c = '') => `<button class="btn xs${c}" onclick="${f}">${tx}</button>`;
   let h = `<div class="sec-h">🧭 Yoldaşlar (${cmpCnt(ms)}/${CMP_MAX}) · birlikler ${cuOf(ms).length}/${cuMax()}</div>`;
-  if (!l.length) return h + '<div class="list-row"><small style="opacity:.85">Yanında yoldaş yok. Şehir ve kale hanlarında iş arayan askerler, tüccarlar, hekimler, mühendisler ve soylular bulunur.</small></div>';
-  h += `<div class="list-row"><small style="opacity:.85">${t < 2 ? `Klanın 2. kademeye (ün ${TIER_REN[2]}) ulaşınca bir yoldaşın kendi birliğini kurabilir.` : `Bu kademede ${cuMax()} yoldaş, en çok ${cuCap()} askerlik birlik kurabilir${t < 5 ? '; sonraki kademede bir yoldaş daha' : ''}. Kendi birliğini yöneten yoldaşın sana verdiği destek durur.`}</small></div>`;
+  if (!l.length) return h + '<div class="list-row"><small style="opacity:.85">Yanında yoldaş yok. Hanlarda bulabilirsin.</small></div>';
   for (const c of l) {
     const d = npcDef(c.i); if (!d) continue; const L = cmpUnit(c.i), e = cuFormErr(ms, c.i);
     const st = L ? L.dead ? '⚕️ birliği dağıldı, yanına dönüyor' : `🚩 ${partyCount(L) || L.count || 0} asker · ⚡${L.power} · ${CU_ORD[L.co] ? CU_ORD[L.co][2] : ''}` : `${cmpEffTxt(d)} ${c.i === STORY_CMP ? 'Çocukluk arkadaşın: ücret istemez.' : `Günlük ücret ${CMP_WAGE[d.lv]}🪙.`}`;

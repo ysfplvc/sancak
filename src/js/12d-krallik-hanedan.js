@@ -34,16 +34,16 @@ function setLaw(slot, kind, v) {
   wnews(`📜 ${KINGDOMS[0].n} yeni yasa çıkardı: ${LAWS[kind].o[v][0]} (${LAWS[kind].o[v][1]}).`, 1);
 }
 const lawDo = act => { if (mode === 'client') send({ t: 'partyAct', act }); else handlePartyManage(0, act); };
-// klan penceresinde yasa bölümü
+// Krallığım penceresinde yasa bölümü (1.88.0: klandan taşındı)
 function lawHtml(ms) {
   if (!worldState.realm) return '';
   const cur = law(), d = worldState.day || 0, ps = PL(ms), lock = d < cur.cd ? ` · ${cur.cd - d} gün sonra değişebilir` : '';
-  let h = `<div class="sec-h">📜 Krallık yasaları</div><div class="list-row"><small style="opacity:.85">Değiştirmek ${LAW_INF}🔷 nüfuz ister; yeni yasa ${LAW_CD} gün yürürlükte kalır${lock}.</small></div>`;
+  let h = `<div class="sec-h">📜 Krallık yasaları</div><div class="list-row"><small style="opacity:.85">Değiştirme bedeli ${LAW_INF}🔷 nüfuz${lock}</small></div>`;
   for (const kind in LAWS) {
-    h += `<div class="list-row"><b>${LAWS[kind].n}</b><div style="display:flex;flex-direction:column;gap:4px;margin-top:6px">`;
-    LAWS[kind].o.forEach(([n, t], i) => {
+    h += `<div class="list-row"><b>${LAWS[kind].n}</b> <small style="opacity:.85">· ${LAWS[kind].o[cur[kind]][1]}</small><div class="yasa">`;
+    LAWS[kind].o.forEach(([n], i) => {
       const on = cur[kind] === i, dis = on || !!lock || ps.sworn || (ps.inf || 0) < LAW_INF;
-      h += `<button class="btn xs${on ? ' primary' : ''}" data-law="law_${kind}_${i}" ${dis ? 'disabled' : ''} style="text-align:left">${on ? '✔ ' : ''}${n} <small style="opacity:.8">· ${t}</small></button>`;
+      h += `<button class="btn xs${on ? ' primary' : ''}" data-law="law_${kind}_${i}" ${dis ? 'disabled' : ''} >${on ? '✔ ' : ''}${n}</button>`;
     });
     h += '</div></div>';
   }

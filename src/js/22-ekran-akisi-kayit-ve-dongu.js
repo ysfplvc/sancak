@@ -39,7 +39,7 @@ function enterWorldUI() {
 }
 
 function enterBattleUI() {
-  for (const id of ['menu', 'coopScreen', 'lobby', 'banner', 'worldUI', 'partyModal', 'encModal', 'kingModal', 'talkModal', 'siegeModal', 'gameMenu', 'setScreen', 'statBar']) $(id).classList.add('hidden');
+  for (const id of ['menu', 'coopScreen', 'lobby', 'banner', 'worldUI', 'cmdModal', 'partyModal', 'clanModal', 'realmModal', 'dipModal', 'encModal', 'kingModal', 'talkModal', 'siegeModal', 'gameMenu', 'setScreen', 'statBar']) $(id).classList.add('hidden');
   talkUI = null; talkWant = 0;
   $('topHud').classList.remove('hidden');
   $('hud').classList.remove('hidden');
@@ -278,7 +278,6 @@ async function openSlots(kind) {
   if (kind === 'load') readyRow(box); // 1.79.0
   $('slotModal').classList.remove('hidden');
 }
-$('slotClose').onclick = () => $('slotModal').classList.add('hidden');
 function sendCampInfo() { if (mode === 'host' && campId) send({ t: 'camp', id: campId, title: campTitle() }); }
 async function listCloudCampaigns() {
   const box = $('campList');
@@ -444,11 +443,9 @@ $('btnReturnMap').onclick = () => {
 $('btnMenu').onclick = () => location.reload();
 
 $('btnOpenParty').onclick = () => {
-  renderPartyModal();
-  showPartyTab('tabRoster');
   $('partyModal').classList.remove('hidden');
+  renderPartyModal();
 };
-$('btnCloseParty').onclick = () => $('partyModal').classList.add('hidden');
 
 // ---------- ANA OYUN DÖNGÜSÜ ----------
 buildEnvironment();

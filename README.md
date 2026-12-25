@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.87.1**
+**Version: 1.88.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -56,6 +56,15 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.88.0
+- **Fixed close button (✕)** at the top right of every window; it stays in place while the content scrolls, and Esc does the same. The "Close" buttons at the bottom are gone. There is no ✕ where a decision is required (being attacked, a captured lord, story conversations).
+- **Commander, Equipment and Party** are separate windows without tabs. Commander: details on the left, story path on the right, traits and weapon skills in two columns.
+- **Equipment:** the commander uses the same screen as the companions (bag, slots, portrait, comparison). Weapon type, load, food and goods are here too.
+- **Clan:** the tier shows its bonus next to it; order is members, companions, fiefs, income, achievements.
+- **Kingdoms:** a "My kingdom" window with your own realm, its laws, and what is needed to found one.
+- **Encyclopedia:** troop tree with full values, clan tiers, seasons, laws, and what each button does. Buttons in settlements and sieges now carry only their names (prices stay).
+- **Resource bar:** iron frame on all sides; the toggle is a separate framed button like the one at the bottom.
 
 ### 1.87.1
 - **Resource bar:** a single row without names (money, soldiers, food, morale, health). The button at its right end opens a second row with power, speed, renown and influence; the choice is remembered.

@@ -19,7 +19,7 @@ function renderEncounter() {
     $('encText').textContent = encResult;
     $('encBtns').innerHTML = '';
     const b = document.createElement('button'); b.className = 'btn primary'; b.textContent = 'Tamam';
-    b.onclick = () => { encResult = null; encKey = ''; modal.classList.add('hidden'); };
+    b.onclick = () => { encResult = null; encKey = ''; modal.classList.add('hidden'); }; b.dataset.geri = 1; xGoster('encModal', 1);
     $('encBtns').appendChild(b);
     modal.classList.remove('hidden');
     return;
@@ -49,13 +49,13 @@ function renderEncounter() {
   }
   const dcv = (worldState.caravans || []).find(c => c.owner === ms && c.atk && (c.atk === 1 || (c.atk.kind === pd.kind && c.atk.id === pd.id)));
   if (dcv) txt += `\n🐫 ${dcv.name} saldırı altında! Vazgeçer ya da kaçarsan kervan soyulur.`; // 1.41
-  const box = $('encBtns'); box.innerHTML = '';
+  const box = $('encBtns'); box.innerHTML = ''; xGoster('encModal', 0); // X yalnız vazgeçilebilen karşılaşmada
   if (pd.dec !== ms) {
     txt += `\n\n⏳ ${names[pd.dec]} karar veriyor…`;
   } else {
     const add = (label, c, cls = 'btn', dis = false) => {
       const b = document.createElement('button'); b.className = cls; b.textContent = label; b.disabled = dis;
-      b.onclick = () => chooseEnc(c); box.appendChild(b);
+      b.onclick = () => chooseEnc(c); if (c === 'retreat') { b.dataset.geri = 1; xGoster('encModal', 1); } box.appendChild(b);
     };
     const canBattle = slots.includes(0), talk = bv && pd.ph !== 'fight'; // haraç işi bağlanmadan savaş seçenekleri açılmaz
     if (talk) for (const [l, c, cls, dis] of bv[1]) add(l, c, cls, dis);
@@ -101,7 +101,8 @@ $('bKillAll').onclick = () => { if (mode === 'client') send({ t: 'partyAct', act
 $('btnGmResume').onclick = () => $('gameMenu').classList.add('hidden');
 $('btnGmExit').onclick = () => { $('btnGmExit').disabled = true; exitToMenu(); };
 
-function renderKingdoms() {
+// 1.88.0: Krallıklar penceresi öbür krallıkları, Krallığım penceresi kendi haneni, bağlı olduğun krallığı ve yasaları gösterir
+function kgHtml() { // { me: kendi satırın, k: { krallık: satırı } }
   const W = worldState, ms = mySlot(), ps = PL(ms);
   const sOf = o => SETTLEMENTS.filter(s => s.owner === o);
   const sum = o => { const a = sOf(o); return `${a.filter(s => s.type === 'city').length} şehir · ${a.filter(s => s.type === 'castle').length} kale · ${a.filter(s => s.type === 'village').length} köy`; };
@@ -119,13 +120,14 @@ function renderKingdoms() {
   // 1.36.6: kendi hanen de kiminle savaşta olduğunu yazar (krallık ilan etmemiş olsan da): hanene savaş açanlar ve hükümdarının/işvereninin düşmanları
   const myWars = AI_KS.filter(k => W.kw[k] || hostileToPlayer(k, ms)), myPeace = AI_KS.filter(k => !myWars.includes(k));
   const myWarTxt = k => KINGDOMS[k].n + (W.kw[k] ? '' : ' <span style="opacity:.7">(' + (ps.sworn ? 'hükümdarının' : 'işvereninin') + ' savaşı)</span>');
-  let h = row(`${flagImg(0)}${KINGDOMS[0].n} (siz)`, ownerCol(0),
+  const O = { k: {} };
+  O.me = row(flagImg(0) + (W.realm ? KINGDOMS[0].n : clanName()), ownerCol(0),
     `<div style="font-size:12px">${sum(0)} · gelir ${inc}🪙 / gün</div>`
     + `<div style="font-size:12px;margin-top:3px">⚔️ Savaşta: ${myWars.length ? `<span style="color:var(--kir)">${myWars.map(myWarTxt).join(', ')}</span>` : 'kimseyle'} · 🕊️ Barış: ${myPeace.map(k => KINGDOMS[k].n).join(', ') || '—'}</div>`
     + `<div style="font-size:12px;margin-top:3px">${seatList(0)}</div>`
     + `<div style="font-size:12px;margin-top:3px">${names[0]}: ${mercTxt(0)}${mode !== 'solo' ? ` · ${names[1]}: ${mercTxt(1)}` : ''}</div>`
     + (W.realm ? `<div style="margin-top:4px">${myLords || '<div style="font-size:12px;opacity:.7">Henüz lordun yok. Kale ve şehirlerine bey atayabilirsin.</div>'}</div>`
-      : '<div style="font-size:12px;opacity:.75;margin-top:3px">Henüz krallık değil: bağımsızken bir kalende krallık ilan et ya da tımar kalende isyan et.</div>'));
+      : ''));
   for (const k of AI_KS) {
     const fav = kFavor(ms, k);
     const rel = (ps.sworn === k ? '<span style="color:var(--green)">👑 Hükümdarın</span>' : ps.merc === k ? '<span style="color:var(--green)">📜 İşverenin</span>' : (hostileToPlayer(k, ms) ? '<span style="color:var(--kir)">⚔️ Sana düşman</span>' : '<span style="opacity:.85">🤝 Tarafsız</span>'))
@@ -145,14 +147,27 @@ function renderKingdoms() {
     const wsc = W.kw[k] ? warScore(k) : 0;
     const dip = !canDip || fallen ? '' : `<div style="display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap"><button class="btn xs" data-dipk="${k}">🤝 Diplomasi</button>`
       + (W.kw[k] ? `<span style="font-size:12px">Savaş durumu: <b style="color:${wsc > 0 ? 'var(--green)' : wsc < 0 ? 'var(--kir)' : 'inherit'}">${wsc > 0 ? '+' : ''}${wsc}</b>${(W.offer || [])[k] ? ' · ✉️ <b style="color:var(--sari)">barış teklifi var</b>' : ''}</span>` : '') + '</div>';
-    h += row(flagImg(k) + KINGDOMS[k].n + (fallen ? ' (yıkıldı)' : ''), ownerCol(k),
+    O.k[k] = row(flagImg(k) + KINGDOMS[k].n + (fallen ? ' (yıkıldı)' : ''), ownerCol(k),
       `<div style="font-size:12px">${rel} · ${sum(k)}${W.kw[k] ? ` · <span style="color:var(--kir)">${KINGDOMS[0].n} ile savaşta</span>` : ''}${truce}</div>` + dip
       + `<div style="font-size:12px;margin-top:3px">👑 ${KINGS[k].n}${KING_PERS[KINGS[k].p] ? ` (${KING_PERS[KINGS[k].p].n}: ${KING_PERS[KINGS[k].p].d})` : ''} · ${kingSeat(k) ? kingSeat(k).name : 'tahtı yok'} · sana bakışı ${kingOpinion(ms, k)} · 🤝 güven ${(W.trust && W.trust[k] !== undefined) ? W.trust[k] : 50}/100${hasAlly(k) ? ' · 🤝 ittifak' : ''}${hasPact(k) ? ` · 📜 pakt ${Math.ceil(W.pact[k] - (W.day || 0))} gün` : ''}</div>`
       + `<div style="font-size:12px;margin-top:3px">⚔️ Savaşta: ${wars.join(', ') || 'kimseyle'} · 🕊️ Barış: ${peace.join(', ') || '—'}</div>`
       + `<div style="font-size:12px;margin-top:3px">${seatList(k)}</div><div style="margin-top:4px">${lords}</div>`);
   }
-  $('kingBody').innerHTML = h;
+  return O;
 }
+function renderKingdoms() { const O = kgHtml(); $('kingBody').innerHTML = AI_KS.map(k => O.k[k]).join(''); }
+function renderRealm() {
+  const W = worldState, ms = mySlot(), ps = PL(ms), O = kgHtml(); let h = O.me;
+  if (W.realm) h += lawHtml(ms);
+  else {
+    const own = SETTLEMENTS.some(x => x.type !== 'village' && (ps.sworn ? x.fief === ms + 1 : x.owner === 0)), m = (ok, t) => `<div class="sart${ok ? ' var' : ''}"><i>${ok ? '✅' : ''}</i>${t}</div>`;
+    h += `<div class="sec-h">Krallığını kurmak için</div><div class="list-row">${ps.sworn ? m(own, 'Kralın sana verdiği bir kale ya da şehir (orada isyan edersin)') : m(clanRen() >= FOUND_RENOWN, `${FOUND_RENOWN} ün (şimdi ${clanRen()})`) + m(ps.gold >= FOUND_COST, FOUND_COST + '🪙') + m(own, 'Bir kale ya da şehir')}</div>`;
+    const b = ps.sworn || ps.merc; if (b) h += `<div class="sec-h">${ps.sworn ? 'Bağlı olduğun krallık' : 'İşverenin'}</div>` + O.k[b];
+  }
+  $('realmBody').innerHTML = h;
+  $('realmBody').querySelectorAll('[data-law]').forEach(b => b.onclick = () => { lawDo(b.dataset.law); setTimeout(renderRealm, 300); });
+}
+$('btnRealm').onclick = () => { renderRealm(); kingT = clock; $('realmModal').classList.remove('hidden'); };
 $('btnKingdoms').onclick = () => { renderKingdoms(); kingT = clock; $('kingModal').classList.remove('hidden'); };
 $('kingBody').addEventListener('click', e => {
   const b = e.target.closest('[data-dipk]'); if (!b) return;
@@ -161,7 +176,6 @@ $('kingBody').addEventListener('click', e => {
 // 1.34: DİPLOMASİ EKRANI
 let dipK = 0, dipT = 0, dipGoal = '';
 function openDip(k) { dipK = k; dipGoal = ''; renderDip(); dipT = clock; $('dipModal').classList.remove('hidden'); }
-$('btnCloseDip').onclick = () => { $('dipModal').classList.add('hidden'); dipK = 0; renderKingdoms(); };
 function renderDip() {
   const W = worldState, k = dipK, ms = mySlot(), ps = PL(ms);
   if (!k) return;
@@ -310,7 +324,6 @@ $('btnInstall').onclick = async () => {
 };
 window.addEventListener('appinstalled', () => $('btnInstall').classList.add('hidden'));
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
-$('btnCloseKing').onclick = () => $('kingModal').classList.add('hidden');
 
 function updateTopHud() {
   if (gameState === 'menu' || gameState === 'lobby') return;
@@ -342,7 +355,7 @@ function updateTopHud() {
   if (gameState === 'world') updateStatBar(me);
   renderQuestLine();
   renderEncounter();
-  if (!$('kingModal').classList.contains('hidden') && $('dipModal').classList.contains('hidden') && clock - kingT > 1) { kingT = clock; renderKingdoms(); }
+  if (!$('kingModal').classList.contains('hidden') && $('dipModal').classList.contains('hidden') && clock - kingT > 1) { kingT = clock; if ($('realmModal').classList.contains('hidden')) renderKingdoms(); else renderRealm(); }
   if (!$('dipModal').classList.contains('hidden') && clock - dipT > 1) { dipT = clock; renderDip(); }
   if (talkUI) { if (worldState.pending) closeTalk(); else if (clock - talkT > 0.4) { talkT = clock; renderTalk(); } }
   $('btnCamFocus').classList.toggle('primary', !!camAt);

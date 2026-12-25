@@ -614,9 +614,7 @@ body.inn #touch #bSit{bottom:calc(62px + env(safe-area-inset-bottom));min-width:
 .npc-say #talkInfo{grid-template-columns:repeat(2,1fr);margin:0 0 8px}
 .npc-say #talkInfo .ti b{font-size:14px}
 .ven-dlg .npc-pic{max-width:170px}
-.ven-dlg{padding-bottom:0}
 @media (max-height:520px){.ven-dlg .npc-pic{max-width:112px}.ven-dlg .npc-tag span{display:none}}
-.ven-bye{position:sticky;bottom:0;margin:10px 0 0;border-radius:10px 10px 0 0;z-index:2;box-shadow:0 -8px 14px rgba(20,17,13,.85)} /* 1.74.0: tek kaydırma, Ayrıl hep altta */
 /* 1.75.0: pazar satırları, bina isimleri ve yapıları gösteren düğme */
 #spTrade.tp.one{grid-template-columns:1fr}
 .mk-row{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11.5px}

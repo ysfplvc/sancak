@@ -50,7 +50,7 @@ const ikiEl = u => u.player >= 0 && !u.shield && !u.mounted && !u.rangedMode && 
 const IKI_HASAR = { w1: 1.2, sp: 1.15 }, IKI_HIZ = 0.93, IKI_MENZIL = 0.2; // hasar çarpanı, kılıcın hız çarpanı, mızrağın ek menzili
 function shToggle(u) {
   const say = t => { if (u.player === 0 && mode !== 'client') showToast(t); };
-  if (u.wk === 'w2') return say('⚔️ Çift elli kılıçla kalkan taşınmaz. Silahını Komutan sayfasından değiştirebilirsin.');
+  if (u.wk === 'w2') return say('⚔️ Çift elli kılıçla kalkan taşınmaz. Silahını Teçhizat ekranından değiştirebilirsin.');
   if (!u.eqSh) return say('🛡️ Kalkanın yok: demirciden al ya da yağmada bul');
   if (siegeState.arena && siegeState.arena.sub === 'talim') return say('🛡️ Bu ders kalkanla yapılır');
   if (u.rangedMode) { u.rangedMode = 0; u.drawing = 0; u.drw = 0; u.shOff = 0; } else u.shOff = u.shOff ? 0 : 1; // yaydan doğrudan kalkana geçilir
@@ -375,8 +375,9 @@ const itemDesc = it => it.s === 'w' ? `Yakın dövüş hasarı +%${Math.round(it
   : it.s === 'a' ? `Zırh +${it.ar}, can +${it.hp}`
   : it.s === 'h' ? `At hızı +%${Math.round(it.sp * 100)}, çarpma +%${Math.round(it.ch * 100)}`
   : `Ok hasarı +%${Math.round(it.v * 100)}` + (it.hxb ? ` · zırh ve kalkan deler · kurma ${XB_RELOAD} sn` : '');
-const eqv = (slot, s, f) => { // 1.36.10: demirci geliştirmesi (+1..+3) eşyanın değerine eklenir
-  const ps = PL(slot) || {}, id = (ps.eq || {})[s], it = ITEMS[id]; if (!it) return 0;
+const eqv = (slot, s, f) => eqvId(slot, ((PL(slot) || {}).eq || {})[s], f);
+const eqvId = (slot, id, f) => { // 1.36.10: demirci geliştirmesi (+1..+3) eşyanın değerine eklenir
+  const ps = PL(slot) || {}, it = ITEMS[id]; if (!it) return 0;
   const b = it[f] || 0, lv = (ps.upg || {})[id] || 0;
   return !lv || it[f] === undefined || f === 'xb' || f === 'hxb' || f === 'p' ? b : f === 'ar' ? b + lv : f === 'hp' ? b + 5 * lv : +(b + 0.04 * lv).toFixed(3);
 };

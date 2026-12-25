@@ -37,3 +37,21 @@ function healDay(sl, dt) {
   const ps = PL(sl), h = ps.hpf ?? 1; if (h >= 1) { ps.hpf = 1; return; }
   ps.hpf = Math.min(1, h + dt / DAY_SEC * (worldState.parties[sl].inS ? 0.2 : 0.08) * (1 + cmpB(sl, 'hekim')));
 }
+
+// ---------- 1.88.0: PENCERELERİN SAĞ ÜSTÜNDEKİ SABİT X ----------
+// Kaydırınca da yerinde durur (.xw yapışkan). X_DO: pencere kapanırken yapılacak özel iş; yazılmamışsa pencere yalnız gizlenir.
+// Hikâye konuşmasında, saldırıya uğrayınca ve esir kararında X yoktur: orada karar verilmesi gerekir.
+const X_DO = {}, X_HTML = '<div class="xw"><button class="btn xbtn" data-kapat title="Kapat" aria-label="Kapat">✕</button></div>';
+const pencereKapat = id => X_DO[id] ? X_DO[id]() : $(id).classList.add('hidden');
+const xKoy = (id, fn) => { $(id).querySelector('.card').insertAdjacentHTML('afterbegin', X_HTML); if (fn) X_DO[id] = fn; };
+const xGoster = (id, on) => $(id).querySelector('.xw').classList.toggle('hidden', !on);
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-kapat]'); if (b) pencereKapat(b.closest('.screen').id); });
+// Esc: en üstteki pencereyi X'i varsa kapatır. Açık pencere varsa true döner.
+function escKapat() {
+  const L = [...document.querySelectorAll('.screen:not(.hidden)')].sort((a, b) => (+getComputedStyle(a).zIndex || 0) - (+getComputedStyle(b).zIndex || 0)), m = L.pop(); if (!m) return false;
+  const x = m.querySelector('.xw:not(.hidden) .xbtn, .gw-h .xbtn'); if (x) x.click(); return true;
+}
+for (const id of ['cmdModal', 'partyModal', 'slotModal', 'gameMenu', 'setScreen', 'siegeModal', 'kingModal', 'realmModal', 'clanModal', 'encyModal', 'questModal', 'eventsModal', 'armyModal']) xKoy(id);
+xKoy('dipModal', () => { $('dipModal').classList.add('hidden'); dipK = 0; renderKingdoms(); });
+xKoy('talkModal', () => closeTalk()); xKoy('tutModal', () => bardClose()); xKoy('storyModal', () => closeStory());
+xKoy('askModal', () => onayBit(false)); xKoy('encModal', () => { const b = $('encBtns').querySelector('[data-geri]'); if (b) b.click(); });

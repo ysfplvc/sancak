@@ -88,10 +88,9 @@ function renderQuests() {
   const mb = $('questBody').querySelector('[data-stmap]'); if (mb) mb.onclick = () => { const t = stTarget(); if (t) { lookAtMap(t.x, t.z); $('questModal').classList.add('hidden'); } };
 }
 const openModal = id => { $(id).classList.remove('hidden'); };
-document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).classList.add('hidden'));
 $('btnQuest').onclick = () => { renderQuests(); openModal('questModal'); questSeenKey = questKey; };
-$('btnChar').onclick = () => { renderPartyModal(); showPartyTab('tabCmd'); openModal('partyModal'); };
-$('btnInv').onclick = () => { renderPartyModal(); showPartyTab('tabEq'); openModal('partyModal'); };
+$('btnChar').onclick = () => { openModal('cmdModal'); renderPartyModal(); };
+$('btnInv').onclick = () => cgOpen('me');
 $('btnClan').onclick = () => { renderClan(); openModal('clanModal'); };
 $('btnEncy').onclick = () => { renderEncy(); openModal('encyModal'); };
 $('btnArmy').onclick = () => { renderArmy(); openModal('armyModal'); };
@@ -113,15 +112,14 @@ function renderEvents() {
 }
 
 // ---- Klan ----
+const tierGain = i => `birlik +${i * 5} asker${TIER_UNLOCK[i] ? ' · ' + TIER_UNLOCK[i].toLocaleLowerCase('tr') : ''}`;
 function renderClan() {
   const ms = mySlot(), t = clanTier(), r = clanRen();
   const next = t < 5 ? TIER_REN[t + 1] : 0, prev = TIER_REN[t];
   const pct = t < 5 ? Math.round((r - prev) / (next - prev) * 100) : 100;
-  let h = `<div class="list-row"><div class="rh"><b class="g" style="font-size:15px">${flagImg(0)}${clanName()}</b><span style="font-size:12px">👤 ${names[0]} ${plTitle(0)}${mode !== 'solo' ? ` · ${names[1]} ${plTitle(1)}` : ''}</span></div><div class="rh"><span>Kademe ${t} · ${TIER_N[t]}</span></div>
+  let h = `<div class="list-row"><div class="rh"><b class="g" style="font-size:15px">${flagImg(0)}${clanName()}</b><span style="font-size:12px">👤 ${names[0]} ${plTitle(0)}${mode !== 'solo' ? ` · ${names[1]} ${plTitle(1)}` : ''}</span></div><div class="rh"><b>Kademe ${t} · ${TIER_N[t]}</b><span class="g" style="font-size:12px">${tierGain(t)}</span></div>
     <div class="pbar"><i style="width:${pct}%"></i></div>
-    <div style="font-size:11.5px;opacity:.85">Klan ünü ${r}${t < 5 ? ` / ${next} (sonraki kademe: ${TIER_N[t + 1]})` : ' · en yüksek kademe'}. Klanın ünü en ünlü üyesinin ünüdür.</div></div>`;
-  h += '<div class="sec-h">Kademeler</div>';
-  for (let i = 0; i <= 5; i++) h += `<div class="list-row" style="${i === t ? 'border-color:var(--gold)' : i > t ? 'opacity:.8' : ''}"><div class="rh"><b>${i}. ${TIER_N[i]}</b><span style="font-size:11px">ün ${TIER_REN[i]}</span></div><div style="font-size:11.5px;opacity:.85">Birlik kapasitesi +${i * 5}${TIER_UNLOCK[i] ? ' · ' + TIER_UNLOCK[i] : ''}</div></div>`;
+    <div style="font-size:11.5px;opacity:.85">Klan ünü ${r}${t < 5 ? ` / ${next} · sonraki: ${TIER_N[t + 1]} (${tierGain(t + 1)})` : ' · en yüksek kademe'}</div></div>`;
   // Üyeler
   h += '<div class="sec-h">Üyeler</div>';
   const slots = mode === 'solo' ? [0] : [0, 1];
@@ -131,8 +129,9 @@ function renderClan() {
   }
   { const sp = PL(ms).spouse; if (sp) h += `<div class="list-row"><div class="rh"><b>💍 ${sp.n}</b><span>eşin · ${sp.from} ailesinden</span></div><div style="font-size:11.5px;opacity:.85">Hanene nüfuz katar: günde +0.2🔷.</div></div>`; } // 1.55.0
   for (const L of realmLords()) h += `<div class="list-row"><div class="rh"><b>🛡️ ${L.n}</b><span>${landsOf(L).map(s => s.name).join(', ') + (landsOf(L).length ? ' beyi' : 'toprağı yok')} · ⚡${L.power}</span></div></div>`;
+  h += cmpClanHtml(ms); // yoldaşlar (12i)
   // Tımarlar ve yerler
-  h += '<div class="sec-h">Tımarlar ve yerler</div>';
+  h += '<div class="sec-h">Tımarlar</div>';
   const own = SETTLEMENTS.filter(x => x.fief || (x.owner === 0 && x.type !== 'village'));
   h += own.length ? own.map(x => `<div class="list-row"><div class="rh"><b>${x.type === 'city' ? '🏙️' : x.type === 'castle' ? '🏰' : '🏘️'} ${x.name}</b><span style="font-size:11px">${x.fief ? names[x.fief - 1] + ' tımarı' : beyOf(x) ? '👑 ' + beyOf(x).n : 'beyi yok'} · ${x.fief ? FIEF_INC[x.type] : Math.round(seatGross(x))}🪙/gün${beyOf(x) ? ` (sana ${Math.round(seatGross(x) * BEY_TAX)})` : ''}${x.raid > 0 ? ' · 🔥 yağmalı' : ''}</span></div></div>`).join('') : '<div class="list-row" style="opacity:.7">Henüz tımarın ya da yerin yok. Yemin edince köy tımarı alırsın.</div>';
   // Gelir-gider (senin birliğin)
@@ -141,19 +140,13 @@ function renderClan() {
   const merc = ps.merc ? mercWage(p) : 0, wage = wageOf(p), cw = cmpWage(ms);
   const fiefs = SETTLEMENTS.filter(x => x.fief === ms + 1).length, seats0 = SETTLEMENTS.filter(x => x.type !== 'village' && x.owner === 0).length;
   const infDay = (ps.sworn ? 0.3 + 0.4 * fiefs : 0) + (worldState.realm ? 0.3 + 0.3 * seats0 : 0);
-  h += '<div class="sec-h">Günlük gelir-gider (senin birliğin)</div><div class="list-row"><div class="kv">';
+  h += '<div class="sec-h">Gelirler ve giderler (günlük)</div><div class="list-row"><div class="kv">';
   h += `${led.fief ? `<span>🏘️ Tımar geliri</span><b class="pos">+${led.fief}</b>` : ''}<span>🏰 Kale ve şehirlerin</span><b class="pos">+${led.seat}</b><span>🌾 Bağlı köyler</span><b class="pos">+${led.vil}</b><span>👑 Beylerden gelen pay (%${BEY_TAX * 100})</span><b class="pos">+${led.tax}</b><span>🗡️ Paralı asker ücreti</span><b class="pos">+${merc}</b><span>👥 Asker maaşı (${partyCount(p)} asker)</span><b class="neg">-${wage.toFixed(1)}</b><span>🛡️ Garnizon maaşı, yarım (${led.gn} asker)</span><b class="neg">-${led.gar.toFixed(1)}</b><span>🧭 Yoldaş ücreti (${cmpCnt(ms)} kişi)</span><b class="neg">-${cw}</b><span>🍖 Erzak tüketimi</span><b>${foodNeed(p)} erzak</b>` + (ps.debt ? `<span>💸 Maaş borcu (${ps.owe} gün)</span><b class="neg">-${ps.debt}</b>` : '');
   const est = led.fief + led.seat + led.vil + led.tax + merc - wage - led.gar - cw;
   h += `<span><b>Tahmini net</b></span><b class="${est < 0 ? 'neg' : 'pos'}">${est >= 0 ? '+' : ''}${est.toFixed(1)}</b><span>Son gün gerçekleşen</span><b>${(ps.net || 0) >= 0 ? '+' : ''}${ps.net || 0}</b>`;
-  h += `<span>🔷 Nüfuz</span><b>${(ps.inf || 0).toFixed(1)} (+${infDay.toFixed(1)}/gün)</b></div>
-    <div style="font-size:11px;opacity:.7;margin-top:6px">Bir sefer günü 15 saniyedir. Altın yetmezse maaş borcu birikir; 3 gün içinde ödenmezse moral düşer ve askerler birlikten ayrılır. Nüfuz yemin etmişken ya da krallık kurmuşken zaferlerden ve tımarlardan gelir.</div></div>`;
-  // 1.48.0: yoldaşlar
-  h += cmpClanHtml(ms); // 1.83.0: konuş, teçhizat, birlik (12i)
-  h += lawHtml(ms); // 1.55.0: krallık yasaları
-  h += `<div class="list-row"><span>${SEASON_IC[seasonIdx()]} Mevsim</span><small>${SEASON_FX[seasonIdx()]}</small></div>`; // 1.57.0
+  h += `<span>🔷 Nüfuz</span><b>${(ps.inf || 0).toFixed(1)} (+${infDay.toFixed(1)}/gün)</b></div></div>`;
   h += achHtml(ms); // 1.57.0: başarımlar
   $('clanBody').innerHTML = h;
-  $('clanBody').querySelectorAll('[data-law]').forEach(b => b.onclick = () => { lawDo(b.dataset.law); setTimeout(renderClan, 300); });
 }
 
 // ---- Ordu ----
@@ -233,16 +226,7 @@ function renderEncy() {
           `Meslek: ${P.n} · ustalık ${d.lv}/3<br>${cmpEffTxt(d)}<br>Nerede: ${where}${by === undefined && !lord ? ' (10 günde bir başka hana geçer)' : ''}<br>Ücret: ${i === STORY_CMP ? 'istemez' : CMP_WAGE[d.lv] + '🪙/gün'}<br><i>“${d.bio}”</i>`);
       });
     }
-  } else if (encyTab === 'T') {
-    const BR = { inf: '🛡️ Piyade', rng: '🏹 Okçu', cav: '🐎 Atlı' };
-    for (const br of ['inf', 'rng', 'cav']) {
-      h += `<div class="sec-h">${BR[br]}</div>`;
-      for (const k of ALL_TROOP_KEYS.filter(q => TROOP_TYPES[q].branch === br)) {
-        const T = TROOP_TYPES[k];
-        h += row(T.name, `⚡${T.power} · maaş ${WAGE[T.tier]}/gün`,
-          `Can ${T.hp} · Hasar ${T.dmg} · Zırh ${T.armor} · Hız ${T.speed}${T.wpn === 'spear' ? ' · Mızrak: atlıya karşı güçlü' : ''}<br>${T.next ? `Terfi: ${TROOP_TYPES[T.next].name}${T.alt ? ' ya da ' + TROOP_TYPES[T.alt].name : ''} (${T.upgGold}🪙, ${T.upgXp} XP)` : 'En üst seviye'}`);
-      }
-    }
+  } else if (encyTab === 'T') { h = treeHtml(ms);
   } else {
     for (let k = 0; k < KINGDOMS.length; k++) {
       const K = KINGDOMS[k];
@@ -264,7 +248,7 @@ function renderEncy() {
 // 1.7.1: mini harita ve alt bar açılır-kapanır; seçim hatırlanır (telefonda ilk açılışta kapalı)
 function hudPref(k, def) { const v = localStorage.getItem('sancak-' + k); return v === null ? def : v === '1'; }
 function setMiniMap(on) { document.body.classList.toggle('mm-off', !on); localStorage.setItem('sancak-mm', on ? '1' : '0'); $('btnMap').classList.toggle('primary', on); }
-function setStatBar(on) { document.body.classList.toggle('sb-min', !on); localStorage.setItem('sancak-sb', on ? '1' : '0'); $('btnSbToggle').textContent = on ? '▾' : '▴'; }
+function setStatBar(on) { document.body.classList.toggle('sb-min', !on); localStorage.setItem('sancak-sb', on ? '1' : '0'); }
 // 1.87.1: bilgi şeridinin ikinci satırı düğmeyle açılır, seçim hatırlanır
 function setResBar(on) { document.body.classList.toggle('res-ac', on); localStorage.setItem('sancak-res', on ? '1' : '0'); $('btnRes').setAttribute('aria-expanded', on); }
 setResBar(hudPref('res', false));

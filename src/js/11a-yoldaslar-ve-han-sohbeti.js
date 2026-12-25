@@ -146,7 +146,7 @@ function talkPortrait(boxId, spec) {
       AS.kara = 0;
       const v = npModel.userData; if (v.lod) asShow(v, false);
       for (const g of [v.swordGroup, v.sh, v.bowGroup, v.hammer, v.trainG, v.trainSh]) if (g) g.visible = false;
-      if (spec.full) { v.swordGroup.visible = true; v.sh.visible = v.hasSh; v.bowGroup.visible = !!cmpEq(spec.cmp).b; stowGear(v, true, false, true); } // 1.82.0: teçhizat penceresinde silahlar belde ve sırtta
+      if (spec.full) { v.swordGroup.visible = true; v.sh.visible = v.hasSh; v.bowGroup.visible = !!(spec.pl ? plLook(spec.pl - 1) : cmpEq(spec.cmp)).b; stowGear(v, true, false, true); } // 1.82.0: teçhizat penceresinde silahlar belde ve sırtta
       if (spec.dk) npModel.traverse(o => { if (o.material === mat.team[1] || o.material === mat.teamDark[1]) o.material = mat.bandit; }); // 1.77.0: Kara Sancak kara giyer
       kolSarkit(v);
       if (spec.crown && v.head) { // taç: miğferin çevresinde altın halka ve dişler
@@ -177,11 +177,11 @@ function npcTalk(i) {
   let m = $('npcModal');
   if (!m) {
     m = document.createElement('div'); m.id = 'npcModal'; m.className = 'screen hidden'; m.style.zIndex = '48';
-    m.innerHTML = `<div class="card wide npc-dlg"><div class="npc-top">
+    m.innerHTML = `<div class="card wide npc-dlg">${X_HTML}<div class="npc-top">
         <div class="npc-pic" id="npcPic"><div id="npcFace" class="npc-face"></div><div class="npc-tag"><b id="npcName"></b><span id="npcRole"></span></div></div>
         <div class="npc-say"><div class="npc-who" id="npcWho"></div><div id="npcSay"></div></div>
       </div><div id="npcOpts" class="npc-opts"></div></div>`;
-    document.body.appendChild(m);
+    document.body.appendChild(m); X_DO.npcModal = npcClose;
   }
   npcOpenI = i; npcPage = cmpAll(mySlot()).some(c => c.i === i) ? 'mine' : 'hi'; m.classList.remove('hidden'); renderNpc(); npcPortrait(i);
 }
@@ -213,8 +213,8 @@ function renderNpc() {
   let o = '';
   if (npcPage === 'mine' || npcPage === 'how' || npcPage === 'bio2') o = btn('🎒 Teçhizatını ver', 'gear', 'btn info cu-2') + (!cmpUnit(d.i) ? btn('🚩 Kendi birliğini kur', 'unit', cuFormErr(sl, d.i) ? 'btn cu-2' : 'btn info cu-2') : cmpUnit(d.i).dead ? '' : btn('🚩 Birliğini yönet', 'unit', 'btn info cu-2')) + btn('Nasıl gidiyor?', 'how') + (d.i === STORY_CMP ? btn('O geceyi hatırlıyor musun?', 'bio2') : cmpUnit(d.i) ? '' : btn('Yollarımız ayrılsın', 'fire')) + btn('Devam edelim', 'bye', 'btn primary');
   else if (npcPage === 'fire') o = btn('Evet, ayrılalım', 'fire2', 'btn danger') + btn('Hayır, kal', 'mine', 'btn primary');
-  else if (npcPage === 'gone' || npcPage === 'joined') o = btn('Kapat', 'bye', 'btn primary');
-  else if (npcPage === 'wait') o = btn('Kapat', 'bye');
+  else if (npcPage === 'gone' || npcPage === 'joined') o = btn('Tamam', 'bye', 'btn primary');
+  else if (npcPage === 'wait') o = '';
   else {
     o = btn('Kendinden bahset', 'bio') + btn('Ne iş yaparsın?', 'job');
     if (npcPage === 'offer') o += full ? `<div style="opacity:.75;font-size:12px">Yanında zaten ${CMP_MAX} yoldaş var.</div>` : btn(`Anlaştık (${cost}🪙)`, 'hire', ps.gold >= cost ? 'btn primary' : 'btn');
