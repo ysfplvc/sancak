@@ -322,7 +322,7 @@ function armyAction(slot, a, id) {
   if (a === 'call') {
     const L = callableLords(slot).find(x => x.id === id); if (!L) return;
     const c = callCost(slot, L);
-    if (ps.inf < c) return armyNote(slot, `🔷 İtibar yetmiyor (${c} gerekir).`);
+    if (ps.inf < c) return armyNote(slot, `🔷 Nüfuz yetmiyor (${c} gerekir).`);
     ps.inf -= c;
     ps.army = ps.army || { l: [], coh: 100 };
     ps.army.l.push(L.id);
@@ -331,7 +331,7 @@ function armyAction(slot, a, id) {
     wnews(`🚩 ${L.n}, ${names[slot]} ordusuna katılmak için yola çıktı.`, 1);
   } else if (a === 'coh') {
     if (!ps.army || ps.army.coh >= 100) return;
-    if (ps.inf < COH_COST) return armyNote(slot, `🔷 İtibar yetmiyor (${COH_COST} gerekir).`);
+    if (ps.inf < COH_COST) return armyNote(slot, `🔷 Nüfuz yetmiyor (${COH_COST} gerekir).`);
     ps.inf -= COH_COST; ps.army.coh = Math.min(100, ps.army.coh + COH_GAIN);
   } else if (a === 'kick') {
     if (!ps.army) return;

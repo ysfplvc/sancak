@@ -31,7 +31,7 @@ function updateStatBar(me) {
   const a = me.army, ab = $('btnArmy');
   ab.classList.toggle('on', !!a); setTxt('armyTxt', a ? 'Ordun' : 'Ordu kur');
   ab.classList.toggle('dim', !armyOk(sl));
-  ab.title = a ? `Ordu: ${a.l.length} lord · birlik %${Math.round(a.coh)}` : (armyOk(sl) ? 'Ordu kur (itibarla lord çağır)' : 'Ordu kurmak için bir krallığa bağlı olmalısın');
+  ab.title = a ? `Ordu: ${a.l.length} lord · birlik %${Math.round(a.coh)}` : (armyOk(sl) ? 'Ordu kur (nüfuzla lord çağır)' : 'Ordu kurmak için bir krallığa bağlı olmalısın');
   if (clock - modalT > 0.6) {
     modalT = clock;
     if (!$('armyModal').classList.contains('hidden')) renderArmy();
@@ -129,7 +129,7 @@ function renderClan() {
     const ps = PL(sl), p = worldState.parties[sl];
     h += `<div class="list-row"><div class="rh"><b>${names[sl]}</b><span>Sv${ps.lvl} · ün ${ps.renown} · 🔷${Math.floor(ps.inf || 0)}</span></div><div style="font-size:11.5px;opacity:.85">👥 ${partyCount(p)}/${p.cap || partyCap(sl)} asker · ⚡${calcRosterPower(p.roster, moraleOf(sl))}${ps.sworn ? ' · ' + KINGDOMS[ps.sworn].n + ' vasalı' : ''}${ps.merc ? ' · ' + KINGDOMS[ps.merc].n + ' paralı askeri' : ''}${ps.captive > 0 ? ' · ⛓️ esir' : ''}</div></div>`;
   }
-  { const sp = PL(ms).spouse; if (sp) h += `<div class="list-row"><div class="rh"><b>💍 ${sp.n}</b><span>eşin · ${sp.from} ailesinden</span></div><div style="font-size:11.5px;opacity:.85">Hanene itibar katar: günde +0.2🔷.</div></div>`; } // 1.55.0
+  { const sp = PL(ms).spouse; if (sp) h += `<div class="list-row"><div class="rh"><b>💍 ${sp.n}</b><span>eşin · ${sp.from} ailesinden</span></div><div style="font-size:11.5px;opacity:.85">Hanene nüfuz katar: günde +0.2🔷.</div></div>`; } // 1.55.0
   for (const L of realmLords()) h += `<div class="list-row"><div class="rh"><b>🛡️ ${L.n}</b><span>${landsOf(L).map(s => s.name).join(', ') + (landsOf(L).length ? ' beyi' : 'toprağı yok')} · ⚡${L.power}</span></div></div>`;
   // Tımarlar ve yerler
   h += '<div class="sec-h">Tımarlar ve yerler</div>';
@@ -145,8 +145,8 @@ function renderClan() {
   h += `${led.fief ? `<span>🏘️ Tımar geliri</span><b class="pos">+${led.fief}</b>` : ''}<span>🏰 Kale ve şehirlerin</span><b class="pos">+${led.seat}</b><span>🌾 Bağlı köyler</span><b class="pos">+${led.vil}</b><span>👑 Beylerden gelen pay (%${BEY_TAX * 100})</span><b class="pos">+${led.tax}</b><span>🗡️ Paralı asker ücreti</span><b class="pos">+${merc}</b><span>👥 Asker maaşı (${partyCount(p)} asker)</span><b class="neg">-${wage.toFixed(1)}</b><span>🛡️ Garnizon maaşı, yarım (${led.gn} asker)</span><b class="neg">-${led.gar.toFixed(1)}</b><span>🧭 Yoldaş ücreti (${cmpCnt(ms)} kişi)</span><b class="neg">-${cw}</b><span>🍖 Erzak tüketimi</span><b>${foodNeed(p)} erzak</b>` + (ps.debt ? `<span>💸 Maaş borcu (${ps.owe} gün)</span><b class="neg">-${ps.debt}</b>` : '');
   const est = led.fief + led.seat + led.vil + led.tax + merc - wage - led.gar - cw;
   h += `<span><b>Tahmini net</b></span><b class="${est < 0 ? 'neg' : 'pos'}">${est >= 0 ? '+' : ''}${est.toFixed(1)}</b><span>Son gün gerçekleşen</span><b>${(ps.net || 0) >= 0 ? '+' : ''}${ps.net || 0}</b>`;
-  h += `<span>🔷 İtibar</span><b>${(ps.inf || 0).toFixed(1)} (+${infDay.toFixed(1)}/gün)</b></div>
-    <div style="font-size:11px;opacity:.7;margin-top:6px">Bir sefer günü 15 saniyedir. Altın yetmezse maaş borcu birikir; 3 gün içinde ödenmezse moral düşer ve askerler birlikten ayrılır. İtibar yemin etmişken ya da krallık kurmuşken zaferlerden ve tımarlardan gelir.</div></div>`;
+  h += `<span>🔷 Nüfuz</span><b>${(ps.inf || 0).toFixed(1)} (+${infDay.toFixed(1)}/gün)</b></div>
+    <div style="font-size:11px;opacity:.7;margin-top:6px">Bir sefer günü 15 saniyedir. Altın yetmezse maaş borcu birikir; 3 gün içinde ödenmezse moral düşer ve askerler birlikten ayrılır. Nüfuz yemin etmişken ya da krallık kurmuşken zaferlerden ve tımarlardan gelir.</div></div>`;
   // 1.48.0: yoldaşlar
   h += cmpClanHtml(ms); // 1.83.0: konuş, teçhizat, birlik (12i)
   h += lawHtml(ms); // 1.55.0: krallık yasaları
@@ -159,9 +159,9 @@ function renderClan() {
 // ---- Ordu ----
 function renderArmy() {
   const ms = mySlot(), ps = PL(ms), a = ps.army;
-  let h = `<div class="list-row"><div class="rh"><span>🔷 İtibar: <b>${(ps.inf || 0).toFixed(1)}</b></span><span>${armyK(ms) >= 0 ? KINGDOMS[armyK(ms)].n + ' adına' : ''}</span></div></div>`;
+  let h = `<div class="list-row"><div class="rh"><span>🔷 Nüfuz: <b>${(ps.inf || 0).toFixed(1)}</b></span><span>${armyK(ms) >= 0 ? KINGDOMS[armyK(ms)].n + ' adına' : ''}</span></div></div>`;
   if (!armyOk(ms)) {
-    h += '<div class="list-row" style="opacity:.85">Ordu kurmak için bir krallığa yemin etmiş ya da kendi krallığını kurmuş olmalısın. Krallığının lordlarını itibar harcayarak ordunu çağırırsın; seni haritada izler ve savaşlarına askerleriyle katılırlar.</div>';
+    h += '<div class="list-row" style="opacity:.85">Ordu kurmak için bir krallığa yemin etmiş ya da kendi krallığını kurmuş olmalısın. Krallığının lordlarını nüfuz harcayarak ordunu çağırırsın; seni haritada izler ve savaşlarına askerleriyle katılırlar.</div>';
     $('armyBody').innerHTML = h; return;
   }
   if (a) {
@@ -171,7 +171,7 @@ function renderArmy() {
       const d = Math.hypot(L.x - worldState.parties[ms].x, L.z - worldState.parties[ms].z);
       h += `<div class="list-row"><div class="rh"><b>🛡️ ${L.n}</b><span>👥 ${partyCount(L)} · ⚡${L.power}${d > 15 ? ' · yolda' : ''} <button class="btn xs" data-kick="${L.id}">Gönder</button></span></div></div>`;
     }
-    h += `<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm primary" id="armCoh" ${ps.inf < COH_COST || a.coh >= 100 ? 'disabled' : ''}>🔷 Birliği tazele (${COH_COST} itibar, +${COH_GAIN})</button><button class="btn sm danger" id="armEnd">Orduyu dağıt</button></div>`;
+    h += `<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm primary" id="armCoh" ${ps.inf < COH_COST || a.coh >= 100 ? 'disabled' : ''}>🔷 Birliği tazele (${COH_COST} nüfuz, +${COH_GAIN})</button><button class="btn sm danger" id="armEnd">Orduyu dağıt</button></div>`;
   }
   h += '<div class="sec-h">Çağrılabilecek lordlar</div>';
   const cl = callableLords(ms);
@@ -265,6 +265,10 @@ function renderEncy() {
 function hudPref(k, def) { const v = localStorage.getItem('sancak-' + k); return v === null ? def : v === '1'; }
 function setMiniMap(on) { document.body.classList.toggle('mm-off', !on); localStorage.setItem('sancak-mm', on ? '1' : '0'); $('btnMap').classList.toggle('primary', on); }
 function setStatBar(on) { document.body.classList.toggle('sb-min', !on); localStorage.setItem('sancak-sb', on ? '1' : '0'); $('btnSbToggle').textContent = on ? '▾' : '▴'; }
+// 1.87.1: bilgi şeridinin ikinci satırı düğmeyle açılır, seçim hatırlanır
+function setResBar(on) { document.body.classList.toggle('res-ac', on); localStorage.setItem('sancak-res', on ? '1' : '0'); $('btnRes').setAttribute('aria-expanded', on); }
+setResBar(hudPref('res', false));
+$('btnRes').onclick = () => setResBar(!document.body.classList.contains('res-ac'));
 setMiniMap(hudPref('mm', !isTouch));
 setStatBar(hudPref('sb', !isTouch));
 $('btnMap').onclick = () => setMiniMap(document.body.classList.contains('mm-off'));

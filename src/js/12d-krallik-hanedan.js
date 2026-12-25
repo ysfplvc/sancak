@@ -28,7 +28,7 @@ function setLaw(slot, kind, v) {
   if (!W.realm || ps.sworn || !LAWS[kind] || !LAWS[kind].o[v] || cur[kind] === v) return;
   const say = m => ev(['k', m]);
   if (d < cur.cd) return say(`📜 Yasalar ${cur.cd - d} gün daha değiştirilemez.`);
-  if ((ps.inf || 0) < LAW_INF) return say(`📜 Yasa değiştirmek için ${LAW_INF}🔷 itibar gerekir.`);
+  if ((ps.inf || 0) < LAW_INF) return say(`📜 Yasa değiştirmek için ${LAW_INF}🔷 nüfuz gerekir.`);
   ps.inf = r2((ps.inf || 0) - LAW_INF);
   W.law = { ...cur, [kind]: v, cd: d + LAW_CD };
   wnews(`📜 ${KINGDOMS[0].n} yeni yasa çıkardı: ${LAWS[kind].o[v][0]} (${LAWS[kind].o[v][1]}).`, 1);
@@ -38,7 +38,7 @@ const lawDo = act => { if (mode === 'client') send({ t: 'partyAct', act }); else
 function lawHtml(ms) {
   if (!worldState.realm) return '';
   const cur = law(), d = worldState.day || 0, ps = PL(ms), lock = d < cur.cd ? ` · ${cur.cd - d} gün sonra değişebilir` : '';
-  let h = `<div class="sec-h">📜 Krallık yasaları</div><div class="list-row"><small style="opacity:.85">Değiştirmek ${LAW_INF}🔷 itibar ister; yeni yasa ${LAW_CD} gün yürürlükte kalır${lock}.</small></div>`;
+  let h = `<div class="sec-h">📜 Krallık yasaları</div><div class="list-row"><small style="opacity:.85">Değiştirmek ${LAW_INF}🔷 nüfuz ister; yeni yasa ${LAW_CD} gün yürürlükte kalır${lock}.</small></div>`;
   for (const kind in LAWS) {
     h += `<div class="list-row"><b>${LAWS[kind].n}</b><div style="display:flex;flex-direction:column;gap:4px;margin-top:6px">`;
     LAWS[kind].o.forEach(([n, t], i) => {
@@ -137,7 +137,7 @@ function realmDay() {
   const W = worldState, d = W.day || 0;
   for (const sl of [0, 1]) {
     const ps = PL(sl); if (!ps) continue;
-    if (ps.spouse) ps.inf = r2((ps.inf || 0) + 0.2); // eş hanedana itibar kazandırır
+    if (ps.spouse) ps.inf = r2((ps.inf || 0) + 0.2); // eş hanedana nüfuz kazandırır
     if (ps.spies) for (const id in ps.spies) if (ps.spies[id].u <= d) delete ps.spies[id];
   }
   if (W.realm && d % 10 === 0) { // yasaların lordlara ve halka etkisi

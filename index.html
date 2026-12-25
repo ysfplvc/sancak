@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.87.0">
-<title>Sancak v1.87.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.87.1">
+<title>Sancak v1.87.1 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -913,10 +913,12 @@ body.sb-min .sb-left .mbtn:not(#btnSbToggle){display:none}
 body.sb-min #statBar{justify-content:space-between}
 #resBar{position:fixed;left:calc(8px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));pointer-events:auto;font-family:var(--bf);color:var(--ink)}
 .res-arma{position:absolute;left:0;top:-3px;width:48px;height:48px;background:url(assets/ui/arma.webp) 0 0/48px;z-index:1}
-.res-b{display:flex;align-items:center;margin:4px 0 0 24px;padding:1px 14px 1px 32px;white-space:nowrap;border:solid #5b5e64;border-width:3px 5px 3px 0;border-image:linear-gradient(#8b8f96,#4b4e54) 1;background:var(--dolgu),var(--deri) 0 0/320px var(--derir);box-shadow:0 2px 5px rgba(0,0,0,.55),inset 0 0 0 1px rgba(10,7,5,.75)}
-.res-1,.res-2{display:flex;gap:16px}.res-2{margin-left:16px}
-.res-b span{display:flex;flex-direction:column;align-items:center;line-height:1.12}
-.res-b b{font-weight:700;font-size:14px}.res-b u{text-decoration:none}.res-b em{font-style:normal;font-size:10.5px;color:var(--ink2)}
+.res-b{display:flex;align-items:stretch;min-height:36px;margin:3px 0 0 24px;padding:0 0 0 32px;white-space:nowrap;border:solid #5b5e64;border-width:3px 5px 3px 0;border-image:linear-gradient(#8b8f96,#4b4e54) 1;background:var(--dolgu),var(--deri) 0 0/320px var(--derir);box-shadow:0 2px 5px rgba(0,0,0,.55),inset 0 0 0 1px rgba(10,7,5,.75)}
+/* 1.87.1: tek satır; ikinci satır sağdaki düğmeyle açılır, iki satırın sütunları hizalı */
+.res-g{display:grid;grid-template-columns:repeat(5,auto);align-content:center;gap:4px 16px;padding:3px 0}.res-1,.res-2{display:contents}body:not(.res-ac) .res-2{display:none}
+.res-b span{display:flex;align-items:center;line-height:1.2}
+.res-b b{font-weight:700;font-size:15px}.res-b u{text-decoration:none}
+#btnRes{position:relative;width:32px;margin-left:12px;padding:0;border:0;border-left:1px solid var(--line);border-radius:0;background:rgba(0,0,0,.22);color:var(--gold);font-size:14px;line-height:1;cursor:pointer}#btnRes::before{content:'';position:absolute;inset:-8px -12px -8px -4px}#btnRes::after{content:'';display:block;width:9px;height:9px;margin:-5px auto 0;border:solid currentColor;border-width:0 3px 3px 0;transform:rotate(45deg)}body.res-ac #btnRes::after{margin-top:5px;transform:rotate(225deg)}#btnRes:active{background:rgba(0,0,0,.4)}html.aydinlik #btnRes{background:rgba(120,80,30,.14)}
 .res-b .ri{font-style:normal;color:var(--gold)}.res-b .ri.para{color:#f2b91d}.res-b .ri.yemek{color:#dcae46}.res-b .ri.can{color:#e5604a}
 html.aydinlik .res-b .ri.para{color:#b87a00}html.aydinlik .res-b .ri.yemek{color:#94690c}html.aydinlik .res-b .ri.can{color:#b52c1c}
 .res-b small{font-size:11px;color:var(--ink2)}
@@ -935,12 +937,10 @@ body.mm-off #mmF{display:none}
 #worldUI:not(.hidden)~#perfHud{z-index:15;left:auto;top:auto;right:calc(12px + env(safe-area-inset-right));bottom:calc(var(--sbh,48px) + 6px)}
 /* yerleşke penceresi açıkken kaynaklar alt sıraya iner, ordu düğmesi yerini bırakır */
 body:has(#settlementPanel:not(.hidden)) #resBar{position:static}
-body:has(#settlementPanel:not(.hidden)) :is(.res-arma,.res-2,#btnArmy,#btnSbToggle){display:none}
-body:has(#settlementPanel:not(.hidden)) .res-b{margin:0;padding:2px 12px;border-left-width:5px}
-/* dar ekranda iki sıra */
-@media (max-width:1180px){.res-b{flex-direction:column;align-items:flex-start;gap:1px;padding-right:12px}.res-1,.res-2{gap:12px}.res-2{margin-left:0}.res-b b{font-size:12.5px}.res-b em{font-size:9.5px}.res-b small{font-size:10px}.res-1 span,.res-2 span{min-width:38px}
-  .res-arma{top:6px}}
-@media (max-width:1180px){#storyGoal{left:calc(8px + env(safe-area-inset-left));transform:none;top:calc(70px + env(safe-area-inset-top));max-width:min(380px,46vw);text-align:left}}
+body:has(#settlementPanel:not(.hidden)) :is(.res-arma,.res-2,#btnRes,#btnArmy,#btnSbToggle){display:none}
+body:has(#settlementPanel:not(.hidden)) .res-b{margin:0;min-height:30px;padding:0 12px;border-left-width:5px}
+@media (max-width:1180px){.res-g{column-gap:12px}.res-b b{font-size:13.5px}.res-b small{font-size:10.5px}}
+@media (max-width:1180px){#storyGoal{left:calc(8px + env(safe-area-inset-left));transform:none;top:calc(58px + env(safe-area-inset-top));max-width:min(380px,46vw);text-align:left}body.res-ac #storyGoal{top:calc(72px + env(safe-area-inset-top))}}
 @media (max-width:980px){
   .mbtn{width:39px;height:38px;font-size:18px}.sb-mid .mbtn{width:33px;height:31px}
   #btnArmy{font-size:15px;padding:7px 22px}
@@ -950,9 +950,11 @@ body:has(#settlementPanel:not(.hidden)) .res-b{margin:0;padding:2px 12px;border-
 
   #btnArmy{padding:6px 10px;background:url(assets/ui/sir.webp) 0 0/100% 100%,var(--rk);background-clip:padding-box}#armyTxt{display:none}
   #minimapWrap .mbtn{width:33px;height:31px;font-size:15px}
-  body:has(#settlementPanel:not(.hidden)) .res-b{padding:1px 7px}body:has(#settlementPanel:not(.hidden)) .res-1{gap:6px}body:has(#settlementPanel:not(.hidden)) :is(.res-1 small,.res-1 span:last-child){display:none}
+  body:has(#settlementPanel:not(.hidden)) .res-b{padding:0 7px}body:has(#settlementPanel:not(.hidden)) .res-g{column-gap:7px}
   body:has(#settlementPanel:not(.hidden)) #btnCamFocus{display:none}
 }
+@media (max-width:980px){body:has(#settlementPanel:not(.hidden)) .res-b small{display:none}}
+@media (max-width:740px){body:has(#settlementPanel:not(.hidden)) .res-1 span:last-child{display:none}}
 
 /* --- savaş ve gezinti --- */
 .cmd-btn,.grp-btn{--dz:12px;padding:3px 9px;font:700 12px/1.25 var(--bf)}
@@ -1046,19 +1048,22 @@ body.ph-fight .grp-btn,body.ph-fight .cmd-btn{--dz:9px;padding:4px 2px}
   <div id="resBar">
     <i class="res-arma"></i>
     <div class="res-b">
+    <div class="res-g">
     <div class="res-1">
-      <span title="Altın ve günlük gelir-gider"><b><i class="ri para">🪙</i><u id="hudGold">260</u> <small id="hudNet"></small></b><em>Para</em></span>
-      <span title="Asker / kapasite"><b><i class="ri ">👥</i><u id="hudTroops">0</u></b><em>Asker</em></span>
-      <span title="Erzak (kaç gün yeter)"><b><i class="ri yemek">🌾</i><u id="hudFood">45</u> <small id="hudFoodD"></small></b><em>Yemek</em></span>
-      <span title="Birliğin morali"><b><i class="ri ">😊</i>%<u id="hudMorale">75</u></b><em>Moral</em></span>
-      <span title="Komutanın sağlığı: her gün iyileşir, yerleşkede daha hızlı"><b><i class="ri can">❤</i>%<u id="hudHp">100</u></b><em>Sağlık</em></span>
+      <span title="Altın ve günlük gelir-gider"><b><i class="ri para">🪙</i><u id="hudGold">260</u> <small id="hudNet"></small></b></span>
+      <span title="Asker / kapasite"><b><i class="ri ">👥</i><u id="hudTroops">0</u></b></span>
+      <span title="Erzak (kaç gün yeter)"><b><i class="ri yemek">🌾</i><u id="hudFood">45</u> <small id="hudFoodD"></small></b></span>
+      <span title="Birliğin morali"><b><i class="ri ">😊</i>%<u id="hudMorale">75</u></b></span>
+      <span title="Komutanın sağlığı: her gün iyileşir, yerleşkede daha hızlı"><b><i class="ri can">❤</i>%<u id="hudHp">100</u></b></span>
     </div>
     <div class="res-2">
-      <span title="Birliğinin gücü"><b><i class="ri ">⚡</i><u id="hudPow">0</u></b><em>Güç</em></span>
-      <span title="Harita hızı"><b><i class="ri ">🐎</i><u id="hudSpd">0</u></b><em>Hız</em></span>
-      <span title="Ün"><b><i class="ri ">🏅</i><u id="hudRen">0</u></b><em>Ün</em></span>
-      <span title="İtibar: lordları orduna çağırmak, yasa koymak ve lord kazanmak için harcanır"><b><i class="ri ">🔷</i><u id="hudInf">0</u></b><em>İtibar</em></span>
+      <span title="Birliğinin gücü"><b><i class="ri ">⚡</i><u id="hudPow">0</u></b></span>
+      <span title="Harita hızı"><b><i class="ri ">🐎</i><u id="hudSpd">0</u></b></span>
+      <span title="Ün"><b><i class="ri ">🏅</i><u id="hudRen">0</u></b></span>
+      <span title="Nüfuz: lordları orduna çağırmak, yasa koymak ve lord kazanmak için harcanır"><b><i class="ri ">🔷</i><u id="hudInf">0</u></b></span>
     </div>
+    </div>
+    <button id="btnRes" title="Güç, hız, ün ve nüfuzu aç / kapat" aria-label="Şeridin ikinci satırı" aria-expanded="false"></button>
     </div>
   </div>
 </div>
@@ -1537,7 +1542,7 @@ setTimeout(function () {
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.87.0';
+const VERSION = '1.87.1';
 // 1.63.0: geliştirici kilidi. Harita ve avlu düzenleyicileri ile test modu yalnız geliştiricinin tarayıcısında açılır.
 // Gizli bağlantıyla (?gelistirici=...) bir kez açılır (25); kodda anahtarın kendisi yok, yalnız SHA-256 özeti var.
 const DEV_HASH = '2b4587c5f232e9c3be3f4f4c3f1646b17037aec2f8cbb04b737731d64b2840d3';
@@ -7426,7 +7431,7 @@ function armyAction(slot, a, id) {
   if (a === 'call') {
     const L = callableLords(slot).find(x => x.id === id); if (!L) return;
     const c = callCost(slot, L);
-    if (ps.inf < c) return armyNote(slot, `🔷 İtibar yetmiyor (${c} gerekir).`);
+    if (ps.inf < c) return armyNote(slot, `🔷 Nüfuz yetmiyor (${c} gerekir).`);
     ps.inf -= c;
     ps.army = ps.army || { l: [], coh: 100 };
     ps.army.l.push(L.id);
@@ -7435,7 +7440,7 @@ function armyAction(slot, a, id) {
     wnews(`🚩 ${L.n}, ${names[slot]} ordusuna katılmak için yola çıktı.`, 1);
   } else if (a === 'coh') {
     if (!ps.army || ps.army.coh >= 100) return;
-    if (ps.inf < COH_COST) return armyNote(slot, `🔷 İtibar yetmiyor (${COH_COST} gerekir).`);
+    if (ps.inf < COH_COST) return armyNote(slot, `🔷 Nüfuz yetmiyor (${COH_COST} gerekir).`);
     ps.inf -= COH_COST; ps.army.coh = Math.min(100, ps.army.coh + COH_GAIN);
   } else if (a === 'kick') {
     if (!ps.army) return;
@@ -8582,7 +8587,7 @@ function stepWorld(dt) {
         else if (ps.captive > 0) disbandArmy(p.slot, 'komutan esir düştü');
         else if (!armyOk(p.slot)) disbandArmy(p.slot, 'artık bir krallığa bağlı değilsin');
         else if (a.coh <= 0) disbandArmy(p.slot, 'ordunun birliği tükendi');
-        else if (a.coh <= 20 && a.coh + 1 + 0.5 * a.l.length > 20) ev(['k', `🚩 ${names[p.slot]}: ordunun birliği azalıyor. İtibarla tazelemezsen dağılacak.`]);
+        else if (a.coh <= 20 && a.coh + 1 + 0.5 * a.l.length > 20) ev(['k', `🚩 ${names[p.slot]}: ordunun birliği azalıyor. Nüfuzla tazelemezsen dağılacak.`]);
       }
       ps.net = ps.gold - gold0[p.slot];
     }
@@ -12510,7 +12515,7 @@ function winErr(slot, L, land) {
   if (land && !lordLand(L)) return 'Bu lordun kendi toprağı yok.';
   const [g, i] = winCost(L, land);
   if (ps.gold < g) return `${g}🪙 gerekir.`;
-  if ((ps.inf || 0) < i) return `${i}🔷 itibar gerekir.`;
+  if ((ps.inf || 0) < i) return `${i}🔷 nüfuz gerekir.`;
   return '';
 }
 // konuşma penceresine eklenen düğmeler (renderTalk içinden)
@@ -12921,7 +12926,7 @@ function setLaw(slot, kind, v) {
   if (!W.realm || ps.sworn || !LAWS[kind] || !LAWS[kind].o[v] || cur[kind] === v) return;
   const say = m => ev(['k', m]);
   if (d < cur.cd) return say(`📜 Yasalar ${cur.cd - d} gün daha değiştirilemez.`);
-  if ((ps.inf || 0) < LAW_INF) return say(`📜 Yasa değiştirmek için ${LAW_INF}🔷 itibar gerekir.`);
+  if ((ps.inf || 0) < LAW_INF) return say(`📜 Yasa değiştirmek için ${LAW_INF}🔷 nüfuz gerekir.`);
   ps.inf = r2((ps.inf || 0) - LAW_INF);
   W.law = { ...cur, [kind]: v, cd: d + LAW_CD };
   wnews(`📜 ${KINGDOMS[0].n} yeni yasa çıkardı: ${LAWS[kind].o[v][0]} (${LAWS[kind].o[v][1]}).`, 1);
@@ -12931,7 +12936,7 @@ const lawDo = act => { if (mode === 'client') send({ t: 'partyAct', act }); else
 function lawHtml(ms) {
   if (!worldState.realm) return '';
   const cur = law(), d = worldState.day || 0, ps = PL(ms), lock = d < cur.cd ? ` · ${cur.cd - d} gün sonra değişebilir` : '';
-  let h = `<div class="sec-h">📜 Krallık yasaları</div><div class="list-row"><small style="opacity:.85">Değiştirmek ${LAW_INF}🔷 itibar ister; yeni yasa ${LAW_CD} gün yürürlükte kalır${lock}.</small></div>`;
+  let h = `<div class="sec-h">📜 Krallık yasaları</div><div class="list-row"><small style="opacity:.85">Değiştirmek ${LAW_INF}🔷 nüfuz ister; yeni yasa ${LAW_CD} gün yürürlükte kalır${lock}.</small></div>`;
   for (const kind in LAWS) {
     h += `<div class="list-row"><b>${LAWS[kind].n}</b><div style="display:flex;flex-direction:column;gap:4px;margin-top:6px">`;
     LAWS[kind].o.forEach(([n, t], i) => {
@@ -13030,7 +13035,7 @@ function realmDay() {
   const W = worldState, d = W.day || 0;
   for (const sl of [0, 1]) {
     const ps = PL(sl); if (!ps) continue;
-    if (ps.spouse) ps.inf = r2((ps.inf || 0) + 0.2); // eş hanedana itibar kazandırır
+    if (ps.spouse) ps.inf = r2((ps.inf || 0) + 0.2); // eş hanedana nüfuz kazandırır
     if (ps.spies) for (const id in ps.spies) if (ps.spies[id].u <= d) delete ps.spies[id];
   }
   if (W.realm && d % 10 === 0) { // yasaların lordlara ve halka etkisi
@@ -16610,7 +16615,7 @@ function updateStatBar(me) {
   const a = me.army, ab = $('btnArmy');
   ab.classList.toggle('on', !!a); setTxt('armyTxt', a ? 'Ordun' : 'Ordu kur');
   ab.classList.toggle('dim', !armyOk(sl));
-  ab.title = a ? `Ordu: ${a.l.length} lord · birlik %${Math.round(a.coh)}` : (armyOk(sl) ? 'Ordu kur (itibarla lord çağır)' : 'Ordu kurmak için bir krallığa bağlı olmalısın');
+  ab.title = a ? `Ordu: ${a.l.length} lord · birlik %${Math.round(a.coh)}` : (armyOk(sl) ? 'Ordu kur (nüfuzla lord çağır)' : 'Ordu kurmak için bir krallığa bağlı olmalısın');
   if (clock - modalT > 0.6) {
     modalT = clock;
     if (!$('armyModal').classList.contains('hidden')) renderArmy();
@@ -16708,7 +16713,7 @@ function renderClan() {
     const ps = PL(sl), p = worldState.parties[sl];
     h += `<div class="list-row"><div class="rh"><b>${names[sl]}</b><span>Sv${ps.lvl} · ün ${ps.renown} · 🔷${Math.floor(ps.inf || 0)}</span></div><div style="font-size:11.5px;opacity:.85">👥 ${partyCount(p)}/${p.cap || partyCap(sl)} asker · ⚡${calcRosterPower(p.roster, moraleOf(sl))}${ps.sworn ? ' · ' + KINGDOMS[ps.sworn].n + ' vasalı' : ''}${ps.merc ? ' · ' + KINGDOMS[ps.merc].n + ' paralı askeri' : ''}${ps.captive > 0 ? ' · ⛓ esir' : ''}</div></div>`;
   }
-  { const sp = PL(ms).spouse; if (sp) h += `<div class="list-row"><div class="rh"><b>💍 ${sp.n}</b><span>eşin · ${sp.from} ailesinden</span></div><div style="font-size:11.5px;opacity:.85">Hanene itibar katar: günde +0.2🔷.</div></div>`; } // 1.55.0
+  { const sp = PL(ms).spouse; if (sp) h += `<div class="list-row"><div class="rh"><b>💍 ${sp.n}</b><span>eşin · ${sp.from} ailesinden</span></div><div style="font-size:11.5px;opacity:.85">Hanene nüfuz katar: günde +0.2🔷.</div></div>`; } // 1.55.0
   for (const L of realmLords()) h += `<div class="list-row"><div class="rh"><b>🛡 ${L.n}</b><span>${landsOf(L).map(s => s.name).join(', ') + (landsOf(L).length ? ' beyi' : 'toprağı yok')} · ⚡${L.power}</span></div></div>`;
   // Tımarlar ve yerler
   h += '<div class="sec-h">Tımarlar ve yerler</div>';
@@ -16724,8 +16729,8 @@ function renderClan() {
   h += `${led.fief ? `<span>🏘 Tımar geliri</span><b class="pos">+${led.fief}</b>` : ''}<span>🏰 Kale ve şehirlerin</span><b class="pos">+${led.seat}</b><span>🌾 Bağlı köyler</span><b class="pos">+${led.vil}</b><span>👑 Beylerden gelen pay (%${BEY_TAX * 100})</span><b class="pos">+${led.tax}</b><span>🗡 Paralı asker ücreti</span><b class="pos">+${merc}</b><span>👥 Asker maaşı (${partyCount(p)} asker)</span><b class="neg">-${wage.toFixed(1)}</b><span>🛡 Garnizon maaşı, yarım (${led.gn} asker)</span><b class="neg">-${led.gar.toFixed(1)}</b><span>🧭 Yoldaş ücreti (${cmpCnt(ms)} kişi)</span><b class="neg">-${cw}</b><span>🍖 Erzak tüketimi</span><b>${foodNeed(p)} erzak</b>` + (ps.debt ? `<span>💸 Maaş borcu (${ps.owe} gün)</span><b class="neg">-${ps.debt}</b>` : '');
   const est = led.fief + led.seat + led.vil + led.tax + merc - wage - led.gar - cw;
   h += `<span><b>Tahmini net</b></span><b class="${est < 0 ? 'neg' : 'pos'}">${est >= 0 ? '+' : ''}${est.toFixed(1)}</b><span>Son gün gerçekleşen</span><b>${(ps.net || 0) >= 0 ? '+' : ''}${ps.net || 0}</b>`;
-  h += `<span>🔷 İtibar</span><b>${(ps.inf || 0).toFixed(1)} (+${infDay.toFixed(1)}/gün)</b></div>
-    <div style="font-size:11px;opacity:.7;margin-top:6px">Bir sefer günü 15 saniyedir. Altın yetmezse maaş borcu birikir; 3 gün içinde ödenmezse moral düşer ve askerler birlikten ayrılır. İtibar yemin etmişken ya da krallık kurmuşken zaferlerden ve tımarlardan gelir.</div></div>`;
+  h += `<span>🔷 Nüfuz</span><b>${(ps.inf || 0).toFixed(1)} (+${infDay.toFixed(1)}/gün)</b></div>
+    <div style="font-size:11px;opacity:.7;margin-top:6px">Bir sefer günü 15 saniyedir. Altın yetmezse maaş borcu birikir; 3 gün içinde ödenmezse moral düşer ve askerler birlikten ayrılır. Nüfuz yemin etmişken ya da krallık kurmuşken zaferlerden ve tımarlardan gelir.</div></div>`;
   // 1.48.0: yoldaşlar
   h += cmpClanHtml(ms); // 1.83.0: konuş, teçhizat, birlik (12i)
   h += lawHtml(ms); // 1.55.0: krallık yasaları
@@ -16738,9 +16743,9 @@ function renderClan() {
 // ---- Ordu ----
 function renderArmy() {
   const ms = mySlot(), ps = PL(ms), a = ps.army;
-  let h = `<div class="list-row"><div class="rh"><span>🔷 İtibar: <b>${(ps.inf || 0).toFixed(1)}</b></span><span>${armyK(ms) >= 0 ? KINGDOMS[armyK(ms)].n + ' adına' : ''}</span></div></div>`;
+  let h = `<div class="list-row"><div class="rh"><span>🔷 Nüfuz: <b>${(ps.inf || 0).toFixed(1)}</b></span><span>${armyK(ms) >= 0 ? KINGDOMS[armyK(ms)].n + ' adına' : ''}</span></div></div>`;
   if (!armyOk(ms)) {
-    h += '<div class="list-row" style="opacity:.85">Ordu kurmak için bir krallığa yemin etmiş ya da kendi krallığını kurmuş olmalısın. Krallığının lordlarını itibar harcayarak ordunu çağırırsın; seni haritada izler ve savaşlarına askerleriyle katılırlar.</div>';
+    h += '<div class="list-row" style="opacity:.85">Ordu kurmak için bir krallığa yemin etmiş ya da kendi krallığını kurmuş olmalısın. Krallığının lordlarını nüfuz harcayarak ordunu çağırırsın; seni haritada izler ve savaşlarına askerleriyle katılırlar.</div>';
     $('armyBody').innerHTML = h; return;
   }
   if (a) {
@@ -16750,7 +16755,7 @@ function renderArmy() {
       const d = Math.hypot(L.x - worldState.parties[ms].x, L.z - worldState.parties[ms].z);
       h += `<div class="list-row"><div class="rh"><b>🛡 ${L.n}</b><span>👥 ${partyCount(L)} · ⚡${L.power}${d > 15 ? ' · yolda' : ''} <button class="btn xs" data-kick="${L.id}">Gönder</button></span></div></div>`;
     }
-    h += `<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm primary" id="armCoh" ${ps.inf < COH_COST || a.coh >= 100 ? 'disabled' : ''}>🔷 Birliği tazele (${COH_COST} itibar, +${COH_GAIN})</button><button class="btn sm danger" id="armEnd">Orduyu dağıt</button></div>`;
+    h += `<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm primary" id="armCoh" ${ps.inf < COH_COST || a.coh >= 100 ? 'disabled' : ''}>🔷 Birliği tazele (${COH_COST} nüfuz, +${COH_GAIN})</button><button class="btn sm danger" id="armEnd">Orduyu dağıt</button></div>`;
   }
   h += '<div class="sec-h">Çağrılabilecek lordlar</div>';
   const cl = callableLords(ms);
@@ -16844,6 +16849,10 @@ function renderEncy() {
 function hudPref(k, def) { const v = localStorage.getItem('sancak-' + k); return v === null ? def : v === '1'; }
 function setMiniMap(on) { document.body.classList.toggle('mm-off', !on); localStorage.setItem('sancak-mm', on ? '1' : '0'); $('btnMap').classList.toggle('primary', on); }
 function setStatBar(on) { document.body.classList.toggle('sb-min', !on); localStorage.setItem('sancak-sb', on ? '1' : '0'); $('btnSbToggle').textContent = on ? '▾' : '▴'; }
+// 1.87.1: bilgi şeridinin ikinci satırı düğmeyle açılır, seçim hatırlanır
+function setResBar(on) { document.body.classList.toggle('res-ac', on); localStorage.setItem('sancak-res', on ? '1' : '0'); $('btnRes').setAttribute('aria-expanded', on); }
+setResBar(hudPref('res', false));
+$('btnRes').onclick = () => setResBar(!document.body.classList.contains('res-ac'));
 setMiniMap(hudPref('mm', !isTouch));
 setStatBar(hudPref('sb', !isTouch));
 $('btnMap').onclick = () => setMiniMap(document.body.classList.contains('mm-off'));
