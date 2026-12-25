@@ -95,7 +95,7 @@ function achHtml(ms) {
   let h = `<div class="sec-h">🏅 Başarımlar (${got}/${ACHS.length})</div>`;
   for (const [id, ic, n, desc, , w] of ACHS) {
     const on = a[id] !== undefined;
-    h += `<div class="list-row" style="opacity:${on ? 1 : 0.55}"><span>${on ? ic : '🔒'} <b>${n}</b> <small style="opacity:.85">· ${desc}</small></span><small>${on ? '✔ ' + dateText(a[id]) : achRewardTxt(w)}</small></div>`;
+    h += `<div class="list-row" style="opacity:${on ? 1 : 0.8}"><span>${on ? ic : '🔒'} <b>${n}</b> <small style="opacity:.85">· ${desc}</small></span><small>${on ? '✔ ' + dateText(a[id]) : achRewardTxt(w)}</small></div>`;
   }
   return h;
 }

@@ -22,6 +22,7 @@
     <button class="mbtn" id="btnKingdoms" title="Krallık (K)">👑<span class="kb">K</span></button>
     <button class="mbtn" id="btnQuest" title="Görevler (J)">📜<span class="kb">J</span><span id="questBadge" class="qbadge">1</span></button>
     <button class="mbtn" id="btnEncy" title="Ansiklopedi (N)">📖<span class="kb">N</span></button>
+    <button class="mbtn" id="btnSbToggle" title="Düğmeleri aç / kapat">▾</button>
   </div>
   <div class="sb-panel sb-mid">
     <div id="dateTxt">İlkbahar 1, 1250</div>
@@ -32,34 +33,37 @@
       <button class="mbtn" id="btnCamFocus" title="Pusula: kırmızı uç kuzey. Dokun: birliğine dön"><svg id="compassIco" viewBox="0 0 24 24" width="22" height="22" style="display:inline-block;vertical-align:middle"><circle cx="12" cy="12" r="10.5" fill="#1c1813" stroke="#d8b25a" stroke-width="1.6"/><path d="M12 3.2 L15 12 L9 12Z" fill="#e53e3e"/><path d="M12 20.8 L15 12 L9 12Z" fill="#e9e4d8"/><circle cx="12" cy="12" r="1.6" fill="#d8b25a"/></svg></button>
     </div>
   </div>
-  <div class="sb-panel sb-right">
-    <div class="sb-stats">
-      <span class="g" title="Altın ve günlük gelir-gider">🪙 <span id="hudGold">260</span> <small id="hudNet"></small></span>
-      <span title="Ün (itibar)">🏅 <span id="hudRen">0</span></span>
-      <span style="color:#90cdf4" title="Nüfuz">🔷 <span id="hudInf">0</span></span>
-      <span class="pr opt" title="Komutan seviyesi">⭐ <span id="hudXp">Sv1</span></span>
-      <span class="opt" title="Klan kademesi">🏰 <span id="hudTier">0</span></span>
-      <span class="b" title="Asker / kapasite">👥 <span id="hudTroops">0</span></span>
-      <span title="Güç">⚡ <span id="hudPow">0</span></span>
-      <span title="Moral">😊 <span id="hudMorale">75</span>%</span>
-      <span class="gr" title="Erzak (kaç gün yeter)">🍖 <span id="hudFood">45</span> <small id="hudFoodD"></small></span>
-      <span class="opt" title="Harita hızı">🐎 <span id="hudSpd">0</span></span>
+  <button class="btn primary" id="btnArmy" title="Ordu kur">🚩 <span id="armyTxt">Ordu kur</span></button>
+  <!-- 1.85.0: kaynak şeridi: haritada sol üstte, yerleşke penceresi açıkken alt sırada -->
+  <div id="resBar">
+    <i class="res-arma"></i>
+    <div class="res-1">
+      <span title="Altın ve günlük gelir-gider">🪙 <b id="hudGold">260</b> <small id="hudNet"></small></span>
+      <span title="Asker / kapasite">👥 <b id="hudTroops">0</b></span>
+      <span title="Erzak (kaç gün yeter)">🌾 <b id="hudFood">45</b> <small id="hudFoodD"></small></span>
+      <span title="Moral">❤️ <b>%<i id="hudMorale">75</i></b></span>
     </div>
-    <button class="mbtn" id="btnArmy" title="Ordu kur">🚩</button>
-    <button class="mbtn" id="btnSbToggle" title="Barı aç / kapat">▾</button>
+    <div class="res-2">
+      <span title="Komutan seviyesi">⭐ <span id="hudXp">Sv1</span></span>
+      <span title="Ün (itibar)">🏅 <span id="hudRen">0</span></span>
+      <span title="Nüfuz">🔷 <span id="hudInf">0</span></span>
+      <span title="Güç">⚡ <span id="hudPow">0</span></span>
+      <span title="Harita hızı">🐎 <span id="hudSpd">0</span></span>
+      <span title="Klan kademesi">🏰 <span id="hudTier">0</span></span>
+    </div>
   </div>
 </div>
 <!-- 1.7.1: dikey ekran uyarısı -->
-<div id="rotateMsg"><div class="ico">📱</div><b style="font-family:Cinzel,serif;font-size:20px;color:var(--gold)">Telefonu yan çevir</b><div style="opacity:.8">Sancak yatay ekranda oynanır.</div></div>
+<div id="rotateMsg"><div class="ico">📱</div><b style="font-family:var(--hf);font-size:20px;color:var(--gold)">Telefonu yan çevir</b><div style="opacity:.8">Sancak yatay ekranda oynanır.</div></div>
 
 <!-- DÜNYA HARİTASI ARAYÜZÜ & MİNİ HARİTA -->
 <div id="worldUI" class="hidden">
   <div id="minimapWrap">
     <div class="tr-row">
-      <button class="btn xs" id="btnZoomIn" title="Yakınlaştır">➕</button>
-      <button class="btn xs" id="btnZoomOut" title="Uzaklaştır">➖</button>
-      <button class="btn xs" id="btnMap" title="Mini harita aç / kapat (M)">🗺️</button>
-      <button class="btn xs" id="btnHam" title="Menü">☰</button>
+      <button class="mbtn" id="btnZoomIn" title="Yakınlaştır">➕</button>
+      <button class="mbtn" id="btnZoomOut" title="Uzaklaştır">➖</button>
+      <button class="mbtn" id="btnMap" title="Mini harita aç / kapat (M)">🗺️</button>
+      <button class="mbtn" id="btnHam" title="Menü">☰</button>
     </div>
     <div id="hamMenu" class="hidden">
       <button class="btn sm" id="btnHamEncy">📖 Ansiklopedi (N)</button>
@@ -68,7 +72,7 @@
       <button class="btn sm" id="btnHamEdit">🛠️ Yerleşim düzenle</button>
       <button class="btn sm" id="btnGameMenu">🚪 Ayarlar ve çıkış</button>
     </div>
-    <canvas id="minimap" width="128" height="128"></canvas>
+    <div id="mmF"><canvas id="minimap" width="128" height="128"></canvas></div>
   </div>
   <div id="newsBox" class="hidden"></div>
   <div id="coopHold" class="hidden"></div>
@@ -98,7 +102,7 @@
     <div id="spTrade"></div>
   </div>
   <div id="worldBottom">
-    <div class="world-hint hidden" id="captiveBox" style="border-color:#fc8181;color:#fc8181">⛓️ Esirsin. <span id="captiveTime">0</span> sn sonra serbest kalacaksın.</div>
+    <div class="world-hint hidden" id="captiveBox" style="border-color:var(--kir);color:var(--kir)">⛓️ Esirsin. <span id="captiveTime">0</span> sn sonra serbest kalacaksın.</div>
     <div class="world-hint hidden" id="worldHint"></div>
   </div>
 </div>
@@ -106,7 +110,7 @@
 <!-- BİRLİK YÖNETİMİ & BİRLİK AĞACI MODALI -->
 <div class="screen hidden" id="partyModal">
   <div class="card wide">
-    <h2>KOMUTAN &amp; BİRLİK</h2>
+    <h2>Komutan ve Birlik</h2>
     <p class="sub" id="partySummary">Toplam Güç: 6 / 30 Asker · Güç Puanı: 0</p>
     <div class="tabs">
       <button class="tab-btn active" id="tabRoster">🛡️ Mevcut Birliğim & Terfi</button>
@@ -163,9 +167,9 @@
   <canvas id="bmap" width="240" height="240"></canvas>
   <div id="bYer" title="Yapıları göster (H)">📍</div>
   <div id="deployBox" class="hidden">
-    <div class="dp-head"><span style="font-family:Cinzel,serif;font-weight:800;color:var(--gold);font-size:14px">⚑ SAVAŞ PLANI</span><button class="dp-tog" id="btnDeployTog" title="Bilgiyi aç / kapat">▾</button></div>
+    <div class="dp-head"><span style="font-family:var(--hf);font-weight:800;color:var(--gold);font-size:14px">⚑ Savaş planı</span><button class="dp-tog" id="btnDeployTog" title="Bilgiyi aç / kapat">▾</button></div>
     <div class="dp-body" style="font-size:11px;opacity:.9;margin:3px 0 6px">Ekranı sürükle: meydanı gez. Üstten grup seç, araziye ya da haritaya dokun: grup oraya dizilir (TÜMÜ: piyade önde, okçu arkada, atlı kanatta). Sonra emir seç: HÜCUM, KANAT, DUVAR… Tepeler savaşta avantaj verir. İki parmakla ya da sağ tuşla sürükle: kamerayı döndür. Hazır olunca SALDIR.</div>
-    <div id="deployPlan" class="dp-body" style="font-size:11px;color:#fbd38d;margin:-2px 0 6px"></div>
+    <div id="deployPlan" class="dp-body" style="font-size:11px;color:var(--tur);margin:-2px 0 6px"></div>
     <button class="btn primary sm" id="btnDeployGo">⚔️ SALDIR</button>
   </div>
   <div id="me"><div id="hpbar"><div id="hpfill"></div></div><div id="stabar"><div id="stafill"></div></div><div id="meinfo"></div></div>
@@ -195,7 +199,7 @@
 <!-- 1.33: KAYIT YUVALARI -->
 <div class="screen hidden" id="slotModal" style="z-index:47">
   <div class="card">
-    <h2 id="slotTitle">💾 KAYITLAR</h2>
+    <h2 id="slotTitle">💾 Kayıtlar</h2>
     <p class="sub" id="slotSub"></p>
     <div id="slotList" style="display:flex;flex-direction:column;gap:8px"></div>
     <button class="btn" id="slotClose" style="margin-top:10px">Kapat</button>
@@ -205,7 +209,7 @@
 <!-- 0.8.1: OYUN MENÜSÜ -->
 <div class="screen hidden" id="gameMenu" style="z-index:46">
   <div class="card">
-    <h2>MENÜ</h2>
+    <h2>Menü</h2>
     <p class="sub" id="gmSub"></p>
     <div style="display:flex;flex-direction:column;gap:8px">
       <button class="btn primary" id="btnGmResume">Devam et</button>
@@ -219,7 +223,7 @@
 <!-- 1.23: AYARLAR (açılış ekranından ve oyun menüsünden açılır) -->
 <div class="screen hidden" id="setScreen" style="z-index:48">
   <div class="card">
-    <h2>⚙️ AYARLAR</h2>
+    <h2>⚙️ Ayarlar</h2>
     <div class="set-h">⚔️ Savaş</div>
     <button class="btn" id="btnTempo">⚔️ Savaş temposu: Normal</button>
     <button class="btn" id="btnCamMode">🎥 Savaş kamerası: Yakın</button>
@@ -232,6 +236,8 @@
     <button class="btn" id="btnFps">🔋 Güç tasarrufu: 60 FPS</button>
     <button class="btn" id="btnHp">⚡ Yüksek performans modu: Kapalı</button>
     <div class="set-l" id="perfNote" style="font-size:12px;opacity:.75"></div>
+    <div class="set-h">🎨 Görünüm</div>
+    <button class="btn" id="btnTema">🌙 Görünüm: Karanlık</button>
     <div class="set-h">🎵 Oyun</div>
     <button class="btn" id="btnMusic">🎵 Müzik: Açık</button>
     <label class="set-l" for="musVol">🔊 Müzik sesi: <b id="musVolVal">%40</b></label>
@@ -243,7 +249,7 @@
 <!-- 1.23: CO-OP DURAKLATMA (biri düşünce oyun durur) -->
 <div class="screen hidden" id="netPause" style="z-index:70">
   <div class="card">
-    <h2>⏸️ OYUN DURDU</h2>
+    <h2>⏸️ Oyun durdu</h2>
     <p class="sub" id="netPauseTxt" style="white-space:pre-line;line-height:1.45"></p>
     <button class="btn" id="btnNetExit">🚪 Oyundan çık</button>
   </div>
@@ -263,7 +269,7 @@
 <!-- 1.6: KUŞATMA YÖNTEMİ -->
 <div class="screen hidden" id="siegeModal" style="z-index:42">
   <div class="card">
-    <h2 id="siegeTitle">KUŞATMA</h2>
+    <h2 id="siegeTitle">Kuşatma</h2>
     <p class="sub" id="siegeInfo" style="white-space:pre-line;line-height:1.45"></p>
     <div id="siegeBtns" style="display:flex;flex-direction:column;gap:8px"></div>
   </div>
@@ -284,7 +290,7 @@
 <div class="screen hidden" id="tutModal" style="z-index:48">
   <div class="card wide npc-dlg">
     <div class="npc-top">
-      <div class="npc-pic" id="tutPic"><div class="npc-tag"><b>OZAN KORKUT</b><span>gezgin ozan</span></div></div>
+      <div class="npc-pic" id="tutPic"><div class="npc-tag"><b>Ozan Korkut</b><span>gezgin ozan</span></div></div>
       <div class="npc-say"><div class="npc-who" id="tutTitle"></div><div id="tutText" style="white-space:pre-line;line-height:1.5"></div></div>
     </div>
     <div class="npc-opts"><button class="btn primary" id="btnBardOk">Sağ ol, ozan</button><button class="btn" id="btnBardGuide">📖 Rehberi aç</button></div>
@@ -307,14 +313,14 @@
 <!-- 0.8.1: KRALLIKLAR EKRANI -->
 <div class="screen hidden" id="dipModal" style="z-index:41">
   <div class="card wide" style="text-align:left">
-    <h2 style="text-align:center" id="dipTitle">🤝 DİPLOMASİ</h2>
+    <h2 style="text-align:center" id="dipTitle">🤝 Diplomasi</h2>
     <div id="dipBody"></div>
     <button class="btn primary" id="btnCloseDip" style="margin-top:8px;width:100%">Geri</button>
   </div>
 </div>
 <div class="screen hidden" id="kingModal" style="z-index:40">
   <div class="card wide" style="text-align:left">
-    <h2 style="text-align:center">👑 KRALLIKLAR</h2>
+    <h2 style="text-align:center">👑 Krallıklar</h2>
     <div id="kingBody"></div>
     <button class="btn primary" id="btnCloseKing" style="margin-top:8px;width:100%">Kapat</button>
   </div>
@@ -323,14 +329,14 @@
 <!-- 1.8: KLAN, ANSİKLOPEDİ, GÖREVLER, OLAYLAR, ORDU -->
 <div class="screen hidden" id="clanModal" style="z-index:40">
   <div class="card wide" style="text-align:left">
-    <h2 style="text-align:center">🏰 KLAN</h2>
+    <h2 style="text-align:center">🏰 Klan</h2>
     <div id="clanBody"></div>
     <button class="btn primary" data-close="clanModal" style="margin-top:8px">Kapat</button>
   </div>
 </div>
 <div class="screen hidden" id="encyModal" style="z-index:40">
   <div class="card wide" style="text-align:left">
-    <h2 style="text-align:center">📖 ANSİKLOPEDİ</h2>
+    <h2 style="text-align:center">📖 Ansiklopedi</h2>
     <div class="tabs scroll">
       <button class="tab-btn active" data-ency="R">📖 Rehber</button>
       <button class="tab-btn" data-ency="K">👑 Krallıklar</button>
@@ -345,21 +351,21 @@
 </div>
 <div class="screen hidden" id="questModal" style="z-index:40">
   <div class="card wide" style="text-align:left">
-    <h2 style="text-align:center">📜 GÖREVLER</h2>
+    <h2 style="text-align:center">📜 Görevler</h2>
     <div id="questBody"></div>
     <button class="btn primary" data-close="questModal" style="margin-top:8px">Kapat</button>
   </div>
 </div>
 <div class="screen hidden" id="eventsModal" style="z-index:40">
   <div class="card wide" style="text-align:left">
-    <h2 style="text-align:center">📰 OLAYLAR</h2>
+    <h2 style="text-align:center">📰 Olaylar</h2>
     <div id="eventsBody"></div>
     <button class="btn primary" data-close="eventsModal" style="margin-top:8px">Kapat</button>
   </div>
 </div>
 <div class="screen hidden" id="armyModal" style="z-index:40">
   <div class="card wide" style="text-align:left">
-    <h2 style="text-align:center">🚩 ORDU</h2>
+    <h2 style="text-align:center">🚩 Ordu</h2>
     <div id="armyBody"></div>
     <button class="btn primary" data-close="armyModal" style="margin-top:8px">Kapat</button>
   </div>
@@ -412,7 +418,7 @@ setTimeout(function () {
   var l = document.getElementById('loading');
   if (l && !l.classList.contains('done')) {
     document.getElementById('ldTxt').textContent = 'Yükleme uzun sürüyor…';
-    document.getElementById('ldSub').innerHTML = 'İnternet bağlantını kontrol et, sonra <a href="" onclick="location.reload();return false" style="color:#f2c94c">sayfayı yenile</a>.';
+    document.getElementById('ldSub').innerHTML = 'İnternet bağlantını kontrol et, sonra <a href="" onclick="location.reload();return false" style="color:var(--gold)">sayfayı yenile</a>.';
   }
 }, 25000);
 </script>
@@ -434,11 +440,11 @@ setTimeout(function () {
 <!-- 1.25: KARAKTER OLUŞTURMA -->
 <div class="screen hidden" id="charScreen" style="z-index:40">
   <div class="card wide">
-    <h2 id="chTitle">KARAKTERİN</h2>
+    <h2 id="chTitle">Karakterin</h2>
     <div class="ch-wrap">
       <div class="ch-left">
         <canvas id="chPortrait" width="360" height="420"></canvas>
-        <div id="chFull" style="font-family:Cinzel,serif;font-weight:800;font-size:15px;color:var(--gold);text-align:center"></div>
+        <div id="chFull" style="font-family:var(--hf);font-weight:800;font-size:15px;color:var(--gold);text-align:center"></div>
         <div id="chHouse" style="font-size:12.5px;text-align:center"></div>
         <button class="btn" id="chRand" style="margin:0">🎲 Rastgele</button>
       </div>
@@ -458,7 +464,7 @@ setTimeout(function () {
           <span class="ch-lbl">Sancak</span>
           <div class="ch-row sm"><button class="btn ch-pick" id="chColBtn"></button><button class="btn ch-pick" id="chPatBtn"></button></div>
         </div>
-        <div class="status" id="chMsg" style="min-height:16px;color:#fc8181"></div>
+        <div class="status" id="chMsg" style="min-height:16px;color:var(--kir)"></div>
         <button class="btn primary" id="chGo">⚔️ Sefere başla</button>
         <button class="btn" id="chBack">← Geri</button>
       </div>
@@ -477,7 +483,7 @@ setTimeout(function () {
 <!-- 1.23: CO-OP EKRANI -->
 <div class="screen hidden" id="coopScreen">
   <div class="card">
-    <h2>🤝 CO-OP</h2>
+    <h2>🤝 Co-op</h2>
     <p class="sub">Co-op seferi yalnız ikiniz birlikteyken oynanır. Kayıt buluta, odayı kuranın hesabına yazılır. Biriniz düşerse oyun durur ve sefer kaydedilir.</p>
     <button class="btn" id="btnGoogle"><b style="color:#4285f4">G</b>&nbsp; Google ile Giriş Yap</button>
     <div id="userChip" class="hidden" style="display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;margin-bottom:10px"><span id="userName"></span><button class="btn xs" id="btnSignOut">Çıkış</button></div>

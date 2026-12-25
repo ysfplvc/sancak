@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 25 Aralık 2026 · Şu anki sürüm: 1.84.0 (hazır, yayın onayı bekliyor; yayında 1.81.0) · Sıradaki: telefonda ve iki oyunculu deneme*
+*Son güncelleme: 25 Aralık 2026 · Şu anki sürüm: 1.85.0 (hazır, yayın onayı bekliyor; yayında 1.81.0) · Sıradaki: telefonda ve iki oyunculu deneme*
 
 ## Temel kararlar
 
@@ -40,6 +40,17 @@
 - İki gerçek telefonla co-op denenmedi.
 - Arena altın ödülü kapalı (1.45); maçlar 1.47.13'ten beri yeniden başlıyor, yalnız silah ustalığı veriyor.
 - Köylerde gezinti yok.
+
+## ✅ Yeni arayüz: karanlık ve aydınlık mod — 1.85.0 (yayın onayı bekliyor)
+
+- ✅ Bütün pencereler, düğmeler ve etiketler deri + demir + çini tarzında; ana düğmeler pirinç çerçeveli. Emoji yerine 155 parçalık kendi simge takımımız.
+- ✅ Ayarlar → Görünüm: Karanlık (koyu deri) / Aydınlık (parşömen deri). Yerleşim aynı, yalnız renkler değişir; seçim cihazda saklanır.
+- ✅ Harita ekranı ve yoldaş teçhizatı penceresi yeniden düzenlendi; eşyalar resimle görünür, vermeden önce değişim sayıyla yazılır.
+- ✅ Dokular önceden resme çevrildi (`arayuz/` → `assets/ui/`, toplam ~180 KB). Hız (844×390, sınırsız kare, bu bilgisayar): harita 219 → 273, birlik penceresi 225 → 321, klan 203 → 357, savaş aynı.
+- 🟡 Gerçek telefonda denenmedi. Yazı tipi: telefonda Cinzel ve Inter görünür; Palatino benzeri ücretsiz bir yazı tipi için onay beklenir.
+- 🟡 Oyuncunun kendi Teçhizat sekmesi eski liste düzeninde; istenirse o da resimli kareye çevrilir.
+
+---
 
 ## ✅ Yoldaşlar: teçhizat ve kendi birlikleri — 1.82.0–1.84.0 (yayın onayı bekliyor)
 

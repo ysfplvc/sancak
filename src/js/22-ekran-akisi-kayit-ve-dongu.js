@@ -366,16 +366,16 @@ function showResult() {
   // 1.28: birlikteki her asker türü için kazanılan XP, öldürülen, ölen, yaralı ve kalan
   const rp = L.rp || [], tot = [0, 0, 0, 0, 0];
   let rows = `<tr class="me"><td>👤 ${cleanName(names[mySlot()]) || 'Komutan'}</td><td>+${L.xp || 0}</td><td>${L.kills || 0}</td><td>—</td><td>—</td><td>—</td></tr>`;
-  for (const [i, kl, wd] of L.cp || []) { const d = npcDef(i); if (d) rows += `<tr class="me"><td>${d.P.ic} ${d.n}</td><td>—</td><td>${kl}</td><td>—</td><td>${wd ? '<span style="color:#f6e05e">1</span>' : 0}</td><td>1</td></tr>`; } // 1.60.0: yoldaşlar
+  for (const [i, kl, wd] of L.cp || []) { const d = npcDef(i); if (d) rows += `<tr class="me"><td>${d.P.ic} ${d.n}</td><td>—</td><td>${kl}</td><td>—</td><td>${wd ? '<span style="color:var(--sari)">1</span>' : 0}</td><td>1</td></tr>`; } // 1.60.0: yoldaşlar
   for (const [k, xp, kl, dd, wd, lf] of rp) {
     const T = TROOP_TYPES[k]; if (!T) continue;
     tot[0] += xp; tot[1] += kl; tot[2] += dd; tot[3] += wd; tot[4] += lf;
-    rows += `<tr><td>${T.name}</td><td>+${xp}</td><td>${kl}</td><td>${dd ? '<span style="color:#fc8181">' + dd + '</span>' : 0}</td><td>${wd ? '<span style="color:#f6e05e">' + wd + '</span>' : 0}</td><td>${lf}</td></tr>`;
+    rows += `<tr><td>${T.name}</td><td>+${xp}</td><td>${kl}</td><td>${dd ? '<span style="color:var(--kir)">' + dd + '</span>' : 0}</td><td>${wd ? '<span style="color:var(--sari)">' + wd + '</span>' : 0}</td><td>${lf}</td></tr>`;
   }
   if (rp.length > 1) rows += `<tr style="font-weight:700"><td>Toplam</td><td>+${tot[0]}</td><td>${tot[1]}</td><td>${tot[2]}</td><td>${tot[3]}</td><td>${tot[4]}</td></tr>`;
   // 1.36.7: müttefik birlikleri (co-op arkadaşın, ordundaki lordlar, kale garnizonu) ayrı grupta; müttefik yoksa görünmez
   {
-    const red = n => n ? '<span style="color:#fc8181">' + n + '</span>' : 0, yel = n => n ? '<span style="color:#f6e05e">' + n + '</span>' : 0;
+    const red = n => n ? '<span style="color:var(--kir)">' + n + '</span>' : 0, yel = n => n ? '<span style="color:var(--sari)">' + n + '</span>' : 0;
     const at = [0, 0, 0, 0, 0]; let ar = '', nRow = 0, anyXp = 0;
     const o = 1 - mySlot(), OL = L.co ? (PL(o).last || null) : null;
     if (OL) {

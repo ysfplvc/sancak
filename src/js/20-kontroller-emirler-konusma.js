@@ -522,8 +522,8 @@ function renderTalk() {
     const hostile = hostileLord(L, ms), own = L.k === 0, liege = !isNemesis(L) && L.k > 0 && (ps.sworn === L.k || ps.merc === L.k);
     const r = lrel(ms, L.id), myPow = calcRosterPower(p.roster, moraleOf(ms)), cd = key => talkCd(ms, key) > 0;
     title = `🛡️ ${L.n}`; { const ld = landsOf(L).map(s => s.name).join(', '); role = `${L.k < 0 ? 'Bağımsız lord' : `Lord · ${KINGDOMS[L.k].n}`}${ld ? ` · ${ld} beyi` : L.k < 0 ? '' : ' · toprağı yok'} · ${perTag(L)}`; }
-    info = [['Krallık', `<span style="color:${ownerCol(L.k)}">${KINGDOMS[L.k].n}</span>`], ['Asker', L.count !== undefined ? L.count : partyCount(L)], ['Güç', '⚡' + L.power],
-      ['İlişki', `<span style="color:${r < 0 ? '#fc8181' : r > 0 ? '#68d391' : 'inherit'}">${r > 0 ? '+' : ''}${r}</span>`]];
+    info = [['Krallık', `<span style="color:${txCol(ownerCol(L.k))}">${KINGDOMS[L.k].n}</span>`], ['Asker', L.count !== undefined ? L.count : partyCount(L)], ['Güç', '⚡' + L.power],
+      ['İlişki', `<span style="color:${r < 0 ? 'var(--kir)' : r > 0 ? 'var(--green)' : 'inherit'}">${r > 0 ? '+' : ''}${r}</span>`]];
     text = '“' + (isNemesis(L) ? 'Demek Yeşilova\'dan bir kişi sağ çıkmış. Bu hatayı bugün düzeltirim!' : hostile ? 'Yolumdan çekil, yoksa kılıçlarımız konuşur!' : r >= 30 ? 'Hoş geldin dostum. Ne var ne yok?' : r < 0 ? 'Seni pek sevmem ama dinliyorum. Söyle.' : 'Selam komutan. Ne istiyorsun?') + '”';
     const gl = donGoldLeft(ms, L), tl = donTroopLeft(ms, L); // 1.81.0: bağış
     if (!hostile && talkUI.don) {
@@ -556,7 +556,7 @@ function renderTalk() {
     const hostile = hostileToPlayer(cv.k, ms), own = cv.k === 0, liege = cv.k > 0 && (ps.sworn === cv.k || ps.merc === cv.k);
     const dest = SETTLEMENTS.find(s => s.id === cv.toId);
     title = `🐫 ${cv.name}`; role = 'Kervanbaşı';
-    info = [['Krallık', `<span style="color:${ownerCol(cv.k)}">${KINGDOMS[cv.k].n}</span>`], ['Muhafız', cv.count !== undefined ? cv.count : partyCount(cv)], ['Güç', '⚡' + cv.power], ['Mal', '💰' + (cv.goods || 0)]];
+    info = [['Krallık', `<span style="color:${txCol(ownerCol(cv.k))}">${KINGDOMS[cv.k].n}</span>`], ['Muhafız', cv.count !== undefined ? cv.count : partyCount(cv)], ['Güç', '⚡' + cv.power], ['Mal', '💰' + (cv.goods || 0)]];
     text = `“${dest ? dest.name + ' yolundayız.' : 'Yoldayız.'} ${hostile ? 'Senin gibilerle alışverişimiz yok!' : 'Erzak satarız; yolumuzu kesme.'}”\nKervandaki erzak: ${cv.food || 0}`;
     if (!hostile) {
       btn.push([`🍖 Erzak al (+${Math.min(15, cv.food || 0)} erzak / ${cvFoodP(ms)}🪙)`, 'buy', (cv.food || 0) < 5 || ps.gold < cvFoodP(ms)]);
@@ -807,6 +807,7 @@ let hpWant = hpPref;
 function setQuality(q) { lsSet('sancak-q', q); applyQuality(q, true); perfLabels(); }
 function setFpsCap(c) { fpsCap = c; lsSet('sancak-fps', String(c)); perfLabels(); }
 $('btnQual').onclick = () => { setQuality(QKEYS[(QKEYS.indexOf(qual) + 1) % 4]); showToast('✨ Kalite: ' + QUALITY[qual].n); };
+$('btnTema').onclick = () => setTema(!TEMA.a); setTema(TEMA.a); // 1.85.0
 $('btnFps').onclick = () => { setFpsCap({ 60: 30, 30: 0, 0: 60 }[fpsCap]); showToast('🔋 ' + (fpsCap ? fpsCap + ' FPS sınırı' : 'Kare sınırı yok (ısınabilir)')); };
 $('btnHp').onclick = () => { hpWant = !hpWant; lsSet('sancak-hp', hpWant ? '1' : '0'); perfLabels(); showToast(hpWant === hpPref ? '⚡ Değişmedi' : '⚡ Oyunu kapatıp yeniden açınca geçerli olur'); };
 setCtlMode(ctlMode); setCamFar(camFar); setTempo(tempo); setLook(lookK); perfLabels();

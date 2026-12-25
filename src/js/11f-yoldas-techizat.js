@@ -24,8 +24,8 @@ const cmpLook = i => { const e = cmpEq(i); return { w: e.w, k: e.k, a: e.a, b: e
 const cmpSeed = i => i * 7 + 3; // yüzü handaki yüzüyle aynı kalsın
 // Savaş değerleri: kişinin kendi gücü (ustalık, meslek) + üstündekiler. foot: kuşatma (at yok)
 const CMP_FIT = { asker: [1.3, 1.15], soylu: [1.1, 1.05] };
-function cmpStats(i, foot) {
-  const d = npcDef(i), e = cmpEq(i), v = (s, f) => (ITEMS[e[s]] || {})[f] || 0, F = i === STORY_CMP ? [1.5, 1.3] : CMP_FIT[d.pr] || [1, 1];
+function cmpStats(i, foot, e = cmpEq(i)) { // e: denenen teçhizat (1.85.0: takmadan önce karşılaştırma)
+  const d = npcDef(i), v = (s, f) => (ITEMS[e[s]] || {})[f] || 0, F = i === STORY_CMP ? [1.5, 1.3] : CMP_FIT[d.pr] || [1, 1];
   const st = e.h && !foot ? 'cav' : e.b ? 'rng' : 'inf'; // at varken yay kullanılmaz; kuşatmada attan iner
   return {
     st, e, hp: Math.round((95 + 25 * d.lv) * F[0]) + v('a', 'hp'),
@@ -64,22 +64,27 @@ function cmpReturnGear(slot, i) { // yoldaş ayrılırken verilenler çantaya d�
   const ps = PL(slot), g = (ps.ceq || {})[i]; if (!g) return 0;
   const l = EQ_SLOTS.map(s => g[s]).filter(Boolean); ps.inv = [...(ps.inv || []), ...l]; delete ps.ceq[i]; return l.length;
 }
-// ---- Teçhizat penceresi: solda çanta, sağda yoldaş ----
+// ---- Teçhizat penceresi (1.85.0 yeni düzen): solda çanta kareleri, ortada yoldaş ve yuvaları, sağda değerleri ----
+// Dokununca eşya seçilir ve ne değiştireceği yazılır; "ver" / "geri al" düğmesi işi yapar.
 let cgUI = null, cgSig = '', cgTm = 0;
-const CG_IC = { w: '⚔️', k: '🛡️', a: '🥋', h: '🐎', b: '🏹' };
+const CG_IC = { w: '⚔️', k: '🛡️', a: '🥋', h: '🐎', b: '🏹' }, CG_N = { w: 'Silah', k: 'Kalkan', a: 'Zırh', h: 'At', b: 'Yay' };
+const itemPic = id => `<i class="es" style="background-position:${id[1] * 25}% ${'wkahb'.indexOf(id[0]) * 25}%"></i>`; // assets/ui/esya.webp: satır tür, sütun numara
 function cgOpen(i) {
   let m = $('cgModal');
   if (!m) {
     m = document.createElement('div'); m.id = 'cgModal'; m.className = 'screen hidden'; m.style.zIndex = '49';
-    m.innerHTML = `<div class="card wide gw cg"><div class="gw-h"><b>Yoldaş teçhizatı</b><small id="cgN"></small><button class="btn sm" id="cgX">✕</button></div><div class="cg-tabs" id="cgTabs"></div>
-      <div class="cg-b"><div class="cg-l"><div class="cg-h" id="cgBagH"></div><div class="gw-l" id="cgBag"></div></div>
-      <div class="cg-r"><div class="npc-pic" id="cgPic"></div><div class="cg-s"><div class="cg-h" id="cgSt"></div><div class="gw-l" id="cgOn"></div></div></div></div></div>`;
+    m.innerHTML = `<div class="card wide gw cg"><div class="gw-h"><b>Yoldaş teçhizatı</b><span class="cg-tabs" id="cgTabs"></span><button class="btn sm" id="cgX">✕</button></div>
+      <div class="cg-b"><div class="cg-l"><div class="cg-h" id="cgBagH"></div><div class="cg-g" id="cgBag"></div><div class="cg-d" id="cgDet"></div></div>
+      <div class="cg-y" id="cgL"></div><div class="npc-pic" id="cgPic"></div><div class="cg-y" id="cgR"></div>
+      <div class="cg-s" id="cgSt"></div></div></div>`;
     document.body.appendChild(m); $('cgX').onclick = cgClose;
     m.addEventListener('click', e => {
       const t = e.target.closest('[data-c]'); if (t) { cgUI = { i: +t.dataset.c }; cgSig = ''; return cgRender(); }
+      const s = e.target.closest('[data-s]'); if (s && cgUI) { cgUI.sel = s.dataset.s; cgSig = ''; return cgRender(); }
+      const o = e.target.closest('[data-o]'); if (o && cgUI) { const i = cgUI.i; cgClose(); return o.dataset.o === 'cu' ? cuOpen(i) : npcTalk(i); }
       const b = e.target.closest('[data-g]'); if (!b || b.disabled || !cgUI) return;
       const act = 'cg_' + b.dataset.g; if (mode === 'client') send({ t: 'partyAct', act }); else handlePartyManage(0, act);
-      cgSig = ''; setTimeout(cgRender, mode === 'client' ? 250 : 0);
+      cgUI.sel = ''; cgSig = ''; setTimeout(cgRender, mode === 'client' ? 250 : 0);
     });
   }
   const all = cmpAll(mySlot()); if (!all.length) return showToast('Yanında yoldaş yok.');
@@ -95,18 +100,30 @@ function cgClose() {
 function cgRender() {
   if (!cgUI) return; const ms = mySlot(), ps = PL(ms), all = cmpAll(ms), i = cgUI.i, d = npcDef(i);
   if (gameState !== 'world' || worldState.pending || !all.some(c => c.i === i)) return cgClose();
-  const inv = ps.inv || [], g = cmpGiven(ms, i), e = cmpEq(i, ms), ok = cmpReach(ms, i), room = invRoom(ms), S = cmpStats(i);
-  const sig = JSON.stringify([i, inv, g, ok, room, all.map(c => [c.i, c.u])]); if (sig === cgSig) return; cgSig = sig;
-  $('cgN').textContent = `${d.n} · ${d.P.n}${ok ? '' : ' · uzakta, eşya vermek için yanına git'}`;
+  const inv = (ps.inv || []).filter(id => ITEMS[id]), g = cmpGiven(ms, i), e = cmpEq(i, ms), ok = cmpReach(ms, i), room = invRoom(ms), S = cmpStats(i), ad = d.n.split(' ')[0];
+  const sig = JSON.stringify([i, inv, g, ok, room, cgUI.sel, all.map(c => [c.i, c.u])]); if (sig === cgSig) return; cgSig = sig;
+  // sel: 'b' + çantadaki sıra, 'y' + yuva harfi
+  let sel = cgUI.sel || ''; if ((sel[0] === 'b' && !inv[+sel.slice(1)]) || !sel) sel = inv.length ? 'b0' : 'y' + (EQ_SLOTS.find(s => e[s]) || 'w');
   $('cgTabs').innerHTML = all.map(c => { const q = npcDef(c.i); return `<button class="btn sm${c.i === i ? ' primary' : ''}" data-c="${c.i}">${q.P.ic} ${q.n}</button>`; }).join('');
-  $('cgBagH').textContent = `🎒 Çantan (${inv.length}) · dokun, ${d.n.split(' ')[0]} kuşansın`;
-  $('cgBag').innerHTML = inv.map(id => { const it = ITEMS[id]; return it ? `<button class="cg-i" data-g="g:${i}:${id}"${ok ? '' : ' disabled'}><i>${CG_IC[it.s]}</i><span><b>${it.n}</b><small>${itemDesc(it)}</small></span><em>▶</em></button>` : ''; }).join('')
-    || '<div class="list-row">Çantan boş. Eşya savaşlardan düşer; demirciden de alınır. Kendi üstündekini de önce çıkarıp buradan verebilirsin.</div>';
-  $('cgSt').innerHTML = `<span>❤️ <b>${S.hp}</b></span><span>⚔️ <b>${S.dmg}</b></span><span>🛡️ <b>${S.armor}</b></span><small>${CMP_ST[S.st]}</small>`;
-  $('cgOn').innerHTML = EQ_SLOTS.map(s => {
-    const it = ITEMS[e[s]], mine = !!g[s];
-    return `<button class="cg-i${it ? '' : ' bos'}" data-g="u:${i}:${s}"${mine && ok && room ? '' : ' disabled'}><i>${CG_IC[s]}</i><span><b>${it ? it.n : EQ_BASE[s] && s !== 'h' ? EQ_BASE[s] : 'yok'}</b><small>${mine ? room ? 'dokun, çantana dönsün' : 'çantanda yer yok' : it ? 'kendi malı' : SLOT_NAMES[s].replace(/^\S+ /, '') + ' yuvası boş'}</small></span>${mine ? '<em>◀</em>' : ''}</button>`;
-  }).join('') + (e.h && e.b ? '<div class="cg-n">At üstündeyken yay kullanmaz; kuşatmada attan inip ok atar.</div>' : '');
+  $('cgBagH').innerHTML = `🎒 <b>Çantan</b> <small>${inv.length} eşya</small>`;
+  const kare = (id, k, bos) => `<button class="es-k${sel === k ? ' sec' : ''}${id ? '' : ' bos'}" data-s="${k}" title="${id ? ITEMS[id].n : ''}"${!id && bos === undefined ? ' disabled' : ''}>${id ? itemPic(id) : bos || ''}</button>`;
+  $('cgBag').innerHTML = Array.from({ length: Math.max(8, Math.ceil(inv.length / 4) * 4) }, (_, n) => kare(inv[n], 'b' + n)).join('');
+  const yuva = s => `<div>${kare(e[s], 'y' + s, CG_IC[s])}<small>${CG_N[s]}</small></div>`;
+  $('cgL').innerHTML = ['w', 'k', 'b'].map(yuva).join(''); $('cgR').innerHTML = ['a', 'h'].map(yuva).join('');
+  const far = `<p class="neg">${ad} uzakta. Eşya alıp vermek için yanına git.</p>`; let h = '';
+  if (sel[0] === 'b') {
+    const id = inv[+sel.slice(1)], it = ITEMS[id], N = cmpStats(i, 0, { ...e, [it.s]: id }), old = ITEMS[e[it.s]];
+    const f = (ic, n, x, y) => x === y ? '' : `<span>${ic} ${n} ${x} ➡️ <b class="${y > x ? 'pos' : 'neg'}">${y}</b></span>`;
+    h = `<b>${it.n}</b><p>${itemDesc(it)}</p><p class="cg-f">${f('❤️', 'Can', S.hp, N.hp)}${f('⚔️', 'Hasar', S.dmg, N.dmg)}${f('🛡️', 'Zırh', S.armor, N.armor)}${S.st !== N.st ? `<span>${CMP_ST[N.st]}</span>` : ''}</p>${old ? `<p class="o">Yerine geçer: ${old.n}</p>` : ''}${ok ? `<button class="btn primary" data-g="g:${i}:${id}">➡️ ${ad} kuşansın</button>` : far}`;
+  } else {
+    const s = sel[1], it = ITEMS[e[s]], mine = !!g[s];
+    h = `<b>${it ? it.n : EQ_BASE[s] && s !== 'h' ? EQ_BASE[s] : CG_N[s] + ' yok'}</b>` + (it ? `<p>${itemDesc(it)}</p>` : `<p>${CG_N[s]} yuvası boş. ${inv.length ? 'Çantandan bir eşya seç.' : 'Eşya savaşlardan düşer; demirciden de alınır. Kendi üstündekini çıkarıp da verebilirsin.'}</p>`)
+      + (it && !mine ? `<p class="o">${ad} kendi malını kullanıyor.</p>` : '') + (mine ? ok ? room ? `<button class="btn" data-g="u:${i}:${s}">⬅️ Geri al</button>` : '<p class="neg">Çantanda yer yok.</p>' : far : '');
+  }
+  $('cgDet').innerHTML = h;
+  const bar = (ic, n, v, mx, c) => `<div class="cg-v">${ic}<span>${n}</span><em><i style="width:${Math.min(100, Math.round(v / mx * 100))}%;background:${c}"></i></em><b>${v}</b></div>`, U = cmpUnit(i);
+  $('cgSt').innerHTML = `<b class="cg-ad">${d.n}</b><small>${d.P.n} ${'★'.repeat(d.lv)}</small><div class="cg-k">${bar('❤️', 'Can', S.hp, 300, '#b8382a')}${bar('⚔️', 'Hasar', S.dmg, 75, '#c99b48')}${bar('🛡️', 'Zırh', S.armor, 18, '#1f979c')}<p>${CMP_ST[S.st]}</p>${e.h && e.b ? '<p class="o">At üstünde yay kullanmaz; kuşatmada attan inip ok atar.</p>' : ''}</div>`
+    + (U && !U.dead ? '<button class="btn" data-o="cu">👥 Birliğini yönet</button>' : '') + `<button class="btn" data-o="ko">💬 ${ad} ile konuş</button>`;
   talkPortrait('cgPic', cmpSpec(i, 1));
 }
 // Portre: üstündekilerle; full: boydan ve silahlı

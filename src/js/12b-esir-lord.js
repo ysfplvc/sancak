@@ -101,8 +101,8 @@ function joinErr(slot, L) {
 function prisTalkView(ms, L) {
   const inDun = L.pr.s >= 0, S = inDun ? SETTLEMENTS.find(x => x.id === L.pr.s) : null, g = ransomOf(L), kn = L.k < 0 ? 'Ailesi' : KINGDOMS[L.k].n;
   const btn = [], r = lrel(ms, L.id);
-  const info = [['Krallık', `<span style="color:${ownerCol(L.k)}">${kn}</span>`], ['Esir', inDun ? prisDays(L) + ' gün' : 'yeni'], ['Fidye', g + '🪙'],
-    ['İlişki', `<span style="color:${r < 0 ? '#fc8181' : r > 0 ? '#68d391' : 'inherit'}">${r > 0 ? '+' : ''}${r}</span>`]];
+  const info = [['Krallık', `<span style="color:${txCol(ownerCol(L.k))}">${kn}</span>`], ['Esir', inDun ? prisDays(L) + ' gün' : 'yeni'], ['Fidye', g + '🪙'],
+    ['İlişki', `<span style="color:${r < 0 ? 'var(--kir)' : r > 0 ? 'var(--green)' : 'inherit'}">${r > 0 ? '+' : ''}${r}</span>`]];
   let text;
   if (!inDun) {
     text = `“Yenildim… Kılıcım senin. Ne yapacaksan yap.”\nOrdusu dağıldı; ${L.n} artık senin esirin. Kararını ver:`;

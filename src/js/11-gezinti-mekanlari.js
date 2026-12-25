@@ -275,7 +275,7 @@ function renderVenue() {
   const v = venueOpen === 'innmerc' ? { id: 'innmerc', ic: '🗡️', n: 'Paralı Askerler' } : walkVenues.find(q => q.id === venueOpen); if (!v) return closeVenue();
   const sl = mySlot(), ps = PL(sl), p = worldState.parties[sl], eq = ps.eq || {}, up = ps.upg || {}, city = !!SG.city;
   const row = (title, note, btn) => `<div class="list-row"><div class="rh"><span><b>${title}</b>${note ? `<br><small style="opacity:.85">${note}</small>` : ''}</span>${btn}</div></div>`;
-  const bt = (lab, act, arg, cls = 'btn xs primary', off = false) => off ? `<span style="opacity:.55;font-size:11px">${lab}</span>` : `<button class="${cls}" onclick="venueDo('${act}','${arg}')">${lab}</button>`;
+  const bt = (lab, act, arg, cls = 'btn xs primary', off = false) => off ? `<span style="opacity:.8;font-size:11px">${lab}</span>` : `<button class="${cls}" onclick="venueDo('${act}','${arg}')">${lab}</button>`;
   let sub = `Hazine: ${ps.gold}🪙`, h = '';
   if (v.id === 'smithy') {
     sub += ' · Kuşandığın teçhizatı usta işçilikle geliştir ya da yeni teçhizat al.';

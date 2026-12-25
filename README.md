@@ -1,15 +1,16 @@
 # Sancak
 
-**Version: 1.84.0**
+**Version: 1.85.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
 **Play:** https://ysfplvc.github.io/sancak/
 
 ## Folders and files
-- `src/` — the game's source, split into parts: `src/css/stil.css` (styles), `src/sayfa/` (page head, body markup, tail), `src/js/NN-*.js` (23 code parts, joined in number order).
+- `src/` — the game's source, split into parts: `src/css/stil.css` (layout) and `src/css/tema.css` (the leather, iron and tile look, dark and light), `src/sayfa/` (page head, body markup, tail), `src/js/NN-*.js` (23 code parts, joined in number order).
 - `build.js` — joins `src/` into `index.html` (`node build.js`; `node build.js --kontrol` checks they match). **Edit `src/`, never `index.html` directly.**
 - `index.html` — the built game (single file, generated from `src/`; this is what GitHub Pages serves).
+- `arayuz/` — sources of the interface art. `node arayuz/uret.js simge` builds the icon font, `node arayuz/uret.js doku` bakes the frames and leather (needs Chrome) into `assets/ui/`.
 - `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png` — let the game be installed on the phone home screen and opened offline.
 - `firebase-kurallari.json` — security rules to paste into Firebase Realtime Database.
 - `sunucu.js` — local test server (`node sunucu.js`).
@@ -55,6 +56,13 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.85.0
+- **New interface look:** leather windows with iron frames and Seljuk tile bands, brass-framed main buttons, arched portraits, and one hand-drawn icon set in place of emoji.
+- **Dark and light mode:** Settings → Görünüm. Dark leather or parchment leather with the same layout. The choice is kept on each device; co-op players choose separately.
+- **Map screen:** resources at the top left, date and speed at the bottom centre, map buttons beside the minimap.
+- **Companion gear window rebuilt:** pictures of items in bag squares, slots around the companion, health, damage and armour bars, and a before/after comparison before giving an item.
+- Frames are ready-made small images (about 180 KB in all) and the live glass blur is gone, so windows draw faster than before.
 
 ### 1.84.0
 - **Companion parties in co-op:** each player has a separate limit. The guest gives orders, soldiers, gold and gear to their own companions; the other player's companions are only greeted.

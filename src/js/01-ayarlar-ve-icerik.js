@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.84.0';
+const VERSION = '1.85.0';
 // 1.63.0: geliştirici kilidi. Harita ve avlu düzenleyicileri ile test modu yalnız geliştiricinin tarayıcısında açılır.
 // Gizli bağlantıyla (?gelistirici=...) bir kez açılır (25); kodda anahtarın kendisi yok, yalnız SHA-256 özeti var.
 const DEV_HASH = '2b4587c5f232e9c3be3f4f4c3f1646b17037aec2f8cbb04b737731d64b2840d3';
@@ -30,6 +30,21 @@ function rng(seed) {
 }
 
 let toastTimer = null, walkUI = false, arenaUI = false;
+// 1.85.0: görünüm (karanlık / aydınlık). txCol: krallık ve sancak renkleri açık zeminde okunacak kadar koyulaştırılır
+const TEMA = { a: document.documentElement.classList.contains('aydinlik') }, txMem = {};
+function txCol(c) {
+  if (!TEMA.a || !/^#[0-9a-f]{6}$/i.test(c)) return c;
+  if (txMem[c]) return txMem[c];
+  let v = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  const L = q => q.map(x => (x /= 255) <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
+  for (let i = 0; i < 40 && L(v) > 0.095; i++) v = v.map(x => x * 0.94);
+  return txMem[c] = '#' + v.map(x => Math.round(x).toString(16).padStart(2, '0')).join('');
+}
+function setTema(a) {
+  TEMA.a = !!a; document.documentElement.classList.toggle('aydinlik', TEMA.a);
+  try { localStorage.setItem('sancak-tema', a ? 'a' : 'k'); } catch (e) { }
+  $('btnTema').textContent = a ? '☀️ Görünüm: Aydınlık' : '🌙 Görünüm: Karanlık';
+}
 function showToast(msg, ms = 3200) {
   const el = $('toast');
   el.textContent = msg;

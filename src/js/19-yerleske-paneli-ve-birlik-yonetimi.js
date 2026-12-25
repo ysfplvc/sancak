@@ -455,7 +455,7 @@ function renderMarketPage(s, ms, ps, addAct) {
     addAct(`−5 (+${foodSell(s, F, 5)}🪙)`, 0, f[F.k] < 5, () => sendSettleAction(s.id, `fs_${F.k}_5`), 'btn xs', btns);
     row.append(info, btns); L.appendChild(row);
   }
-  tpNote(L, `Erzak: <b>${ps.food || 0}</b> · günde ${foodNeed(worldState.parties[ms])} yenir. ${foodVarTxt(ps)}.${foodRoom(ms) < 5 ? '<br><b style="color:#fbd38d">📦 Yükün dolu:</b> yeni yiyecek almak için önce biraz sat.' : ''}`);
+  tpNote(L, `Erzak: <b>${ps.food || 0}</b> · günde ${foodNeed(worldState.parties[ms])} yenir. ${foodVarTxt(ps)}.${foodRoom(ms) < 5 ? '<br><b style="color:var(--tur)">📦 Yükün dolu:</b> yeni yiyecek almak için önce biraz sat.' : ''}`);
   if (city) { const R = document.createElement('div'); R.className = 'tp-col'; tp.appendChild(R); goodsSection(s, ms, ps, addAct, R); }
 }
 // Mal tablosu (pazar sayfasının sağ sütunu)
@@ -739,7 +739,7 @@ function renderPartyModal() {
     const div = document.createElement('div');
     div.className = 'troop-row';
     const txp = Math.round((p.txp || {})[k] || 0);
-    div.innerHTML = `<div><b>${t.name}</b> <span class="g">x${count}</span><div style="opacity:.78;font-size:11px">Can: ${t.hp} · Hasar: ${t.dmg} · Zırh: ${t.armor} · Güç: +${t.power}</div><div style="font-size:11px;color:#b794f4">Asker deneyimi: ${txp} XP</div></div>`;
+    div.innerHTML = `<div><b>${t.name}</b> <span class="g">x${count}</span><div style="opacity:.78;font-size:11px">Can: ${t.hp} · Hasar: ${t.dmg} · Zırh: ${t.armor} · Güç: +${t.power}</div><div style="font-size:11px;color:var(--purple)">Asker deneyimi: ${txp} XP</div></div>`;
 
     const btnBox = document.createElement('div');
     btnBox.style.display = 'flex'; btnBox.style.gap = '6px';
@@ -873,7 +873,7 @@ function renderCommander(slot) {
   const box = $('cmdView');
   const need = xpNeed(ps.lvl);
   let h = `<div class="troop-row" style="display:block"><b>${names[slot]}</b> · Seviye ${ps.lvl} · Ün ${ps.renown}
-    <div style="height:6px;background:rgba(0,0,0,.5);border-radius:3px;margin:6px 0;overflow:hidden"><div style="height:100%;width:${Math.round(ps.xp / need * 100)}%;background:#b794f4"></div></div>
+    <div style="height:8px;background:var(--cukur);border:1px solid var(--line);border-radius:3px;margin:6px 0;overflow:hidden"><div style="height:100%;width:${Math.round(ps.xp / need * 100)}%;background:var(--purple)"></div></div>
     <div style="font-size:11px;opacity:.8">XP ${ps.xp} / ${need} · Dağıtılacak puan: <b class="g">${ps.pts}</b> · Kaçma şansı %${Math.round(escapeChance(slot) * 100)}</div>
     <div style="font-size:11px;opacity:.8;margin-top:3px">⚔️ Komutanlık: savaşta can ${170 + (ps.lvl - 1) * 10}, hasar +%${(ps.lvl - 1) * 3}; yanındaki (14 m) askerlerin hasarı +%${Math.round(cmdAuraPct(slot) * 100)}</div></div>`;
   for (const t of TRAITS) {

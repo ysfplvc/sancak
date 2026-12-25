@@ -3,9 +3,9 @@ const setTxt = (id, t) => { const el = $(id); t = String(t); if (el.textContent 
 function updateStatBar(me) {
   const sl = mySlot(), p = worldState.parties[sl];
   setTxt('dateTxt', SEASON_IC[seasonIdx()] + ' ' + dateText(worldState.day) + ' ' + (isNight() ? '🌙' : '☀️')); applySeasonLook(); // 1.57.0
-  setTxt('hudGold', me.test ? '∞' : me.gold);
+  setTxt('hudGold', me.test ? '∞' : Math.floor(me.gold).toLocaleString('tr-TR'));
   const net = me.net || 0, nEl = $('hudNet');
-  setTxt('hudNet', (net > 0 ? '+' : '') + net);
+  setTxt('hudNet', net ? (net > 0 ? '+' : '') + net : '');
   nEl.className = net < 0 ? 'neg' : 'pos';
   setTxt('hudRen', me.renown);
   setTxt('hudInf', Math.floor(me.inf || 0));
@@ -29,7 +29,7 @@ function updateStatBar(me) {
   setTxt('tsTxt', timeScale > 1 ? timeScale + '×' : '');
   // ordu simgesi
   const a = me.army, ab = $('btnArmy');
-  ab.classList.toggle('on', !!a);
+  ab.classList.toggle('on', !!a); setTxt('armyTxt', a ? 'Ordun' : 'Ordu kur');
   ab.classList.toggle('dim', !armyOk(sl));
   ab.title = a ? `Ordu: ${a.l.length} lord · birlik %${Math.round(a.coh)}` : (armyOk(sl) ? 'Ordu kur (nüfuzla lord çağır)' : 'Ordu kurmak için bir krallığa bağlı olmalısın');
   if (clock - modalT > 0.6) {
@@ -108,7 +108,7 @@ $('btnHamSave').onclick = () => {
 // ---- Olaylar (haber geçmişi) ----
 const newsLog = [];
 function renderEvents() {
-  $('eventsBody').innerHTML = newsLog.length ? newsLog.slice().reverse().map(n => `<div class="list-row"><span style="opacity:.6;font-size:11px">${n[0]}</span><div>${n[1]}</div></div>`).join('') : '<div class="list-row" style="opacity:.7">Henüz bir olay yok.</div>';
+  $('eventsBody').innerHTML = newsLog.length ? newsLog.slice().reverse().map(n => `<div class="list-row"><span style="opacity:.8;font-size:11px">${n[0]}</span><div>${n[1]}</div></div>`).join('') : '<div class="list-row" style="opacity:.7">Henüz bir olay yok.</div>';
 }
 
 // ---- Klan ----
@@ -120,7 +120,7 @@ function renderClan() {
     <div class="pbar"><i style="width:${pct}%"></i></div>
     <div style="font-size:11.5px;opacity:.85">Klan ünü ${r}${t < 5 ? ` / ${next} (sonraki kademe: ${TIER_N[t + 1]})` : ' · en yüksek kademe'}. Klanın ünü en ünlü üyesinin ünüdür.</div></div>`;
   h += '<div class="sec-h">Kademeler</div>';
-  for (let i = 0; i <= 5; i++) h += `<div class="list-row" style="${i === t ? 'border-color:var(--gold)' : i > t ? 'opacity:.6' : ''}"><div class="rh"><b>${i}. ${TIER_N[i]}</b><span style="font-size:11px">ün ${TIER_REN[i]}</span></div><div style="font-size:11.5px;opacity:.85">Birlik kapasitesi +${i * 5}${TIER_UNLOCK[i] ? ' · ' + TIER_UNLOCK[i] : ''}</div></div>`;
+  for (let i = 0; i <= 5; i++) h += `<div class="list-row" style="${i === t ? 'border-color:var(--gold)' : i > t ? 'opacity:.8' : ''}"><div class="rh"><b>${i}. ${TIER_N[i]}</b><span style="font-size:11px">ün ${TIER_REN[i]}</span></div><div style="font-size:11.5px;opacity:.85">Birlik kapasitesi +${i * 5}${TIER_UNLOCK[i] ? ' · ' + TIER_UNLOCK[i] : ''}</div></div>`;
   // Üyeler
   h += '<div class="sec-h">Üyeler</div>';
   const slots = mode === 'solo' ? [0] : [0, 1];
@@ -207,7 +207,7 @@ function renderEncy() {
       const prS = L.pr && L.pr.s >= 0 && SETTLEMENTS.find(x => x.id === L.pr.s);
       const where = L.pr ? (prS ? `⛓️ ${prS.name} zindanında esir (${names[L.pr.o]})` : `⛓️ ${names[L.pr.o]} elinde esir`) : L.dead ? 'Yenik düştü, yeni ordu topluyor' : inS ? inS.name + ' içinde' : L.army ? names[L.army - 1] + ' ordusunda' : ({ army: 'Bir orduda', siege: 'Kuşatıyor', raid: 'Yağmalıyor', march: 'Seferde', flee: 'Çekiliyor', home: 'Evine dönüyor', chase: 'Takipte', rec: 'Köylerden asker topluyor' }[L.st] || 'Haritada');
       const rel = lrel(ms, L.id);
-      h += row(`<span style="color:${ownerCol(L.k)}">🛡️ ${L.n}</span>`, `${kin} · ⚡${L.dead ? 0 : L.power}`,
+      h += row(`<span style="color:${txCol(ownerCol(L.k))}">🛡️ ${L.n}</span>`, `${kin} · ⚡${L.dead ? 0 : L.power}`,
         `Krallık: ${kin}${L.k === 0 ? ' (senin lordun)' : ''}<br>Kişilik: ${perTag(L)} — ${PERS[perOf(L)].d}<br>Durum: ${where}<br>Asker: ${L.dead ? 0 : partyCount(L)} · Güç ⚡${L.dead ? 0 : L.power}<br>${landsOf(L).length ? 'Beyi olduğu yer: ' + landsOf(L).map(s => s.name).join(', ') : L.k < 0 ? 'Bağımsız: ilişkin iyiyse krallığına çağırabilirsin' : 'Toprağı yok' + (home ? `; ${home.name} yerinde kalır` : '')}<br>Sana bakışı: <b class="${rel < 0 ? 'neg' : 'pos'}">${rel > 0 ? '+' : ''}${rel}</b>${hostileToPlayer(L.k, ms) ? ' · <span class="neg">düşman</span>' : ''}`);
     }
   } else if (encyTab === 'S') {
@@ -216,7 +216,7 @@ function renderEncy() {
       for (const x of SETTLEMENTS.filter(y => y.type === type)) {
         const kin = KINGDOMS[x.owner] ? KINGDOMS[x.owner].n : '';
         const lin = W.lords.filter(l => !l.dead && l.inS === x.id + 1).map(l => l.n);
-        h += row(`<span style="color:${ownerCol(x.owner)}" data-go="${x.id}">🗺️ ${x.name}</span>`, `${kin}${x.bs ? ' · 🔥 kuşatmada' : ''}${x.raid > 0 ? ' · 🔥 yağmalı' : ''}`,
+        h += row(`<span style="color:${txCol(ownerCol(x.owner))}" data-go="${x.id}">🗺️ ${x.name}</span>`, `${kin}${x.bs ? ' · 🔥 kuşatmada' : ''}${x.raid > 0 ? ' · 🔥 yağmalı' : ''}`,
           `Sahibi: ${kin}${x.fief ? ' · ' + names[x.fief - 1] + ' tımarı' : ''}<br>${type !== 'village' ? `Garnizon gücü: ⚡${Math.round(typeof garPowShown === 'function' ? garPowShown(x) : garPow(x))}<br>` : ''}Gönüllü: ${x.stock}/${x.maxStock}${lin.length ? '<br>İçeride: ' + lin.join(', ') : ''}`);
       }
     }
@@ -250,7 +250,7 @@ function renderEncy() {
       const pow = lords.reduce((a, l) => a + l.power, 0);
       const wars = KINGDOMS.map((o, j) => j !== k && atWar(k, j) ? o.n : '').filter(Boolean);
       const fav = k ? kFavor(ms, k) : 0;
-      h += row(`<span style="color:${K.c}">👑 ${K.n}</span>`, `${seats.length} kale/şehir · ⚡${pow}`,
+      h += row(`<span style="color:${txCol(K.c)}">👑 ${K.n}</span>`, `${seats.length} kale/şehir · ⚡${pow}`,
         `Kale ve şehirler: ${seats.map(x => x.name).join(', ') || '—'}<br>Köyler: ${vil.length}<br>Lordlar: ${lords.map(l => l.n).join(', ') || '—'}<br>Savaşta: ${wars.join(', ') || 'kimseyle'}${k ? `<br>Sana bakışı: <b class="${fav < 0 ? 'neg' : 'pos'}">${fav > 0 ? '+' : ''}${fav}</b>` : ''}`);
     }
   }

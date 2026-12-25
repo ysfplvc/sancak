@@ -468,7 +468,7 @@ function chRender() {
   $('chPatBtn').innerHTML = `${flagImgCol(d.c, d.p)}Desen: ${FLAG_P[d.p]}`;
   const fn = cleanName($('chFn').value, 12), ln = cleanName($('chLn').value, 12), dyn = cleanName($('chDyn').value, 14) || ln || 'Sancak';
   $('chFull').textContent = (fullName({ fn, ln }) || 'Adsız') + ' ' + (d.g === 'f' ? 'Hatun' : 'Bey');
-  $('chHouse').innerHTML = chMode === 'join' ? 'Arkadaşının hanedanına katılacaksın.' : `${flagImgCol(d.c, d.p)}<span style="color:${C[0]}">${dyn} Hanesi</span>`;
+  $('chHouse').innerHTML = chMode === 'join' ? 'Arkadaşının hanedanına katılacaksın.' : `${flagImgCol(d.c, d.p)}<span style="color:${txCol(C[0])}">${dyn} Hanesi</span>`;
   drawPortrait($('chPortrait'), d.g, A, d.c);
 }
 function flagImgCol(c, p = 0) {
@@ -484,7 +484,7 @@ function openChar(m, back) {
   if (!chData.fn && fbUser) chData.fn = cleanName((fbUser.displayName || '').split(' ')[0], 12);
   $('chFn').value = chData.fn; $('chLn').value = chData.ln; $('chDyn').value = chData.dyn;
   $('chDynBox').classList.toggle('hidden', m === 'join');
-  $('chTitle').textContent = m === 'join' ? 'KARAKTERİN (CO-OP)' : 'KARAKTERİN';
+  $('chTitle').textContent = m === 'join' ? 'Karakterin (co-op)' : 'Karakterin';
   $('chGo').textContent = m === 'join' ? '🤝 Odaya katıl' : m === 'host' ? '🤝 Oda kur' : '⚔️ Sefere başla';
   $('chMsg').textContent = '';
   chData.back = back;

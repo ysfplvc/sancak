@@ -535,17 +535,15 @@ function projectWorldLabel(key, wx, wy, wz, html, borderCol) {
   if (!el) {
     el = document.createElement('div');
     el.className = 'wlabel';
-    if (borderCol) el.style.borderColor = borderCol;
     $('worldLabels').appendChild(el);
     labelEls.set(key, el);
   }
-  if (borderCol && el._bc !== borderCol) { el._bc = borderCol; el.style.borderColor = borderCol; } // 1.74.0: işaret kalkınca renk de döner
-  el.innerHTML = html;
+  if (borderCol && el._bc !== borderCol) { el._bc = borderCol; el.style.setProperty('--bc', borderCol); } // 1.74.0: işaret kalkınca renk de döner
+  if (el._h !== html) { el._h = html; el.innerHTML = html; } // 1.85.0: yalnız değişince yazılır; konum transform ile verilir (daha az iş)
   const v = new THREE.Vector3(wx, wy, wz).project(camera);
   if (v.z > 1) { el.style.display = 'none'; return; }
   el.style.display = 'block';
-  el.style.left = `${(v.x * 0.5 + 0.5) * innerWidth}px`;
-  el.style.top = `${(-v.y * 0.5 + 0.5) * innerHeight}px`;
+  el.style.transform = `translate(${((v.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px,${((-v.y * 0.5 + 0.5) * innerHeight).toFixed(1)}px) translate(-50%,-100%)`;
 }
 
 // 1.74.0: görev birliğinin turkuaz işareti: mini haritada halka, haritada ayağının altında halka
@@ -702,22 +700,22 @@ function renderWorldMap(elapsed) {
     seen.add(k);
     const icon = s.type === 'city' ? '🏛️' : (s.type === 'castle' ? '🏰' : '🏡');
     const col = s.type === 'village' ? '#d8b25a' : ownerCol(s.owner);
-    let sub;
+    let sub, hos = 0;
     if (s.type === 'village') {
       const st = vilSeat(s);
-      sub = (s.raid > 0 ? '<span style="color:#fc8181">🔥 Yağmalandı</span>' : `${s.stock}/${s.maxStock} gönüllü`) + (s.fief ? ` · 🌾 ${names[s.fief - 1]}` : '')
-        + (st ? `<br><span style="color:${ownerCol(s.owner)}">${st.type === 'city' ? '🏛️' : '🏰'} ${st.name} · ${KINGDOMS[s.owner].n}</span>` : '');
+      sub = (s.raid > 0 ? '<span style="color:var(--kir)">🔥 Yağmalandı</span>' : `${s.stock}/${s.maxStock} gönüllü`) + (s.fief ? ` · 🌾 ${names[s.fief - 1]}` : '')
+        + (st ? `<br><span>${st.type === 'city' ? '🏛️' : '🏰'} ${st.name} · ${KINGDOMS[s.owner].n}</span>` : '');
     }
     else {
-      const hostile = s.owner !== 0 && hostileToPlayer(s.owner, ms);
-      sub = `<span style="color:${col}">${KINGDOMS[s.owner].n}</span>` + (s.fief ? ` · 🌾 ${names[s.fief - 1]}` : '') + (s.bs ? ' <span style="color:#fc8181">⚔️ Kuşatmada</span>' : (hostile ? ' <span style="color:#fc8181">[Düşman]</span>' : ''));
+      const hostile = hos = s.owner !== 0 && hostileToPlayer(s.owner, ms);
+      sub = `${KINGDOMS[s.owner].n}` + (s.fief ? ` · 🌾 ${names[s.fief - 1]}` : '') + (s.bs ? ' <span style="color:var(--kir)">⚔️ Kuşatmada</span>' : (hostile ? ' <span style="color:var(--kir)">[Düşman]</span>' : ''));
     }
     const hOff = s.type === 'city' ? 15.0 : (s.type === 'castle' ? 13.0 : 3.6); // 1.24: etiket sancağın üstünde
     const ins = worldState.parties.filter(p => p.inS === s.id + 1).map(p => names[p.slot]).concat(worldState.lords.filter(l => !l.dead && l.inS === s.id + 1).map(l => l.n));
     if (ins.length) sub += `<br>🏠 ${ins.join(', ')}`;
     const kk = s.type !== 'village' ? kingAt(s) : 0;
-    if (kk) sub += `<br><span style="color:#f6e05e">👑 ${KINGS[kk].n}</span>`;
-    projectWorldLabel(k, s.x, HW(s.x, s.z) + hOff, s.z, `${icon} ${s.name}<br><span style="font-size:9.5px">${sub}</span>`, col);
+    if (kk) sub += `<br><span style="color:var(--sari)">👑 ${KINGS[kk].n}</span>`;
+    projectWorldLabel(k, s.x, HW(s.x, s.z) + hOff, s.z, `<b class="wn${hos ? ' wd' : ''}">${icon} ${s.name}</b><br><small>${sub}</small>`, col);
   }
 
   for (const p of worldState.parties) {
@@ -734,10 +732,10 @@ function renderWorldMap(elapsed) {
     const pow = calcRosterPower(p.roster, moraleOf(p.slot));
     const captive = PL(p.slot).captive > 0;
     pawn.visible = !captive;
-    const merc = PL(p.slot).merc ? ` <span style="font-size:9.5px;color:${ownerCol(PL(p.slot).merc)}">📜</span>` : '';
-    const title = (p.slot === 0 ? names[0] : names[1]) + ` <span style="font-size:9.5px;opacity:.8">Sv${PL(p.slot).lvl}</span>` + merc;
+    const merc = PL(p.slot).merc ? ` <small>📜</small>` : '';
+    const title = (p.slot === 0 ? names[0] : names[1]) + ` <small>Sv${PL(p.slot).lvl}</small>` + merc;
     const col = p.slot === 0 ? KINGDOMS[0].c : allyCol;
-    projectWorldLabel(k, p.x, y + 4.2, p.z, captive ? `<span style="color:${col}">${title}</span><br><span style="font-size:9.5px;color:#fc8181">⛓️ Esir · ${Math.ceil(PL(p.slot).captive)} sn</span>` : `<span style="color:${col}">${title}</span> (${total})<br><span style="font-size:9.5px;color:#ffd36b">⚡Güç: ${pow}</span>`, col);
+    projectWorldLabel(k, p.x, y + 4.2, p.z, captive ? `<b class="wn">${title}</b><br><small style="color:var(--kir)">⛓️ Esir · ${Math.ceil(PL(p.slot).captive)} sn</small>` : `<b class="wn">${title}</b> <span class="wi">👥 ${total} ⚡ ${pow}</span>`, col);
   }
 
   const LST = { army: '🚩 Orduda', siege: '🔥 Kuşatıyor', raid: '🔥 Yağmalıyor', march: '➡️ Seferde', flee: '🏃 Çekiliyor', home: '🏠 Dönüyor' };
@@ -751,12 +749,12 @@ function renderWorldMap(elapsed) {
     pawn.rotation.y = L.yaw || 0;
     if (!near(L.x, L.z)) continue;
     const hostile = hostileLord(L, ms);
-    const st = L.st === 'chase' ? (hostile ? '<span style="color:#fc8181">⚔️ Kovalıyor</span>' : '⚔️ Takipte') : (LST[L.st] || '');
+    const st = L.st === 'chase' ? (hostile ? '<span style="color:var(--kir)">⚔️ Kovalıyor</span>' : '⚔️ Takipte') : (LST[L.st] || '');
     const cnt = L.count !== undefined ? L.count : partyCount(L);
     seen.add(k + 'L');
-    if (L.cu) { projectWorldLabel(k + 'L', L.x, y + 4.2, L.z, `<span style="color:${L.cu === 2 ? allyCol : KINGDOMS[0].c}">${npcDef(L.npc).P.ic} ${L.n}</span> (${cnt}) · ⚡${L.power}${mode === 'solo' && L.co === 'with' ? '' : `<br><span style="font-size:9.5px">${mode === 'solo' ? '' : names[L.cu - 1] + ' yoldaşı · '}${CU_ORD[L.co] ? CU_ORD[L.co][0] + ' ' + CU_ORD[L.co][2] : ''}</span>`}`, L.cu === 2 ? allyCol : KINGDOMS[0].c); continue; } // 1.83.0
+    if (L.cu) { projectWorldLabel(k + 'L', L.x, y + 4.2, L.z, `<b class="wn">${npcDef(L.npc).P.ic} ${L.n}</b> <span class="wi">👥 ${cnt} ⚡ ${L.power}</span>${mode === 'solo' && L.co === 'with' ? '' : `<br><small>${mode === 'solo' ? '' : names[L.cu - 1] + ' yoldaşı · '}${CU_ORD[L.co] ? CU_ORD[L.co][0] + ' ' + CU_ORD[L.co][2] : ''}</small>`}`, L.cu === 2 ? allyCol : KINGDOMS[0].c); continue; } // 1.83.0
     projectWorldLabel(k + 'L', L.x, y + 5.2, L.z,
-      `<span style="color:${ownerCol(L.k)}">🛡️ ${L.n}</span> (${cnt}) · ⚡${L.power}<br><span style="font-size:9.5px">${KINGDOMS[L.k].n}${hostile ? ' · <span style="color:#fc8181">Düşman</span>' : ''}${st ? ' · ' + st : ''}</span>`,
+      `<b class="wn${hostile ? ' wd' : ''}">🛡️ ${L.n}</b> <span class="wi">👥 ${cnt} ⚡ ${L.power}</span><br><small>${KINGDOMS[L.k].n}${hostile ? ' · <span style="color:var(--kir)">Düşman</span>' : ''}${st ? ' · ' + st : ''}</small>`,
       hostile ? '#fc8181' : ownerCol(L.k));
   }
 
@@ -770,13 +768,13 @@ function renderWorldMap(elapsed) {
     pawn.position.set(b.x, y + pawnGait(pawn, b.x, b.z), b.z);
     if (!near(b.x, b.z)) continue;
     const total = b.count !== undefined ? b.count : partyCount(b);
-    const stateTag = b.aiState === 'HUNT' ? '<span style="color:#f6e05e">🎯 Çete avında</span>' : b.aiState === 'CHASE'
-      ? '<span style="color:#fc8181">⚔️ KOVALIYOR!</span>'
-      : (b.aiState === 'FLEE' ? '<span style="color:#f6e05e">🏃 KAÇIYOR!</span>' : (b.aiState === 'RAID' ? '<span style="color:#f6ad55">🔥 Köy basacak</span>' : ''));
+    const stateTag = b.aiState === 'HUNT' ? '<span style="color:var(--sari)">🎯 Çete avında</span>' : b.aiState === 'CHASE'
+      ? '<span style="color:var(--kir)">⚔️ KOVALIYOR!</span>'
+      : (b.aiState === 'FLEE' ? '<span style="color:var(--sari)">🏃 KAÇIYOR!</span>' : (b.aiState === 'RAID' ? '<span style="color:var(--tur)">🔥 Köy basacak</span>' : ''));
     seen.add(k + 'L');
     projectWorldLabel(
       k + 'L', b.x, y + 4.3, b.z,
-      `<span style="color:${mk ? ST_COL : b.hunt ? '#ffffff' : '#c9c9c9'}">${b.hunt ? '🎯' : '💀'} ${b.name}</span> (${total}) · ⚡${b.power}${b.hunt ? '<br><span style="font-size:9.5px">Ödül avcıları · tarafsız</span>' : ''}${stateTag ? '<br>' + stateTag : ''}`,
+      `<b class="wn${b.hunt ? '' : ' wd'}"${mk ? ' style="color:var(--cyan)"' : ''}>${b.hunt ? '🎯' : '💀'} ${b.name}</b> <span class="wi">👥 ${total} ⚡ ${b.power}</span>${b.hunt ? '<br><small>Ödül avcıları · tarafsız</small>' : ''}${stateTag ? '<br>' + stateTag : ''}`,
       mk ? ST_COL : b.hunt ? '#f1efe8' : b.aiState === 'CHASE' ? '#fc8181' : (b.aiState === 'FLEE' ? '#f6e05e' : '#9a9a9a')
     );
   }
@@ -795,10 +793,10 @@ function renderWorldMap(elapsed) {
     const cnt = cv.count !== undefined ? cv.count : partyCount(cv);
     seen.add(k + 'L');
     const sub = isPl
-      ? `${cv.atk ? '<span style="color:#fc8181">⚠️ Saldırı altında!</span>' : cv.wait ? '⏳ Bekliyor' : (dest ? '➡️ ' + dest.name : '')} · ${caravanCargoText(cv)} · 💰${cv.cap || 0}`
-      : `${KINGDOMS[cv.k].n}${hostile ? ' · <span style="color:#fc8181">Düşman</span>' : ''}${dest ? ' · ➡️ ' + dest.name : ''} · 💰${cv.goods || 0}`;
+      ? `${cv.atk ? '<span style="color:var(--kir)">⚠️ Saldırı altında!</span>' : cv.wait ? '⏳ Bekliyor' : (dest ? '➡️ ' + dest.name : '')} · ${caravanCargoText(cv)} · 💰${cv.cap || 0}`
+      : `${KINGDOMS[cv.k].n}${hostile ? ' · <span style="color:var(--kir)">Düşman</span>' : ''}${dest ? ' · ➡️ ' + dest.name : ''} · 💰${cv.goods || 0}`;
     projectWorldLabel(k + 'L', cv.x, y + 4.0, cv.z,
-      `<span style="color:${mk ? ST_COL : ownerCol(cv.k)}">🐫 ${cv.name}</span> (${cnt}) · ⚡${cv.power}<br><span style="font-size:9.5px">${sub}</span>`,
+      `<b class="wn${hostile ? ' wd' : ''}"${mk ? ' style="color:var(--cyan)"' : ''}>🐫 ${cv.name}</b> <span class="wi">👥 ${cnt} ⚡ ${cv.power}</span><br><small>${sub}</small>`,
       hostile || cv.atk ? '#fc8181' : mk ? ST_COL : ownerCol(cv.k));
   }
   // 1.37: haydut sığınakları (kazıklı çit, çadır, kamp ateşi) — yer olduğu için sis altında da görünür
@@ -813,7 +811,7 @@ function renderWorldMap(elapsed) {
     const cnt = h.count !== undefined ? h.count : partyCount(h);
     seen.add(k + 'L');
     projectWorldLabel(k + 'L', h.x, HW(h.x, h.z) + 4.6, h.z,
-      `<span style="color:#e2a36b">🔥 ${h.name}</span> (${cnt}) · ⚡${h.power}<br><span style="font-size:9.5px">Haydut kampı · dokun: baskın</span>`, '#c0753e');
+      `<b class="wn wd">🔥 ${h.name}</b> <span class="wi">👥 ${cnt} ⚡ ${h.power}</span><br><small>Haydut kampı · dokun: baskın</small>`, '#c0753e');
   }
 
   // 1.38.5: kuşatılan kale ve şehirlerin yanında ordugâh (yalnız görünüm)
