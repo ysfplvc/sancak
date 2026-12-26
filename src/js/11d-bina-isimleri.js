@@ -9,7 +9,7 @@ function wtLook(me) { // kameranın baktığı yönde ilk bina: [ad, x, z]
   const S = siegeState, d = camera.getWorldDirection(wtLook.v || (wtLook.v = new THREE.Vector3())), l = Math.hypot(d.x, d.z) || 1, dx = d.x / l, dz = d.z / l;
   for (let t = 1; t <= WT_FAR; t += 0.5) {
     const x = me.x + dx * t, z = (me.z + dz * t) * S.sw, hit = (a, b, c, e) => Math.abs(x - a) < c + 0.3 && Math.abs(z - b) < e + 0.3;
-    const v = walkVenues.find(q => hit(q.x, q.z, q.hx, q.hz)); if (v) return [`${v.ic} ${v.n}`, x, z * S.sw, v.id];
+    const v = walkVenues.find(q => hit(q.x, q.z, q.hx, q.hz) || q.id === 'salon' && Math.hypot(x - q.ex, z - q.ez) < 3); if (v) return [`${v.ic} ${v.n}`, x, z * S.sw, v.id];
     const o = !S.koy && SG.obs.find(q => q[4] !== 'ks' && hit(q[0], q[1], q[2], q[3]) && wtName(q)); if (o) return [wtName(o), x, z * S.sw, ''];
   }
   return null;

@@ -69,10 +69,11 @@ function waySay(slot, id, way, ok) { // karşı tarafın tepkisi huyunu ele veri
   return ok ? way === H.ev ? H.ok : 'Peki. Bu seferlik sözünü dinleyeceğim.' : way === H.no ? H.ko : 'Güzel konuştun, ama beni ikna etmedin.';
 }
 const winBase = (slot, L) => 0.5 + clamp((lrel(slot, L.id) - winNeed(slot, L)) / 150, 0, 0.2) + (L.k < 0 ? 0.15 : 0);
-const ikBase = (slot, id, what) => { const L = lordById(id); return what === 'join' ? joinChance(slot, L) + 0.1 : what === 'win1' || what === 'win2' ? winBase(slot, L) : what === 'yield' ? 0.45 : 0.5 + kingOpinion(slot, id - 100) / 200; };
+const ikBase = (slot, id, what) => { const L = lordById(id); return what === 'join' ? joinChance(slot, L) + 0.1 : what === 'win1' || what === 'win2' ? winBase(slot, L) : what === 'yield' ? 0.45 : what === 'kus' ? 0.5 + clamp(lrel(slot, id) / 200, -0.1, 0.2) : 0.5 + kingOpinion(slot, id - 100) / 200; };
 const ikWait = (slot, id) => talkCd(slot, 'I' + id) > 0;
 const IK_ASK = {
   win1: 'Kralımı bırakmak kolay iş değil. Beni neden yanında istiyorsun?', win2: 'Toprağımı sancağının altına koymam için bir sebep söyle.', join: 'Yeminimi bozmam için iyi bir sebebin olmalı.',
+  kus: 'Onunla neden barışayım? Bana bir sebep söyle.', // 2.0.0
   yield: 'Kapıları açmam için bir sebep söyle.', fief: 'Bir kale istiyorsun, ama hizmetin az. Neden vereyim?', swear: 'Bana karşı kusurun var. Yeminine neden inanayım?', neg: 'Konuş bakalım. Kılıcımı neden indireyim?'
 };
 // Karşı tarafın sorusu: şans yazmaz, sözünün ağırlığı cevabından sezilir
@@ -87,6 +88,7 @@ const ikFail = (slot, id, r, say) => { setTalkCd(slot, 'I' + id, DAY_SEC * 4); a
 // ev sahibinde: 'ik:iş:yol' (lord konuşması)
 function ikLord(slot, L, a, say) {
   const [, what, way] = a.split(':'); if (!wayOk(way)) return;
+  if (what === 'kus') return zyBaris(slot, L, way, say); // 2.0.0
   if (what === 'yield') return hostileLord(L, slot) && askYield(slot, L, say, way);
   if ((what !== 'win1' && what !== 'win2') || hostileLord(L, slot) && L.k >= 0 && !worldState.realm) return;
   const land = what === 'win2', e = winErr(slot, L, land); if (e) return say(`${L.n}: “${dnr(e)}”`);

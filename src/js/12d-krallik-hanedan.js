@@ -55,10 +55,10 @@ const SPOUSE_NAMES = { 0: ['Gülbahar Hatun', 'Nilüfer Hatun'], 1: ['Ayşe Hatu
 const MARRY_REN = 120;
 function marryErr(slot, kd, id) {
   const ps = PL(slot);
-  if (ps.spouse) return 'Zaten evlisin';
+  if (ps.spouse) return 'Zaten evlisin'; const zk = zyOn(slot) ? 10 : 0; // 2.0.0: ziyafette söz kolay kesilir
   if (clanRen() < MARRY_REN) return `ünün en az ${MARRY_REN} olmalı`;
-  if (kd === 'L') { const L = lordById(id); if (!L || L.dead || hostileLord(L, slot) || L.k < 0 || L.npc !== undefined) return 'şu an olmaz'; if (lrel(slot, L.id) < 40) return 'ilişki en az +40 olmalı'; }
-  else if (kd === 'K') { if (hostileToPlayer(id, slot)) return 'savaştasınız'; if (kingOpinion(slot, id) < 30) return 'kralın bakışı en az +30 olmalı'; }
+  if (kd === 'L') { const L = lordById(id); if (!L || L.dead || hostileLord(L, slot) || L.k < 0 || L.npc !== undefined) return 'şu an olmaz'; if (lrel(slot, L.id) < 40 - zk) return `ilişki en az +${40 - zk} olmalı`; }
+  else if (kd === 'K') { if (hostileToPlayer(id, slot)) return 'savaştasınız'; if (kingOpinion(slot, id) < 30 - zk) return `kralın bakışı en az +${30 - zk} olmalı`; }
   return '';
 }
 function marryLab(slot, kd, id) {
@@ -141,7 +141,7 @@ function realmDay() {
     if (ps.spouse) ps.inf = r2((ps.inf || 0) + 0.2); // eş hanedana nüfuz kazandırır
     spyDay(sl); // 1.89.0: casus raporları (12j)
   }
-  dvnDay(); hbDay(); davaDay(); yoDay(); // 1.95.0: haberciler (12m); 1.96.0: köy davaları (12n)
+  zyDay(); dvnDay(); hbDay(); davaDay(); yoDay(); // 1.95.0: haberciler (12m); 1.96.0: köy davaları (12n)
   if (W.realm && d % 10 === 0) { // yasaların lordlara ve halka etkisi
     const L0 = law(), dl = [2, 0, -2][L0.tax] + [0, -1, 1][L0.rec], ds = [1, 0, -1][L0.tax];
     for (const sl of activeSlots()) if (!PL(sl).sworn && dl) for (const L of realmLords()) addRel(sl, L.id, dl);

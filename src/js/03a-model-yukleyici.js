@@ -84,7 +84,7 @@ const WORLD_BAKED = {};
 // nesnenin ve üst düğümlerinin adları (çok parçalı mesh'ler grup adı altında gelir)
 function worldObjPath(o) { let s = ''; for (; o; o = o.parent) s += '/' + o.name; return s; }
 function bakeWorldModel(key, skip) { // skip: adı bu düzenli ifadeye uyan parçalar birleşikten çıkarılır (zemine uyan sur/burç ayrı kurulur)
-  const ck = skip ? key + '#' : key;
+  const ck = skip ? key + '#' + skip.source : key;
   if (WORLD_BAKED[ck]) return WORLD_BAKED[ck];
   const src = MODELS[key]; if (!src) return null;
   src.updateMatrixWorld(true);

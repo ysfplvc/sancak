@@ -24,6 +24,7 @@ function worldSnap() {
     li: W.lords.map(l => l.id), // 1.81.0: görevden alınan bey misafirde de silinir
     // 1.37: kervanlar ve haydut sığınakları (oyuncu kervanları her zaman gider)
     cv: (W.caravans || []).filter(c => c.owner >= 0 || full || nearAnyPlayer(c.x, c.z)).map(c => [c.id, c.name, c.k, r2(c.x), r2(c.z), r2(c.yaw || 0), c.power, c.dead ? 1 : 0, partyCount(c), c.toId, c.goods || 0, c.food || 0, c.owner >= 0 ? c.owner : -1, c.cap || 0, c.cargo || 0, c.atk ? 1 : 0, c.wait ? 1 : 0]),
+    zy: full ? zyInit(W) : 0, // 2.0.0: ziyafetler
     dn: full ? dvnSnap() : 0, // 1.99.0: divan
     sf: full ? sefSnap() : 0, // 1.94.0: savaş sebepleri, yorgunluk, kral seferleri
     ho: (W.hideouts || []).map(h => [h.id, h.regId, h.name, h.x, h.z, h.power, h.cleared ? 1 : 0, partyCount(h), h.discovered ? 1 : 0]) // 1.38: 5 küçük kayıt, her mesajda
@@ -94,7 +95,7 @@ function applySnapshot(s) {
     worldState.lost = s.w.lost || 0;
     worldState.allyReinforced = s.w.reinforce;
     if (s.w.kd) { worldState.war = s.w.kd[0]; worldState.kw = s.w.kd[1]; worldState.realm = s.w.kd[2] || 0; if (s.w.kd[3]) { worldState.wars = s.w.kd[3]; worldState.truce = s.w.kd[4]; worldState.offer = s.w.kd[5]; worldState.dipCd = s.w.kd[6]; } if (s.w.kd[7]) worldState.trust = s.w.kd[7]; if (s.w.kd[8]) worldState.pact = s.w.kd[8]; if (s.w.kd[9]) worldState.ally = s.w.kd[9]; if (s.w.kd[10]) worldState.mkt = s.w.kd[10]; syncRealmName(); }
-    sefApply(s.w.sf); dvnApplySnap(s.w.dn);
+    sefApply(s.w.sf); dvnApplySnap(s.w.dn); if (s.w.zy) worldState.zy = s.w.zy;
     worldState.pending = s.w.pend || null;
     if (s.w.ts) timeScale = s.w.ts;
     if (s.w.dy !== undefined) worldState.day = s.w.dy;

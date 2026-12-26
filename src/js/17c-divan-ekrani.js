@@ -89,7 +89,7 @@ function renderDivan() {
         body = soz + '<div class="sec-h">Son söz senin</div>'; for (let o = 0; o < t.length; o++) btn.push([`${dvnOpt(k, it, o)}${o === max ? ' (çoğunluk)' : ''}`, 'kar:' + o, (o === max ? 'btn primary' : 'btn') + (t.length === 2 ? ' cu-2' : '')]);
       } else if (mem && it.pv[ms]) { text += `\nOyunu verdin: ${dvnOpt(k, it, it.pv[ms][0])}.`; body = '<div class="dv-r">Karar bekleniyor.</div>' + soz; if (i + 1 < n) nav(n); else btn.push(['🚶 Ayrıl', 'kapat', 'btn']); }
       else if (mem) {
-        const base = dvnPW(k, ms); body = soz + `<div class="sec-h">Oyunun ağırlığı</div><div class="dv-i">${DVN_INF.map(([c, v], q) => `<button class="btn xs${dvnUI.inf === q ? ' primary' : ''}" data-dv="inf:${q}" ${(ps.inf || 0) < c ? 'disabled' : ''}>${base + v} oy${c ? ` · ${c}🔷` : ''}</button>`).join('')}</div>`;
+        const base = dvnPW(k, ms) + (dvnHere(ms, k) ? 1 : 0); body = soz + `<div class="sec-h">Oyunun ağırlığı</div><div class="dv-i">${DVN_INF.map(([c, v], q) => `<button class="btn xs${dvnUI.inf === q ? ' primary' : ''}" data-dv="inf:${q}" ${(ps.inf || 0) < c ? 'disabled' : ''}>${base + v} oy${c ? ` · ${c}🔷` : ''}</button>`).join('')}</div>`;
         for (let o = 0; o < t.length; o++) btn.push([dvnOpt(k, it, o), 'oy:' + o, t.length === 2 ? 'btn cu-2' : 'btn']);
       } else { body = soz; btn.push(['🚶 Ayrıl', 'kapat', 'btn']); }
     }
@@ -124,7 +124,7 @@ document.addEventListener('click', e => {
 function dvnView(ms, o) {
   const S = dvnSes(o.k); if (!S) return { title: '🏛️ Ulak', role: 'Divan', text: 'Divan dağıldı.', btn: [['Tamam', 'no', false]] }; const g = Math.max(1, S.end - (worldState.day || 0));
   if (!o.k) { const sec = S.ph === 'sec'; return { title: '🏛️ Ulak', role: 'Divan', text: sec ? `“Hükümdarım, lordların divan için geldi. ${S.rq.length} talepleri var. Gündemi seçmek için ${g} günün var.”` : `“Divan toplandı. Gündemde ${S.it.length} mesele var.”`, btn: [[sec ? '🏛️ Talepleri gör' : '🏛️ Divana gir', '@dvn', false, 'btn primary'], ['⏳ Sonra', 'no', false]] }; }
-  return { title: '🏛️ Kralın ulağı', role: 'Divan çağrısı', text: `“${KINGS[o.k].n} divanı topladı. Gündemde ${S.it.length} mesele var: ${S.it.map(it => dvnQ(o.k, it)).join(' ')} Oyunu kullanman için ${g} günün var.”`, btn: [['🏛️ Divana katıl', '@dvn', false, 'btn primary'], ['⏳ Sonra', 'no', false]] };
+  return { title: '🏛️ Kralın ulağı', role: 'Divan çağrısı', text: `“${KINGS[o.k].n} divanı topladı. Gündemde ${S.it.length} mesele var: ${S.it.map(it => dvnQ(o.k, it)).join(' ')} Oyunu kullanman için ${g} günün var. ${kingSeat(o.k) ? `${yerAd(kingSeat(o.k))} salonuna gelirsen oyun bir fazla sayılır.` : ''}”`, btn: [['🏛️ Divana katıl', '@dvn', false, 'btn primary'], ['⏳ Sonra', 'no', false]] };
 }
 // ---- Görevler ekranındaki satır ----
 function dvnQuest(ms) {

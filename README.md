@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.99.1**
+**Version: 2.0.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -56,6 +56,16 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 2.0.0
+- **The great hall:** every city and castle has a hall inside its keep. Walk to the keep door, or press the hall button on the settlement screen. The banners take the owner's colour.
+- **People in the hall:** the king or the lord of the place sits on the throne, visiting lords sit at the tables, and a steward tells you who is there. You meet kings by walking up to them; if the gates are closed to you, the old request for an audience remains. No fighting or tribute talk indoors. In your own place you can sit on the throne.
+- **The divan meets in the hall:** lords stand before the throne, and those who are far away send a deputy. Voting in person counts as one extra vote; you can still vote by messenger.
+- **Feasts:** kings and city lords of kingdoms at peace invite their lords. Guests arrive within 6–10 days, the feast lasts 5 days and a tournament is held in the city. A war or a siege breaks it up.
+- **Your own feast:** give one in your own city for 200 gold and food from your stores. More kinds of food make a better table, which gives more relation and renown. Once every 42 days.
+- **At a feast:** talk to a lord to learn who they are faster, raise a cup (three a day), reconcile two feuding lords by persuading both, and marry with 10 less relation.
+- **Feuds:** lords can fall out, for example over land given at a divan, and then vote against each other.
+- New files: `11h-salon-ici.js`, `12s-ziyafet.js`, `17d-ziyafet-ekrani.js`, `assets/Salon_Ici.glb` (source: `blender/salon-ici.py`).
 
 ### 1.99.1
 - The divan now meets twice a year, in spring and in autumn, instead of every 60 days. Each kingdom has its own day in the season. You hear of it 8 days ahead and have 8 days to vote.

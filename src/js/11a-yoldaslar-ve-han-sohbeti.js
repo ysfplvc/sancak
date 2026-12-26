@@ -138,6 +138,13 @@ function kolSarkit(v) {
   v.armR.rotation.set(0.12, 0, -a); v.armL.rotation.set(0.12, 0, a);
   v.foreR.rotation.set(-0.3, 0, a * 0.6); v.foreL.rotation.set(-0.3, 0, -a * 0.6);
 }
+function tacTak(v) { // taç: miğferin çevresinde altın halka ve dişler (2.0.0: salondaki kral da takar)
+  if (!v.head) return;
+  const gm = new THREE.MeshStandardMaterial({ color: 0xd9a92e, metalness: 0.85, roughness: 0.3 }), cr = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.032, 8, 24), gm); ring.rotation.x = Math.PI / 2; cr.add(ring);
+  for (let q = 0; q < 8; q++) { const a = q / 8 * Math.PI * 2, c = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.1, 6), gm); c.position.set(Math.sin(a) * 0.2, 0.06, Math.cos(a) * 0.2); cr.add(c); }
+  cr.position.y = 0.3; if (v.yn) { cr.scale.setScalar(0.62); cr.position.set(0, 0.165, 0.03); } v.head.add(cr);
+}
 function talkPortrait(boxId, spec) {
   try {
     if (!npR) {
@@ -166,12 +173,7 @@ function talkPortrait(boxId, spec) {
       if (spec.full) { v.swordGroup.visible = true; v.sh.visible = v.hasSh; v.bowGroup.visible = !!(spec.pl ? plLook(spec.pl - 1) : cmpEq(spec.cmp)).b; stowGear(v, true, false, true); } // 1.82.0: teçhizat penceresinde silahlar belde ve sırtta
       if (spec.dk) npModel.traverse(o => { if (o.material === mat.team[1] || o.material === mat.teamDark[1]) o.material = mat.bandit; }); // 1.77.0: Kara Sancak kara giyer
       kolSarkit(v);
-      if (spec.crown && v.head) { // taç: miğferin çevresinde altın halka ve dişler
-        const gm = new THREE.MeshStandardMaterial({ color: 0xd9a92e, metalness: 0.85, roughness: 0.3 }), cr = new THREE.Group();
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.032, 8, 24), gm); ring.rotation.x = Math.PI / 2; cr.add(ring);
-        for (let q = 0; q < 8; q++) { const a = q / 8 * Math.PI * 2, c = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.1, 6), gm); c.position.set(Math.sin(a) * 0.2, 0.06, Math.cos(a) * 0.2); cr.add(c); }
-        cr.position.y = 0.3; if (v.yn) { cr.scale.setScalar(0.62); cr.position.set(0, 0.165, 0.03); } v.head.add(cr);
-      }
+      if (spec.crown) tacTak(v);
       npModel.rotation.y = 0.25; npScene.add(npModel); npFor = spec.k;
     }
     cancelAnimationFrame(npRaf);

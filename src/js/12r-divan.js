@@ -50,7 +50,7 @@ function dvnLive(k, it) { // madde hâlâ geçerli mi
 const dvnOps = it => it.ty === 'top' || it.ty === 'sef' ? it.c.length : 2;
 // Lordun bir maddedeki seçeneklere verdiği değer (en yükseği oyudur)
 function dvnScore(k, L, it) {
-  const W = worldState, p = perOf(L), h = homeOf(L), poor = !estOf(L).length, loyal = dvnLoyal(k, L), sl = it.by >= 1000 ? it.by - 1000 : -1, fr = sl >= 0 ? lrel(sl, L.id) * 0.35 : 0;
+  const W = worldState, p = perOf(L), h = homeOf(L), poor = !estOf(L).length, loyal = dvnLoyal(k, L), sl = it.by >= 1000 ? it.by - 1000 : -1, fr = sl >= 0 ? lrel(sl, L.id) * 0.35 : it.by >= 0 && zyPair(L.id, it.by) ? -14 : 0; // 2.0.0: küs olduğu lordun isteğine karşı çıkar
   const P = a => a[p] || 0, near = o => h && kingdomSeats(o).some(s => Math.hypot(s.x - h.x, s.z - h.z) < 260) ? 1 : 0;
   if (it.ty === 'sav') {
     const T = dvnTen(k, it.o), w = tenWhy(T), pk0 = k ? kingdomPower(k) : realmPower(), po = Math.max(1, kingdomPower(it.o));
@@ -71,7 +71,7 @@ function dvnScore(k, L, it) {
       if (id === L.id) return 70;
       if (id >= 1000) { const a = id - 1000; return lrel(a, L.id) * 0.8 - 6 + (fiefsOf(a).length ? 0 : 8) + (who === id ? P({ onurlu: 26, hirsli: 14, acgozlu: 8 }) : 0) + Math.min(20, PL(a).vm || 0) * 0.5; }
       const O = lordById(id); if (!O) return -99;
-      return (estOf(O).length ? -4 : P({ onurlu: 16, hirsli: 2, acgozlu: 5 })) + (who === id ? P({ onurlu: 26, hirsli: 14, acgozlu: 8 }) : 0) + (p === 'hirsli' ? (O.power || 0) / 22 : p === 'acgozlu' ? Math.min(14, (O.g || 0) / 70) : 0) + Math.min(12, (O.mr || 0)) + (it.by >= 1000 && it.c[0] === id ? fr : 0);
+      return (zyPair(L.id, id) ? -24 : 0) + (estOf(O).length ? -4 : P({ onurlu: 16, hirsli: 2, acgozlu: 5 })) + (who === id ? P({ onurlu: 26, hirsli: 14, acgozlu: 8 }) : 0) + (p === 'hirsli' ? (O.power || 0) / 22 : p === 'acgozlu' ? Math.min(14, (O.g || 0) / 70) : 0) + Math.min(12, (O.mr || 0)) + (it.by >= 1000 && it.c[0] === id ? fr : 0);
     });
   }
   if (it.ty === 'sef') return it.c.map((id, i) => { const s = setlOf(id), def = seatDef(s), d = h ? Math.hypot(h.x - s.x, h.z - s.z) : 300; return (s.type === 'city' ? P({ hirsli: 16, acgozlu: 13, onurlu: 2 }) : 0) - def / (p === 'onurlu' ? 45 : 75) - d / 60 + (i === 0 ? fr : 0); });
@@ -155,6 +155,7 @@ function dvnApply(k, it, i, ks) {
       const L = lordById(id); if (!L || L.k !== k) return 'Toprağı isteyen lord artık burada değil.';
       if (!k) { const e = giveVil(ks, s, L); if (e) return e; }
       else { s.bey = L.id; const h = homeOf(L); if (h && (isSeat(s) || !SETTLEMENTS.some(x => x.id === L.home && x.owner === k))) L.home = h.id; addKr(L, isSeat(s) ? 14 : 8); L.mr = r2((L.mr || 0) / 2); }
+      const riv = it.c.find((q, j) => j !== i && q >= 0 && q < 1000 && it.vt.some(v => v[0] === q)); if (riv !== undefined && Math.random() < 0.4) zyKus(riv, id, `${yerAd(s)} yüzünden`); // 2.0.0: toprağı kaptıran küser
       if (it.by >= 1000) addRel(it.by - 1000, L.id, 10); // toprağı ona sen istedin
     }
     return `${yerAd(s)} ${dvnAd(id)} adlı lorda verildi.`;
@@ -317,7 +318,7 @@ function dvnAct(slot, act) {
   if (a === 'o') { // üyenin oyu: madde, seçenek, nüfuz basamağı
     const it = S.it[+x[1]], o = +x[2], I = DVN_INF[+x[3]] || DVN_INF[0]; if (S.ph !== 'oy' || !it || it.r || it.pv[slot] || !dvnMem(k).includes(slot) || !(o >= 0 && o < dvnOps(it))) return;
     if ((ps.inf || 0) < I[0]) return ev(['k', `🔷 Nüfuz yetmiyor (${I[0]} gerekir).`]);
-    ps.inf = r2((ps.inf || 0) - I[0]); it.pv[slot] = [o, I[1]]; return dvnStep(S);
+    ps.inf = r2((ps.inf || 0) - I[0]); it.pv[slot] = [o, I[1] + (dvnHere(slot, k) ? 1 : 0)]; return dvnStep(S);
   }
   if (k || slot !== dvnKing(0)) return;
   if (a === 't' && S.ph === 'sec') { // kral gündemi seçti

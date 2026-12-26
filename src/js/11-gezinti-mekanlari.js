@@ -141,6 +141,7 @@ function buildWalkVenues(city) {
     if (side === 'z') torch(v.ex + 1.9, v.z + Math.sign(v.ez - v.z) * (v.hz + 0.45));
     else torch(v.x + Math.sign(v.ex - v.x) * (v.hx + 0.45), v.ez - 1.9);
   }
+  { const v = salVenue(city); if (v) walkVenues.push(v); } // 2.0.0: iç hisarın kapısı (salon)
   torch(-3.8, SG.WZ + SG.WT + 5.0); torch(3.8, SG.WZ + SG.WT + 5.0); // kapı meydanı
   gbFresh('walkVen' + (city ? 'T' : 'C')); // 1.64.0: taşınan mekânlar eski yerinde çizilmesin
   const g = B.build('walkVen' + (city ? 'T' : 'C'), k => k === 'sand' ? (mat.sandA || (mat.sandA = new THREE.MeshStandardMaterial({ color: 0xc8a468, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }))) : mat[k]);
@@ -253,6 +254,8 @@ const VENUE_PPL = {
   market: { n: 'Pazarcı', t: 'civ', seed: 6, say: ['Taze erzak, sağlam at, ucuz mal! Gel bak, komutan.', 'Pazarlık serbest, ama bugün fiyatlar iyi.'] },
   tavern: { n: 'Hancı', t: 'civb', seed: 2, say: ['Hoş geldin! Ateş sıcak, çorba kaynıyor.', 'Yorgun görünüyorsun komutan; bir kupa ister misin?'] },
   innmerc: { n: 'Paralı Asker', t: 'inf3', seed: 3, mrc: 1, say: ['Kılıcımız keskin, kesemiz boş. Altını göster, sancağının altına girelim komutan.'] },
+  kahya: { n: 'Saray Kâhyası', t: 'civ', seed: 17, say: ['Salona hoş geldin, komutan. Kiminle görüşmek istersin?', 'Buradaki herkesi tanırım. Sor, söyleyeyim.'] }, // 2.0.0
+  ziyafet: { n: 'Saray Kâhyası', t: 'civ', seed: 17, say: ['Konuklarımız gelecekse sofra dolu olmalı, efendim.', 'Yemek çeşidi ne kadar çoksa ziyafet o kadar konuşulur.'] },
   guild: { n: 'Lonca Kâhyası', t: 'civ', seed: 13, say: ['Lonca iş bilene iş verir. Kontrat mı arıyorsun?'] },
   arena: { n: 'Arena Ustası', t: 'inf2', seed: 5, say: ['Tahta kılıç da acıtır, ama kimse ölmez. Hazır mısın?'] }
 };
@@ -270,7 +273,7 @@ const ARENA_PRIZE = { solo1: 0, solo3: 0, coopTeam: 0, coopPvp: 0, tour1: 0, tou
 const prizeTxt = k => ARENA_PRIZE[k] ? `Ödül: ${ARENA_PRIZE[k]}🪙 + ` : "Ödül: ";
 function renderVenue() {
   const m = $('venueModal'); if (!m || !venueOpen) return;
-  const v = venueOpen === 'innmerc' ? { id: 'innmerc', ic: '🗡️', n: 'Paralı Askerler' } : walkVenues.find(q => q.id === venueOpen); if (!v) return closeVenue();
+  const v = venueOpen === 'innmerc' ? { id: 'innmerc', ic: '🗡️', n: 'Paralı Askerler' } : SAL_VEN[venueOpen] || walkVenues.find(q => q.id === venueOpen); if (!v) return closeVenue();
   const sl = mySlot(), ps = PL(sl), p = worldState.parties[sl], eq = ps.eq || {}, up = ps.upg || {}, city = !!SG.city;
   const row = (title, note, btn) => `<div class="list-row"><div class="rh"><span><b>${title}</b>${note ? `<br><small style="opacity:.85">${note}</small>` : ''}</span>${btn}</div></div>`;
   const bt = (lab, act, arg, cls = 'btn xs primary', off = false) => off ? `<span style="opacity:.8;font-size:11px">${lab}</span>` : `<button class="${cls}" onclick="venueDo('${act}','${arg}')">${lab}</button>`;
@@ -338,8 +341,9 @@ function renderVenue() {
     h += row('🛡️ Grup talimi (sen + 2 muhafız, 3 gladyatöre karşı)', `${prizeTxt("solo3")}silah ustalığı`, bt('Başla', 'arena', 'solo3'));
     h += row(`🤝 Co-op düello: ${names[0]} ↔ ${names[1] || 'Müttefik'}`, `İki oyuncu karşı karşıya. ${ARENA_PRIZE.coopPvp ? "Kazanana " + ARENA_PRIZE.coopPvp + "🪙" : "Kazanan silah ustalığı alır"}`, bt(coop ? 'Düelloyu başlat' : '2P co-op gerekir', 'arena', 'coopPvp', 'btn xs info', !coop));
     h += row('👑 Co-op turnuva (2 oyuncu, 4 şampiyona karşı)', `${ARENA_PRIZE.coopTeam ? "Kişi başı " + ARENA_PRIZE.coopTeam + "🪙 + " : ""}Silah ustalığı kazanılır`, bt(coop ? 'Turnuvaya gir' : '2P co-op gerekir', 'arena', 'coopTeam', 'btn xs info', !coop));
-  } else if (v.koy) [sub, h] = koyVenueHtml(v.id, sl, ps, row, bt); // 1.86.0: muhtar, köy tüccarı, gönüllüler
-  if (!v.koy) h = casRow(v.id, sl, row, bt) + yoRow(v.id, sl, row, bt) + h; // 1.97.0
+  } else if (SAL_VEN[v.id]) [sub, h] = salVenHtml(v.id, sl, ps, row, bt); // 2.0.0: kâhya ve ziyafet hazırlığı
+  else if (v.koy) [sub, h] = koyVenueHtml(v.id, sl, ps, row, bt); // 1.86.0: muhtar, köy tüccarı, gönüllüler
+  if (!v.koy && !SAL_VEN[v.id]) h = casRow(v.id, sl, row, bt) + yoRow(v.id, sl, row, bt) + h; // 1.97.0
   renderNpc();
   const P = VENUE_PPL[v.id] || { n: v.n, say: [''] };
   $('venTitle').textContent = v.n; $('venFace').textContent = v.ic; $('venWho').textContent = P.n; $('venSayWho').textContent = P.n + ':';
@@ -357,6 +361,8 @@ window.venueDo = venueDo;
 function venueAct(slot, act, arg) {
   if (act === 'story') { if (gameState === 'battle' && siegeState.walk) stVenue(slot, String(arg).replace('!', ''), String(arg).endsWith('!')); return; } // 1.68.0
   if (act === 'inn') { if (gameState === 'battle' && siegeState.walk) innAct(slot, arg); return; } // 1.50.0: hana gir / çık / otur
+  if (act === 'sal') { if (gameState === 'battle' && siegeState.walk && !siegeState.koy) innAct(slot, arg, IN_S); return; } // 2.0.0: salona gir / çık / otur
+  if (act === 'zy') return zyAct(slot, String(arg)); // 2.0.0: ziyafet
   if (act === 'kv') { if (gameState === 'battle' && siegeState.koy) koyVenueAct(slot, arg); return; } // 1.86.0: köydeki kişilerle işlem
   const S = siegeState; if (gameState !== 'battle' || !S.walk || S.arena && act !== 'x') return;
   const ps = PL(slot), p = worldState.parties[slot], enc = worldState.activeEncounter || {}, s = SETTLEMENTS.find(x => x.id === enc.targetId);

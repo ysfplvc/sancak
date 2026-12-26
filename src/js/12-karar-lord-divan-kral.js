@@ -384,12 +384,13 @@ function startLordFight(slot, L) {
 }
 function handleTalk(slot, kd, id, a) {
   const ps = PL(slot), p = worldState.parties[slot];
-  if (!p || ps.captive > 0 || worldState.pending || gameState !== 'world') return;
+  if (!p || ps.captive > 0 || worldState.pending || gameState !== 'world' && !salTalkOk(slot, kd, a)) return; // 2.0.0: salonda da konuşulur
   const say = m => talkSay(slot, kd, id, m);
   if (kd === 'B') return hbSend(slot, id, a, m => slot === mySlot() ? showToast(m) : ev(['k', m])); // 1.95.0: haberci
   if (a === 'hi') { // 1.95.0: konuşma açıldı: tanışılır
     const T = kd === 'K' ? kingSeat(id) : lordById(id); if (T && (Math.hypot(p.x - T.x, p.z - T.z) < 45 || kd === 'P')) knAdd(slot, kd === 'K' ? KING_ID(id) : id, 0); return;
   }
+  if (zyTalk(slot, kd, id, a, say)) return; // 2.0.0: ziyafet
   if (a === 'marry' && (kd === 'L' || kd === 'K')) return doMarry(slot, kd, id, say); // 1.55.0: evlilik
   if (a === 'story') return stTalk(slot, kd, id, say); // 1.68.0: hikâye konuşması
   if (a === 'tok' || a === 'tno') { const had = ps.tOf && ps.tOf.o, e = answerTask(slot, a === 'tok'); return had && say(e || (a === 'tok' ? '“Sana güveniyorum. Yolun açık olsun.”' : '“Sen bilirsin. Kararını değiştirirsen buradayım.”')); } // 1.89.0
@@ -420,7 +421,7 @@ function handleTalk(slot, kd, id, a) {
     const kan = bloody(slot) && !own, d = kan ? 1 : own || liege ? 4 : 3; // 1.95.0: kanlı gelene soğuk davranır
     addRel(slot, L.id, d); knAdd(slot, L.id, 2);
     const t = SETTLEMENTS.find(s => s.id === L.tgt);
-    const cp = campOf(L), doing = cp ? (cp.c === L.id ? `Kral seferine komuta ediyorum; hedefimiz ${setlOf(cp.sid).name}.` : 'Kral seferindeyim, komutanın ardından yürüyoruz.') : L.st === 'siege' && t ? `${t.name} kuşatmasındayım.` : L.st === 'march' && t ? `${t.name} üstüne yürüyorum.` : L.st === 'raid' && t ? `${t.name} köyüne akın edeceğim.` : L.st === 'chase' ? 'Bir düşmanın peşindeyim.' : L.st === 'rec' ? 'Köylerden orduma gönüllü topluyorum.' : L.k < 0 ? 'Kimsenin adamı değilim; kesem dolana kadar dolaşıyorum.' : L.army ? 'Ordunda, emrindeyim.' : 'Topraklarımı dolaşıyorum.';
+    const cp = campOf(L), doing = L.zy && L.st === 'zy' ? (L.inS ? 'Bugün savaş konuşmayalım; sofra güzel.' : 'Ziyafete gidiyorum.') : cp ? (cp.c === L.id ? `Kral seferine komuta ediyorum; hedefimiz ${setlOf(cp.sid).name}.` : 'Kral seferindeyim, komutanın ardından yürüyoruz.') : L.st === 'siege' && t ? `${t.name} kuşatmasındayım.` : L.st === 'march' && t ? `${t.name} üstüne yürüyorum.` : L.st === 'raid' && t ? `${t.name} köyüne akın edeceğim.` : L.st === 'chase' ? 'Bir düşmanın peşindeyim.' : L.st === 'rec' ? 'Köylerden orduma gönüllü topluyorum.' : L.k < 0 ? 'Kimsenin adamı değilim; kesem dolana kadar dolaşıyorum.' : L.army ? 'Ordunda, emrindeyim.' : 'Topraklarımı dolaşıyorum.';
     // 1.33: kendi lordun kendi krallığının (senin) savaşlarını bilir
     const wars = AI_KS.filter(o => atWar(L.k, o)).map(o => KINGDOMS[o].n);
     let news = '';

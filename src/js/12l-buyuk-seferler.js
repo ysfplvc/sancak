@@ -216,7 +216,7 @@ const campCmd = C => C.c >= 1000 ? { n: names[C.c - 1000], pl: C.c - 1000 } : lo
 const campMates = (L, r = 40) => { const C = campOf(L); return !C || C.c >= 1000 ? [L] : C.l.map(lordById).filter(o => o && !o.dead && Math.hypot(o.x - L.x, o.z - L.z) < r); };
 const campPow = L => L.sfr ? campMates(L).reduce((a, o) => a + (o.power || 0), 0) : L.power;
 const seatDef = s => garPow(s) * 1.2 + worldState.lords.reduce((a, o) => a + (o.inS === s.id + 1 && !o.dead ? o.power : 0), 0);
-const campFree = L => !L.dead && !L.pr && !L.cu && !L.army && !L.sfr && !L.inv && !L.akn && L.id !== KARA_BEY && !['siege', 'raid', 'flee', 'chase'].includes(L.st) && partyCount(L) >= 9;
+const campFree = L => !L.dead && !L.pr && !L.cu && !L.army && !L.sfr && !L.inv && !L.zy && !L.akn && L.id !== KARA_BEY && !['siege', 'raid', 'flee', 'chase'].includes(L.st) && partyCount(L) >= 9;
 // Hedef adayları: yakın, zayıf savunulan ve değerli yerler öne geçer
 function campTargets(k) {
   const own = kingdomSeats(k), tg = (dvnInit().tg || [])[k]; if (!own.length) return [];

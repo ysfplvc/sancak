@@ -69,6 +69,7 @@ function stepLords(dt) {
     }
     if (L.cu) { stepCu(L, dt); continue; } // 1.83.0: yoldaş birliği
     if (L.inv && stepInv(L, dt)) continue; // 1.95.0: davete geliyor
+    if (L.zy && stepZy(L, dt)) continue; // 2.0.0: ziyafete gidiyor
     if (L.sfr) { L.power = calcRosterPower(L.roster, 75); L.calm = Math.max(0, (L.calm || 0) - dt); stepCampLord(L, dt); continue; } // 1.94.0: kral seferi
     if (L.k < 0) { stepIndep(L, dt); continue; } // 1.81.0: bağımsız lord
     let home = SETTLEMENTS.find(s => s.id === L.home && s.owner === L.k);

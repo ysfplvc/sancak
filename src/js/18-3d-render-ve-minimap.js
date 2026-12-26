@@ -242,7 +242,7 @@ function poseSoldier(v, u, dt, yaw) {
   const rngOn = !!u.rangedMode;
   // 1.36: vatandaş silahsız; 1.36.6: dik merdivendeyken ve gezintideki komutanda silahlar kında/sırtta, yay kuşanınca kılıç belde ve kalkan sırtta
   const climbing = !!(u.climb || u.clb || u.tl) && !u.mounted && !u.dead;
-  const stowAll = climbing || (u.player >= 0 && siegeState.walk && !u.dead && !u.arena), bare = v.civ || stowAll; // bare: eller boş (kollar serbest sallanır)
+  const stowAll = climbing || v.sal || (u.player >= 0 && siegeState.walk && !u.dead && !u.arena), bare = v.civ || stowAll; // bare: eller boş (kollar serbest sallanır)
   if (!u.dead) stowGear(v, stowAll || rngOn, stowAll || rngOn || !!u.shOff, stowAll || !rngOn); // ölünce silah olduğu yerde kalır
   v.bowGroup.visible = !v.civ && (rngOn || u.role === 'rng');
   v.swordGroup.visible = !v.civ;
@@ -261,7 +261,7 @@ function poseSoldier(v, u, dt, yaw) {
   v.wasM = mounted;
   let fallY = 0;
   if (v.fallH > 0) { v.fallV = (v.fallV || 0) + 14 * dt; v.fallH = Math.max(0, v.fallH - v.fallV * dt); fallY = v.fallH; if (!v.fallH) v.fallV = 0; }
-  const run = mounted ? 0 : Math.min(1, v.spd / 4.5), still = mounted ? 0 : 1 - Math.min(1, v.spd / 1.6), gait = mounted ? 0 : Math.min(1, v.spd / 3);
+  const run = mounted ? 0 : Math.min(1, v.spd / 4.5), still = (mounted ? 0 : 1 - Math.min(1, v.spd / 1.6)) * (v.civ || v.sal ? 0.3 : 1), /* 2.0.0: sivil ve salondaki lord dövüş duruşunda beklemez */ gait = mounted ? 0 : Math.min(1, v.spd / 3);
 
   // Sağ kol ve gövde: hazır duruştan saldırı karelerine
   const lance = v.spear && mounted, shOn = v.hasSh && !v.shDrop && !v.stSh, spr = v.spear && !u.rout && !rngOn && !v.stSw,
@@ -972,15 +972,16 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
     if (pLk && u.arena) { if (siegeState.arena && siegeState.arena.sub === 'talim') pLk.wk = 'w1'; pLk.k = pLk.k || 'k1'; } // 1.76.0: arena tahta kalkanı ödünç verir
     const root = getView(key, () => {
       AS.kara = u.inn && u.troopKey === 'inf3' ? 2 : 0; // 1.81.0: handaki paralı asker koyu deri giyer
-      const r = makeSoldier(u.team, !!pLk, u.owner, u.troopKey, u.cmp ? cmpSeed(u.cmp - 1) : u.id, pLk ? pLk.wk : '', !pLk && u.team === 0 ? walkKingdom : 0, pLk); AS.kara = 0;
+      const sp = salSpec(u), r = sp ? salSoldier(sp) : makeSoldier(u.team, !!pLk, u.owner, u.troopKey, u.cmp ? cmpSeed(u.cmp - 1) : u.id, pLk ? pLk.wk : '', !pLk && u.team === 0 ? walkKingdom : 0, pLk); AS.kara = 0;
       if (u.player >= 0 && u.id !== myId) r.add(nameSprite(names[u.player] || 'Müttefik'));
       else if (u.boss) { r.add(nameSprite('👑 ' + (u.bossName || bossName || 'Komutan'))); r.scale.setScalar(1.08); }
       else if (u.cmp) r.add(nameSprite(cmpTag(u))); // 1.57.0: yoldaşın adı başının üstünde
-      const tg = innTag(u); if (tg) { const s = nameSprite(tg); s.position.y = u.sit ? 1.95 : 2.25; s.scale.multiplyScalar(0.75); r.add(s); } // 1.50.0
+      const tg = innTag(u); if (tg) { const s = nameSprite(tg); s.position.y = u.sit ? 1.95 : 2.25; s.scale.multiplyScalar(0.75); r.add(s); r.userData.nt = s; } // 1.50.0
       return r;
     }, pLk ? pLk.w + pLk.k + pLk.a + pLk.b + pLk.wk : undefined);
-    if (siegeState.walk) { root.visible = innIn(u) === innView && !(innView && u.id !== myId && Math.hypot(u.x - camera.position.x, u.z - camera.position.z) < 0.8); if (!root.visible) continue; } // 1.50.0: içerisi ve dışarısı birbirini görmez
+    if (siegeState.walk) { root.visible = innSeen(u) && !(innView && u.id !== myId && Math.hypot(u.x - camera.position.x, u.z - camera.position.z) < 0.8); if (!root.visible) continue; } // 1.50.0: içerisi ve dışarısı birbirini görmez
     const v = root.userData;
+    if (v.nt && innView && innD === IN_S) v.nt.visible = salTagOn(u); // kalabalık salonda uzaktaki adlar gizlenir
     if (u.carry && !v.sack) { v.sack = mesh(SPH(0.3), mat.thatch, 0, 1.52, -0.3); v.sack.scale.set(1.15, 0.8, 1.35); if (v.yn) { v.sack.scale.set(0.8, 0.95, 0.62); v.sack.position.set(0, 1.3, -0.26); } root.add(v.sack); } // 1.36.10: hamalın sırtındaki çuval
     let x = u.x, z = u.z, y = H(x, z) + (u.yOffset || 0), yaw = u.yaw;
     if (u.mounted) {

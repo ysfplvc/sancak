@@ -284,7 +284,7 @@ function renderBattleMap() {
   const ms = mySlot();
   const COL = { inf: '#63b3ed', rng: '#68d391', cav: '#f6e05e' };
   for (const u of myBattleUnits()) {
-    if (u.dead || (u.player < 0 && innIn(u) !== innView)) continue;
+    if (u.dead || (u.player < 0 && !innSeen(u))) continue;
     const [mx, my] = toM(u.x, u.z);
     if (u.boss) { ctx.fillStyle = '#fc8181'; ctx.strokeStyle = '#f6e05e'; ctx.lineWidth = 2; ctx.fillRect(mx - 4, my - 4, 8, 8); ctx.strokeRect(mx - 4, my - 4, 8, 8); continue; }
     if (u.rout) ctx.fillStyle = 'rgba(203,213,224,.45)'; // 1.3: kaçanlar soluk
@@ -533,7 +533,7 @@ function renderTalk() {
     title = `🛡️ ${L.n}`; { const ld = landsOf(L).map(s => s.name).join(', '), vl = vilLands(L).length; role = `${L.k < 0 ? 'Bağımsız lord' : `Lord · ${KINGDOMS[L.k].n}`}${ld ? ` · ${ld} beyi` : ''}${vl ? ` · ${vl} köyü var` : ld || L.k < 0 ? '' : ' · toprağı yok'}${L.k > 0 && lordKr(L) <= SULK_KR ? ' · 😠 kralına küskün' : ''}${knLvl(ms, L.id) >= 3 ? ' · ' + perTag(L) : ''}`; }
     info = [['Krallık', `<span style="color:${txCol(ownerCol(L.k))}">${KINGDOMS[L.k].n}</span>`], ['Asker', L.count !== undefined ? L.count : partyCount(L)], ...(L.k === 0 ? [['Güç', '⚡' + L.power]] : []),
       ['İlişki', `<span style="color:${r < 0 ? 'var(--kir)' : r > 0 ? 'var(--green)' : 'inherit'}">${r > 0 ? '+' : ''}${r}</span>`], ...(bloody(ms) ? [['Görünüşün', '🩸 Kanlı']] : [])];
-    text = '“' + (isNemesis(L) ? 'Demek Yeşilova\'dan bir kişi sağ çıkmış. Bu hatayı bugün düzeltirim!' : hostile ? sur ? 'Surlarımın ardındayım. Ne diyeceksen oradan söyle!' : 'Yolumdan çekil, yoksa kılıçlarımız konuşur!' : bloody(ms) && !own ? 'Üstün başın kan içinde… Kısa keselim, ne istiyorsun?' : r >= 30 ? 'Hoş geldin dostum. Ne var ne yok?' : r < 0 ? 'Seni pek sevmem ama dinliyorum. Söyle.' : 'Selam komutan. Ne istiyorsun?') + '”';
+    text = '“' + (zyOn(ms) && !hostile ? r >= 0 ? 'Ziyafete hoş geldin! Gel, otur yanıma.' : 'Bu sofrada kılıç konuşmaz. Dinliyorum.' : isNemesis(L) ? 'Demek Yeşilova\'dan bir kişi sağ çıkmış. Bu hatayı bugün düzeltirim!' : hostile ? sur ? 'Surlarımın ardındayım. Ne diyeceksen oradan söyle!' : 'Yolumdan çekil, yoksa kılıçlarımız konuşur!' : bloody(ms) && !own ? 'Üstün başın kan içinde… Kısa keselim, ne istiyorsun?' : r >= 30 ? 'Hoş geldin dostum. Ne var ne yok?' : r < 0 ? 'Seni pek sevmem ama dinliyorum. Söyle.' : 'Selam komutan. Ne istiyorsun?') + '”';
     const gl = donGoldLeft(ms, L), tl = donTroopLeft(ms, L); // 1.81.0: bağış
     if (!hostile && talkUI.don) {
       btn.push(['🪙 Altın bağışla', 'dg', false, '', gl <= 0 ? { no: '“Bugün yeterince cömert davrandın. Yarın yine konuşuruz.”' } : ps.gold < DON_GOLD ? { no: `“${DON_GOLD} dinardan azı askerlerime yetmez; kesen de hafif görünüyor.”` } : { q: `“${DON_GOLD} dinar askerlerimin karnını doyurur. Bunu unutmam.”`, y: '🪙 Ver' }]);
@@ -602,6 +602,10 @@ function renderTalk() {
   }
   if (talkUI.kd === 'L') { const L = worldState.lords.find(l => l.id === talkUI.id); if (L && L.inS && p.inS !== L.inS) for (let i = btn.length - 1; i >= 0; i--) if (btn[i][1] === 'attack') btn.splice(i, 1); }
   { const sl = stTalkLab(talkUI.kd, talkUI.id, ms); if (sl && !talkUI.don) btn.unshift([sl, 'story', false, 'btn primary']); } // 1.68.0: hikâye
+  if ((talkUI.kd === 'L' || talkUI.kd === 'K') && salHas(ms)) { // 2.0.0: salonda kılıç çekilmez; ziyafette kadeh ve barıştırma
+    for (let i = btn.length - 1; i >= 0; i--) if (SAL_NO.test(btn[i][1])) btn.splice(i, 1);
+    if (!talkUI.don) { btn.splice(1, 0, ...zyBtns(ms, talkUI.kd, talkUI.id)); if (talkUI.kd === 'L') text += zyFoeTxt(ms, talkUI.id); }
+  }
   { // 1.89.0: açık görev teklifi ve bedelini karşı tarafın söylediği seçimler
     const gk = { L: 'L', K: 'K' }[talkUI.kd] || (talkUI.kd === 'M' ? (SETTLEMENTS.find(s => s.id === talkUI.id) || {}).type === 'village' ? 'v' : 's' : ''), D = talkUI.of;
     const ikId = talkUI.kd === 'K' ? KING_ID(talkUI.id) : talkUI.id;

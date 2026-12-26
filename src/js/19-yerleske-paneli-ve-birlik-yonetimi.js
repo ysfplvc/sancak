@@ -432,7 +432,8 @@ function updateSettlementPanel(s) {
     }
     // 1.51.0: yerleşkenin sahibiyle görüşme — kralın oturduğu yerde kral, öbürlerinde yerin lordu
     const kk = kingAt(s), so = seatLord(s);
-    if (kk) addAct(`👑 Kral ile görüşme talep et (${KINGS[kk].n})`, 0, false, () => openTalk('K', kk), 'btn primary sm');
+    if (kk && enterOk) addAct(`👑 Kralın huzuruna çık (${KINGS[kk].n})`, 0, false, () => innGoFrom(s, IN_S), 'btn primary sm'); // 2.0.0: kral salonunda, yanına gidilerek görüşülür
+    else if (kk) addAct(`👑 Kral ile görüşme talep et (${KINGS[kk].n})`, 0, false, () => openTalk('K', kk), 'btn primary sm');
     else if (so && so.crown) { const ks = kingSeat(so.crown); addAct(`👑 Kral ile görüşme talep et (${so.n} burada değil${ks ? ` · sarayı ${ks.name}` : ''})`, 0, true, () => { }); }
     else if (so && so.L && lordsIn.includes(so.L)) { if (!inside && enterOk) addAct(`💬 ${so.L.n} ile görüşme talep et`, 0, false, () => openTalk('L', so.L.id)); } // içerideyse ya da kapılar kapalıysa düğmesi yukarıda
     else if (so && so.L) addAct(`💬 ${so.L.n} ile görüşme talep et (${so.L.dead ? 'ordusu dağıldı, toparlanıyor' : 'şu an burada değil'})`, 0, true, () => { });
@@ -461,6 +462,11 @@ function updateSettlementPanel(s) {
     if (seat) addAct(`🎖️ Subaşı (${s.sb ? s.sb.n : 'garnizona asker toplar'})`, 0, false, go('sub'), 'btn primary sm');
   }
   if (mktOk) addAct('⚖️ Pazar', 0, false, go('trade'), 'btn primary sm');
+  if (enterOk && seat) { // 2.0.0: salon ve ziyafet
+    const F = zyAt(s), D = salDvn(s), dv = D && (dvnKing(D.k) === ms || dvnMem(D.k).includes(ms));
+    if (dv || !(s.owner > 0 && kingAt(s)) || F && F.ph === 'var') addAct(dv ? '🏰 Salon (divan toplandı)' : F && F.ph === 'var' ? '🏰 Salon (ziyafet sürüyor)' : '🏰 Salon', 0, false, () => innGoFrom(s, IN_S), 'btn primary sm');
+    if (zyMine(ms, s)) addAct(F && F.h === 1000 + ms ? '🍷 Ziyafetin' : '🍷 Ziyafet ver', 0, false, () => openZy(s.id), 'btn primary sm');
+  }
   if (enterOk && seat) addAct('🍺 Han', 0, false, () => innGoFrom(s), 'btn primary sm');
   else if (enterOk) addAct(`🍗 Köy ziyafeti (${pr(40)}🪙)`, pr(40), false, () => sendSettleAction(s.id, 'feast'));
   if (tradeOk) addAct(`🐫 Kervanlar (${myCvs.length}/${PCARAVAN_MAX} kervan)`, 0, false, go('cv'), 'btn primary sm');
