@@ -357,7 +357,7 @@ function updateSettlementPanel(s) {
   const fiefTag = s.fief ? (s.fief === ms + 1 ? ' · 🌾 TIMARIN' : ` · 🌾 ${names[s.fief - 1]} tımarı`) : '';
   if (!seat) $('settleType').textContent = `KÖY · ${vilSeat(s) ? vilSeat(s).name + ' · ' : ''}${kn}` + fiefTag + lt;
   else if (s.owner === 0) $('settleType').textContent = (s.type === 'city' ? 'SANCAK ŞEHRİ (BİZİM)' : 'SANCAK KALESİ (BİZİM)') + lt;
-  else $('settleType').textContent = `${s.type === 'city' ? 'ŞEHİR' : 'KALE'} · ${kn}` + (ps.sworn === s.owner ? ' (hükümdarın)' : canEnter(ms, s) || s.bs ? ' (tarafsız)' : ' (düşmanca)') + fiefTag + lt;
+  else $('settleType').textContent = `${s.type === 'city' ? 'ŞEHİR' : 'KALE'} · ${kn}` + (ps.sworn === s.owner ? ' (hükümdarın)' : rbAl(s.owner) ? ' (dost)' : canEnter(ms, s) || s.bs ? ' (tarafsız)' : ' (düşmanca)') + fiefTag + lt;
   const recBlock = recruitBlock(s);
   $('settleSub').textContent = s.raid > 0 ? 'Köy yağmalandı; bir süre gönüllü çıkmayacak.'
     : '';
@@ -434,7 +434,7 @@ function updateSettlementPanel(s) {
     const kk = kingAt(s), so = seatLord(s);
     if (kk && enterOk) addAct(`👑 Kralın huzuruna çık (${KINGS[kk].n})`, 0, false, () => innGoFrom(s, IN_S), 'btn primary sm'); // 2.0.0: kral salonunda, yanına gidilerek görüşülür
     else if (kk) addAct(`👑 Kral ile görüşme talep et (${KINGS[kk].n})`, 0, false, () => openTalk('K', kk), 'btn primary sm');
-    else if (so && so.crown) { const ks = kingSeat(so.crown); addAct(`👑 Kral ile görüşme talep et (${so.n} burada değil${ks ? ` · sarayı ${ks.name}` : ''})`, 0, true, () => { }); }
+    else if (so && so.crown && so.crown !== RB && !tkHz(so.crown)) { const ks = kingSeat(so.crown); addAct(`👑 Kral ile görüşme talep et (${so.n} burada değil${ks ? ` · sarayı ${ks.name}` : ''})`, 0, true, () => { }); }
     else if (so && so.L && lordsIn.includes(so.L)) { if (!inside && enterOk) addAct(`💬 ${so.L.n} ile görüşme talep et`, 0, false, () => openTalk('L', so.L.id)); } // içerideyse ya da kapılar kapalıysa düğmesi yukarıda
     else if (so && so.L) addAct(`💬 ${so.L.n} ile görüşme talep et (${so.L.dead ? 'ordusu dağıldı, toparlanıyor' : 'şu an burada değil'})`, 0, true, () => { });
   }
@@ -444,12 +444,12 @@ function updateSettlementPanel(s) {
       addAct(`📜 Sözleşmeyi yenile (${gunTxt(ps.mercT)} kaldı)`, 0, ps.mercT > 300, () => sendSettleAction(s.id, 'merc'));
       addAct('✖️ Sözleşmeyi bitir', 0, false, () => sendSettleAction(s.id, 'merc_end'));
     } else if (ps.merc === s.owner) addAct('✖️ Sözleşmeyi bitir', 0, false, () => sendSettleAction(s.id, 'merc_end'));
-    else if (!ps.merc && enterOk) {
+    else if (!ps.merc && enterOk && s.owner !== RB && tkA().s !== ms) {
       const ok = clanRen() >= MERC_RENOWN;
       addAct(ok ? `📜 ${kn} için paralı asker ol (${mercWage(worldState.parties[ms])}🪙 / gün)` : `📜 Paralı askerlik (${MERC_RENOWN} ün gerekir)`, 0, !ok, () => sendSettleAction(s.id, 'merc'));
     }
     if (playerCanSiege(ms, s.owner)) addAct('⚔️ Kuşat', 0, false, () => {
-      onay(`${kn} ile savaşa girilecek. Lordları sana ve Sancak'ın yerlerine saldıracak. Emin misin?`, () => openSiegeChoice(s), { t: '⚔️ Kuşatma', y: 'Kuşat', d: 1 });
+      onay(`${tkHz(s.owner) ? 'Tahta çıkardığın hükümdara ihanet etmiş olursun! ' : tkOn(s.owner) && rbS() && rbS().tr ? 'Ateşkes bozulacak. ' : ''}${kn} ile savaşa girilecek. Lordları sana ve Sancak'ın yerlerine saldıracak. Emin misin?`, () => openSiegeChoice(s), { t: '⚔️ Kuşatma', y: 'Kuşat', d: 1 });
     }, 'btn danger sm');
   }
   // 1.51.0: ticaret, kervan ve işletme düğmeleri yalnız kendi sayfasını açar
@@ -670,7 +670,8 @@ function handleSettlementAction(slot, settleId, action) {
   if (action === 'merc' && ps.sworn) return;
 
   if (action === 'merc') {
-    if (s.type === 'village' || s.owner === 0) return;
+    if (s.type === 'village' || s.owner === 0 || s.owner === RB) return;
+    if (tkA().s === slot || tkOn(s.owner)) return notify('👑 Taht davası sürerken paralı askerlik yapılamaz.'); // 2.2.0
     if (ps.merc && ps.merc !== s.owner) return;
     if (clanRen() < MERC_RENOWN) return notify(`Ünün yetmiyor (${MERC_RENOWN} gerekir).`);
     const renew = ps.merc === s.owner;

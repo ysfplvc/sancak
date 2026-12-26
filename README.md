@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 2.1.0**
+**Version: 2.2.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -56,6 +56,17 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 2.2.0
+- **Rebel state:** the first city or castle you take from the claimant's kingdom founds a new state, for example "Kayra Asileri", ruled by the claimant. It has its own purple banner, treasury and lords. Rebels only want places held by their own kingdom; what you take from other kingdoms is yours.
+- **Your share:** one of every three places taken for the rebels is given to you. The capital is never the share; the next place is.
+- **The claimant's own unit:** the claimant leads troops, stays near you and joins your battles. You can order them to follow, recruit or call the rebel lords. The rebel treasury pays.
+- **Rebel lords:** lords who leave their king join the rebels and fight on their own. Calling them to your army costs no influence. Every captured place and won battle can bring more.
+- **Ceasefire and recognition:** a tired or losing king asks for a ceasefire and the claimant lets you decide. If you accept, the war stops for 21 days and every kingdom recognises the rebels; then it resumes. If you refuse, the next offer comes after at least 14 days.
+- **Winning:** hold the capital and 75% of the cities and castles, or have 75% of the lords. The rest of the kingdom then follows the new ruler. You become chief commander, marry, or part as friends without an oath.
+- **Losing:** if the rebels lose every place the claim ends. You can support it again after 42 days.
+- **Walking away:** you lose 30 renown and lords trust you less. A recognised rebel state survives as your enemy; an unrecognised one falls apart. Your share stays yours.
+- Saves with a running 2.1.0 claim are converted.
 
 ### 2.1.0
 - **Claimants to the throne:** each of the five kingdoms has someone who says the throne is theirs (three women, two men). Each lives at the court of another kingdom and sits near the throne in its hall. The settlement note, tavern rumours, the steward and the encyclopedia tell you where.

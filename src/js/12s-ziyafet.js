@@ -14,7 +14,7 @@ const zyLv = F => F.fd.length >= 5 ? 3 : F.fd.length >= 3 ? 2 : 1; // yemek รงeล
 const zyAd = F => F.h >= 1000 ? names[F.h - 1000] : whoAd(F.h);
 const zyIn = (F, sl) => F.h === 1000 + sl || F.iv.includes(sl);
 const zyHere = F => F.g.map(lordById).filter(L => L && !L.dead && !L.pr && L.inS === F.sid + 1);
-const zyPeace = k => k ? !worldState.kw[k] && !AI_KS.some(o => atWar(k, o)) : !AI_KS.some(o => worldState.kw[o]);
+const zyPeace = k => k ? !worldState.kw[k] && !KS6.some(o => atWar(k, o)) : !KS6.some(o => worldState.kw[o]);
 const zyFree = L => !L.dead && !L.pr && !L.cu && !L.army && !L.sfr && !L.inv && !L.akn && !L.zy && L.id !== KARA_BEY && !['siege', 'raid', 'flee', 'chase'].includes(L.st);
 const zyWay = (L, s) => Math.ceil(Math.hypot(L.x - s.x, L.z - s.z) / ZY_SPD);
 const zyCity = s => !!s && s.type === 'city' && !s.bs && !(s.raid > 0) && !plagueAt(s);

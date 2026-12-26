@@ -52,7 +52,8 @@ function calcRosterPower(roster, morale = 75) {
 // ---------- 1.37: 1920 x 1920 DÜNYA HARİTASI (yüzey alanı 1.36'nın ~2 katı; savaş alanı ayrı) ----------
 const K_MAX = 5; // 1.37: 5 yapay zekâ krallığı (1..5), 0 = oyuncuların hanedanı
 const AI_KS = Array.from({ length: K_MAX }, (_, i) => i + 1);
-const kArr = (v = 0) => Array(K_MAX + 1).fill(v);
+const RB = K_MAX + 1, KS6 = [...AI_KS, RB]; // 2.2.0: altıncı devlet, asiler (12t); yalnız bir taht davası sürerken vardır
+const kArr = (v = 0) => Array(K_MAX + 2).fill(v);
 // 1.38: yerleşke tablosu 'krallık birimi' ile yazılır, dünyaya WS ile çarpılarak yerleşir.
 // 1,35: tablonun en uçtaki kalesi (±950) dünyada ±1283'e düşer; kenar dağları ±1350'de başlar.
 const WS = 1.35;

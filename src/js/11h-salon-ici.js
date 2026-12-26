@@ -36,7 +36,7 @@ const salTalkOk = (slot, kd, a) => (kd === 'K' || kd === 'L' || kd === 'E' || kd
 const salSeatOk = (slot, k) => k < SAL_TAHT || (s => !!s && ownPlace(slot, s))(salS(slot)); // tahta yalnız yerin sahibi oturur
 
 // ---- Divan burada toplanır ----
-const salDvnK = s => !s || !isSeat(s) ? -1 : s.owner > 0 ? kingSeat(s.owner) === s ? s.owner : -1 : realmReal() ? 0 : -1; // -1: burada divan olmaz
+const salDvnK = s => !s || !isSeat(s) ? -1 : s.owner > 0 ? s.owner <= K_MAX && kingSeat(s.owner) === s ? s.owner : -1 : realmReal() ? 0 : -1; // -1: burada divan olmaz
 const salDvn = s => { const k = salDvnK(s), S = k >= 0 && worldState.dvn && worldState.dvn.s ? worldState.dvn.s[k] : 0; return S && S.ph !== 'son' ? S : 0; };
 const dvnHere = (slot, k) => salHas(slot) && salDvnK(salS(slot)) === k; // oyunu salonda kullanan bir oy fazla sayılır
 

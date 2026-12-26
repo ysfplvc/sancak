@@ -72,8 +72,8 @@ function doMarry(slot, kd, id, say) {
   knAdd(slot, kd === 'K' ? KING_ID(id) : id, KN_3); // 1.95.0: aileden biri iyi tanınır
   if (kd === 'L') {
     const L = lordById(id); if (Math.hypot(p.x - L.x, p.z - L.z) > 16) return say(`${L.n} çok uzakta.`);
-    const n = SPOUSE_NAMES[L.k][(L.id + d) % SPOUSE_NAMES[L.k].length];
-    ps.spouse = { n, k: L.k, from: L.n, d }; ps.gold += 300;
+    const S = SPOUSE_NAMES[kul(L.k)], n = S[(L.id + d) % S.length];
+    ps.spouse = { n, k: kul(L.k), from: L.n, d }; ps.gold += 300;
     addRel(slot, L.id, 15); addRel(slot, KING_ID(L.k), 5); addKRel(slot, L.k, 2);
     wnews(`💍 ${names[slot]}, ${L.n} ailesinden ${n} ile evlendi! (çeyiz 300🪙)`, 1);
     return say(`${L.n}: "Artık akrabayız! ${n} senin evine, kılıcım senin yanına." (+300🪙, ilişki +15)`);

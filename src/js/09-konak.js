@@ -4,7 +4,7 @@ const HOSTILE_FAVOR = -20;
 function canEnter(slot, s) {
   const ps = PL(slot);
   if (ps.captive > 0 || s.bs) return false;
-  if (s.owner === 0 || s.fief === slot + 1) return true; // kendi yerin: ilişki ne olursa olsun açık
+  if (s.owner === 0 || s.fief === slot + 1 || rbAl(s.owner)) return true; // kendi yerin: ilişki ne olursa olsun açık
   if (hostileToPlayer(s.owner, slot) || (s.rel || 0) <= HOSTILE_FAVOR) return false;
   return ps.sworn === s.owner || ps.merc === s.owner || kFavor(slot, s.owner) > HOSTILE_FAVOR;
 }
@@ -204,7 +204,7 @@ function lordDecide(L, home) {
       if (s.raid > 0 || L.power < 150 || d > 330) continue;
       if (d + 180 < bs) { bs = d + 180; best = s; }
     } else {
-      if (s.bs || groupPow < garPow(s) * 2.6) continue; // 1.94.0: büyük yerler kral seferine kalır
+      if (s.bs || groupPow < garPow(s) * (L.k === RB ? 1.9 : 2.6)) continue; // 1.94.0: büyük yerler kral seferine kalır; 2.2.0: asilerin kral seferi yoktur, lordları daha atılgandır
       if (d < bs) { bs = d; best = s; }
     }
   }
@@ -235,8 +235,9 @@ function finishLordAction(L, s) {
     const prev = setOwner(s, L.k); ypHasar(s);
     L.g += s.type === 'city' ? 360 : 240; L.bx += 12 * gN + 4 * partyCount(L);
     leaveGar(L, s); awardSeat(s, L); // 1.81.0: garnizon yalnız fethedenin bıraktığı askerlerdir
-    wnews(`🏰 ${s.name} el değiştirdi: ${KINGDOMS[prev].n} kaybetti, ${KINGDOMS[L.k].n} aldı (${L.n}).`, prev === 0 || L.k === 0 ? 1 : 0);
-    if (L.k === 0) checkVictory();
+    const rt = L.k === 0 ? tkRoute(s, prev) : 0; // 2.2.0: davalı krallıktan alınan yer asilere ya da paya gider
+    if (rt) tkYerHaber(s, prev, rt); else wnews(`🏰 ${s.name} el değiştirdi: ${KINGDOMS[prev].n} kaybetti, ${KINGDOMS[L.k].n} aldı (${L.n}).`, prev === 0 || L.k === 0 || rbAl(L.k) || rbAl(prev) ? 1 : 0);
+    if (tkA()) tkReady(); if (L.k === 0) checkVictory();
   } else {
     { const n0 = partyCount(L); shrinkRoster(L.roster, beyLoss(L, res.loseLoss * 0.7)); warWear(L.k, s.owner, 4 + (n0 - partyCount(L)) * 0.25); }
     shrinkRoster(s.gar, beyLoss(beyOf(s), res.winLoss));
@@ -250,6 +251,7 @@ function lordBattle(A, B) {
   const res = autoResolve(campPow(A), campPow(B)); // 1.94.0: seferdeki lordlar birlikte savaşır
   const [w, l] = res.aWins ? [A, B] : [B, A];
   if (w.k === 0) warNote(l.k, 'won'); else if (l.k === 0) warNote(w.k, 'lost');
+  if (w.k === 0 || w.k === RB) tkZafer(l.k); // 2.2.0
   const nw = partyCount(w), nl = partyCount(l);
   for (const o of campMates(w)) { shrinkRoster(o.roster, beyLoss(o, res.winLoss)); o.power = calcRosterPower(o.roster, 75); }
   for (const o of campMates(l)) { shrinkRoster(o.roster, beyLoss(o, res.loseLoss * (o === l ? 1 : 0.6))); o.power = calcRosterPower(o.roster, 75); }
@@ -273,12 +275,12 @@ function stepDiplomacy(dt) {
     W.trustStep = tStep;
     for (const k of AI_KS) if (!W.kw[k]) addTrust(k, 5 * diff);
   }
-  for (const k of AI_KS) {
+  for (const k of KS6) {
     W.truce[k] = Math.max(0, (W.truce[k] || 0) - dt); W.dipCd[k] = Math.max(0, (W.dipCd[k] || 0) - dt);
     if (W.pact[k] > 0 && W.pact[k] <= (W.day || 0)) { W.pact[k] = 0; wnews(`📜 ${KINGDOMS[0].n} ile ${KINGDOMS[k].n} arasındaki saldırmazlık paktı sona erdi.`, 1); }
   }
   W.offer = W.offer || kArr();
-  for (const k of AI_KS) {
+  for (const k of ksLive()) {
     const w = warRec(k);
     if (!w) { W.offer[k] = 0; continue; }
     w.t += dt;
@@ -497,12 +499,12 @@ function stepWorld(dt) {
       const a = ps.army;
       if (a) {
         a.l = a.l.filter(id => { const L = lordById(id); return L && !L.dead && L.army === p.slot + 1; });
-        a.coh = r2(a.coh - (1 + 0.5 * a.l.length));
+        const cn = a.l.filter(id => lordById(id).k !== RB).length; a.coh = r2(a.coh - (1 + 0.5 * cn)); // 2.2.0: asi lordlar davaları için gelir
         if (!a.l.length) { ps.army = null; }
         else if (ps.captive > 0) disbandArmy(p.slot, 'komutan esir düştü');
         else if (!armyOk(p.slot)) disbandArmy(p.slot, 'artık bir krallığa bağlı değilsin');
         else if (a.coh <= 0) disbandArmy(p.slot, 'ordunun birliği tükendi');
-        else if (a.coh <= 20 && a.coh + 1 + 0.5 * a.l.length > 20) ev(['k', `🚩 ${names[p.slot]}: ordunun birliği azalıyor. Nüfuzla tazelemezsen dağılacak.`]);
+        else if (a.coh <= 20 && a.coh + 1 + 0.5 * cn > 20) ev(['k', `🚩 ${names[p.slot]}: ordunun birliği azalıyor. Nüfuzla tazelemezsen dağılacak.`]);
       }
       ps.net = ps.gold - gold0[p.slot];
     }
@@ -558,7 +560,7 @@ function stepWorld(dt) {
   const playersTogether = !cap0 && !cap1 && coDist() <= CO_NEAR;
 
   // Krallıklar ve lord orduları
-  stepDiplomacy(dt);
+  stepDiplomacy(dt); tkWatch(); // 2.2.0: asilerin ateşkesi
   stepCamps(dt); // 1.94.0
   stepLords(dt);
   // 1.37: ticaret kervanları ve haydut sığınakları (oyuncu bir kervana/sığınağa varınca pencere açılır)

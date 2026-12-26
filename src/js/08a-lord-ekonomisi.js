@@ -87,7 +87,7 @@ function playerLedger(slot) {
 const drillable = k => { const T = TROOP_TYPES[k]; return !!(T && T.next && TROOP_TYPES[T.next].tier <= DRILL_TIER); };
 function promoTo(k, kd) {
   const T = TROOP_TYPES[k]; if (!T.alt) return T.next;
-  return Math.random() < (k === 'rng2' ? 0.45 : SPEAR_SHARE[kd] || 0.35) ? T.alt : T.next;
+  return Math.random() < (k === 'rng2' ? 0.45 : SPEAR_SHARE[kul(kd)] || 0.35) ? T.alt : T.next;
 }
 // ---- Gönüllü toplama: köydeki gönüllülerin yarısı hep kalır ("Feodal hizmet" yasasında oyuncunun lordları hepsini alır) ----
 const feudal = L => L.k === 0 && worldState.realm && law().rec === 2;
@@ -196,7 +196,7 @@ function economyDay() {
     drillGar(s, B);
   }
   for (const L of W.lords) if (!L.dead && !L.pr) (L.cu ? cuDay : lordDay)(L);
-  for (const k of AI_KS) crownDay(k);
+  for (const k of ksLive()) crownDay(k);
   yapiDay(); sbDay(); // 1.96.0
   for (const sl of [0, 1]) {
     const ps = PL(sl); if (mode === 'solo' && sl) continue;

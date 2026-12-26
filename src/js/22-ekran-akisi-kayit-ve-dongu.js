@@ -216,7 +216,7 @@ function applySave(sv) {
     worldState.lords = worldState.lords.filter(L => !fresh(L) || kingdomSeats(L.k).length);
     for (const L of worldState.lords) if (fresh(L)) { const h = SETTLEMENTS.find(x => x.id === L.home && x.owner === L.k) || nearestSeat(L.k, L.x, L.z); Object.assign(L, { dead: 0, respawn: 0, home: h.id, roster: makeLordRoster(L.k, 9), kr: undefined, mr: 0 }); [L.x, L.z] = dryPt(h.x + 6, h.z + 6); }
   }
-  worldState.ktr = Array.isArray(W.ktr) ? W.ktr : kArr(400); padKingdomArrays(worldState); initBeys(); // 1.81.0
+  worldState.ktr = Array.isArray(W.ktr) ? W.ktr : kArr(400); padKingdomArrays(worldState); initBeys(); tkConv(); // 1.81.0; 2.2.0: süren dava yeni düzene geçer
   names[1] = nm[1] || names[1];
   for (const c of W.pcv || []) {
     const owner = swapped ? 1 - c.owner : c.owner;

@@ -37,7 +37,7 @@ function talkElder(slot, id, a, say) {
     return t && !PL(slot).task && say(t.gk === 'v' && t.giver === s.id ? '“Sözünün erisin. Köyümüz bunu unutmaz.”' : '“Tam vaktinde geldi. Gönderene selam söyle.”');
   }
   if (a === 'chat') {
-    const b = nearBand(s), n = (s.pool || []).length, w = AI_KS.filter(o => atWar(s.owner, o)).map(o => KINGDOMS[o].n);
+    const b = nearBand(s), n = (s.pool || []).length, w = ksLive().filter(o => atWar(s.owner, o)).map(o => KINGDOMS[o].n);
     return say(`“${s.type === 'village' ? n ? `${n} delikanlı sancak altına girmeye hazır.` : 'Gençlerimiz tükendi; şimdilik gönüllü yok.' : w.length ? `${w.join(' ve ')} ile savaştayız; surları boş bırakamayız.` : 'Şimdilik barış var, askerler dinleniyor.'} ${b ? `${b.name} yakınlarda dolaşıyor, yolda dikkat et.` : 'Çevrede haydut izi yok.'}”`);
   }
 }

@@ -29,7 +29,7 @@ const dvnPW = (k, sl) => { const f = fiefsOf(sl); return k ? 1 + (f.length ? 1 :
 const dvnLoyal = (k, L) => k ? lordKr(L) : Math.max(...activeSlots().map(sl => lrel(sl, L.id)));
 const dvnGone = (k, L, d) => { if (k) addKr(L, d); else for (const sl of activeSlots()) if (!PL(sl).sworn) addRel(sl, L.id, d); };
 const dvnAd = id => id >= 1000 ? names[id - 1000] : (lordById(id) || { n: '?' }).n;
-const dvnHold = (k, s) => { const D = dvnInit(), g = D.n[k] - (worldState.day || 0), S = D.s[k]; if (S && S.it.some(it => it.ty === 'top' && it.sid === s.id && !it.r) || dvnMem(k).some(sl => { const T = PL(sl).dvT; return T && T.st === 1 && String(T.a).startsWith(`top:${s.id}:`); })) return true; return isSeat(s) && g >= 0 && g <= DVN_HOLD && dvnMem(k).length > 0; }; // yeni alınan kale divanı bekler
+const dvnHold = (k, s) => { if (k === RB) return false; const D = dvnInit(), g = D.n[k] - (worldState.day || 0), S = D.s[k]; if (S && S.it.some(it => it.ty === 'top' && it.sid === s.id && !it.r) || dvnMem(k).some(sl => { const T = PL(sl).dvT; return T && T.st === 1 && String(T.a).startsWith(`top:${s.id}:`); })) return true; return isSeat(s) && g >= 0 && g <= DVN_HOLD && dvnMem(k).length > 0; }; // yeni alınan kale divanı bekler
 // ---- Maddeler ----
 const dvnFronts = k => k ? frontsOf(k) : AI_KS.filter(o => worldState.kw[o]).length;
 const dvnTen = (k, o) => tenOf(k, o);
@@ -363,7 +363,8 @@ function tazDay() {
 const dvnSnap = () => { const D = dvnInit(); return { ...D, tg: 0, s: D.s.map((S, k) => S && dvnMem(k).length + (k ? 0 : 1) ? S : 0) }; };
 function dvnApplySnap(q) { if (q) worldState.dvn = { ...q, tg: kArr(-1) }; }
 function dvnLoad(q, swapped) {
-  const W = worldState; W.dvn = q && Array.isArray(q.n) && q.n.length === K_MAX + 1 ? q : null; const D = dvnInit(); D.lg = D.lg || {}; if (!Array.isArray(D.tg)) D.tg = kArr(-1);
+  const W = worldState; W.dvn = q && Array.isArray(q.n) && q.n.length > K_MAX ? q : null; const D = dvnInit(); for (const [a, v] of [[D.n, 0], [D.s, 0], [D.tx, 1], [D.tg, -1]]) while (Array.isArray(a) && a.length < K_MAX + 2) a.push(v); // 2.2.0: altıncı devlet
+  D.lg = D.lg || {}; if (!Array.isArray(D.tg)) D.tg = kArr(-1);
   const f = id => id >= 1000 ? 2001 - id : id;
   if (swapped) { for (const S of D.s) if (S) for (const it of [...(S.rq || []), ...S.it]) { it.by = f(it.by); if (it.ty === 'top') it.c = it.c.map(f); if (it.pv) it.pv.reverse(); } for (const L of W.lords) if (L.taz === 1 || L.taz === 2) L.taz = 3 - L.taz; }
 }

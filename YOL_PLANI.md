@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 27 Aralık 2026 · Şu anki sürüm: 2.1.0 (yayındaki: 1.92.0) · 1.87–1.91 ve 1.93–2.1 planları tamamlandı*
+*Son güncelleme: 27 Aralık 2026 · Şu anki sürüm: 2.2.0 (yayındaki: 1.92.0) · 1.87–1.91 ve 1.93–2.1 planları tamamlandı*
 
 ## Temel kararlar
 
@@ -13,7 +13,7 @@
 
 ---
 
-## ⬜ 1.93–2.1 planı (26 Aralık 2026, kullanıcı kararları)
+## ✅ 1.93–2.1 planı (26 Aralık 2026, kullanıcı kararları)
 
 Ayrıntı: `rapor/plan-1.93-2.1.html`. Numaralar öneri raporundaki maddeler.
 
@@ -26,6 +26,7 @@ Ayrıntı: `rapor/plan-1.93-2.1.html`. Numaralar öneri raporundaki maddeler.
 - ✅ **1.99.0 Divan** (14, 13): Divan ve oylama, Topraksız lorda tazminat (1.99.1: divan yılda iki kez, ilkbahar ve sonbaharda)
 - ✅ **2.0.0 Salon ve Ziyafet** (15): İç hisarda salon, divanın salonda toplanması, lord ziyafeti
 - ✅ **2.1.0 Taht İddiacıları** (16): Beş iddiacı, taht davası, üç son (başkomutan, evlilik, yarı yolda bırakma)
+- ✅ **2.2.0 Asi Devlet**: İddiacının kendi devleti, her üç yerden biri oyuncuya, iddiacının birliği, asi lordlar, 21 günlük ateşkes ve tanınma
 - Çıkarıldı: gizli giriş ve zindandan kaçırma (belki sonra), zar oyunu, hazinedar ve vezir.
 - 2.0'ın salon sahnesi Blender'da yapıldı (`blender/salon-ici.py`).
 

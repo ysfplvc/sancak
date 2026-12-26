@@ -7,7 +7,8 @@ const KINGDOMS = [
   { n: 'Safarid Sultanlığı', c: '#f2a93b' },  // güney
   { n: 'Arion Krallığı', c: '#d04a5c' },      // batı
   { n: 'Severia Knezliği', c: '#4a86c8' },    // kuzeydoğu — Slav / step
-  { n: 'Valen Krallığı', c: '#38a169' }       // kuzeybatı — Roma / Galya
+  { n: 'Valen Krallığı', c: '#38a169' },      // kuzeybatı — Roma / Galya
+  { n: 'Asiler', c: '#a86cd6' }               // 2.2.0: desteklenen taht iddiacısının devleti (12t adını yazar)
 ];
 const ownerCol = o => (KINGDOMS[o] || KINGDOMS[0]).c;
 // 1.36.9: garnizonlardaki arbaletçilerin ~%45'i ağır arbaletçi (savunan orduda da görünsün)

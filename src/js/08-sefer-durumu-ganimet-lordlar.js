@@ -302,15 +302,15 @@ const mapSpeed = p => partyBaseSpd(p) * loadSpdMul(p.slot) * moraleSpdOf(moraleO
 // ---------- 1.8: NÜFUZ VE ORDU ----------
 // Yemin etmiş ya da krallık kurmuş oyuncu, nüfuz harcayarak krallığının lordlarını ordusuna çağırır
 const armyK = slot => PL(slot).sworn || (worldState.realm ? 0 : -1);
-const armyOk = slot => armyK(slot) >= 0 && !(mode === 'solo' && slot === 1);
+const armyOk = slot => (armyK(slot) >= 0 || rbCmd(slot)) && !(mode === 'solo' && slot === 1); // 2.2.0: davayı yürüten oyuncu asi lordlara da seslenir
 function armyLords(slot) { const a = PL(slot).army; return a ? a.l.map(id => lordById(id)).filter(L => L && !L.dead) : []; }
 const armyPow = slot => fieldLords(slot).reduce((t, L) => t + (L.power || 0), 0);
 const inAnyArmy = id => [0, 1].some(sl => PL(sl).army && PL(sl).army.l.includes(id));
-function callCost(slot, L) { const p = worldState.parties[slot]; return Math.round((4 + (L.power || 0) / 50 + Math.hypot(L.x - p.x, L.z - p.z) / 60) * (pk(slot, 'sefer') ? 0.6 : 1)); }
+function callCost(slot, L) { if (L.k === RB) return 0; /* 2.2.0: asi lord nüfuz istemez */ const p = worldState.parties[slot]; return Math.round((4 + (L.power || 0) / 50 + Math.hypot(L.x - p.x, L.z - p.z) / 60) * (pk(slot, 'sefer') ? 0.6 : 1)); }
 function callableLords(slot) {
-  const k = armyK(slot), p = worldState.parties[slot];
-  if (k < 0) return [];
-  return worldState.lords.filter(L => !L.dead && L.k === k && !L.cu && !isNemesis(L) && !inAnyArmy(L.id) && !L.sfr && L.st !== 'siege' && L.st !== 'raid' && Math.hypot(L.x - p.x, L.z - p.z) < 630)
+  const k = armyK(slot), p = worldState.parties[slot], asi = rbCmd(slot);
+  if (k < 0 && !asi) return [];
+  return worldState.lords.filter(L => !L.dead && !L.pr && (k >= 0 && L.k === k || asi && L.k === RB) && !L.cu && !isNemesis(L) && !inAnyArmy(L.id) && !L.sfr && L.st !== 'siege' && L.st !== 'raid' && Math.hypot(L.x - p.x, L.z - p.z) < (L.k === RB ? 1000 : 630))
     .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
 }
 const COH_COST = 10, COH_GAIN = 25;
@@ -446,17 +446,17 @@ let worldState = {
 };
 // 1.37: 6 x 6 savaş tablosu — başlangıçta Kayra↔Safarid, Safarid↔Arion, Severia↔Arion ve Valen↔Kayra savaşta
 function initWarMatrix() {
-  const w = Array.from({ length: K_MAX + 1 }, () => kArr());
+  const w = Array.from({ length: K_MAX + 2 }, () => kArr());
   for (const [a, b] of [[1, 2], [4, 5]]) w[a][b] = w[b][a] = 1;
   return w;
 }
 // 1.37: eski kayıtlarda (3 krallık) eksik dizileri güvenli varsayılanlarla tamamla
 function padKingdomArrays(W) {
-  const fit = (a, v) => { a = Array.isArray(a) ? a.slice(0, K_MAX + 1) : []; while (a.length < K_MAX + 1) a.push(v); return a; };
+  const fit = (a, v) => { a = Array.isArray(a) ? a.slice(0, K_MAX + 2) : []; while (a.length < K_MAX + 2) a.push(v); return a; };
   const fresh = initWarMatrix();
   const w = Array.isArray(W.war) ? W.war : [];
   W.war = fresh.map((row, a) => row.map((v, b) => (w[a] && w[a][b] !== undefined) ? (w[a][b] ? 1 : 0) : v));
-  W.kw = fit(W.kw, 0); W.wars = fit(W.wars, 0); W.truce = fit(W.truce, 0); W.dipCd = fit(W.dipCd, 0); W.offer = fit(W.offer, 0); W.trust = fit(W.trust, 50); W.pact = fit(W.pact, 0); W.ally = fit(W.ally, 0);
+  W.kw = fit(W.kw, 0); W.wars = fit(W.wars, 0); W.truce = fit(W.truce, 0); W.dipCd = fit(W.dipCd, 0); W.offer = fit(W.offer, 0); W.trust = fit(W.trust, 50); W.pact = fit(W.pact, 0); W.ally = fit(W.ally, 0); if (Array.isArray(W.ktr)) W.ktr = fit(W.ktr, 0);
 }
 const hasPact = k => ((worldState.pact || [])[k] || 0) > (worldState.day || 0);
 const hasAlly = k => !!(worldState.ally && worldState.ally[k]);
@@ -494,13 +494,13 @@ function warTrust(k, broke) {
 
 function callAllyLords(x, z, slot = 0, excludeK = 0) {
   const W = worldState;
-  if (!W.realm || !W.ally) return [];
-  const cand = W.lords.filter(L => !L.dead && L.k > 0 && L.k !== excludeK && hasAlly(L.k) && !L.army && !L.sfr && L.st !== 'siege' && L.st !== 'raid' && Math.hypot(L.x - x, L.z - z) <= 300)
+  if ((!W.realm || !W.ally) && !rbAl()) return [];
+  const cand = W.lords.filter(L => !L.dead && L.k > 0 && L.k !== excludeK && (rbAl(L.k) || W.realm && hasAlly(L.k)) && !L.army && !L.sfr && L.st !== 'siege' && L.st !== 'raid' && Math.hypot(L.x - x, L.z - z) <= 300)
     .sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
   const joined = [], declined = [];
   for (const L of cand) {
     if (joined.length >= 2) break;
-    let prob = 0.5;
+    let prob = L.k === RB ? 0.8 : 0.5; // 2.2.0: asi lord davasının komutanını yalnız bırakmaz
     if (((W.trust || [])[L.k] ?? 50) > 85) prob += 0.2;
     if (lrel(slot, L.id) > 20) prob += 0.15;
     const p = KINGS[L.k] && KINGS[L.k].p;
@@ -599,7 +599,7 @@ const LORD_MIX = { 1: [0.3, 0.35], 2: [0.4, 0.25], 3: [0.55, 0.25], 4: [0.44, 0.
 const BRANCH_MAX = { inf: 5, rng: 3, cav: 5 };
 const SPEAR_SHARE = { 1: 0.3, 2: 0.35, 3: 0.55, 4: 0.35, 5: 0.5 }; // 1.1: 3. seviye ve üstü piyadenin mızrakçı payı
 function lordTroop(k) {
-  const m = LORD_MIX[k] || LORD_MIX[1], r = Math.random();
+  k = kul(k); const m = LORD_MIX[k] || LORD_MIX[1], r = Math.random();
   const br = r < m[0] ? 'inf' : (r < m[0] + m[1] ? 'rng' : 'cav');
   const tier = Math.min(BRANCH_MAX[br], 2 + Math.floor(Math.random() * 2.4));
   if (br === 'inf' && tier >= 3 && Math.random() < (SPEAR_SHARE[k] || 0.35)) return 'spr' + tier;
@@ -668,7 +668,7 @@ function hostileToPlayer(k, slot) {
 const lordCanAttack = (k, s) => s.owner !== k && (s.owner === 0 ? !!worldState.kw[k] : atWar(k, s.owner));
 // Oyuncu, krallık k'nin kalesini kuşatabilir mi? (sözleşmeliyse yalnızca işvereninin düşmanlarını)
 function playerCanSiege(slot, k) {
-  if (!k) return false;
+  if (!k || rbAl(k)) return false; // 2.2.0: asilerin yerleri dosttur
   const m = PL(slot).sworn || PL(slot).merc;
   return !m || (m !== k && atWar(m, k));
 }
@@ -721,7 +721,7 @@ const WAR_GOALS = {
 };
 function warRec(k) {
   const W = worldState; W.wars = W.wars || kArr();
-  if (!(k >= 1 && k <= K_MAX)) return null;
+  if (!(k >= 1 && k <= RB)) return null;
   if (!W.kw[k]) { W.wars[k] = 0; return null; }
   if (!W.wars[k]) W.wars[k] = { g: 'brk', tg: 0, d0: W.day || 0, t: 0, won: 0, lost: 0, tk: 0, ls: 0, rr: 0 };
   return W.wars[k];

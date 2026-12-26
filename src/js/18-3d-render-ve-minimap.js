@@ -769,7 +769,7 @@ function renderWorldMap(elapsed) {
     if (L.dead || L.inS || !seesMap(L.x, L.z)) continue;
     const k = 'wl' + L.id;
     seen.add(k);
-    const pawn = getView(k, () => { const g = L.cu ? makeMapPawn(L.cu === 2 ? mat.ally2 : mat.team[0], flagMat(0), L.id) : makeMapPawn(mat.roofK[L.k] || mat.roofRed, flagMat(L.k), L.id); g.scale.setScalar(L.cu ? 1 : 1.25); return g; }, 'k' + L.k + (L.cu ? 'c' + L.cu : '')); // 1.81.0: krallık değiştirince rengi de değişir
+    const asi = L.cu && isTk(L.npc) && rbAl(), pawn = getView(k, () => { const g = asi ? makeMapPawn(mat.roofK[RB], flagMat(RB), L.id) : L.cu ? makeMapPawn(L.cu === 2 ? mat.ally2 : mat.team[0], flagMat(0), L.id) : makeMapPawn(mat.roofK[L.k] || mat.roofRed, flagMat(L.k), L.id); g.scale.setScalar(L.cu ? 1 : 1.25); return g; }, 'k' + L.k + (L.cu ? 'c' + L.cu : '') + (asi ? 't' : '')); // 1.81.0: krallık değiştirince rengi de değişir
     const y = HWs(L.x, L.z);
     pawn.position.set(L.x, y + pawnGait(pawn, L.x, L.z), L.z);
     pawn.rotation.y = L.yaw || 0;
@@ -778,7 +778,7 @@ function renderWorldMap(elapsed) {
     const st = L.st === 'chase' ? (hostile ? '<span style="color:var(--kir)">⚔️ Kovalıyor</span>' : '⚔️ Takipte') : (L.st === 'army' && campOf(L) ? '🚩 Kral seferinde' : LST[L.st] || '');
     const cnt = L.count !== undefined ? L.count : partyCount(L);
     seen.add(k + 'L');
-    if (L.cu) { projectWorldLabel(k + 'L', L.x, y + 4.2, L.z, `<b class="wn">${npcDef(L.npc).P.ic} ${L.n}</b> <span class="wi">👥 ${cnt} ⚡ ${L.power}</span>${mode === 'solo' && L.co === 'with' ? '' : `<br><small>${mode === 'solo' ? '' : names[L.cu - 1] + ' yoldaşı · '}${CU_ORD[L.co] ? CU_ORD[L.co][0] + ' ' + CU_ORD[L.co][2] : ''}</small>`}`, L.cu === 2 ? allyCol : KINGDOMS[0].c); continue; } // 1.83.0
+    if (L.cu) { projectWorldLabel(k + 'L', L.x, y + 4.2, L.z, `<b class="wn">${asi ? '👑' : npcDef(L.npc).P.ic} ${L.n}</b> <span class="wi">👥 ${cnt} ⚡ ${L.power}</span>${mode === 'solo' && L.co === 'with' ? '' : `<br><small>${mode === 'solo' ? '' : names[L.cu - 1] + ' yoldaşı · '}${CU_ORD[L.co] ? CU_ORD[L.co][0] + ' ' + CU_ORD[L.co][2] : ''}</small>`}`, asi ? ownerCol(RB) : L.cu === 2 ? allyCol : KINGDOMS[0].c); continue; } // 1.83.0
     projectWorldLabel(k + 'L', L.x, y + 5.2, L.z,
       `<b class="wn${hostile ? ' wd' : ''}">🛡️ ${L.n}</b> <span class="wi">👥 ${cnt} ⚡ ${L.power}</span>${izciTxt(L)}<br><small>${KINGDOMS[L.k].n}${hostile ? ' · <span style="color:var(--kir)">Düşman</span>' : ''}${st ? ' · ' + st : ''}</small>`,
       hostile ? '#fc8181' : ownerCol(L.k));

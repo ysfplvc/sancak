@@ -89,7 +89,7 @@ function tenDay() {
     else kingDecide(a, b, T, pw);
   }
 }
-const frontsOf = k => AI_KS.filter(o => o !== k && atWar(k, o)).length + (worldState.kw && worldState.kw[k] ? 1 : 0);
+const frontsOf = k => ksLive().filter(o => o !== k && atWar(k, o)).length + (worldState.kw && worldState.kw[k] && !(rbAl() && atWar(k, RB)) ? 1 : 0); // 2.2.0: oyuncu ile asiler tek cephedir
 function kingDecide(a, b, T, pw) {
   const W = worldState; if (truceLeft(a, b) > 0) { T.v = 95; return; }
   const w = tenWhy(T) || ['eski bir sınır anlaşmazlığı', a], x = w[1] === b ? b : a, y = x === a ? b : a, p = kPers(x);
@@ -129,7 +129,7 @@ const warTired = k => { const w = warRec(k); return w ? w.y || 0 : 0; };
 const storyWar = k => { const q = worldState.quest || {}; return !q.skip && (q.step === 9 || q.step === 15) && !worldState.realm && activeSlots().some(sl => tenSide(sl) === k); };
 function wearDay() {
   const W = sefInit(), d = W.day || 0;
-  for (const k of AI_KS) if (W.kw[k]) warWear(k, 0, 0.8);
+  for (const k of ksLive()) if (W.kw[k]) warWear(k, 0, 0.8);
   for (const a of AI_KS) for (const b of AI_KS) {
     if (a >= b || !atWar(a, b)) continue;
     if (!kAlive(a) || !kAlive(b)) { W.war[a][b] = W.war[b][a] = 0; delete W.wr[pkOf(a, b)]; continue; }
@@ -405,6 +405,7 @@ const YAG_DAYS = 5, YAG_MIN = 10;
 function yagErr(slot, s) {
   const ps = PL(slot), d = worldState.day || 0;
   if (!s || s.type !== 'village' || s.owner === 0 || s.fief || s.id === 7) return 'Bu köy yağmalanamaz.';
+  if (rbAl(s.owner)) return 'Asilerin köyüne dokunamazsın.'; // 2.2.0
   if (tenSide(slot) === s.owner) return 'Bağlı olduğun krallığın köyüne dokunamazsın.';
   if (s.raid > 0) return 'Köyde alınacak bir şey kalmamış.';
   if (partyCount(worldState.parties[slot]) < YAG_MIN) return `En az ${YAG_MIN} asker gerekir.`;
@@ -467,11 +468,11 @@ const tBar = (v, c) => `<span class="tbar"><i style="width:${Math.round(v)}%;bac
 // Krallık sayfası: süren savaşlar (sebep, gün, yorgunluk), ateşkesler, gerginlikler ve sefer
 function dipLines(k) {
   const W = sefInit(), d = W.day || 0, ms = mySlot(), out = [];
-  for (const o of AI_KS) if (o !== k && atWar(k, o)) {
+  for (const o of ksLive()) if (o !== k && atWar(k, o)) {
     const R = wrOf(k, o); out.push(dLine(`⚔️ <b>${KINGDOMS[o].n}</b> ile savaşta (${Math.max(1, d - R.d)} gündür). Sebep: ${R.why}.<br>Yorgunluk: ${tBar(R.y[k], tireCol(R.y[k]))} <span style="color:${tireCol(R.y[k])}">${tireTxt(R.y[k])}</span> · karşı taraf ${tBar(R.y[o], tireCol(R.y[o]))} <span style="color:${tireCol(R.y[o])}">${tireTxt(R.y[o])}</span>`));
   }
   if (!out.length) out.push(dLine('🕊️ Şu an başka bir krallıkla savaşta değil.'));
-  const tr = AI_KS.filter(o => o !== k && !atWar(k, o) && truceLeft(k, o) > 0).map(o => `${KINGDOMS[o].n} (${truceLeft(k, o)} gün)`); if (tr.length) out.push(dLine('🤝 Ateşkes: ' + tr.join(', ')));
+  const tr = ksLive().filter(o => o !== k && !atWar(k, o) && truceLeft(k, o) > 0).map(o => `${KINGDOMS[o].n} (${truceLeft(k, o)} gün)`); if (tr.length) out.push(dLine('🤝 Ateşkes: ' + tr.join(', ')));
   for (const o of [0, ...AI_KS]) { const T = o !== k && !atWar(k, o) && W.ten[pkOf(k, o)]; if (!T || T.v < TEN_SHOW) continue; const w = tenWhy(T); out.push(dLine(`😠 <b>${KINGDOMS[o].n}</b> ile gerginlik ${tBar(T.v, T.v >= 70 ? 'var(--kir)' : 'var(--sari)')}${T.v >= 70 ? ' <span style="color:var(--kir)">savaşın eşiğinde</span>' : ''}${w ? ` · ${w[0]}` : ''}`)); }
   const C = W.cmp[k]; if (C && PL(ms).sworn === k) { const B = campCmd(C), s = setlOf(C.sid); out.push(dLine(`📯 Kral seferi: komutan <b>${B ? B.n : '?'}</b>, ${C.l.length} lord, hedef ${yerBag(s)} (${campPh(C)})`)); }
   return out.join('');
@@ -487,7 +488,7 @@ function campQuest(ms) {
 // Hancının ağzından: süren savaşlar, sebepleri ve kopmak üzere olanlar
 function rumorTxt() {
   const W = sefInit(), a = [], t = [];
-  for (const x of AI_KS) for (const y of AI_KS) if (x < y) { if (atWar(x, y)) { const R = wrOf(x, y); a.push(`${KINGDOMS[x].n} ile ${KINGDOMS[y].n} savaşıyor; sebebi ${R.why}${Math.max(R.y[x], R.y[y]) >= TIRED ? '. İkisi de savaştan bıkmış' : ''}`.replace('İkisi de savaştan', Math.min(R.y[x], R.y[y]) >= TIRED - 20 ? 'İkisi de savaştan' : `${KINGDOMS[R.y[x] > R.y[y] ? x : y].n} savaştan`)); } else { const T = W.ten[pkOf(x, y)], w = tenWhy(T); if (T && T.v >= 60 && w) t.push(`${KINGDOMS[x].n} ile ${KINGDOMS[y].n} arasında kılıçlar çekilmek üzere: ${w[0]}`); } }
+  for (const x of AI_KS) for (const y of ksLive()) if (x < y) { if (atWar(x, y)) { const R = wrOf(x, y); a.push(`${KINGDOMS[x].n} ile ${KINGDOMS[y].n} savaşıyor; sebebi ${R.why}${Math.max(R.y[x], R.y[y]) >= TIRED ? '. İkisi de savaştan bıkmış' : ''}`.replace('İkisi de savaştan', Math.min(R.y[x], R.y[y]) >= TIRED - 20 ? 'İkisi de savaştan' : `${KINGDOMS[R.y[x] > R.y[y] ? x : y].n} savaştan`)); } else { const T = W.ten[pkOf(x, y)], w = tenWhy(T); if (T && T.v >= 60 && w) t.push(`${KINGDOMS[x].n} ile ${KINGDOMS[y].n} arasında kılıçlar çekilmek üzere: ${w[0]}`); } }
   return [...(a.length ? a : ['Krallıklar arasında şimdilik barış var']), ...t].map(q => `“${q}.”`).join('<br>');
 }
 // ---- Misafire giden özet ve kayıt ----

@@ -126,7 +126,7 @@ function kgHtml() { // { me: kendi satırın, k: { krallık: satırı } }
   const myLords = realmLords().map(l => `<div style="font-size:12px">🛡️ <b>${l.n}</b> <span style="opacity:.75">(${estShort(l)})</span>: ${l.dead ? 'ordusu dağıldı, toparlanıyor' : `${l.count !== undefined ? l.count : partyCount(l)} asker · ⚡${l.power} · ${ST[l.st] || ''}`}</div>`).join('');
   const canDip = W.realm && !ps.sworn;
   // 1.36.6: kendi hanen de kiminle savaşta olduğunu yazar (krallık ilan etmemiş olsan da): hanene savaş açanlar ve hükümdarının/işvereninin düşmanları
-  const myWars = AI_KS.filter(k => W.kw[k] || hostileToPlayer(k, ms)), myPeace = AI_KS.filter(k => !myWars.includes(k));
+  const myWars = ksLive().filter(k => W.kw[k] || hostileToPlayer(k, ms)), myPeace = ksLive().filter(k => !myWars.includes(k));
   const myWarTxt = k => KINGDOMS[k].n + (W.kw[k] ? '' : ' <span style="opacity:.7">(' + (ps.sworn ? 'hükümdarının' : 'işvereninin') + ' savaşı)</span>');
   const O = { k: {} };
   O.me = row(flagImg(0) + (W.realm ? KINGDOMS[0].n : clanName()), ownerCol(0),
@@ -136,9 +136,9 @@ function kgHtml() { // { me: kendi satırın, k: { krallık: satırı } }
     + `<div style="font-size:12px;margin-top:3px">${names[0]}: ${mercTxt(0)}${mode !== 'solo' ? ` · ${names[1]}: ${mercTxt(1)}` : ''}</div>`
     + (W.realm ? `<div style="margin-top:4px">${myLords || '<div style="font-size:12px;opacity:.7">Henüz lordun yok. Kale ve şehirlerine bey atayabilirsin.</div>'}</div>`
       : ''));
-  for (const k of AI_KS) {
-    const fav = kFavor(ms, k);
-    const rel = (ps.sworn === k ? '<span style="color:var(--green)">👑 Hükümdarın</span>' : ps.merc === k ? '<span style="color:var(--green)">📜 İşverenin</span>' : (hostileToPlayer(k, ms) ? '<span style="color:var(--kir)">⚔️ Sana düşman</span>' : '<span style="opacity:.85">🤝 Tarafsız</span>'))
+  for (const k of ksLive()) {
+    const fav = kFavor(ms, k), asi = rbAl(k), r0 = k === RB ? rbS() : 0;
+    const rel = (asi ? '<span style="color:var(--green)">🚩 Desteklediğin devlet</span>' : ps.sworn === k ? '<span style="color:var(--green)">👑 Hükümdarın</span>' : ps.merc === k ? '<span style="color:var(--green)">📜 İşverenin</span>' : (hostileToPlayer(k, ms) ? '<span style="color:var(--kir)">⚔️ Sana düşman</span>' : '<span style="opacity:.85">🤝 Tarafsız</span>'))
       + ` · ilişkin <b style="color:${fav > 0 ? 'var(--green)' : (fav < 0 ? 'var(--kir)' : 'inherit')}">${fav > 0 ? '+' : ''}${fav}</b>`;
     const others = AI_KS.filter(o => o !== k);
     const lords = W.lords.filter(l => l.k === k && !l.cu).map(l => {
@@ -151,17 +151,17 @@ function kgHtml() { // { me: kendi satırın, k: { krallık: satırı } }
     const fallen = !sOf(k).some(s => s.type !== 'village') && W.lords.filter(l => l.k === k).every(l => l.dead);
     const truce = (W.truce || [])[k] > 0 ? ` · 🕊️ ateşkes ${gunTxt(W.truce[k])}` : '';
     const wsc = W.kw[k] ? warScore(k) : 0;
-    const dip = !canDip || fallen ? '' : `<div style="display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap"><button class="btn xs" data-dipk="${k}">🤝 Diplomasi</button>`
+    const dip = !canDip || fallen || asi ? '' : `<div style="display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap"><button class="btn xs" data-dipk="${k}">🤝 Diplomasi</button>`
       + (W.kw[k] ? `<span style="font-size:12px">Savaş durumu: <b style="color:${wsc > 0 ? 'var(--green)' : wsc < 0 ? 'var(--kir)' : 'inherit'}">${wsc > 0 ? '+' : ''}${wsc}</b>${(W.offer || [])[k] ? ' · ✉️ <b style="color:var(--sari)">barış teklifi var</b>' : ''}</span>` : '') + '</div>';
-    O.k[k] = row(flagImg(k) + KINGDOMS[k].n + (fallen ? ' (yıkıldı)' : ''), ownerCol(k),
+    O.k[k] = row(flagImg(k) + KINGDOMS[k].n + (fallen ? ' (yıkıldı)' : r0 ? r0.rc ? ' (tanındı)' : ' (tanınmadı)' : ''), ownerCol(k),
       `<div style="font-size:12px">${rel} · ${sum(k)}${W.kw[k] ? ` · <span style="color:var(--kir)">${KINGDOMS[0].n} ile savaşta</span>` : ''}${truce}</div>` + dip
-      + `<div style="font-size:12px;margin-top:3px">👑 ${KINGS[k].n}${knLvl(ms, KING_ID(k)) >= 3 && KING_PERS[KINGS[k].p] ? ` (${KING_PERS[KINGS[k].p].n}: ${KING_PERS[KINGS[k].p].d})` : ''} · ${kingSeat(k) ? kingSeat(k).name : 'tahtı yok'} · sana bakışı ${kingOpinion(ms, k)} · 🤝 güven ${(W.trust && W.trust[k] !== undefined) ? W.trust[k] : 50}/100${hasAlly(k) ? ' · 🤝 ittifak' : ''}${hasPact(k) ? ` · 📜 pakt ${Math.ceil(W.pact[k] - (W.day || 0))} gün` : ''}</div>`
+      + `<div style="font-size:12px;margin-top:3px">👑 ${KINGS[k].n}${knLvl(ms, KING_ID(k)) >= 3 && KING_PERS[KINGS[k].p] ? ` (${KING_PERS[KINGS[k].p].n}: ${KING_PERS[KINGS[k].p].d})` : ''} · ${asi ? `merkezi ${kingSeat(k) ? kingSeat(k).name : 'yok'}</div>` : `${kingSeat(k) ? kingSeat(k).name : 'tahtı yok'} · sana bakışı ${kingOpinion(ms, k)} · 🤝 güven ${(W.trust && W.trust[k] !== undefined) ? W.trust[k] : 50}/100${hasAlly(k) ? ' · 🤝 ittifak' : ''}${hasPact(k) ? ` · 📜 pakt ${Math.ceil(W.pact[k] - (W.day || 0))} gün` : ''}</div>`}`
       + (fallen ? '' : dipLines(k)) // 1.94.0: sebep, yorgunluk, ateşkes, gerginlik
       + `<div style="font-size:12px;margin-top:3px">${seatList(k)}</div><div style="margin-top:4px">${lords}</div>`);
   }
   return O;
 }
-function renderKingdoms() { const O = kgHtml(); $('kingBody').innerHTML = AI_KS.map(k => O.k[k]).join(''); }
+function renderKingdoms() { const O = kgHtml(); $('kingBody').innerHTML = ksLive().slice().reverse().sort((a, b) => (b === RB) - (a === RB) || a - b).map(k => O.k[k]).join(''); }
 function renderRealm() {
   const W = worldState, ms = mySlot(), ps = PL(ms), O = kgHtml(); let h = tkHtml(ms) + O.me;
   h += dvnHtml(ms); // 1.99.0: divan ve topraksız lordlar
@@ -209,7 +209,7 @@ function renderDip() {
       + `<div style="font-size:12px;margin-top:4px">🗡️ Kazanılan meydan savaşı ${w.won} · kaybedilen ${w.lost} · 🏰 alınan yer puanı ${w.tk} · kaybedilen ${w.ls} · 🔥 yağmalanan köyümüz ${w.rr}</div></div>`;
     const o = (W.offer || [])[k];
     if (canDip && o) h += `<div class="troop-row" style="display:block;border-left:4px solid var(--sari);margin-top:6px"><div style="font-size:13px">✉️ Elçileri bekliyor: ${o.g ? `<b>${o.g}🪙</b> haraç ödeyip` : 'savaştan yoruldular,'} barış istiyorlar (${Math.ceil(o.t)} sn).</div><button class="btn xs" style="margin-top:4px" data-dipa="offer">✔ Teklifi kabul et</button></div>`;
-    if (tkOn(k)) h += dLine('👑 Taht davası sürerken barış konuşulmaz.');
+    if (tkOn(k)) h += dLine('👑 Taht davası sürerken barış konuşulmaz; arada yalnız ateşkes olur.');
     else if (canDip) {
       h += '<div style="font-family:var(--hf);font-weight:800;margin-top:8px">🕊️ BARIŞ ŞARTLARI</div><div style="display:flex;flex-direction:column;gap:5px;margin-top:4px">';
       for (const t of peaceTerms(k)) h += `<button class="btn xs" style="text-align:left;${t.ok ? '' : 'opacity:.78'}" data-dipa="peace" data-dipx="${t.id}">${t.txt} · ${t.ok ? '<span style="color:var(--green)">kabul ederler</span>' : '<span style="color:var(--kir)">reddederler</span>'}</button>`;

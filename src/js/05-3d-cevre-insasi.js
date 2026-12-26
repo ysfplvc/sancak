@@ -2421,7 +2421,7 @@ function makeVillageMesh() {
 // 3 Arion (çift başlı kartal), 4 Severia (çift ağızlı balta), 5 Valen (taçlı kalkan), b haydut (kemikler), h kelle avcısı (hedef)
 let flagPat = null; // 1.32: önizlemede geçici desen
 const curPat = () => { try { return worldState.dyn.p | 0; } catch (e) { return 0; } };
-const FLAG_BG = { '-1': '#8a7350', 0: '#2f5fa8', 1: '#1fa99a', 2: '#e9a02c', 3: '#7e1626', 4: '#234973', 5: '#1f6f43', b: '#17171a', h: '#f1efe8' };
+const FLAG_BG = { '-1': '#8a7350', 0: '#2f5fa8', 1: '#1fa99a', 2: '#e9a02c', 3: '#7e1626', 4: '#234973', 5: '#1f6f43', 6: '#5b2f8c', b: '#17171a', h: '#f1efe8' };
 function drawFlag(k, c) {
   const g = c.getContext('2d'), W = c.width, H = c.height;
   g.fillStyle = FLAG_BG[k] || '#555'; g.fillRect(0, 0, W, H);
@@ -2461,6 +2461,11 @@ function drawFlag(k, c) {
     poly([-12, -5, 12, -5, 10, 9, 0, 21, -10, 9], FLAG_BG[5]);
     poly([-14, -14, -10, -28, -3, -18, 0, -30, 3, -18, 10, -28, 14, -14], cream); // taç
     dot(0, 6, 4, gold);
+  } else if (k1 === '6') {
+    // 2.2.0 Asiler: mor zemin üstüne havaya kalkmış kılıç ve onu taşıyan taç
+    const gold = '#f2c94c', cream = '#fbf6e8';
+    poly([-3.5, 14, -3.5, -24, 0, -33, 3.5, -24, 3.5, 14], cream); poly([-13, 8, 13, 8, 13, 13, -13, 13], gold);
+    poly([-20, 32, -24, 4, -12, 18, 0, 10, 12, 18, 24, 4, 20, 32], gold); dot(-24, 3, 3.4, cream); dot(24, 3, 3.4, cream);
   } else if (k1 === '0') {
     drawPattern(g, (flagPat ?? curPat()) | 0, flagFg(FLAG_BG[0]), FLAG_BG[0]);
   } else if (k1 === 'b') {

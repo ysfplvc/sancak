@@ -160,15 +160,16 @@ function renderClan() {
 // ---- Ordu ----
 function renderArmy() {
   const ms = mySlot(), ps = PL(ms), a = ps.army;
-  let h = `<div class="list-row"><div class="rh"><span>🔷 Nüfuz: <b>${(ps.inf || 0).toFixed(1)}</b></span><span>${armyK(ms) >= 0 ? KINGDOMS[armyK(ms)].n + ' adına' : ''}</span></div></div>`;
+  let h = `<div class="list-row"><div class="rh"><span>🔷 Nüfuz: <b>${(ps.inf || 0).toFixed(1)}</b></span><span>${rbCmd(ms) ? `${KINGDOMS[RB].n} komutanı` : armyK(ms) >= 0 ? KINGDOMS[armyK(ms)].n + ' adına' : ''}</span></div></div>`;
   if (!armyOk(ms)) {
     h += '<div class="list-row" style="opacity:.85">Ordu kurmak için bir krallığa yemin etmiş ya da kendi krallığını kurmuş olmalısın. Krallığının lordlarını nüfuz harcayarak ordunu çağırırsın; seni haritada izler ve savaşlarına askerleriyle katılırlar.</div>';
     $('armyBody').innerHTML = h; return;
   }
   { const z = campQuest(ms); if (z) h += `<div class="list-row"><b>${z[1]}</b><div style="margin-top:3px">${z[2]}</div></div>`; } // 1.94.0
+  const cnA = a ? armyLords(ms).filter(L => L.k !== RB).length : 0; // 2.2.0: asi lordlar birliği eskitmez
   if (a) {
     h += `<div class="sec-h">Ordun · birlik %${Math.round(a.coh)}</div><div class="pbar"><i style="width:${clamp(a.coh, 0, 100)}%"></i></div>
-      <div style="font-size:11px;opacity:.75;margin-bottom:6px">Birlik her gün ${(1 + 0.5 * a.l.length).toFixed(1)} azalır. Sıfırlanınca ordu dağılır.</div>`;
+      <div style="font-size:11px;opacity:.75;margin-bottom:6px">Birlik her gün ${(1 + 0.5 * cnA).toFixed(1)} azalır. Sıfırlanınca ordu dağılır.</div>`;
     for (const L of armyLords(ms)) {
       const d = Math.hypot(L.x - worldState.parties[ms].x, L.z - worldState.parties[ms].z);
       h += `<div class="list-row"><div class="rh"><b>🛡️ ${L.n}</b><span>👥 ${partyCount(L)} · ⚡${L.power}${d > 15 ? ' · yolda' : ''} <button class="btn xs" data-kick="${L.id}">Gönder</button></span></div></div>`;
@@ -177,14 +178,16 @@ function renderArmy() {
   }
   h += '<div class="sec-h">Çağrılabilecek lordlar</div>';
   const cl = callableLords(ms);
+  if (cl.filter(L => L.k === RB).length > 1) h += '<button class="btn sm primary" id="armAll" style="margin-bottom:6px">📯 Bütün asi lordları çağır</button>';
   if (!cl.length) h += '<div class="list-row" style="opacity:.7">Yakında çağrılabilecek lord yok. Kuşatma ya da yağmadaki lordlar çağrıya uymaz.</div>';
   for (const L of cl) {
     const c = callCost(ms, L), d = Math.round(Math.hypot(L.x - worldState.parties[ms].x, L.z - worldState.parties[ms].z));
-    h += `<div class="list-row"><div class="rh"><b>🛡️ ${L.n}</b><span>👥 ${partyCount(L)} · ⚡${L.power} · ${d} uzakta <button class="btn xs primary" data-call="${L.id}" ${ps.inf < c ? 'disabled' : ''}>Çağır (🔷${c})</button></span></div></div>`;
+    h += `<div class="list-row"><div class="rh"><b>🛡️ ${L.n}</b><span>👥 ${partyCount(L)} · ⚡${L.power} · ${d} uzakta <button class="btn xs primary" data-call="${L.id}" ${ps.inf < c ? 'disabled' : ''}>Çağır${c ? ` (🔷${c})` : ''}</button></span></div></div>`;
   }
   $('armyBody').innerHTML = h;
   $('armyBody').querySelectorAll('[data-call]').forEach(b => b.onclick = () => sendArmy('call', +b.dataset.call));
   $('armyBody').querySelectorAll('[data-kick]').forEach(b => b.onclick = () => sendArmy('kick', +b.dataset.kick));
+  if ($('armAll')) $('armAll').onclick = () => cuSend('call:0');
   if ($('armCoh')) $('armCoh').onclick = () => sendArmy('coh');
   if ($('armEnd')) $('armEnd').onclick = () => sendArmy('end');
 }
@@ -240,6 +243,7 @@ function renderEncy() {
   } else if (encyTab === 'T') { h = treeHtml(ms);
   } else {
     for (let k = 0; k < KINGDOMS.length; k++) {
+      if (k === RB && !rbS()) continue;
       const K = KINGDOMS[k];
       const seats = SETTLEMENTS.filter(x => x.type !== 'village' && x.owner === k), vil = SETTLEMENTS.filter(x => x.type === 'village' && x.owner === k);
       const lords = W.lords.filter(l => l.k === k && !l.dead && !l.cu);

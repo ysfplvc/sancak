@@ -89,7 +89,7 @@ function indepDay() {
   for (const L of W.lords) {
     if (L.pr || L.id === KARA_BEY) continue;
     if (L.k > 0) { // krallığının hiç yeri kalmadı: bağımsız
-      if (!kingdomSeats(L.k).length) { if (tkOn(L.k) && !L.dead) { tkJoin(L); continue; } /* 2.1.0 */ const o = L.k; goIndep(L, 'yok'); if (L.dead) L.respawn = Math.min(L.respawn, 60); wnews(`🕊️ ${KINGDOMS[o].n} dağıldı; ${L.n} artık bağımsız.`); }
+      if (!kingdomSeats(L.k).length) { if (L.k === RB || tkOn(L.k)) continue; /* 2.2.0: davayı 12t bitirir */ const o = L.k; goIndep(L, 'yok'); if (L.dead) L.respawn = Math.min(L.respawn, 60); wnews(`🕊️ ${KINGDOMS[o].n} dağıldı; ${L.n} artık bağımsız.`); }
       continue;
     }
     if (L.k === 0) { // sana küsen lord: önce uyarır, sonra gider (toprağı sende kalır)
@@ -110,7 +110,7 @@ function indepDay() {
   }
   // seyrek: topraksız ya da kralına çok küsen lord krallığından ayrılır (1.91.0)
   if (W.lords.filter(l => l.k < 0).length < 3 && Math.random() < 0.02) {
-    const c = W.lords.filter(l => l.k > 0 && l.id !== KARA_BEY && !l.pr && !l.dead && !l.army && l.st === 'idle' && (!estOf(l).length ? lordKr(l) < -10 : lordKr(l) < -45)), L = c[Math.floor(Math.random() * c.length)];
+    const c = W.lords.filter(l => l.k > 0 && l.k !== RB && !tkOn(l.k) && l.id !== KARA_BEY && !l.pr && !l.dead && !l.army && l.st === 'idle' && (!estOf(l).length ? lordKr(l) < -10 : lordKr(l) < -45)), L = c[Math.floor(Math.random() * c.length)];
     if (L) { const o = L.k, u = estOf(L).length; goIndep(L, 'git'); wnews(`🕊️ ${u ? 'Kralına küsen' : 'Topraksız kalan'} ${L.n}, ${KINGDOMS[o].n} hizmetinden ayrıldı. Artık bağımsız; krallığına çağırabilirsin.`); }
   }
 }

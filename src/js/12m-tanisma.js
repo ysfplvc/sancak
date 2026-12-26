@@ -6,7 +6,7 @@
 // Kurallar ev sahibinde işler; misafir istek yollar.
 const KN_2 = 4, KN_3 = 10, HB_MAX = 3, HB_GIFT = 100, HB_KGIFT = 200, WASH_COST = 5, BLOOD_DAYS = 2;
 const KN_AD = ['tanışmadın', 'tanıştın', 'tanıyorsun', 'iyi tanıyorsun'];
-const isKingId = id => id > 100 && id <= 100 + K_MAX;
+const isKingId = id => id > 100 && id <= 100 + RB;
 // İkna yolları ve huyların onlara tepkisi: ev = etkili yol, no = ters tepen yol
 const WAYS = { o: ['⚜️', 'Onuruna seslen'], c: ['💰', 'Çıkarını göster'], g: ['✊', 'Gözdağı ver'] };
 const HUY = {
@@ -90,7 +90,7 @@ function ikLord(slot, L, a, say) {
   const [, what, way] = a.split(':'); if (!wayOk(way)) return;
   if (what === 'kus') return zyBaris(slot, L, way, say); // 2.0.0
   if (what === 'yield') return hostileLord(L, slot) && askYield(slot, L, say, way);
-  if ((what !== 'win1' && what !== 'win2') || hostileLord(L, slot) && L.k >= 0 && !worldState.realm) return;
+  if ((what !== 'win1' && what !== 'win2') || hostileLord(L, slot) && L.k >= 0 && !worldState.realm && !tkOn(L.k)) return;
   const land = what === 'win2', e = winErr(slot, L, land); if (e) return say(`${L.n}: “${dnr(e)}”`);
   if (ikWait(slot, L.id)) return say(`${L.n}: “Cevabımı verdim. Birkaç gün sonra yine konuşuruz.”`);
   const [ok, r] = wayRoll(slot, L.id, way, winBase(slot, L)); if (!ok) return ikFail(slot, L.id, r, say);
@@ -247,7 +247,7 @@ function knHtml(ms) {
   };
   const lv = id => { const v = knLvl(ms, id); return `${'●'.repeat(v)}${'○'.repeat(3 - v)} ${KN_AD[v]}`; };
   let h = '<div class="tp-note" style="margin:0 0 6px">Konuştukça, birlikte savaştıkça ve görevini yaptıkça onları daha iyi tanırsın. Görev alma, evlilik, yemin ve taraf değiştirme yalnız yüz yüze yapılır.</div>';
-  const ks = AI_KS.filter(k => kn[KING_ID(k)]);
+  const ks = ksLive().filter(k => !rbAl(k) && kn[KING_ID(k)]);
   if (ks.length) h += '<div class="sec-h">👑 Krallar</div>' + ks.map(k => row(KING_ID(k), `<span style="color:${txCol(ownerCol(k))}">👑 ${KINGS[k].n}</span>`, `${lv(KING_ID(k))} · ${rc(kingOpinion(ms, k))}`, `${KINGDOMS[k].n} hükümdarı${hostileToPlayer(k, ms) ? ' · <span class="neg">düşman</span>' : ''}<br>` + det(KING_ID(k)))).join('');
   h += tkKnHtml(ms, row, rc); // 2.1.0
   const ls = W.lords.filter(L => !L.cu && knLvl(ms, L.id)).sort((a, b) => knLvl(ms, b.id) - knLvl(ms, a.id) || Math.abs(lrel(ms, b.id)) - Math.abs(lrel(ms, a.id)) || a.n.localeCompare(b.n, 'tr'));

@@ -84,17 +84,18 @@ function talkPrisoner(slot, id, a, say) {
       setTalkCd(slot, 'J' + L.id, 300); addRel(slot, L.id, -3);
       return say(`${L.n}: "${r} Yeminimi bozmam!" (ilişki −3; bir süre sonra yine sorabilirsin)`);
     }
-    const old = L.k; L.ex = undefined; L.wrn = 0;
+    const old = L.k, yn = tkOn(old) && rbS() ? RB : 0; L.ex = undefined; L.wrn = 0;
     freeLord(L, 0); L.dead = 0;
-    Object.assign(L, spawnLord({ ...lordDef(L), k: 0 }, LORD_GUARD), { k: 0, home: S.id, x: S.x + 3, z: S.z + 3, dead: 0, respawn: 0, st: 'idle', pr: null });
+    Object.assign(L, spawnLord({ ...lordDef(L), k: yn }, LORD_GUARD), { k: yn, kr: yn ? 25 : undefined, home: yn ? (nearestSeat(yn, S.x, S.z) || S).id : S.id, x: S.x + 3, z: S.z + 3, dead: 0, respawn: 0, st: 'idle', pr: null });
     addRel(slot, L.id, 20); if (old > 0) { addRel(slot, KING_ID(old), -15); addKRel(slot, old, -5); if (!tkRb(old, L)) spawnRepl(old); }
-    wnews(`🤝 ${L.n}, ${S.name} zindanından çıkıp ${KINGDOMS[0].n} sancağına yemin etti!`, 1);
-    return say(`${L.n}: "${r} Zincirlerim çözüldü, kılıcım senindir hükümdarım."`);
+    wnews(`🤝 ${L.n}, ${S.name} zindanından çıkıp ${KINGDOMS[yn].n} sancağına yemin etti!`, 1); if (yn) tkReady();
+    return say(`${L.n}: "${r} Zincirlerim çözüldü, kılıcım ${yn ? 'davanızındır' : 'senindir hükümdarım'}."`);
   }
 }
 const joinChance = (slot, L) => Math.max(0.05, Math.min(0.9, 0.15 + prisDays(L) * 0.02 + lrel(slot, L.id) * 0.01 + cmpB(slot, 'soylu')));
 function joinErr(slot, L) {
-  if (!worldState.realm) return 'Önce kendi krallığını kur; boş bir sancağa yemin edilmez.';
+  if (tkOn(L.k) && !tkHz(L.k)) { if (!rbS()) return 'Arkanızda bir karış toprak yok. Önce sancağınızı dikecek bir kale alın.'; }
+  else if (!worldState.realm) return 'Önce kendi krallığını kur; boş bir sancağa yemin edilmez.';
   if (PL(slot).sworn) return 'Sen de bir krala yeminlisin; kime katılayım?';
   if (talkCd(slot, 'J' + L.id) > 0) return 'Cevabımı verdim. Biraz bekle.';
   return '';
