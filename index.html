@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.98.0">
-<title>Sancak v1.98.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.99.0">
+<title>Sancak v1.99.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1052,6 +1052,16 @@ html.aydinlik .yk-g .es-k:not(.bos):not(.sec){background:radial-gradient(circle 
 /* 1.90.0: yavaşlatan arazi uyarısı (orman, sığ geçit): tarih panelinin üstünde küçük etiket, yalnız oradayken görünür */
 #terTxt{position:absolute;left:50%;bottom:calc(100% + 11px);transform:translateX(-50%);white-space:nowrap;font-size:12.5px;line-height:1;padding:5px 10px;border-radius:9px;background:rgba(28,20,13,.78);color:#e9dcb8;pointer-events:none}
 /* 1.94.0: gerginlik ve yorgunluk çubuğu */
+/* 1.99.0: divan */
+.dv-card #divText{white-space:pre-line;line-height:1.4}#divBody{margin-top:8px;text-align:left}
+.dv-s{background:var(--kutu);border:1px solid var(--line);border-left:3px solid var(--pir);border-radius:5px;padding:7px 10px;margin-bottom:5px;font-size:13.5px;line-height:1.4}
+.dv-s>div{display:flex;gap:4px 10px;align-items:baseline;flex-wrap:wrap;font-size:12.5px;margin-bottom:2px}.dv-s b{color:var(--gold);font-family:var(--hf)}.dv-s span{opacity:.85}
+#divOy{margin-top:8px}.dv-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:6px}.dv-g .btn.dv-q{margin:0}.dv-t{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:12.5px;margin:4px 0}
+.dv-t i{height:10px;border-radius:3px;background:var(--cukur);border:1px solid var(--pir);overflow:hidden}.dv-t i b{display:block;height:100%;background:var(--gold)}.dv-t em{font-style:normal;white-space:nowrap;min-width:88px;text-align:right}
+.dv-r{background:var(--kutu);border:1px solid var(--pir);border-radius:5px;padding:9px 11px;margin:8px 0 6px;font-size:14px;line-height:1.4}.dv-r b{color:var(--gold)}.dv-r small{display:block;margin-top:4px;opacity:.85}
+.dv-i{display:flex;gap:5px;flex-wrap:wrap}.dv-i .btn{flex:1 1 22%;min-height:40px;margin:0}
+.btn.dv-q{display:block;width:100%;text-align:left;margin:0 0 6px;white-space:normal;padding:9px 12px}.dv-q b,.dv-q small{display:block;font-weight:inherit}.dv-q small{opacity:.8;font-size:12px;margin-top:1px}.dv-q.on{outline:2px solid var(--gold);outline-offset:-2px}.dv-q.on b:after{content:" ✔"}
+@media (max-height:520px){.dv-card .npc-pic{max-width:104px}.dv-card .npc-say{min-height:0;padding:8px 10px}.dv-card .npc-tag span{display:none}}
 .tbar{display:inline-block;width:56px;height:7px;border-radius:3px;background:var(--cukur);border:1px solid var(--pir);overflow:hidden;vertical-align:middle}.tbar>i{display:block;height:100%}
 /* 1.95.0: Tanınan Karakterler: haberci satırı ve düğmeleri */
 .kn-h{margin-top:7px;font-weight:600}.kn-h.g,.kn-r .g,.det .g{opacity:.75}.kn-b{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.kn-b .btn{margin:0;flex:1 1 150px;min-height:38px}.kn-b .btn[data-no]{opacity:.6}
@@ -1349,6 +1359,18 @@ html.aydinlik .yk-g .es-k:not(.bos):not(.sec){background:radial-gradient(circle 
   </div>
 </div>
 
+<!-- 1.99.0: DİVAN -->
+<div class="screen hidden" id="divModal" style="z-index:43">
+  <div class="card wide npc-dlg dv-card">
+    <div class="npc-top">
+      <div class="npc-pic" id="divPic"><div class="npc-face">🏛</div><div class="npc-tag"><b id="divName"></b><span id="divRole"></span></div></div>
+      <div class="npc-say"><div class="npc-who" id="divWho"></div><div id="divText"></div><div id="divOy"></div></div>
+    </div>
+    <div id="divBody"></div>
+    <div id="divBtns" class="npc-opts"></div>
+  </div>
+</div>
+
 <!-- 1.68.0: OZAN KORKUT'UN BÖLÜMLERİ -->
 <div class="screen hidden" id="tutModal" style="z-index:48">
   <div class="card wide npc-dlg">
@@ -1596,7 +1618,7 @@ setTimeout(function () {
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.98.0';
+const VERSION = '1.99.0';
 // 1.63.0: geliştirici kilidi. Harita ve avlu düzenleyicileri ile test modu yalnız geliştiricinin tarayıcısında açılır.
 // Gizli bağlantıyla (?gelistirici=...) bir kez açılır (25); kodda anahtarın kendisi yok, yalnız SHA-256 özeti var.
 const DEV_HASH = '2b4587c5f232e9c3be3f4f4c3f1646b17037aec2f8cbb04b737731d64b2840d3';
@@ -8112,6 +8134,7 @@ function playerLedger(slot) {
     o.seat += plcGross(s) * sh; o.gar += garWage(s) * sh; o.gn += rosterTotal(s.gar || {});
   }
   if (pk(slot, 'multezim')) for (const k of ['seat', 'vil', 'tax', 'fief']) o[k] *= 1.1; // 1.98.0
+  o.taz = worldState.realm ? tazCost(slot) : 0; // 1.99.0: topraksız lordların maaşı
   for (const k in o) o[k] = r2(o[k]);
   return o;
 }
@@ -8216,12 +8239,12 @@ function economyDay() {
   for (const s of SETTLEMENTS) {
     const B = plcLord(s), g = plcGross(s);
     if (!isSeat(s)) { // 1.91.0: köy geliri (oyuncunun kendi köyleri aşağıda, tımar köyler fiefTick'te)
-      if (B) { B.g += g * (1 - BEY_TAX); if (s.owner > 0) W.ktr[s.owner] += g * BEY_TAX; const fr = beyFx(B).rel; if (fr && W.day % Math.abs(fr) === 0) addSRel(s, Math.sign(fr)); }
+      if (B) { const kt = kingTax(s.owner); B.g += g * (1 - kt); if (s.owner > 0) W.ktr[s.owner] += g * kt; const fr = beyFx(B).rel; if (fr && W.day % Math.abs(fr) === 0) addSRel(s, Math.sign(fr)); }
       else if (s.owner > 0 && !s.fief) W.ktr[s.owner] += g;
       continue;
     }
     if (B) {
-      B.g += g * (1 - BEY_TAX) - garWage(s); if (s.owner > 0) W.ktr[s.owner] += g * BEY_TAX;
+      const kt = kingTax(s.owner); B.g += g * (1 - kt) - garWage(s); if (s.owner > 0) W.ktr[s.owner] += g * kt;
       if (B.g < -40 && rosterTotal(s.gar) > 0) drop1(s.gar);
       const fr = beyFx(B).rel; if (fr && W.day % Math.abs(fr) === 0) addSRel(s, Math.sign(fr));
     } else if (s.owner > 0 && !s.fief) { W.ktr[s.owner] += g - garWage(s); if (W.ktr[s.owner] < 0) { W.ktr[s.owner] = 0; if (rosterTotal(s.gar) > 6) drop1(s.gar); } }
@@ -8318,14 +8341,14 @@ function settleAll(k) {
 function landDay(k) {
   const W = worldState, cb = W.cb || (W.cb = {}), d = W.day || 0;
   for (const id in cb) if (d - cb[id][1] > CAP_DAYS) delete cb[id];
-  const o = openPlaces(k).filter(s => { const r = cb[(isSeat(s) ? s : vilSeat(s) || s).id]; return !r || r[1] < d; })[0];
+  const o = openPlaces(k).filter(s => { if (dvnHold(k, s)) return false; /* 1.99.0: divan karar verir */ const r = cb[(isSeat(s) ? s : vilSeat(s) || s).id]; return !r || r[1] < d; })[0];
   if (o) kingGrant(k, o);
   else if (Math.random() < 0.2 && landlessIn(k).some(L => lordKr(L) > -60)) {
-    const kv = keptVils(k), min = (KINGS[k] || {}).p === 'tuccar' ? 1 : 0, ks = SETTLEMENTS.find(s => s.owner === k && isSeat(s) && s.bey === -2 && !s.fief && s !== kingSeat(k)), g = ks || (kv.length > min ? kv[0] : null);
+    const kv = keptVils(k).filter(s => !dvnHold(k, s)), min = (KINGS[k] || {}).p === 'tuccar' ? 1 : 0, ks = SETTLEMENTS.find(s => s.owner === k && isSeat(s) && s.bey === -2 && !s.fief && s !== kingSeat(k)), g = ks || (kv.length > min ? kv[0] : null);
     if (g) kingGrant(k, g);
   }
   for (const L of W.lords) if (L.k === k && !L.cu) { // bağlılık yavaşça toprağına göre değişir, emek unutulur
-    const v = estVal(L), to = v ? Math.min(35, 5 + v / 3) : -45; lordKr(L); addKr(L, Math.sign(to - L.kr) * Math.min(Math.abs(to - L.kr), v ? 0.4 : 0.7)); L.mr = r2((L.mr || 0) * 0.97);
+    const v = estVal(L), to = v ? Math.min(35, 5 + v / 3) : L.taz ? lordKr(L) : -45; lordKr(L); addKr(L, Math.sign(to - L.kr) * Math.min(Math.abs(to - L.kr), v ? 0.4 : 0.7)); L.mr = r2((L.mr || 0) * 0.97);
   }
 }
 // Krallık değiştiren ya da ayrılan lordun toprağı boşa çıkar
@@ -8340,7 +8363,7 @@ function vilGiveErr(slot, v) {
 // Yer verilince: alan sevinir; toprağı hiç olmayan öteki lordlar, zaten toprağı olana verildiyse gücenir
 function grantRel(slot, s, L, had) {
   addRel(slot, L.id, isSeat(s) ? (had ? 10 : 20) : had ? 6 : 12); if (!had) return '';
-  const u = realmLords().filter(o => o !== L && !o.pr && !estOf(o).length); for (const o of u) for (const sl of activeSlots()) addRel(sl, o.id, -4);
+  const u = realmLords().filter(o => o !== L && !o.pr && !o.taz && !estOf(o).length); for (const o of u) for (const sl of activeSlots()) addRel(sl, o.id, -4);
   return u.length ? ` Toprağı olmayan ${u.length > 1 ? u.length + ' lordun' : u[0].n} buna gücendi.` : '';
 }
 function giveVil(slot, v, L) {
@@ -8791,7 +8814,7 @@ function recruitBlock(s) {
 }
 function addSRel(s, d) { if (s) s.rel = clamp((s.rel || 0) + d, -100, 100); }
 function resetWorldCampaign() {
-  Object.assign(worldState, { yo: 0, wev: [], nextEv: undefined, nextTour: undefined, tour: 0, evN: 0, law: null }); // 1.54.0; 1.55.0: law
+  Object.assign(worldState, { yo: 0, dvn: null, wev: [], nextEv: undefined, nextTour: undefined, tour: 0, evN: 0, law: null }); // 1.54.0; 1.55.0: law
   KINGDOMS[0].n = 'Sancak Hanesi';
   for (const s of SETTLEMENTS) {
     s.owner = s.k; s.bld = null; s.stvO = undefined; ypLoad(s);
@@ -12528,6 +12551,7 @@ function handleTalk(slot, kd, id, a) {
   if (a === 'dg' && !hostile) return donateGold(slot, L, say); // 1.81.0: bağış
   if (String(a).startsWith('ds:') && !hostile) return donateTroops(slot, L, a.slice(3), say);
   if (a === 'dism' && own) { const e = dismissBey(L); if (e) say(e); return; }
+  if ((a === 'tz1' || a === 'tz0') && own) return tazSet(slot, L, a === 'tz1', say); // 1.99.0: topraksız lorda maaş
   if (a === 'expel' && own) { const e = expelLord(slot, L); if (e) say(e); return; }
   if (a === 'chat') {
     if (talkCd(slot, 'L' + L.id) > 0) return say(`${L.n}: "Az önce konuştuk; yolum uzun."`);
@@ -13333,6 +13357,7 @@ function evTalkView(ms, o) {
   if (o.ty === 'sef' || o.ty === 'sefk' || o.ty === 'ozur') return sefTalkView(ms, o); // 1.94.0
   if (o.ty === 'brs') return brsView(ms, o); // 1.95.0: haberciyle barış
   if (o.ty === 'dav') return davaView(ms, o); // 1.96.0
+  if (o.ty === 'dvn') return dvnView(ms, o); // 1.99.0: divan çağrısı
   const ps = PL(ms), btn = [], YOK = { no: '“Hazinende o kadar altın yok, efendim.”' };
   let text = '', title = '📜 Ulak', role = EV_NAMES[o.ty] || 'Haber';
   if (o.ty === 'kit') {
@@ -13359,7 +13384,7 @@ function talkEvent(slot, id, a, say) {
   if (o.ty === 'dav' && davaTalk(slot, o, a, say)) return; // 1.96.0: dava sırada kalır
   ps.evQ = ps.evQ.filter(x => x !== o); if (o.ty === 'dav') return;
   if (o.ty === 'sef' || o.ty === 'sefk' || o.ty === 'ozur') return sefTalk(slot, o, a, say); // 1.94.0
-  if (o.ty === 'dvt') return; if (o.ty === 'brs') return brsTalk(slot, o, a, say); // 1.95.0
+  if (o.ty === 'dvt' || o.ty === 'dvn') return; if (o.ty === 'brs') return brsTalk(slot, o, a, say); // 1.95.0
   if (a === 'no') return say('Ulak eğilip ayrıldı.');
   if (o.ty === 'kit' && a === 'yes') {
     const c = priceOf(slot, 200); if (ps.gold < c) return say('Hazinede yeterli altın yok.');
@@ -13391,7 +13416,7 @@ function talkEvent(slot, id, a, say) {
 const evLater = {}; // 1.96.0: "sonra karar ver" denen davalar
 function evPrompt() {
   const ps = PL(mySlot()), q = ps && (ps.evQ || []).filter(o => !(Math.max(o.hd || 0, evLater[o.id] || 0) > (worldState.day || 0)));
-  if (!q || !q.length || talkUI || gameState !== 'world' || worldState.pending || encResult) return;
+  if (!q || !q.length || talkUI || dvnUI || gameState !== 'world' || worldState.pending || encResult) return;
   if (q[0].ty === 'dvt') return dvtPrompt(q[0]); // 1.95.0: davet edilen lord geldi
   openTalk('E', q[0].id);
 }
@@ -13584,7 +13609,7 @@ function realmDay() {
     if (ps.spouse) ps.inf = r2((ps.inf || 0) + 0.2); // eş hanedana nüfuz kazandırır
     spyDay(sl); // 1.89.0: casus raporları (12j)
   }
-  hbDay(); davaDay(); yoDay(); // 1.95.0: haberciler (12m); 1.96.0: köy davaları (12n)
+  dvnDay(); hbDay(); davaDay(); yoDay(); // 1.95.0: haberciler (12m); 1.96.0: köy davaları (12n)
   if (W.realm && d % 10 === 0) { // yasaların lordlara ve halka etkisi
     const L0 = law(), dl = [2, 0, -2][L0.tax] + [0, -1, 1][L0.rec], ds = [1, 0, -1][L0.tax];
     for (const sl of activeSlots()) if (!PL(sl).sworn && dl) for (const L of realmLords()) addRel(sl, L.id, dl);
@@ -14743,11 +14768,11 @@ const seatDef = s => garPow(s) * 1.2 + worldState.lords.reduce((a, o) => a + (o.
 const campFree = L => !L.dead && !L.pr && !L.cu && !L.army && !L.sfr && !L.inv && !L.akn && L.id !== KARA_BEY && !['siege', 'raid', 'flee', 'chase'].includes(L.st) && partyCount(L) >= 9;
 // Hedef adayları: yakın, zayıf savunulan ve değerli yerler öne geçer
 function campTargets(k) {
-  const own = kingdomSeats(k); if (!own.length) return [];
+  const own = kingdomSeats(k), tg = (dvnInit().tg || [])[k]; if (!own.length) return [];
   return SETTLEMENTS.filter(s => s.type !== 'village' && lordCanAttack(k, s) && !s.bs && !playerBesieging(s)).map(s => {
     const gs = own.reduce((a, o) => Math.hypot(o.x - s.x, o.z - s.z) < Math.hypot(a.x - s.x, a.z - s.z) ? o : a), d = Math.hypot(gs.x - s.x, gs.z - s.z), def = seatDef(s);
     return { s, gs, d, def, v: d + def * 0.35 - (s.type === 'city' ? 70 : 0) };
-  }).filter(o => o.d < 900).sort((a, b) => a.v - b.v).slice(0, 6);
+  }).filter(o => o.d < 900).sort((a, b) => a.v - b.v).slice(0, 6).sort((a, b) => (b.s.id === tg) - (a.s.id === tg)); // 1.99.0: divanın seçtiği hedef öne geçer
 }
 function campPick(k, o, want = CAMP_MIN + Math.floor(Math.random() * 3)) { // hedef için yeterli lord: önce toplanma yerine yakın ve güçlü olanlar
   const c = worldState.lords.filter(L => L.k === k && campFree(L)).sort((a, b) => (Math.hypot(a.x - o.gs.x, a.z - o.gs.z) - a.power * 0.8) - (Math.hypot(b.x - o.gs.x, b.z - o.gs.z) - b.power * 0.8)), out = []; let p = 0;
@@ -14771,6 +14796,7 @@ function campLaunch(k) {
   const W = worldState, d = W.day || 0; let best = null;
   for (const o of campTargets(k)) { const c = campPick(k, o); if (c.l.length >= CAMP_MIN && c.p >= o.def * 1.35) { best = { o, c }; break; } }
   if (!best) { W.cmpN[k] = d + 5; return 0; } // yeterli lord yok: birkaç gün sonra yeniden dener
+  dvnInit().tg[k] = -1;
   const { o, c } = best, B = c.l.slice().sort((a, b) => (b.power + lordKr(b) * 1.5 + (b.mr || 0) * 3) - (a.power + lordKr(a) * 1.5 + (a.mr || 0) * 3))[0];
   const C = W.cmp[k] = { k, c: B.id, l: c.l.map(L => L.id), sid: o.s.id, gs: o.gs.id, ph: 'g', t: 0, d, pl: [0, 0], ok: [0, 0] };
   for (const L of c.l) { L.sfr = k; L.st = 'army'; L.inS = 0; L.tgt = o.s.id; L.tgtL = 0; }
@@ -14785,7 +14811,7 @@ function campLead(slot, k, sid) {
   if (ps.sworn !== k || ps.captive > 0 || W.cmp[k] || !s || !lordCanAttack(k, s) || !armyOk(slot)) return 0;
   const ls = W.lords.filter(L => L.k === k && campFree(L)).sort((a, b) => (Math.hypot(a.x - p.x, a.z - p.z) - a.power) - (Math.hypot(b.x - p.x, b.z - p.z) - b.power)).slice(0, 5);
   if (ls.length < 2) return 0;
-  ps.army = ps.army || { l: [], coh: 100 }; ps.army.coh = 100; ps.army.ks = 1;
+  ps.army = ps.army || { l: [], coh: 100 }; ps.army.coh = 100; ps.army.ks = 1; dvnInit().tg[k] = -1;
   for (const L of ls) { ps.army.l.push(L.id); L.army = slot + 1; L.st = 'army'; L.inS = 0; }
   W.cmp[k] = { k, c: 1000 + slot, l: ls.map(L => L.id), sid, gs: -1, ph: 'p', t: 0, d, end: d + 25, pl: [0, 0], ok: [0, 0] }; W.cmpA[k] = 0;
   wnews(`📯 ${KINGS[k].n}, sefer komutanlığını ${names[slot]} adlı lorduna verdi! ${ls.length} lord ordusuna katılıyor. Hedef: ${yerAd(s)}.`, 1);
@@ -15326,7 +15352,7 @@ const OKUL_GUN = [0, 9, 6, 4], GOZ_R = [0, 90, 180, 320], VOL_BASE = { city: 10,
 const yapiLv = (s, k) => { const i = s ? YAPI[s.type].findIndex(y => y.k === k) : -1; return i < 0 || !s.yp ? 0 : s.yp[i] | 0; };
 const ypSync = s => { s.maxStock = VOL_BASE[s.type] + yapiLv(s, 'okul') + (yoTamam(s) ? 4 : 0); };
 const incMul = s => 1 + YP_INC * yapiLv(s, s.type === 'city' ? 'pazar' : 'degirmen');
-const fiefInc = s => Math.round(FIEF_INC[s.type] * incMul(s));
+const fiefInc = s => Math.round(FIEF_INC[s.type] * incMul(s) * fiefTax(s)); // 1.99.0: kralın vergisi
 const raidT = (s, t) => Math.round(t * (1 - 0.2 * yapiLv(s, 'gozcu')));
 const surMul = s => 1 + 0.2 * yapiLv(s, 'sur');
 const visitS = () => SETTLEMENTS.find(x => x.id === (worldState.activeEncounter || {}).targetId);
@@ -16109,6 +16135,369 @@ const huyKisa = i => { const h = CMP_HUY[i]; return h ? `Sever: ${YHUY[h[0]][0].
 const huyHal = c => c.i === STORY_CMP || !CMP_HUY[c.i] ? '' : c.w ? '<span class="neg">💬 seninle konuşmak istiyor</span>' : c.k ? `<span class="neg">😠 kırgın (${c.k}/${KIR_MAX})</span>` : cmpHos(c) ? '<span class="pos">😊 hoşnut: işini %25 daha iyi yapıyor</span>' : '😐 keyfi yerinde';
 // Görevler ekranında bekleyen yoldaş
 const huyQuest = ms => cmpList(ms).filter(c => c.w).map(c => { const D = npcDef(c.i); return ['h' + c.i, `💬 ${D.n} seninle konuşmak istiyor`, `Sana üç kez kırıldı. Kalan süre: ${Math.max(1, c.w - (worldState.day || 0))} gün; konuşmazsan ayrılır.<br><button class="btn xs primary" style="margin-top:6px" onclick="npcTalk(${c.i})">💬 Konuş</button>`]; });
+// ---------- 1.99.0: DİVAN — TALEPLER, OYLAMA VE TOPRAKSIZ LORDA MAAŞ ----------
+// Her krallığın kralı 60 günde bir lordlarını toplar; gündemde en çok üç madde olur, her maddede iki ya da üç seçenek vardır.
+//   W.dvn : { n: [krallık → sonraki divan günü], s: [krallık → açık divan], sk: oyuncunun üst üste atladığı divan,
+//             tx: [krallık → vergi 0 düşük / 1 olağan / 2 ağır], tg: [krallık → divanın seçtiği sefer hedefi], lg: { krallık: [son kararlar] } }
+//   açık divan { k, d, end, ph: 'sec' (kral oyuncu gündemi seçiyor) | 'oy' | 'son', rq: [talepler], it: [maddeler] }
+//   madde { ty: sav|bar|ver|top|sef|taz, o|v|sid|c|L, by: isteyen (lord kimliği, 1000 + oyuncu, -1 kral), vt: [[lord, seçenek, ağırlık]], pv: [oyuncu → [seçenek, ek oy]], kp: kralın gönlü, r: { d, w, ov, tx } }
+//   ps.dvT : krala iletilen talep { a: kod, d: varış günü, st: 0 yolda | 1 gündemde | 2 geri çevrildi, m }
+//   L.taz : topraksız lordun maaşı (0 yok · 1 / 2 ödeyen oyuncu · 9 kendi kralı), L.tzx: ödenemeyen gün
+const DVN_DAYS = 60, DVN_WARN = 12, DVN_OPEN = 12, DVN_MAX = 3, DVN_HOLD = 12;
+const DVN_INF = [[0, 0], [10, 2], [25, 4], [50, 7]]; // harcanan nüfuz → ek oy
+const TAZ_DAY = 3, TAZ_CUT = 12;
+const FIEF_TAX = [1.15, 1, 0.85], KING_TAX = [0.1, BEY_TAX, 0.3];
+function dvnInit(W = worldState) {
+  if (!W.dvn || !Array.isArray(W.dvn.n)) W.dvn = { n: kArr(0), s: kArr(0), sk: 0, tx: kArr(1), tg: kArr(-1), lg: {} };
+  return W.dvn;
+}
+const kingTax = k => k > 0 ? KING_TAX[dvnInit().tx[k]] ?? BEY_TAX : BEY_TAX; // lordların krala verdiği pay
+const fiefTax = s => s.owner > 0 ? FIEF_TAX[dvnInit().tx[s.owner]] ?? 1 : 1;
+// ---- Kimler var ----
+const dvnKing = k => k ? -1 : worldState.realm ? activeSlots().find(sl => !PL(sl).sworn) ?? -1 : -1; // kral olan oyuncu
+const dvnMem = k => activeSlots().filter(sl => !(PL(sl).captive > 0) && (k ? PL(sl).sworn === k : worldState.realm && !PL(sl).sworn && sl !== dvnKing(k))); // oy kullanan oyuncular
+const dvnLords = k => (k ? worldState.lords.filter(L => L.k === k && !L.cu && L.id !== KARA_BEY) : realmLords()).filter(L => !L.pr);
+const dvnW = L => 1 + (estOf(L).length ? 1 : 0) + (landsOf(L).length ? 1 : 0); // toprağı olanın sözü ağırdır
+const dvnPW = (k, sl) => { const f = fiefsOf(sl); return k ? 1 + (f.length ? 1 : 0) + (f.some(isSeat) ? 1 : 0) : 3; };
+const dvnLoyal = (k, L) => k ? lordKr(L) : Math.max(...activeSlots().map(sl => lrel(sl, L.id)));
+const dvnGone = (k, L, d) => { if (k) addKr(L, d); else for (const sl of activeSlots()) if (!PL(sl).sworn) addRel(sl, L.id, d); };
+const dvnAd = id => id >= 1000 ? names[id - 1000] : (lordById(id) || { n: '?' }).n;
+const dvnHold = (k, s) => { const D = dvnInit(), g = D.n[k] - (worldState.day || 0), S = D.s[k]; if (S && S.it.some(it => it.ty === 'top' && it.sid === s.id && !it.r) || dvnMem(k).some(sl => { const T = PL(sl).dvT; return T && T.st === 1 && String(T.a).startsWith(`top:${s.id}:`); })) return true; return isSeat(s) && g >= 0 && g <= DVN_HOLD && dvnMem(k).length > 0; }; // yeni alınan kale divanı bekler
+// ---- Maddeler ----
+const dvnFronts = k => k ? frontsOf(k) : AI_KS.filter(o => worldState.kw[o]).length;
+const dvnTen = (k, o) => tenOf(k, o);
+const dvnWarOk = (k, o) => o > 0 && o !== k && kAlive(o) && !(k ? atWar(k, o) || truceLeft(k, o) > 0 : worldState.kw[o] || worldState.truce[o] > 0 || hasPact(o) || hasAlly(o) || activeSlots().some(sl => tenSide(sl) === o));
+const dvnPeaceT = o => (worldState.offer || [])[o] ? 'offer' : (peaceTerms(o).find(t => t.ok && t.id !== 'trib') || {}).id || '';
+const dvnPeaceOk = (k, o) => k ? atWar(k, o) && !(storyWar(k) && AI_KS.filter(q => atWar(k, q)).length < 2) && !(storyWar(o) && AI_KS.filter(q => atWar(o, q)).length < 2) : !!worldState.kw[o] && !!dvnPeaceT(o);
+const dvnPlaces = k => k ? [...openPlaces(k), ...keptVils(k)] : SETTLEMENTS.filter(s => s.owner === 0 && !isSeat(s) && !s.fief && !s.bs && !plcLord(s) && s.id !== 7);
+const dvnTargets = k => campTargets(k).slice(0, 3).map(o => o.s.id);
+const dvnTazOk = (k, L) => !!L && L.k === k && !L.cu && !L.pr && L.npc === undefined && L.id !== KARA_BEY && !L.taz && !estOf(L).length;
+function dvnLive(k, it) { // madde hâlâ geçerli mi
+  if (it.ty === 'sav') return dvnWarOk(k, it.o);
+  if (it.ty === 'bar') return dvnPeaceOk(k, it.o);
+  if (it.ty === 'ver') return (k ? dvnInit().tx[k] : law().tax) !== it.v;
+  if (it.ty === 'top') { const s = setlOf(it.sid); return !!s && s.owner === k && !s.fief && !plcLord(s) && it.c.some(id => id < 0 ? 0 : id >= 1000 ? k ? PL(id - 1000).sworn === k : 0 : (lordById(id) || {}).k === k); }
+  if (it.ty === 'sef') return !(k && worldState.cmp[k]) && it.c.some(id => { const s = setlOf(id); return s && lordCanAttack(k, s); });
+  return dvnTazOk(k, lordById(it.L));
+}
+const dvnOps = it => it.ty === 'top' || it.ty === 'sef' ? it.c.length : 2;
+// Lordun bir maddedeki seçeneklere verdiği değer (en yükseği oyudur)
+function dvnScore(k, L, it) {
+  const W = worldState, p = perOf(L), h = homeOf(L), poor = !estOf(L).length, loyal = dvnLoyal(k, L), sl = it.by >= 1000 ? it.by - 1000 : -1, fr = sl >= 0 ? lrel(sl, L.id) * 0.35 : 0;
+  const P = a => a[p] || 0, near = o => h && kingdomSeats(o).some(s => Math.hypot(s.x - h.x, s.z - h.z) < 260) ? 1 : 0;
+  if (it.ty === 'sav') {
+    const T = dvnTen(k, it.o), w = tenWhy(T), pk0 = k ? kingdomPower(k) : realmPower(), po = Math.max(1, kingdomPower(it.o));
+    const y = (T.v - 62) * 0.5 + P({ hirsli: 16, onurlu: w && w[1] === k ? 10 : -12, acgozlu: -5 }) + clamp((pk0 / po - 1) * 25, -25, 20) - 20 * dvnFronts(k) + (poor ? 8 : 0) - near(it.o) * 6 + fr; return [y, -y];
+  }
+  if (it.ty === 'bar') {
+    const R = k ? wrOf(k, it.o) : null, tired = R ? R.y[k] : 45 - warScore(it.o) * 0.3, pk0 = k ? kingdomPower(k) : realmPower(), po = kingdomPower(it.o);
+    const y = (tired - (k ? 38 : 45)) * 0.6 + P({ hirsli: -14, onurlu: 2, acgozlu: 7 }) + 14 * (dvnFronts(k) - 1) + clamp((po / Math.max(1, pk0) - 1) * 20, -15, 20) + near(it.o) * 6 - (poor ? 6 : 0) + fr; return [y, -y];
+  }
+  if (it.ty === 'ver') {
+    const cur = k ? dvnInit().tx[k] : law().tax, n = estOf(L).length; let y = Math.min(24, n * 8) - 10 + P({ acgozlu: 12, onurlu: 3 }) - loyal * 0.2 - (poor ? 4 : 0);
+    if (it.v > cur) y = -y + (dvnFronts(k) ? 10 : 0) + loyal * 0.2; y += fr; return [y, -y];
+  }
+  if (it.ty === 'top') {
+    const s = setlOf(it.sid), who = capRec(s);
+    return it.c.map(id => {
+      if (id < 0) return loyal * 0.3 - (poor ? 18 : 4);
+      if (id === L.id) return 70;
+      if (id >= 1000) { const a = id - 1000; return lrel(a, L.id) * 0.8 - 6 + (fiefsOf(a).length ? 0 : 8) + (who === id ? P({ onurlu: 26, hirsli: 14, acgozlu: 8 }) : 0) + Math.min(20, PL(a).vm || 0) * 0.5; }
+      const O = lordById(id); if (!O) return -99;
+      return (estOf(O).length ? -4 : P({ onurlu: 16, hirsli: 2, acgozlu: 5 })) + (who === id ? P({ onurlu: 26, hirsli: 14, acgozlu: 8 }) : 0) + (p === 'hirsli' ? (O.power || 0) / 22 : p === 'acgozlu' ? Math.min(14, (O.g || 0) / 70) : 0) + Math.min(12, (O.mr || 0)) + (it.by >= 1000 && it.c[0] === id ? fr : 0);
+    });
+  }
+  if (it.ty === 'sef') return it.c.map((id, i) => { const s = setlOf(id), def = seatDef(s), d = h ? Math.hypot(h.x - s.x, h.z - s.z) : 300; return (s.type === 'city' ? P({ hirsli: 16, acgozlu: 13, onurlu: 2 }) : 0) - def / (p === 'onurlu' ? 45 : 75) - d / 60 + (i === 0 ? fr : 0); });
+  if (it.L === L.id) return [80, -80];
+  const O = lordById(it.L), y = 3 + P({ onurlu: 15, hirsli: -4, acgozlu: -11 }) + (poor ? 12 : 0) + (k ? 0 : loyal * 0.1) + fr + ((O && O.mr) || 0) * 0.5; return [y, -y];
+}
+// Kralın kendi gönlü (yalnız bilgisayarın krallarında)
+function dvnKingP(k, it) {
+  const W = worldState, p = kPers(k), P = (a, b, c) => p === 'savasci' ? a : p === 'tuccar' ? b : c, g = W.ktr[k] || 0;
+  if (it.ty === 'sav') { const y = (dvnTen(k, it.o).v - 50) * 0.4 + P(18, -18, kingdomPower(k) < kingdomPower(it.o) ? -16 : 2) - 20 * dvnFronts(k); return [y, -y]; }
+  if (it.ty === 'bar') { const R = wrOf(k, it.o), y = ((R ? R.y[k] : 40) - 50) * 0.6 + P(-14, 14, 0) + 14 * (dvnFronts(k) - 1); return [y, -y]; }
+  if (it.ty === 'ver') { const y = clamp((g - 900) / 60, -20, 20) * (it.v > dvnInit().tx[k] ? -1 : 1); return [y, -y]; }
+  if (it.ty === 'top') return it.c.map(id => id < 0 ? P(-14, 6, -2) : id >= 1000 ? kingOpinion(id - 1000, k) * 0.45 : lordKr(lordById(id) || {}) * 0.3 + Math.min(16, (lordById(id) || {}).mr || 0) + (estOf(lordById(id) || {}).length ? 0 : 6));
+  if (it.ty === 'sef') return it.c.map((id, i) => 8 - i * 6);
+  const y = (g > 600 ? 12 : g > 250 ? 2 : -14) + P(-4, 0, 3); return [y, -y];
+}
+const argMax = a => a.reduce((b, v, i) => v > a[b] ? i : b, 0);
+// Lordların istekleri: her olası maddeyi en çok isteyen lord getirir
+function dvnWishes(k, max) {
+  const Ls = dvnLords(k), W = worldState, D = dvnInit(), out = []; if (Ls.length < 2) return out;
+  const best = (it, f) => { let b = null, bv = -1e9; for (const L of Ls) { const v = f(dvnScore(k, L, it), L) + Math.random() * 8; if (v > bv) { bv = v; b = L; } } return [b, bv]; };
+  const add = (it, v) => out.push([it, v]);
+  for (const o of AI_KS) {
+    if (dvnWarOk(k, o) && dvnTen(k, o).v >= (k ? 58 : 25) && bordOf(k, o).near > 0 && dvnFronts(k) < (k ? 1 : 2)) { const it = { ty: 'sav', o }, [L, v] = best(it, s => s[0]); if (v > 0) add({ ...it, by: L.id }, v); }
+    if (o !== k && dvnPeaceOk(k, o) && !(k && (W.day || 0) - wrOf(k, o).d < 12)) { const it = { ty: 'bar', o }, [L, v] = best(it, s => s[0]); if (v > 0) add({ ...it, by: L.id }, v + 6); }
+  }
+  const cur = k ? D.tx[k] : law().tax;
+  if (cur > 0 && !(k && cur === 1 && Math.random() < 0.5)) { const it = { ty: 'ver', v: cur - 1 }, [L, v] = best(it, s => s[0]); if (v > 4) add({ ...it, by: L.id }, v * 0.7); }
+  if (k && ((cur < 2 && (W.ktr[k] || 0) < 300) || (!cur && Math.random() < 0.6))) add({ ty: 'ver', v: cur + 1, up: 1, by: -1 }, 24);
+  const poor = Ls.filter(L => !estOf(L).length).sort((a, b) => (b.mr || 0) - (a.mr || 0) || a.id - b.id), used = [];
+  const pls = dvnPlaces(k);
+  for (const s of pls.slice(0, 2)) { // toprak: isteyen lord ve en güçlü rakibi
+    const seat = isSeat(s); if (!poor.length && !seat && k) continue;
+    const c = (poor.length && !seat ? poor : Ls.slice().sort((a, b) => ((capRec(s) === b.id) - (capRec(s) === a.id)) || (b.mr || 0) - (a.mr || 0) || estVal(a) - estVal(b))).filter(L => !used.includes(L.id) && L.npc === undefined).slice(0, 2); if (!c.length) continue;
+    used.push(c[0].id); add({ ty: 'top', sid: s.id, c: [...c.map(L => L.id), -1], by: c[0].id }, seat ? 60 : 30 + (c[0].mr || 0) * 0.5);
+  }
+  const tg = k && (W.cmp[k] || !AI_KS.some(o => atWar(k, o))) ? [] : dvnTargets(k);
+  if (tg.length > 1) { const it = { ty: 'sef', c: tg }, [L] = best(it, s => Math.max(...s)); add({ ...it, by: L.id }, 22); }
+  for (const L of poor) if (dvnTazOk(k, L) && !used.includes(L.id)) { add({ ty: 'taz', L: L.id, by: L.id }, 14 + Math.random() * 12); if (out.filter(o => o[0].ty === 'taz').length > (k ? 0 : 1)) break; }
+  out.sort((a, b) => b[1] - a[1]); const res = [], n = {};
+  for (const [it] of out) { const lim = k ? 1 : it.ty === 'top' || it.ty === 'taz' ? 2 : 1; if (res.length >= max || (n[it.ty] || 0) >= lim) continue; n[it.ty] = (n[it.ty] || 0) + 1; res.push(it); }
+  return res;
+}
+// Lordlar oyunu verir, kralın gönlü belirlenir
+function dvnVotes(k, it) {
+  it.vt = dvnLords(k).map(L => [L.id, argMax(dvnScore(k, L, it).map(v => v + (Math.random() - 0.5) * 12)), dvnW(L)]); it.pv = [0, 0]; it.r = 0;
+  if (k) it.kp = argMax(dvnKingP(k, it));
+  return it;
+}
+function dvnTally(k, it) {
+  const t = Array(dvnOps(it)).fill(0); for (const [, o, w] of it.vt || []) t[o] += w;
+  (it.pv || []).forEach((v, sl) => { if (v) t[v[0]] += dvnPW(k, sl) + v[1]; }); return t;
+}
+// ---- Kararın uygulanması: sonucu anlatan cümleyi döndürür ----
+function dvnApply(k, it, i, ks) {
+  const W = worldState, D = dvnInit(), d = W.day || 0, note = m => ev(['k', m]);
+  if (it.ty === 'sav') {
+    if (i) return 'Barış sürüyor.';
+    if (k) startWar(k, it.o, (tenWhy(dvnTen(k, it.o)) || ['divanda alınan karar'])[0]); else handleDip(ks, 'war', it.o, 'brk');
+    return `${KINGDOMS[it.o].n} ile savaş başladı.`;
+  }
+  if (it.ty === 'bar') {
+    if (i) return 'Savaş sürüyor.';
+    if (!k) { const x = dvnPeaceT(it.o); W.dipCd[it.o] = 0; handleDip(ks, x === 'offer' ? 'offer' : 'peace', it.o, x); return W.kw[it.o] ? 'Elçi eli boş döndü.' : `${KINGDOMS[it.o].n} ile barış yapıldı.`; }
+    const R = wrOf(k, it.o), p = 0.3 + (R.y[it.o] || 0) / 120 + (kingdomPower(k) > kingdomPower(it.o) ? 0.15 : 0) - (kPers(it.o) === 'savasci' ? 0.12 : 0);
+    if (Math.random() < p) { makePeace(k, it.o, null); return `${KINGDOMS[it.o].n} ile barış yapıldı.`; }
+    if ((W.ktr[k] || 0) >= 400 && Math.random() < 0.6) { makePeace(k, it.o, { g: 250 }); return `${KINGDOMS[it.o].n} ile barış yapıldı; hazineden 250🪙 ödendi.`; }
+    return `Elçi gitti ama ${KINGDOMS[it.o].n} barışı kabul etmedi.`;
+  }
+  if (it.ty === 'ver') {
+    if (i) return 'Vergi olduğu gibi kaldı.';
+    const up = it.v > (k ? D.tx[k] : law().tax);
+    if (k) { D.tx[k] = it.v; for (const L of dvnLords(k)) if (estOf(L).length) addKr(L, up ? -5 : 5); }
+    else { W.law = { ...law(), tax: it.v, cd: d + LAW_CD }; wnews(`📜 ${KINGDOMS[0].n} divanda yeni vergiyi kabul etti: ${LAWS.tax.o[it.v][0]} (${LAWS.tax.o[it.v][1]}).`, 1); }
+    return `${LAWS.tax.o[it.v][0]} kabul edildi.`;
+  }
+  if (it.ty === 'top') {
+    const s = setlOf(it.sid), id = it.c[i]; if (id < 0) { if (k) s.bey = -2; return k ? `${yerAd(s)} kralda kaldı.` : `${yerAd(s)} kimseye verilmedi.`; }
+    if (id >= 1000) { const sl = id - 1000; s.fief = sl + 1; s.bey = -1; PL(sl).vm = r2((PL(sl).vm || 0) / 2); wnews(`👑 Divan kararıyla ${yerAd(s)}, ${names[sl]} adlı lordun oldu!`, 1); }
+    else {
+      const L = lordById(id); if (!L || L.k !== k) return 'Toprağı isteyen lord artık burada değil.';
+      if (!k) { const e = giveVil(ks, s, L); if (e) return e; }
+      else { s.bey = L.id; const h = homeOf(L); if (h && (isSeat(s) || !SETTLEMENTS.some(x => x.id === L.home && x.owner === k))) L.home = h.id; addKr(L, isSeat(s) ? 14 : 8); L.mr = r2((L.mr || 0) / 2); }
+      if (it.by >= 1000) addRel(it.by - 1000, L.id, 10); // toprağı ona sen istedin
+    }
+    return `${yerAd(s)} ${dvnAd(id)} adlı lorda verildi.`;
+  }
+  if (it.ty === 'sef') {
+    const s = setlOf(it.c[i]); if (k) { D.tg[k] = s.id; W.cmpN[k] = Math.min(W.cmpN[k] || 1e9, d + 2 + Math.floor(Math.random() * 3)); return `Yeni seferin hedefi ${yerAd(s)}.`; }
+    const n = dvnArmy(ks, it, i, s); return n ? `Hedef ${yerAd(s)}. ${n} lord nüfuz istemeden ordunla yürüyecek.` : `Hedef ${yerAd(s)}. Şu an yola çıkabilecek lord yok.`;
+  }
+  const L = lordById(it.L); if (i) return `${L.n} için maaş bağlanmadı.`;
+  L.taz = k ? 9 : ks + 1; L.tzx = 0; if (it.by >= 1000) addRel(it.by - 1000, L.id, 8);
+  return `${L.n} artık ayda ${TAZ_DAY * 30}🪙 maaş alacak.`;
+}
+// Kral oyuncu: seferi destekleyen lordlar bedelsiz orduya katılır
+function dvnArmy(ks, it, i, s) {
+  const p = worldState.parties[ks], ps = PL(ks); if (!armyOk(ks) || ps.captive > 0) return 0;
+  const ls = it.vt.filter(v => v[1] === i).map(v => lordById(v[0])).filter(L => L && campFree(L) && !inAnyArmy(L.id)).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, 4);
+  if (!ls.length) return 0; ps.army = ps.army || { l: [], coh: 100 }; ps.army.coh = 100;
+  for (const L of ls) { ps.army.l.push(L.id); L.army = ks + 1; L.st = 'army'; L.inS = 0; }
+  wnews(`🚩 Divanın kararıyla ${ls.length} lord ${names[ks]} ordusuna katılıyor. Hedef: ${yerAd(s)}.`, 1); return ls.length;
+}
+// Maddeyi karara bağlar. ch: kral oyuncunun seçimi (bilgisayarın kralı kendi karar verir)
+function dvnDecide(S, it, ch) {
+  const k = S.k, ks = dvnKing(k), D = dvnInit(), t = dvnTally(k, it), tot = t.reduce((a, v) => a + v, 0) || 1, mem = dvnMem(k);
+  if (!dvnLive(k, it)) { it.r = { d: -1, w: -1, ov: 0, tx: 'Bu mesele divandan önce kapandı.' }; return; }
+  let w = argMax(t); if (t.filter(v => v === t[w]).length > 1) { const pr = ch ?? it.kp; if (t[pr] === t[w]) w = pr; } // eşitlikte kralın sözü geçer
+  let d = w;
+  if (ch !== undefined) d = ch;
+  else if (it.kp !== w && ((t[w] - t[it.kp]) / tot < 0.12 || Math.random() < (kPers(k) === 'savasci' ? 0.35 : 0.18) * ((t[w] - t[it.kp]) / tot > 0.6 ? 0.5 : 1))) d = it.kp;
+  const ov = d !== w ? 1 : 0, ang = []; let tx = dvnApply(k, it, d, ks);
+  if (ov) for (const [id, o] of it.vt) if (o === w) { const L = lordById(id), p = perOf(L); if (!L) continue; ang.push(L.n); dvnGone(k, L, p === 'hirsli' ? -8 : p === 'onurlu' ? -5 : -6); }
+  const own = it.by >= 0 && it.by < 1000 ? lordById(it.by) : null, sup = o => it.ty === 'top' ? it.c[o] === it.by : it.ty === 'sef' ? (it.vt.find(v => v[0] === it.by) || [])[1] === o : o === 0;
+  if (own && ks >= 0 && sup(d) && it.ty !== 'top') dvnGone(k, own, 4); // talebi olan sevinir
+  for (const sl of mem) { // oyuncunun oyu: talep sahibi seni yanında ya da karşısında görür
+    const v = it.pv[sl]; if (!v) continue; if (own) addRel(sl, own.id, sup(v[0]) ? 3 : -2); if (k && v[0] === it.kp) addRel(sl, KING_ID(k), 1);
+  }
+  it.r = { d, w, ov, tx, an: ang.length };
+  (D.lg[k] || (D.lg[k] = [])).push(`${dvnQ(k, it)} ${tx}`); D.lg[k] = D.lg[k].slice(-3);
+  if (ov && ang.length && (ks >= 0 || mem.length)) wnews(`😠 ${k ? KINGS[k].n : names[ks]} divanda çoğunluğu dinlemedi; ${ang.length > 1 ? ang.length + ' lord' : ang[0]} buna küstü.`, 1);
+}
+// ---- Divanın toplanması ----
+function dvnOpen(k) {
+  const W = worldState, D = dvnInit(), d = W.day || 0, ks = dvnKing(k), mem = dvnMem(k); D.n[k] = d + DVN_DAYS;
+  if (!k) {
+    if (PL(ks).captive > 0) { D.n[0] = d + 10; return 0; }
+    const rq = dvnWishes(0, 6); if (!rq.length) { D.n[0] = d + 15; return 0; }
+    D.s[0] = { k: 0, d, end: d + DVN_OPEN, ph: 'sec', rq, it: [] };
+    dvnCall(ks, D.s[0]); return 1;
+  }
+  const it = []; // önce kralın kabul ettiği talepler
+  for (const sl of mem) { const T = PL(sl).dvT; if (T && T.st === 1) { const q = dvnParse(k, sl, T.a); if (q && dvnLive(k, q)) it.push(q); } if (T) PL(sl).dvT = 0; }
+  for (const q of dvnWishes(k, DVN_MAX + 1)) if (it.length < DVN_MAX && !it.some(o => o.ty === q.ty && (o.ty !== 'taz' || o.L === q.L))) it.push(q);
+  if (!it.length) return 0;
+  const S = { k, d, end: d + DVN_OPEN, ph: 'oy', rq: [], it: it.map(q => dvnVotes(k, q)) };
+  if (!mem.length) { for (const q of S.it) dvnDecide(S, q); return 1; } // oyuncusuz krallık: sessizce karara bağlanır
+  D.s[k] = S; for (const sl of mem) { dvnCall(sl, S); for (const q of S.it) if (q.by >= 0 && q.by < 1000) knAdd(sl, q.by, 1); } return 1;
+}
+function dvnCall(sl, S) { const o = { ty: 'dvn', k: S.k }; offerEv(sl, o); o.exp = S.end; }
+function dvnEnd(S) { S.ph = 'son'; S.end = Math.min(S.end, (worldState.day || 0) + 5); for (const sl of activeSlots()) { const ps = PL(sl); ps.evQ = (ps.evQ || []).filter(o => !(o.ty === 'dvn' && o.k === S.k)); } }
+function dvnStep(S) { // bekleyen oy kalmayan maddeyi karara bağlar
+  if (S.ph !== 'oy') return; const mem = dvnMem(S.k);
+  if (S.k) for (const it of S.it) if (!it.r && mem.every(sl => it.pv[sl])) dvnDecide(S, it);
+  if (S.it.every(it => it.r)) dvnEnd(S);
+}
+function dvnSkip(S) { // kral divanı toplamadı
+  const D = dvnInit(), ks = dvnKing(0); D.s[0] = 0; D.sk = (D.sk || 0) + 1; for (const sl of activeSlots()) { const ps = PL(sl); ps.evQ = (ps.evQ || []).filter(o => o.ty !== 'dvn'); }
+  const ids = [...new Set((S.ph === 'sec' ? S.rq : []).map(q => q.by).filter(id => id >= 0 && id < 1000))];
+  if (D.sk < 2 || !ids.length) { wnews(`🏛 ${names[ks] || ''} bu sefer divanı toplamadı.${ids.length ? ' Lordlar bir kez bekler; yeniden atlarsan küserler.' : ''}`, 1); return; }
+  for (const id of ids) { const L = lordById(id); if (L) dvnGone(0, L, -4); }
+  wnews(`😠 ${names[ks] || ''} divanı yine toplamadı. Talebi bekleyen ${ids.length} lord buna gücendi (ilişki −4).`, 1);
+}
+function dvnDay() { // her gün (ev sahibinde)
+  const W = worldState, D = dvnInit(), d = W.day || 0; sefInit(); tazDay();
+  for (const sl of activeSlots()) { const ps = PL(sl), T = ps.dvT; if (T && !ps.sworn) ps.dvT = 0; else if (T && !T.st && d >= T.d) dvnAnswer(sl, T); }
+  for (const k of [0, ...AI_KS]) {
+    const S = D.s[k], live = k ? kAlive(k) : dvnKing(0) >= 0;
+    if (!live) { D.s[k] = 0; if (!k) D.n[0] = 0; continue; }
+    if (!D.n[k]) { D.n[k] = d + (k ? dvnMem(k).length ? 14 : 8 + Math.floor(Math.random() * 45) : 20); continue; }
+    if (S) {
+      if (S.ph === 'oy') dvnStep(S);
+      if (d >= S.end) {
+        if (S.ph === 'sec') dvnSkip(S);
+        else { if (S.ph === 'oy' && k) for (const it of S.it) if (!it.r) dvnDecide(S, it); if (S.ph === 'oy' && !k) wnews('🏛 Karara bağlanmayan maddeler gelecek divana kaldı.', 1); dvnEnd(S); D.s[k] = 0; }
+      }
+      continue;
+    }
+    if (k && D.n[k] - d === DVN_WARN) for (const sl of dvnMem(k)) if (!PL(sl).dvT) ev(['k', `🏛 ${names[sl]}: ${KINGS[k].n} ${DVN_WARN} gün sonra divanı toplayacak. O güne dek krala bir talep iletebilirsin.`]);
+    if (d >= D.n[k]) dvnOpen(k);
+  }
+}
+// ---- Vasalın krala talebi: 'sav:3' · 'bar:2' · 'ver:0' · 'top:12:me' ya da 'top:12:<lord>' · 'sef:33' · 'taz:<lord>' ----
+function dvnParse(k, sl, a) {
+  const [ty, x, y] = String(a || '').split(':'), by = 1000 + sl, n = +x;
+  if (ty === 'sav' || ty === 'bar') return AI_KS.includes(n) ? { ty, o: n, by } : null;
+  if (ty === 'ver') return n >= 0 && n <= 2 ? { ty, v: n, up: n > dvnInit().tx[k] ? 1 : 0, by } : null;
+  if (ty === 'taz') return lordById(n) ? { ty, L: n, by } : null;
+  if (ty === 'sef') { const s = setlOf(n); if (!s || isNaN(n)) return null; return { ty, c: [n, ...dvnTargets(k).filter(id => id !== n)].slice(0, 3), by }; }
+  if (ty !== 'top') return null; const s = setlOf(n), id = y === 'me' ? by : +y; if (!s || (id !== by && !lordById(id))) return null;
+  const riv = kingRank(k, s, 1).map(r => r.L.id).filter(q => q !== id && q !== KARA_BEY)[0]; return { ty, sid: n, c: [id, ...(riv === undefined ? [] : [riv]), -1], by };
+}
+// Kral talebi gündeme alır mı? '' = alır; yoksa sebebi
+function dvnRefuse(sl, k, it) {
+  const W = worldState, op = kingOpinion(sl, k), p = kPers(k), ps = PL(sl), T = it.ty === 'sav' ? dvnTen(k, it.o) : null;
+  if (op < 0) return 'Önce güvenimi kazan, sonra divanda söz iste.';
+  if (!dvnLive(k, it)) return 'Bu mesele zaten kapandı.';
+  if (it.ty === 'sav') {
+    if (dvnFronts(k) >= (p === 'savasci' ? 2 : 1)) return 'Bir savaş bitmeden ötekini açmam.';
+    if (T.v < (p === 'savasci' ? 12 : p === 'tuccar' ? 45 : 28)) return 'Ortada kılıç çekecek bir sebep görmüyorum.';
+    if (p === 'temkinli' && kingdomPower(k) < kingdomPower(it.o) * 0.8) return 'Onlar bizden güçlü. Bunu divana taşımam.';
+  }
+  if (it.ty === 'bar' && p === 'savasci' && (wrOf(k, it.o) || { y: {} }).y[k] < 22) return 'Ordum dinç, düşman karşımda. Şimdi barış konuşulmaz.';
+  if (it.ty === 'ver' && it.v < dvnInit().tx[k] && (W.ktr[k] || 0) < 250) return 'Hazine boş. Vergiyi şimdi düşüremem.';
+  if (it.ty === 'top' && it.c[0] >= 1000) {
+    const s = setlOf(it.sid), v = fiefsOf(sl).reduce((a, f) => a + plcVal(f), 0);
+    if (isSeat(s) && (clanRen() < FIEF_RENOWN || op < 15)) return `Bir ${s.type === 'city' ? 'şehir' : 'kale'} için daha çok hizmet görmeliyim.`;
+    if (v > 95) return 'Zaten geniş toprağın var. Biraz da ötekiler doysun.';
+  }
+  if (it.ty === 'taz' && (W.ktr[k] || 0) < 150) return 'Hazinede maaş bağlayacak altın yok.';
+  return '';
+}
+function dvnAnswer(sl, T) {
+  const k = PL(sl).sworn, it = dvnParse(k, sl, T.a), e = it ? dvnRefuse(sl, k, it) : 'Ne istediğini anlayamadım.'; T.st = e ? 2 : 1; T.d = worldState.day || 0; T.m = e;
+  const m = e ? `“${e}”` : '“Peki. Bunu divanda konuşacağız.”'; if (T.hb) ev(['k', `✉ ${names[sl]}: habercin döndü. ${KINGS[k].n}: ${m}`]); return m;
+}
+const DVN_AGAIN = 8; // geri çevrilen talepten sonra beklenecek gün
+function dvnAskErr(sl) {
+  const ps = PL(sl), k = ps.sworn, D = dvnInit(), d = worldState.day || 0, T = ps.dvT;
+  if (!k) return 'Önce bir krala yemin etmelisin.'; if (ps.captive > 0) return 'Esirken talep iletemezsin.';
+  if (!kingSeat(k)) return 'Kralının tahtı düştü.';
+  if (D.s[k] && D.s[k].ph !== 'son') return 'Divan şu an toplanmış durumda.';
+  if (T && T.st === 0) return 'Habercin yolda; kralın cevabını bekle.'; if (T && T.st === 1) return 'Kral talebini gündeme aldı. Divan başına bir talep iletebilirsin.';
+  if (T && T.st === 2 && d - T.d < DVN_AGAIN) return `Kral son talebini geri çevirdi. ${DVN_AGAIN - (d - T.d)} gün sonra yeniden dene.`;
+  return '';
+}
+const dvnNear = sl => { const s = kingSeat(PL(sl).sworn), p = worldState.parties[sl]; return !!s && (Math.hypot(p.x - s.x, p.z - s.z) <= 20 || p.inS === s.id + 1); };
+function dvnAsk(sl, a) { // ev sahibinde
+  const ps = PL(sl), k = ps.sworn, e = dvnAskErr(sl); if (e) return ev(['k', '🏛 ' + e]); if (!dvnParse(k, sl, a)) return;
+  if (dvnNear(sl)) { ps.dvT = { a, d: worldState.day || 0, st: 0 }; dvnAnswer(sl, ps.dvT); return; }
+  const w = hbWay(sl, KING_ID(k)); if (ps.gold < w.c) return ev(['k', `✉ Haberci için ${w.c}🪙 gerekir.`]);
+  ps.gold -= w.c; ps.dvT = { a, d: (worldState.day || 0) + w.d, st: 0, hb: 1 };
+}
+// Picker listesi: [kod, yazı]
+function dvnAskList(sl) {
+  const k = PL(sl).sworn, D = dvnInit(), G = [], add = (h, L) => { if (L.length) G.push([h, L]); };
+  add('⚔ Savaş', AI_KS.filter(o => dvnWarOk(k, o)).map(o => ['sav:' + o, `${KINGDOMS[o].n} ile savaşalım`, dvnTen(k, o).v >= TEN_SHOW ? 'arada gerginlik var' : 'arada gerginlik yok']));
+  add('🕊 Barış', AI_KS.filter(o => dvnPeaceOk(k, o)).map(o => ['bar:' + o, `${KINGDOMS[o].n} ile barışalım`, tireTxt((wrOf(k, o) || { y: {} }).y[k] || 0) === 'dinç' ? 'ordumuz dinç' : `ordumuz ${tireTxt(wrOf(k, o).y[k])}`]));
+  const c = D.tx[k]; add('💰 Vergi', [...(c > 0 ? [['ver:' + (c - 1), 'Vergi düşsün', 'tımarların daha çok gelir verir']] : []), ...(c < 2 ? [['ver:' + (c + 1), 'Vergi artsın', 'kralın hazinesi dolar, tımar gelirin azalır']] : [])]);
+  const fr = dvnLords(k).filter(L => !estOf(L).length).sort((a, b) => lrel(sl, b.id) - lrel(sl, a.id))[0], ps = dvnPlaces(k).slice(0, 4);
+  add('🏘 Toprak', ps.flatMap(s => [['top:' + s.id + ':me', `${yerAd(s)} bana verilsin`, isSeat(s) ? 'boş duruyor' : s.bey === -2 ? 'şimdi kralın elinde' : 'boş duruyor']]).concat(fr && ps[0] ? [['top:' + ps[0].id + ':' + fr.id, `${yerAd(ps[0])} ${fr.n} adlı lorda verilsin`, 'toprağı yok; sana minnettar kalır']] : []));
+  if (!worldState.cmp[k] && AI_KS.some(o => atWar(k, o))) add('📯 Sefer hedefi', dvnTargets(k).map(id => ['sef:' + id, yerAd(setlOf(id)), defTxt(setlOf(id))]));
+  const tz = dvnLords(k).filter(L => dvnTazOk(k, L)).sort((a, b) => lrel(sl, b.id) - lrel(sl, a.id)).slice(0, 2); add('🪙 Topraksız lorda maaş', tz.map(L => ['taz:' + L.id, `${L.n} için maaş`, 'toprağı yok; sana minnettar kalır']));
+  return G;
+}
+// ---- Oyuncunun hamleleri ('dn_' iletileri) ----
+function dvnAct(slot, act) {
+  const D = dvnInit(), [a, ...x] = act.split('_'), ps = PL(slot);
+  if (a === 'a') return dvnAsk(slot, x.join('_'));
+  if (a === 'z') { const L = lordById(+x[0]); return tazSet(slot, L, +x[1]); }
+  const k = +x[0], S = D.s[k]; if (!S) return;
+  if (a === 'o') { // üyenin oyu: madde, seçenek, nüfuz basamağı
+    const it = S.it[+x[1]], o = +x[2], I = DVN_INF[+x[3]] || DVN_INF[0]; if (S.ph !== 'oy' || !it || it.r || it.pv[slot] || !dvnMem(k).includes(slot) || !(o >= 0 && o < dvnOps(it))) return;
+    if ((ps.inf || 0) < I[0]) return ev(['k', `🔷 Nüfuz yetmiyor (${I[0]} gerekir).`]);
+    ps.inf = r2((ps.inf || 0) - I[0]); it.pv[slot] = [o, I[1]]; return dvnStep(S);
+  }
+  if (k || slot !== dvnKing(0)) return;
+  if (a === 't' && S.ph === 'sec') { // kral gündemi seçti
+    const ix = [...new Set((x[1] || '').split('.').filter(q => q !== '').map(Number))].filter(i => S.rq[i]).slice(0, DVN_MAX), it = ix.map(i => S.rq[i]).filter(q => dvnLive(0, q)); if (!it.length) return;
+    S.it = it.map(q => dvnVotes(0, q)); S.ph = 'oy'; S.end = Math.max(S.end, (worldState.day || 0) + 8); D.sk = 0; S.rq = [];
+    for (const sl of dvnMem(0)) dvnCall(sl, S);
+    for (const q of S.it) knAdd(slot, q.by, 1);
+  } else if (a === 'x' && S.ph === 'sec') dvnSkip(S);
+  else if (a === 'k' && S.ph === 'oy') { const it = S.it[+x[1]], o = +x[2]; if (!it || it.r || !(o >= 0 && o < dvnOps(it))) return; dvnDecide(S, it, o); dvnStep(S); }
+}
+const dvnDo = act => { if (mode === 'client') send({ t: 'partyAct', act: 'dn_' + act }); else handlePartyManage(0, 'dn_' + act); };
+
+// ---------- TOPRAKSIZ LORDA MAAŞ (TAZMİNAT) ----------
+// Maaş alan lordun küskünlüğü durur ama geçmez. Kesilirse eskisinden çok kızar.
+const tazWho = sl => worldState.lords.filter(L => L.taz === sl + 1);
+const tazCost = sl => tazWho(sl).length * TAZ_DAY;
+const tazOk = (sl, L) => !!L && !!worldState.realm && !PL(sl).sworn && dvnTazOk(0, L);
+function tazSet(slot, L, on, say = m => ev(['k', m])) {
+  if (!L || L.k !== 0 || PL(slot).sworn) return;
+  if (on) { if (!tazOk(slot, L)) return; if (PL(slot).gold < TAZ_DAY * 5) return say(`${L.n}: “Kesen boşken verilen söze güvenemem.”`); L.taz = slot + 1; L.tzx = 0; return say(`${L.n}: “Bu bana yeter, şimdilik. Ama gözüm hep toprakta olacak.” (ayda ${TAZ_DAY * 30}🪙)`); }
+  if (!L.taz) return; tazCut(L); say(`${L.n}: “Demek sözün buraya kadarmış!” (ilişki −${TAZ_CUT})`);
+}
+function tazCut(L) { L.taz = 0; L.tzx = 0; dvnGone(0, L, -TAZ_CUT); }
+function tazDay() {
+  const W = worldState, d = W.day || 0;
+  for (const L of W.lords) {
+    if (L.taz && (L.cu || (L.taz === 9 ? !(L.k > 0) : L.k !== 0) || L.npc !== undefined || estOf(L).length)) { if (L.taz < 9 && estOf(L).length) ev(['k', `🪙 ${L.n} toprak sahibi oldu; maaşı sona erdi.`]); L.taz = 0; L.tzx = 0; }
+    if (L.taz === 9) { if ((W.ktr[L.k] || 0) >= TAZ_DAY) { W.ktr[L.k] -= TAZ_DAY; L.g = (L.g || 0) + TAZ_DAY; L.tzx = 0; } else if (++L.tzx >= 3) { L.taz = 0; L.tzx = 0; addKr(L, -15); } continue; }
+    if (L.taz) {
+      const ps = PL(L.taz - 1);
+      if (ps.gold >= TAZ_DAY && !ps.sworn) { ps.gold -= TAZ_DAY; L.g = (L.g || 0) + TAZ_DAY; L.tzx = 0; }
+      else if (++L.tzx >= 3) { tazCut(L); wnews(`😠 ${L.n} maaşını alamadı ve çok kızdı (ilişki −${TAZ_CUT}).`, 1); }
+      continue;
+    }
+    if (L.k === 0 && W.realm && !L.cu && !L.pr && L.npc === undefined && !estOf(L).length) { // topraksız ve maaşsız: yavaşça küser
+      if (L.tzw === undefined || !L.tzw) { L.tzw = d + 10; continue; }
+      if (d >= L.tzw) { L.tzw = d + 10; if (dvnLoyal(0, L) > -45) dvnGone(0, L, -1); if (!L.tzs) { L.tzs = 1; wnews(`🛡 ${L.n} toprağı olmadığı için huzursuz. Ona bir yer ver ya da maaş bağla.`, 1); } }
+    } else if (L.tzw || L.tzs) { L.tzw = 0; L.tzs = 0; }
+  }
+}
+// ---- Misafire giden özet ve kayıt ----
+const dvnSnap = () => { const D = dvnInit(); return { ...D, tg: 0, s: D.s.map((S, k) => S && dvnMem(k).length + (k ? 0 : 1) ? S : 0) }; };
+function dvnApplySnap(q) { if (q) worldState.dvn = { ...q, tg: kArr(-1) }; }
+function dvnLoad(q, swapped) {
+  const W = worldState; W.dvn = q && Array.isArray(q.n) && q.n.length === K_MAX + 1 ? q : null; const D = dvnInit(); D.lg = D.lg || {}; if (!Array.isArray(D.tg)) D.tg = kArr(-1);
+  const f = id => id >= 1000 ? 2001 - id : id;
+  if (swapped) { for (const S of D.s) if (S) for (const it of [...(S.rq || []), ...S.it]) { it.by = f(it.by); if (it.ty === 'top') it.c = it.c.map(f); if (it.pv) it.pv.reverse(); } for (const L of W.lords) if (L.taz === 1 || L.taz === 2) L.taz = 3 - L.taz; }
+}
 // ---------- OKÇU / ARBALETÇİ FİZİĞİ ----------
 // ---------- 1.1 "KILIÇ": SİLAH SINIFLARI, KALKAN, YAN/ARKA VURUŞ, AT CANI, DAYANIKLILIK ----------
 const SARS_K = 14; // 1.98.0: bunun altındaki darbe Sarsılmaz komutanı sendeletmez
@@ -18621,10 +19010,11 @@ function worldSnap() {
     p: W.parties.map(p => [p.slot, r2(p.x), r2(p.z), r2(p.tx), r2(p.tz), r2(p.yaw), p.roster, p.cap, p.txp || {}, p.inS || 0, p.stv || 0]),
     fl: [W.flow || 0, W.wait || 0].concat(W.parties.map(p => { const s = p.stv && SETTLEMENTS.find(x => x.id === p.stv - 1); return s ? Math.round(s.hun || 0) : 0; })),
     b: W.bandits.filter(b => full || b.tmp || nearAnyPlayer(b.x, b.z)).map(b => [b.id, b.name, r2(b.x), r2(b.z), b.power, b.aiState, b.dead, partyCount(b), b.hid ? 1 : 0, b.hunt ? 1 : 0, kompSnap(b.roster)]), // 1.98.0: izciye birliğin dökümü
-    L: W.lords.filter(l => full || l.pr || l.cu || nearAnyPlayer(l.x, l.z)).map(l => [l.id, l.k, l.n, r2(l.x), r2(l.z), l.power, l.st, l.dead, partyCount(l), r2(l.yaw || 0), l.tgt, l.inS || 0, l.home ?? -1, l.pr ? [l.pr.o, l.pr.s, l.pr.d, l.pr.v] : 0, l.npc ?? -1, l.cu ? [l.cu, l.co, Math.floor(l.g || 0), l.roster] : 0, l.k > 0 ? Math.round(lordKr(l)) : 0, kompSnap(l.roster)]), // 1.91.0: krala bağlılık · 1.84.0: yoldaş birliği
+    L: W.lords.filter(l => full || l.pr || l.cu || nearAnyPlayer(l.x, l.z)).map(l => [l.id, l.k, l.n, r2(l.x), r2(l.z), l.power, l.st, l.dead, partyCount(l), r2(l.yaw || 0), l.tgt, l.inS || 0, l.home ?? -1, l.pr ? [l.pr.o, l.pr.s, l.pr.d, l.pr.v] : 0, l.npc ?? -1, l.cu ? [l.cu, l.co, Math.floor(l.g || 0), l.roster] : 0, l.k > 0 ? Math.round(lordKr(l)) : 0, kompSnap(l.roster), l.taz || 0]), // 1.91.0: krala bağlılık · 1.84.0: yoldaş birliği
     li: W.lords.map(l => l.id), // 1.81.0: görevden alınan bey misafirde de silinir
     // 1.37: kervanlar ve haydut sığınakları (oyuncu kervanları her zaman gider)
     cv: (W.caravans || []).filter(c => c.owner >= 0 || full || nearAnyPlayer(c.x, c.z)).map(c => [c.id, c.name, c.k, r2(c.x), r2(c.z), r2(c.yaw || 0), c.power, c.dead ? 1 : 0, partyCount(c), c.toId, c.goods || 0, c.food || 0, c.owner >= 0 ? c.owner : -1, c.cap || 0, c.cargo || 0, c.atk ? 1 : 0, c.wait ? 1 : 0]),
+    dn: full ? dvnSnap() : 0, // 1.99.0: divan
     sf: full ? sefSnap() : 0, // 1.94.0: savaş sebepleri, yorgunluk, kral seferleri
     ho: (W.hideouts || []).map(h => [h.id, h.regId, h.name, h.x, h.z, h.power, h.cleared ? 1 : 0, partyCount(h), h.discovered ? 1 : 0]) // 1.38: 5 küçük kayıt, her mesajda
   };
@@ -18694,7 +19084,7 @@ function applySnapshot(s) {
     worldState.lost = s.w.lost || 0;
     worldState.allyReinforced = s.w.reinforce;
     if (s.w.kd) { worldState.war = s.w.kd[0]; worldState.kw = s.w.kd[1]; worldState.realm = s.w.kd[2] || 0; if (s.w.kd[3]) { worldState.wars = s.w.kd[3]; worldState.truce = s.w.kd[4]; worldState.offer = s.w.kd[5]; worldState.dipCd = s.w.kd[6]; } if (s.w.kd[7]) worldState.trust = s.w.kd[7]; if (s.w.kd[8]) worldState.pact = s.w.kd[8]; if (s.w.kd[9]) worldState.ally = s.w.kd[9]; if (s.w.kd[10]) worldState.mkt = s.w.kd[10]; syncRealmName(); }
-    sefApply(s.w.sf);
+    sefApply(s.w.sf); dvnApplySnap(s.w.dn);
     worldState.pending = s.w.pend || null;
     if (s.w.ts) timeScale = s.w.ts;
     if (s.w.dy !== undefined) worldState.day = s.w.dy;
@@ -18720,7 +19110,7 @@ function applySnapshot(s) {
       let l = worldState.lords.find(x => x.id === la[0]);
       if (!l) { l = { id: la[0], x: la[3], z: la[4], roster: {} }; worldState.lords.push(l); }
       Object.assign(l, { k: la[1], n: la[2], tx: la[3], tz: la[4], power: la[5], st: la[6], dead: la[7], count: la[8], yaw: la[9], tgt: la[10], inS: la[11] || 0 }); if (la[12] !== undefined && la[12] >= 0) l.home = la[12];
-      l.kr = la[16] || 0; l.kmp = la[17] || 0;
+      l.kr = la[16] || 0; l.kmp = la[17] || 0; l.taz = la[18] || 0;
       { const c = la[15]; l.cu = c ? c[0] : 0; if (c) { l.co = c[1]; l.g = c[2]; l.roster = { ...createEmptyRoster(), ...c[3] }; } } // 1.84.0
       l.npc = la[14] >= 0 ? la[14] : undefined; l.pr = la[13] ? { o: la[13][0], s: la[13][1], d: la[13][2], v: la[13][3] } : null; // 1.53.0: esir
     }
@@ -19031,7 +19421,7 @@ function questItems() {
   if (ps.task && ps.task.dn) items.push(tdQuest(mySlot(), ps.task)); // 1.96.0: ödül bekliyor
   else if (isGv(ps.task)) items.push(gvQuest(mySlot(), ps.task)); // 1.97.0
   else if (ps.task) items.push(['t' + ps.task.gn + taskText(ps.task).length, `📜 Görev (${ps.task.gn})`, `${cap1(taskText(ps.task, 1))}. Kalan süre: ${gunTxt(ps.task.t)}`]);
-  items.push(...huyQuest(mySlot()), ...yoQuest(), ...davaQuests(mySlot()));
+  items.push(...huyQuest(mySlot()), ...yoQuest(), ...davaQuests(mySlot()), ...dvnQuest(mySlot()));
   if (ps.merc && KINGDOMS[ps.merc]) items.push(['p' + ps.merc, '🗡 Paralı askerlik', `${KINGDOMS[ps.merc].n} için savaşıyorsun. Kalan süre: ${gunTxt(ps.mercT)} · Ücret ${mercWage(worldState.parties[mySlot()])}🪙 / gün`]);
   return items;
 }
@@ -19115,8 +19505,8 @@ function renderClan() {
   const fiefs = SETTLEMENTS.filter(x => x.fief === ms + 1).length, seats0 = SETTLEMENTS.filter(x => x.type !== 'village' && x.owner === 0).length;
   const infDay = (ps.sworn ? 0.3 + 0.4 * fiefs : 0) + (worldState.realm ? 0.3 + 0.3 * seats0 : 0);
   h += '<div class="sec-h">Gelirler ve giderler (günlük)</div><div class="list-row"><div class="kv">';
-  h += `${led.fief ? `<span>🏘 Tımar geliri</span><b class="pos">+${led.fief}</b>` : ''}<span>🏰 Kale ve şehirlerin</span><b class="pos">+${led.seat}</b><span>🌾 Köylerin</span><b class="pos">+${led.vil}</b><span>👑 Beylerden gelen pay (%${BEY_TAX * 100})</span><b class="pos">+${led.tax}</b><span>🗡 Paralı asker ücreti</span><b class="pos">+${merc}</b><span>👥 Asker maaşı (${partyCount(p)} asker)</span><b class="neg">-${wage.toFixed(1)}</b><span>🛡 Garnizon maaşı, yarım (${led.gn} asker)</span><b class="neg">-${led.gar.toFixed(1)}</b><span>🧭 Yoldaş ücreti (${cmpCnt(ms)} kişi)</span><b class="neg">-${cw}</b>${sw ? `<span>🎖 Subaşı maaşı</span><b class="neg">-${sw}</b>` : ''}<span>🍖 Erzak tüketimi</span><b>${foodNeed(p)} erzak</b>` + (ps.debt ? `<span>💸 Maaş borcu (${ps.owe} gün)</span><b class="neg">-${ps.debt}</b>` : '');
-  const est = led.fief + led.seat + led.vil + led.tax + merc - wage - led.gar - cw - sw;
+  h += `${led.fief ? `<span>🏘 Tımar geliri</span><b class="pos">+${led.fief}</b>` : ''}<span>🏰 Kale ve şehirlerin</span><b class="pos">+${led.seat}</b><span>🌾 Köylerin</span><b class="pos">+${led.vil}</b><span>👑 Beylerden gelen pay (%${BEY_TAX * 100})</span><b class="pos">+${led.tax}</b><span>🗡 Paralı asker ücreti</span><b class="pos">+${merc}</b><span>👥 Asker maaşı (${partyCount(p)} asker)</span><b class="neg">-${wage.toFixed(1)}</b><span>🛡 Garnizon maaşı, yarım (${led.gn} asker)</span><b class="neg">-${led.gar.toFixed(1)}</b><span>🧭 Yoldaş ücreti (${cmpCnt(ms)} kişi)</span><b class="neg">-${cw}</b>${sw ? `<span>🎖 Subaşı maaşı</span><b class="neg">-${sw}</b>` : ''}${led.taz ? `<span>🪙 Topraksız lord maaşı</span><b class="neg">-${led.taz}</b>` : ''}<span>🍖 Erzak tüketimi</span><b>${foodNeed(p)} erzak</b>` + (ps.debt ? `<span>💸 Maaş borcu (${ps.owe} gün)</span><b class="neg">-${ps.debt}</b>` : '');
+  const est = led.fief + led.seat + led.vil + led.tax + merc - wage - led.gar - cw - sw - (led.taz || 0);
   h += `<span><b>Tahmini net</b></span><b class="${est < 0 ? 'neg' : 'pos'}">${est >= 0 ? '+' : ''}${est.toFixed(1)}</b><span>Son gün gerçekleşen</span><b>${(ps.net || 0) >= 0 ? '+' : ''}${ps.net || 0}</b>`;
   h += `<span>🔷 Nüfuz</span><b>${(ps.inf || 0).toFixed(1)} (+${infDay.toFixed(1)}/gün)</b></div></div>`;
   h += achHtml(ms); // 1.57.0: başarımlar
@@ -19706,6 +20096,8 @@ const GUIDE = [
   ['✉ Haberci', () => `Tanıştığın bir lorda ya da krala, <b>🤝 Tanınanlar</b> bölümünde adına dokunup haberci yollarsın. Ücreti ve süresi (1–4 gün) uzaklığa bağlıdır; aynı anda en çok ${HB_MAX} habercin yolda olabilir.<br><br>Haberciyle selam ve hediye yollar, lordu yanına çağırır, biten görevi bildirir ya da savaştaki krala barış teklif edersin.<br><br>Bir lordun ya da kralın verdiği savaş görevini bitirince ödülü almak için ona haber vermen gerekir: ya yanına gidersin ya da haberci yollarsın. Görev alma, evlilik, yemin ve taraf değiştirme ise yalnız yüz yüze yapılır.`],
   ['📯 Savaş sebebi ve kral seferi', () => `<b>Gerginlik:</b> sınır anlaşmazlığı, yağmalanan köy ya da kervan, esir tutulan lord ve güçlenen komşu krallıkların arasını bozar. Gerginlik dolunca kral ya savaş açar ya da özür parası ister. Senin yaptığın yağmalar da sayılır: bağlı olduğun krallığı bilerek savaşa sokabilirsin. Kimin kiminle neden savaştığı 👑 Krallıklar ekranında yazar.<br><br><b>Yorgunluk:</b> kayıplar, düşen kaleler, yağmalar ve geçen günler iki tarafı da yorar. Yorulan kral barış ister; çok yorulan para ya da köy verir. Barıştan sonra ${TRUCE_DAYS} gün ateşkes olur.<br><br><b>Kral seferi:</b> savaştaki kral 30–40 günde bir ${CAMP_MIN}–${CAMP_MAX} lordu toplar; hepsi bir komutanın ardından tek hedefe yürür. Krala yeminliysen sana da ulak gelir. Kuşatma başlayınca surların önünde olursan nüfuz, altın ve kralın sevgisini kazanırsın; hücuma kendin de katılabilirsin. Söz verip gelmezsen kral küser. ${CAMP_REN} ünün varsa ve kralın sana bakışı en az +${CAMP_OP} ise komutan sen olursun, hedefi sen seçersin.`],
   ['👑 Krallık ve beyler', () => `Krallığını kurunca savaş ve barış kararını 👑 Krallıklar ekranından verirsin; yasaları aynı ekrandaki <b>Krallığım</b> düğmesinden değiştirirsin. Kale ve şehirlerine bedava bey atarsın: krallığına katılan lordlar ya da yoldaşların. Gelirin %80'i beyin, %20'si senin olur; bey ordusunu ve garnizonunu bu parayla kurar. Köyler kaleyle birlikte verilmez: köyün panelindeki <b>Köyü bir lorda ver</b> düğmesiyle ayrıca bağışlarsın ya da kendinde tutarsın. Soylu yoldaşlar yönetimde iyidir, ötekilerin bir artısı bir eksisi vardır.<br><br>Garnizonlar kendiliğinden dolmaz: içinde yalnız bırakılan askerler olur, yarım maaş alır ve yavaşça tecrübe kazanırlar. Yoldaş bey görevden alınabilir; yerleşik lordun toprağını geri almak için onu krallıktan atman gerekir. Lordlara 🎁 Bağış yap ile günde bir kez 100🪙 (ilişki +2) ve iki kez asker (sayısına göre ilişki en çok +3) verebilirsin.<br><br>Bütün kale ve şehirler senin olunca diyar birleşir.`],
+  ['🏛 Divan', () => `Her krallığın kralı ${DVN_DAYS} günde bir lordlarını divana toplar. Gündemde en çok ${DVN_MAX} mesele olur: savaş, barış, vergi, bir toprağın kime verileceği, sefer hedefi ya da topraksız bir lorda maaş. Lordlar çıkarlarına, huylarına ve dostluklarına göre konuşup oy verir; toprağı olan lordun oyu daha ağırdır.<br><br><b>Bir krala yeminliysen</b> divandan önce ona bir talep iletirsin: yanına giderek ya da Krallığım ekranından haberci yollayarak. Kral uygun bulursa gündeme alır. Divanda sen de oy verirsin; nüfuz harcarsan oyun ağırlaşır. Talebini desteklediğin lord sana ısınır, karşı çıktığın biraz soğur.<br><br><b>Kral sensen</b> lordlar taleplerini sana getirir, gündemi sen seçersin. Son söz senindir; ama çoğunluğu dinlemezsen karşı oy verenler küser. Divanı bir kez atlayabilirsin; üst üste atlarsan talebi bekleyen lordlar gücenir. Divanda çıkan vergi yasası nüfuz istemez, seçilen seferi destekleyen lordlar da ordunla bedelsiz yürür.<br><br><b>Vergi:</b> kralın düşük vergisi tımar gelirini %15 artırır, ağır vergisi %15 azaltır.`],
+  ['🪙 Topraksız lorda maaş', () => `Krallığında toprağı olmayan lord 10 günde bir 1 ilişki soğur. Toprak veremiyorsan ona ayda ${TAZ_DAY * 30}🪙 maaş bağla: onunla konuş ya da Krallığım ekranındaki <b>Topraksız lordlar</b> bölümünü kullan.<br><br>Maaş küskünlüğü durdurur ama geçirmez. Toprak verince maaş kendiliğinden biter. Maaşı kesersen ya da üç gün ödeyemezsen lord çok kızar (ilişki −${TAZ_CUT}).`],
   ['🧱 Yapılar ve subaşı', () => `Kendi köyünde, kalende ve şehrinde <b>Yapılar</b> düğmesiyle inşaat yaptırırsın. Her yerde üç yapı vardır, her yapı 3 seviyedir ve aynı anda tek inşaat sürer. Yağma ve kuşatma inşaatı geciktirir. Savaşla el değiştiren yerin en gelişmiş yapısı bir seviye düşer.<br><br>${Object.keys(YAPI).map(t => `<b>${{ village: 'Köy', castle: 'Kale', city: 'Şehir' }[t]}:</b> ${YAPI[t].map(y => y.n.toLocaleLowerCase('tr')).join(', ')}`).join('<br>')}<br><br>Lordlar ve krallar da kendi yerlerini geliştirir; saldırmadan önce panelde yapılara bak.<br><br><b>Subaşı:</b> kalende ya da şehrinde çevre köylerden gönüllü toplar, garnizona götürür ve eğitir. Maaşı ustalığına göre günde ${SB_WAGE[1]}–${SB_WAGE[3]}🪙. Hedef asker sayısını ve günlük harcama sınırını sen yazarsın. Handan birini tutabilir ya da asker meslekli yoldaşını görevlendirebilirsin.`],
   ['⚖ Köy davaları', () => `Yönettiğin bir yer varsa 15–25 günde bir halk sana bir dava getirir. Üç hükümden birini seçersin; sonucu para, halkla ilişki ve moral gibi şeyleri değiştirir. Hükümlerin Komutan ekranındaki yoluna (Onurlu, Sert, Kurnaz) sayılır.<br><br>Hemen karar vermek istemezsen <b>Sonra karar ver</b> dersin; dava Görevler ekranında bekler. 10 gün içinde karar vermezsen halk küser (ilişki −${DV_KUS}).`],
   ['🏘 Lordlar ve toprak', () => `Her krallıkta bir kral ve 11 lord vardır. Şehirleri, kaleleri ve köyleri kral <b>tek tek</b> bağışlar; dilediğini kendinde tutar. Fethedilen bir yer alınınca kral kalenin ve köylerin sahibini sonraki günlerde ayrı ayrı seçer.<br><br>Kral şunlara bakar: kimin toprağı az, yeri kim aldı, son savaşlarda kim çalıştı, kim kendisine bağlı. Kralın huyu da etkiler: savaşçı kral emeğe, tüccar kral dostluğa, temkinli kral eşitliğe daha çok önem verir.<br><br>Hakkı yenen ya da toprağı olmayan lord kralına küser. Küskün lordu krallığına çekmek daha kolaydır (ilişki 50 yerine 30 yeter; yalnız köyü olan lordda 40). Lordun topraklarını ve kralına bağlılığını bu ansiklopedinin Lordlar bölümünde görürsün.<br><br><b>Bir krala yeminliysen</b> sen de adaysın: savaşta çalışır ve kralla iyi geçinirsen yeni köyler ve kaleler sana da düşer. <b>Kendi krallığında</b> dağıtan sensin; toprağı olan lorda verip hiç toprağı olmayanı atlarsan o lord gücenir.`],
@@ -19719,6 +20111,156 @@ function guideHtml(row) {
 }
 function openGuide() {
   document.querySelector('[data-ency="R"]').click(); openModal('encyModal');
+}
+// ---------- 1.99.0: DİVAN PENCERESİ, KRALLIĞIM EKRANINDAKİ DİVAN BÖLÜMÜ VE LORDLARIN SÖZLERİ ----------
+const DVN_IC = { sav: '⚔', bar: '🕊', ver: '💰', top: '🏘', sef: '📯', taz: '🪙' };
+function dvnQ(k, it) { // maddenin sorusu
+  if (it.ty === 'sav') return `${KINGDOMS[it.o].n} ile savaş açılsın mı?`;
+  if (it.ty === 'bar') return `${KINGDOMS[it.o].n} ile barış yapılsın mı?`;
+  if (it.ty === 'ver') return `${LAWS.tax.o[it.v][0]} kabul edilsin mi?`;
+  if (it.ty === 'top') return `${yerAd(setlOf(it.sid))} kime verilsin?`;
+  if (it.ty === 'sef') return 'Yeni sefer nereye yapılsın?';
+  return `Toprağı olmayan ${dvnAd(it.L)} maaş alsın mı?`;
+}
+function dvnOpt(k, it, i) { // seçeneklerin adı
+  if (it.ty === 'top') return it.c[i] < 0 ? k ? 'Kralda kalsın' : 'Kimseye verilmesin' : dvnAd(it.c[i]);
+  if (it.ty === 'sef') return yerAd(setlOf(it.c[i]));
+  return { sav: ['Savaş açılsın', 'Barış sürsün'], bar: ['Barış yapılsın', 'Savaş sürsün'], ver: ['Kabul edilsin', 'Olduğu gibi kalsın'], taz: ['Maaş bağlansın', 'Gerek yok'] }[it.ty][i];
+}
+// Lordun divandaki sözü: oyuna ve kişiliğine göre (kişiliğin adı söylenmez; oyuncu sözünden sezer)
+function dvnSay(k, id, o, it) {
+  const L = lordById(id); if (!L) return ''; const p = perOf(L), P = (a, b, c) => p === 'onurlu' ? a : p === 'hirsli' ? b : c, up = !!it.up;
+  if (it.ty === 'sav') {
+    const w = tenWhy((worldState.ten || {})[pkOf(k, it.o)]), why = w ? cap1(w[0]) : '';
+    return o === 0 ? P(why ? `${why} unutulmadı. Onurumuz için kılıç çekelim.` : 'Bize yapılanı sineye çekemeyiz. Kılıç çekelim.', 'Tam zamanı. Yeni kaleler, yeni topraklar bizi bekliyor.', 'Hazineleri dolu. Ganimet, masrafı fazlasıyla çıkarır.')
+      : P('Haklı bir sebep görmüyorum. Kan boşuna dökülmesin.', 'Şimdi değil. Önce ordumuz büyüsün, sonra vururuz.', 'Savaş pahalıdır. Köyler yanar, keseler boşalır.');
+  }
+  if (it.ty === 'bar') return o === 0 ? P('Yeterince yiğit gömdük. Barış da bir zaferdir.', 'Şimdi soluklanalım. Daha güçlü döneriz.', 'Bu savaş kesemi kuruttu. Bitsin artık.')
+    : P('Verdiğimiz söz yarım kalmasın. Bu iş bitmeden dönmem.', 'Düşman sendeliyor. Şimdi bırakmak aptallık olur!', 'Daha ganimetimizi almadık. Biraz daha dayanalım.');
+  if (it.ty === 'ver') return (o === 0) !== up ? P('Halk da biz de nefes alalım. Ağır yük kimseye yaramaz.', 'Param askerime gitsin, hazineye değil.', 'Hazineye verdiğim her akçe içimi yakıyor.')
+    : P('Krallığın gücü hazinesidir. Payımızı verelim.', 'Dolu hazine, büyük ordu demektir.', 'Hazine boş kalırsa bize de bir şey düşmez.');
+  if (it.ty === 'top') {
+    const c = it.c[o]; if (c === id) return P('Bu toprağı hak ettiğime inanıyorum. Halkına iyi bakarım.', 'O toprağı bana verin, iki katı askerle dönerim.', 'Orayı bana verin, hazineniz de kazansın.');
+    return c < 0 ? P('Acele etmeyelim. Hak eden belli olana dek kralda kalsın.', 'Bana verilmeyecekse kimseye verilmesin.', 'Kralın elinde kalsın. Geliri hepimize yarar.')
+      : P(`${dvnAd(c)} bunu hak etti. Emeği ortada.`, `${dvnAd(c)} güçlü bir kılıç. Sınırı o tutar.`, `${dvnAd(c)} orayı iyi işletir.`);
+  }
+  if (it.ty === 'sef') { const s = setlOf(it.c[o]), a = yerAd(s); return P(`Hedefimiz ${a} olsun. Orada en az yiğidimizi kaybederiz.`, `${a}! Orası düşerse herkes bizden korkar.`, `${a} derim. Ambarları ve pazarı ağzına kadar dolu.`); }
+  if (it.L === id) return P('Yıllardır toprağım yok, yine de sancağınızdan ayrılmadım. Bir maaş isterim.', 'Askerimi kendi kesemden besliyorum. Bu böyle gitmez!', 'Boş keseyle sadakat olmaz. Payımı isterim.');
+  return o === 0 ? P('Toprağı olmayan kardeşimiz aç kalmasın. Bu bizim borcumuz.', 'Kılıcı işimize yarıyor. Verin gitsin.', 'Az para. Küserse daha pahalıya patlar.') : P('Herkes emeğiyle kazansın.', 'Toprak isteyen savaş meydanında kazansın.', 'Hazineden ona giden, bizim payımızdan gider.');
+}
+// ---- Pencere ----
+let dvnUI = null, dvnSig = '', dvnT = 0;
+const dvnSes = k => (worldState.dvn && worldState.dvn.s && worldState.dvn.s[k]) || 0;
+const dvnMyK = ms => PL(ms).sworn || (worldState.realm ? 0 : -1);
+function openDivan(k, ask) {
+  if (k < 0) return; const S = dvnSes(k); if (!ask && !S) return showToast('🏛 Divan dağıldı.');
+  for (const id of ['talkModal', 'questModal', 'realmModal', 'kingModal']) $(id).classList.add('hidden'); talkUI = null;
+  const cg = (PL(mySlot()).evQ || []).find(o => o.ty === 'dvn' && o.k === k); if (cg && !ask) talkSend('E', cg.id, 'no'); // çağrıya cevap verilmiş sayılır
+  dvnUI = { k, ask: ask ? 1 : 0, i: ask ? 0 : Math.max(0, S.it.findIndex(it => !it.r)), inf: 0, sel: [] }; dvnSig = ''; $('divModal').classList.remove('hidden'); renderDivan();
+}
+// Soldaki resim: kralın divanında kral, kendi divanında talebi getiren lord
+function dvnPic(k, it) {
+  const L = !k && it ? lordById(it.by) : null, key = k ? 'K' + k : L ? 'L' + L.id : 'u'; if (dvnUI.pic === key) return; dvnUI.pic = key;
+  $('divName').textContent = k ? KINGS[k].n : L ? L.n : 'Ulak'; $('divRole').textContent = k ? KINGDOMS[k].n : L ? 'talep sahibi' : 'divan';
+  talkPortrait('divPic', k ? kingSpec(k) : L ? lordSpec(L) : { k: 'ulak', t: 'civ', seed: 11 });
+}
+function closeDivan() { dvnUI = null; $('divModal').classList.add('hidden'); }
+const dvnBar = (k, it, i, t) => { const tot = Math.max(1, t.reduce((a, v) => a + v, 0)), n = (it.vt || []).filter(v => v[1] === i).length; return `<div class="dv-t"><span>${dvnOpt(k, it, i)}</span><i><b style="width:${Math.round(t[i] / tot * 100)}%"></b></i><em>${t[i]} oy · ${n} lord</em></div>`; };
+function dvnSpeech(k, it) { // önce isteyen, sonra her görüşten sözü en ağır lord
+  const out = [], v0 = it.vt.find(v => v[0] === it.by); if (v0) out.push(v0);
+  for (let o = 0; o < dvnOps(it); o++) if (!out.some(v => v[1] === o)) { const v = it.vt.filter(q => q[1] === o).sort((a, b) => b[2] - a[2] || a[0] - b[0])[0]; if (v) out.push(v); }
+  if (out.length < 2) { const v = it.vt.find(q => !out.includes(q)); if (v) out.push(v); }
+  return out.slice(0, 3).map(([id, o]) => `<div class="dv-s"><div><b>${dvnAd(id)}</b><span>${it.ty === 'top' && it.c[o] === id ? 'kendine istiyor' : dvnOpt(k, it, o)}</span></div>“${dvnSay(k, id, o, it)}”</div>`).join('');
+}
+function renderDivan() {
+  if (!dvnUI) return; const ms = mySlot(), ps = PL(ms), { k } = dvnUI, S = dvnSes(k), K = k ? KINGS[k].n : names[ms], d = worldState.day || 0;
+  let who = '', text = '', body = '', oy = ''; const btn = []; // [yazı, iş, sınıf, kapalı]
+  const nav = (n) => { if (dvnUI.i + 1 < n) btn.push(['▶ Sonraki madde', 'next', 'btn primary']); else btn.push(['✔ Divandan ayrıl', 'kapat', 'btn primary']); };
+  if (dvnUI.ask) {
+    if (ps.sworn !== k) return closeDivan(); const e = mode === 'client' && !worldState.dvn ? 'Haber bekleniyor.' : dvnAskErr(ms), T = ps.dvT, near = dvnNear(ms), w = hbWay(ms, KING_ID(k));
+    who = 'Divana talep';
+    if (e) { text = T && T.st === 2 && T.m ? `“${T.m}”\n${e}` : T && T.st === 1 ? `“Peki. Bunu divanda konuşacağız.”\n${e}` : e; }
+    else { text = near ? '“Divanda ne konuşulsun istersin? Uygun bulursam gündeme alırım.”' : `Kral uzakta. Talebini haberciyle yollarsın: ${w.c}🪙 · ${w.d} gün.`;
+      for (const [h, L] of dvnAskList(ms)) body += `<div class="sec-h">${h}</div><div class="dv-g">` + L.map(([a, t, n]) => `<button class="btn dv-q" data-dv="ask:${a}"><b>${t}</b>${n ? `<small>${n}</small>` : ''}</button>`).join('') + '</div>'; }
+    btn.push(['🚶 Ayrıl', 'kapat', 'btn']);
+  } else {
+    if (!S) return closeDivan(); const left = Math.max(1, S.end - d);
+    if (S.ph === 'sec') {
+      who = `Gündemi seç (${left} gün)`; text = `Lordların ${S.rq.length} talep getirdi. En çok ${DVN_MAX} tanesini gündeme al.`;
+      if (dvnKing(0) !== ms) { text = `${names[1 - ms]} gündemi hazırlıyor.`; btn.push(['🚶 Ayrıl', 'kapat', 'btn']); }
+      else {
+        body = '<div class="dv-g">' + S.rq.map((it, i) => { const on = dvnUI.sel.includes(i); return `<button class="btn dv-q${on ? ' on' : ''}" data-dv="sel:${i}" aria-pressed="${on}"><b>${DVN_IC[it.ty]} ${dvnQ(k, it)}</b><small>İsteyen: ${dvnAd(it.by)}</small></button>`; }).join('') + '</div>';
+        btn.push([`🏛 Divanı topla (${dvnUI.sel.length})`, 'topla', 'btn primary', !dvnUI.sel.length], ['⏭ Bu sefer toplama', 'atla', 'btn']);
+      }
+    } else {
+      const n = S.it.length, i = dvnUI.i = clamp(dvnUI.i, 0, n - 1), it = S.it[i], t = dvnTally(k, it), king = !k && dvnKing(0) === ms, mem = dvnMem(k).includes(ms), max = argMax(t);
+      who = `Gündem ${i + 1} / ${n} · ${it.by >= 0 ? `isteyen: ${dvnAd(it.by)}` : 'kralın isteği'}`; text = `${DVN_IC[it.ty]} ${dvnQ(k, it)}`;
+      oy = t.map((_, o) => dvnBar(k, it, o, t)).join(''); const soz = dvnSpeech(k, it);
+      if (it.r) {
+        const mine = it.pv[ms] ? `Senin oyun: ${dvnOpt(k, it, it.pv[ms][0])}. ` : '';
+        body = `<div class="dv-r">${it.r.d >= 0 ? `<b>${k ? K + ':' : dvnKing(0) === ms ? 'Kararın:' : names[1 - ms] + ':'} ${dvnOpt(k, it, it.r.d)}</b>` : ''}<div>${it.r.tx}</div>${mine || it.r.ov ? `<small>${mine}${it.r.ov ? `Çoğunluğun sözü dinlenmedi${it.r.an ? `; ${it.r.an} lord küstü` : ''}.` : ''}</small>` : ''}</div>` + soz; nav(n);
+      } else if (king) {
+        body = soz + '<div class="sec-h">Son söz senin</div>'; for (let o = 0; o < t.length; o++) btn.push([`${dvnOpt(k, it, o)}${o === max ? ' (çoğunluk)' : ''}`, 'kar:' + o, (o === max ? 'btn primary' : 'btn') + (t.length === 2 ? ' cu-2' : '')]);
+      } else if (mem && it.pv[ms]) { text += `\nOyunu verdin: ${dvnOpt(k, it, it.pv[ms][0])}.`; body = '<div class="dv-r">Karar bekleniyor.</div>' + soz; if (i + 1 < n) nav(n); else btn.push(['🚶 Ayrıl', 'kapat', 'btn']); }
+      else if (mem) {
+        const base = dvnPW(k, ms); body = soz + `<div class="sec-h">Oyunun ağırlığı</div><div class="dv-i">${DVN_INF.map(([c, v], q) => `<button class="btn xs${dvnUI.inf === q ? ' primary' : ''}" data-dv="inf:${q}" ${(ps.inf || 0) < c ? 'disabled' : ''}>${base + v} oy${c ? ` · ${c}🔷` : ''}</button>`).join('')}</div>`;
+        for (let o = 0; o < t.length; o++) btn.push([dvnOpt(k, it, o), 'oy:' + o, t.length === 2 ? 'btn cu-2' : 'btn']);
+      } else { body = soz; btn.push(['🚶 Ayrıl', 'kapat', 'btn']); }
+    }
+  }
+  const sig = JSON.stringify([who, text, body, oy, btn]); if (sig === dvnSig) return; dvnSig = sig;
+  dvnPic(k, !dvnUI.ask && S && S.ph !== 'sec' ? S.it[dvnUI.i] : null); $('divWho').textContent = who; $('divText').textContent = text; $('divOy').innerHTML = oy; $('divBody').innerHTML = body;
+  $('divBtns').innerHTML = btn.map(([l, a, c, x]) => `<button class="${c}" data-dv="${a}" ${x ? 'disabled' : ''}>${l}</button>`).join('');
+}
+$('divModal').addEventListener('click', e => {
+  const b = e.target.closest('[data-dv]'); if (!b || b.disabled || !dvnUI) return; const [a, ...x] = b.dataset.dv.split(':'), v = x.join(':'), { k } = dvnUI, S = dvnSes(k);
+  const son = () => { renderDivan(); setTimeout(renderDivan, 120); }, bas = () => { $('divModal').querySelector('.card').scrollTop = 0; };
+  if (a === 'kapat') return closeDivan();
+  if (a === 'next') { dvnUI.i++; dvnUI.inf = 0; renderDivan(); return bas(); }
+  if (a === 'sel') { const i = +v, L = dvnUI.sel; if (L.includes(i)) L.splice(L.indexOf(i), 1); else if (L.length < DVN_MAX) L.push(i); else showToast(`Gündeme en çok ${DVN_MAX} madde girer.`); return renderDivan(); }
+  if (a === 'inf') { dvnUI.inf = +v; return renderDivan(); }
+  if (a === 'ask') { const t = b.querySelector('b').textContent; return onay(`Krala şu talebi iletiyorsun: ${t}. Divan başına bir talep hakkın var.`, () => { dvnDo('a_' + v); son(); bas(); }, { t: '🏛 Talep', y: 'İlet' }); }
+  if (a === 'topla') { dvnDo('t_0_' + dvnUI.sel.join('.')); dvnUI.i = 0; son(); return bas(); }
+  if (a === 'atla') return onay((worldState.dvn.sk || 0) > 0 ? 'Geçen sefer de toplamamıştın. Talebi olan lordlar bu kez sana gücenir.' : 'Lordlar bu seferlik anlayışla karşılar. Üst üste atlarsan talebi olanlar küser.', () => { dvnDo('x_0'); closeDivan(); }, { t: '🏛 Divan toplanmasın mı?', y: 'Toplama' });
+  if (a === 'oy') { dvnDo(`o_${k}_${dvnUI.i}_${v}_${dvnUI.inf}`); dvnUI.inf = 0; return son(); }
+  if (a === 'kar' && S) { const it = S.it[dvnUI.i], t = dvnTally(k, it), m = argMax(t), n = it.vt.filter(q => q[1] === m).length, go = () => { dvnDo(`k_0_${dvnUI.i}_${v}`); son(); }; if (+v === m || t[+v] === t[m]) return go(); return onay(`Çoğunluk “${dvnOpt(k, it, m)}” dedi. Dinlemezsen ${n > 1 ? n + ' lord' : 'bir lord'} sana küser.`, go, { t: '👑 Son söz senin', y: 'Kararım bu', d: 1 }); }
+});
+xKoy('divModal', closeDivan);
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-divan],[data-divask],[data-maas]'); if (!b) return; const ms = mySlot();
+  if (b.dataset.divan !== undefined) return openDivan(+b.dataset.divan);
+  if (b.dataset.divask !== undefined) return openDivan(+b.dataset.divask, 1);
+  const L = lordById(+b.dataset.maas); if (!L) return; const son = () => setTimeout(renderRealm, 200);
+  if (L.taz) return onay(`${L.n} maaşını kaybederse eskisinden çok kızar.`, () => { dvnDo(`z_${L.id}_0`); son(); }, { t: '🪙 Maaş kesilsin mi?', y: 'Kes', d: 1 });
+  if (!tazOk(ms, L)) return; onay(`${L.n} ayda ${TAZ_DAY * 30}🪙 maaş alır. Küskünlüğü durur ama geçmez. Toprak verirsen maaş biter.`, () => { dvnDo(`z_${L.id}_1`); son(); }, { t: '🪙 Maaş bağla', y: 'Bağla' });
+});
+// ---- Ulak: divan çağrısı ----
+function dvnView(ms, o) {
+  const S = dvnSes(o.k); if (!S) return { title: '🏛 Ulak', role: 'Divan', text: 'Divan dağıldı.', btn: [['Tamam', 'no', false]] }; const g = Math.max(1, S.end - (worldState.day || 0));
+  if (!o.k) { const sec = S.ph === 'sec'; return { title: '🏛 Ulak', role: 'Divan', text: sec ? `“Hükümdarım, lordların divan için geldi. ${S.rq.length} talepleri var. Gündemi seçmek için ${g} günün var.”` : `“Divan toplandı. Gündemde ${S.it.length} mesele var.”`, btn: [[sec ? '🏛 Talepleri gör' : '🏛 Divana gir', '@dvn', false, 'btn primary'], ['⏳ Sonra', 'no', false]] }; }
+  return { title: '🏛 Kralın ulağı', role: 'Divan çağrısı', text: `“${KINGS[o.k].n} divanı topladı. Gündemde ${S.it.length} mesele var: ${S.it.map(it => dvnQ(o.k, it)).join(' ')} Oyunu kullanman için ${g} günün var.”`, btn: [['🏛 Divana katıl', '@dvn', false, 'btn primary'], ['⏳ Sonra', 'no', false]] };
+}
+// ---- Görevler ekranındaki satır ----
+function dvnQuest(ms) {
+  const k = dvnMyK(ms), S = k >= 0 && dvnSes(k); if (!S || S.ph === 'son' || (!dvnMem(k).includes(ms) && dvnKing(k) !== ms)) return [];
+  const g = Math.max(1, S.end - (worldState.day || 0)), sec = S.ph === 'sec';
+  return [['dn' + k + S.d + S.ph, '🏛 Divan toplandı', `${sec ? 'Lordların talepleri seni bekliyor' : 'Gündemdeki meseleler oylanıyor'}. Kalan süre: ${g} gün.<br><button class="btn xs primary" style="margin-top:6px" data-divan="${k}">🏛 Divana git</button>`]];
+}
+// ---- Krallığım penceresindeki bölüm ----
+function dvnHtml(ms) {
+  const W = worldState, ps = PL(ms), k = dvnMyK(ms), D = W.dvn; if (k < 0 || !D || !D.n) return ''; const d = W.day || 0, S = dvnSes(k), king = dvnKing(k) === ms, L = [], few = !k && dvnLords(0).length < 2;
+  let h = '<div class="sec-h">🏛 Divan</div><div class="list-row">';
+  if (S && S.ph !== 'son') h += `<div class="rh"><b>${S.ph === 'sec' ? 'Lordların talepleri seni bekliyor' : 'Divan toplandı'}</b><button class="btn xs primary" data-divan="${k}">🏛 Divana git</button></div>`;
+  else h += few ? '<small>Divan için en az iki lordun olmalı.</small>' : `<div class="rh"><b>Sonraki divan: ${D.n[k] ? Math.max(1, D.n[k] - d) + ' gün sonra' : 'yakında'}</b>${S ? `<button class="btn xs" data-divan="${k}">Kararları gör</button>` : ''}</div>`;
+  if (k) {
+    const T = ps.dvT, q = T && dvnParse(k, ms, T.a); h += `<div class="rh" style="margin-top:6px"><small>${T && q ? `Talebin: ${dvnQ(k, q)} ${T.st === 1 ? '<b style="color:var(--green)">Gündemde</b>' : T.st === 2 ? '<b style="color:var(--kir)">Geri çevrildi</b>' : '<b>Haberci yolda</b>'}` : 'Divan başına krala bir talep iletebilirsin.'}</small><button class="btn xs" data-divask="${k}">Talep ilet</button></div>`;
+    h += `<small style="display:block;margin-top:6px">💰 ${LAWS.tax.o[D.tx[k]][0]}: tımarların ${['%15 fazla', 'olağan', '%15 az'][D.tx[k]]} gelir verir.</small>`;
+  }
+  const lg = (D.lg || {})[k] || []; if (lg.length) h += `<small style="display:block;margin-top:6px"><b>Son kararlar</b><br>${lg.slice().reverse().join('<br>')}</small>`;
+  h += '</div>';
+  if (king) for (const o of realmLords()) if (!estOf(o).length && o.npc === undefined && !o.pr) L.push(o);
+  if (L.length) h += '<div class="sec-h">🪙 Topraksız lordlar</div>' + L.map(o => { const r = lrel(ms, o.id); return `<div class="list-row"><div class="rh"><b>🛡 ${o.n}</b><button class="btn xs${o.taz ? '' : ' primary'}" data-maas="${o.id}">${o.taz ? 'Maaşı kes' : 'Maaş bağla'}</button></div><small>İlişki ${r > 0 ? '+' : ''}${r} · ${o.taz ? `ayda ${TAZ_DAY * 30}🪙 alıyor, küskünlüğü artmıyor` : 'toprağı yok, yavaş yavaş küsüyor'}</small></div>`; }).join('');
+  return h;
 }
 // ---------- 3D RENDERING & MİNİ HARİTA ----------
 const views = new Map();
@@ -21597,6 +22139,7 @@ function handlePartyManage(slot, act) {
   if (act.startsWith('cg_')) return cmpGear(slot, act.slice(3)); // 1.82.0: yoldaş teçhizatı
   if (act.startsWith('cu_')) return cuAct(slot, act.slice(3)); // 1.83.0: yoldaş birliği
   if (act.startsWith('cf_')) { if (gameState === 'world' || siegeState.walk) cmpAct(slot, 'fire', act.slice(3), t => ev(['k', t])); return; }
+  if (act.startsWith('dn_')) return dvnAct(slot, act.slice(3)); // 1.99.0: divan
   if (act.startsWith('law_')) { const [, k, v] = act.split('_'); return setLaw(slot, k, +v); } // 1.55.0
   if (act.startsWith('wsel_')) { const k = act.slice(5); if (WSEL[k] && (k === 'w1' || (ps.own || {})[k])) ps.wsel = k; return; }
   if (act.startsWith('pk_')) return pkAct(slot, act.slice(3)); // 1.98.0: yetenek dalı
@@ -22544,6 +23087,8 @@ function renderTalk() {
         const tg = SETTLEMENTS.filter(x => x.type !== 'village' && lordCanAttack(0, x)).sort((a, b) => Math.hypot(a.x - L.x, a.z - L.z) - Math.hypot(b.x - L.x, b.z - L.z)).slice(0, 3);
         for (const x of tg) btn.push([`🏰 Kuşat: ${x.name}`, 'sg:' + x.id, false, '', L.st === 'siege' && L.tgt === x.id ? { no: '“Zaten orayı kuşatıyorum, hükümdarım.”' } : null]);
       }
+      if (own && L.taz) btn.push(['🪙 Maaşını kes', 'tz0', false, '', { q: '“Verdiğin sözü geri mi alıyorsun? Bunu unutmam.”', y: '🪙 Maaşı kes' }]); // 1.99.0
+      else if (tazOk(ms, L)) btn.push(['🪙 Maaş bağla', 'tz1', false, '', { q: `“Toprağım yok, hükümdarım. Ayda ${TAZ_DAY * 30} dinar verirsen beklerim. Ama unutma: maaş toprağın yerini tutmaz.”`, y: '🪙 Kabul et' }]);
       if (own && worldState.realm && !ps.sworn) btn.push(L.npc !== undefined ? ['🔁 Beylikten al', 'dism', false, '', dismissErr(L) ? { no: dismissErr(L) } : null] : ['🚪 Krallıktan at', 'expel', false, 'btn danger', expelErr(L) ? { no: expelErr(L) } : null]); // 1.81.0
       if (!own && !liege) btn.push(['⚔ Saldır', 'attack', false, 'btn danger']);
     } else if (sur) { // 1.89.0: surların ardındaki lorddan ancak teslim istenir
@@ -22581,6 +23126,7 @@ function renderTalk() {
       text += '\n👑 Onun lordusun.';
       const hasSeat = fiefsOf(ms).some(f => f.type !== 'village');
       btn.push(['🏰 Kale tımarı iste', fiefSoft(ms, k) && !ikWait(ms, KING_ID(k)) ? '@ik:fief' : 'fief', false, '', hasSeat || clanRen() < FIEF_RENOWN || op < 15 ? null : { q: '“Bir kale az şey değil. Veririm, ama bu lütfumdan sonra uzun süre sadakatini görmek isterim.”', y: '🏰 Kabul et' }]);
+      btn.push(['🏛 Divana talep götür', '@ask', false]); // 1.99.0
       btn.push(...taskBtns(ms, 'K', k, '📜 Görev iste'));
       btn.push(['💔 Yeminden dön', 'renounce', false, 'btn danger']);
     } else if (ps.sworn) {
@@ -22626,6 +23172,8 @@ function renderTalk() {
       if (a.startsWith('ik:yield')) talkUI.yl = 1;
       const tk = a !== 'attack' || isNemesis(lordById(talkUI.kd === 'L' ? talkUI.id : -1)) ? 0 : talkUI.kd === 'L' ? (worldState.lords.find(l => l.id === talkUI.id) || {}).k : talkUI.kd === 'C' ? ((worldState.caravans || []).find(c => c.id === talkUI.id) || {}).k : 0;
       if (a === 'later' && talkUI.kd === 'E') { evLater[talkUI.id] = (worldState.day || 0) + 3; sendTalk(a); closeTalk(); return showToast('⚖ Görevler ekranından davaya dönebilirsin.'); } // 1.96.0
+      if (a === '@ask') return openDivan(talkUI.id, 1); // 1.99.0: divan
+      if (a === '@dvn') { const o = (PL(mySlot()).evQ || []).find(x => x.id === talkUI.id), k = o ? o.k : dvnMyK(mySlot()); sendTalk('no'); return openDivan(k); }
       if (a === '@cu' || a === '@cg' || a.startsWith('@co:')) return cuTalkDo(a); // 1.83.0
       if (a === '@bag' || a === '@back') { talkUI.don = a === '@bag'; talkUI.no = ''; eski(); return renderTalk(); }
       if (a === 'dg') talkUI.don = false; // teşekkürü ana menüde okunur
@@ -23550,8 +24098,8 @@ function enterWorldUI() {
 }
 
 function enterBattleUI() {
-  for (const id of ['menu', 'coopScreen', 'lobby', 'banner', 'worldUI', 'cmdModal', 'partyModal', 'esrModal', 'clanModal', 'realmModal', 'dipModal', 'encModal', 'kingModal', 'talkModal', 'siegeModal', 'gameMenu', 'setScreen', 'statBar']) $(id).classList.add('hidden');
-  talkUI = null; talkWant = 0;
+  for (const id of ['menu', 'coopScreen', 'lobby', 'banner', 'worldUI', 'cmdModal', 'partyModal', 'esrModal', 'clanModal', 'realmModal', 'dipModal', 'divModal', 'encModal', 'kingModal', 'talkModal', 'siegeModal', 'gameMenu', 'setScreen', 'statBar']) $(id).classList.add('hidden');
+  talkUI = null; dvnUI = null; talkWant = 0;
   $('topHud').classList.remove('hidden');
   $('hud').classList.remove('hidden');
   $('crosshair').classList.remove('hidden');
@@ -23613,8 +24161,8 @@ function buildSave() {
       pl: W.pl, quest: W.quest, yo: W.yo || 0, won: W.won, lost: W.lost || 0, day: W.day || 0, dyn: W.dyn || { n: 'Sancak', c: 'mavi' },
       parties: W.parties.map(p => ({ slot: p.slot, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), roster: p.roster, txp: p.txp || {} })),
       bandits: W.bandits.map(b => ({ id: b.id, tplIdx: b.tplIdx, x: r2(b.x), z: r2(b.z), ox: b.ox, oz: b.oz, roster: b.roster, dead: b.dead, respawn: r2(b.respawn || 0), ...(b.tmp ? { t: { ...b, nv: undefined } } : {}) })), // 1.97.0: görev çeteleri olduğu gibi
-      lords: W.lords.map(l => ({ id: l.id, x: r2(l.x), z: r2(l.z), roster: l.roster, bor: l.bor || 0, dead: l.dead, respawn: r2(l.respawn || 0), home: l.home, k: l.k, pr: l.pr || 0, g: Math.round(l.g || 0), xp: Math.round(l.xp || 0), bx: Math.round(l.bx || 0), npc: l.npc, ex: l.ex, fr: l.fr, wrn: l.wrn || 0, kr: l.kr, mr: l.mr || undefined, inv: l.inv || undefined, cu: l.cu || undefined, co: l.cu ? l.co : undefined, hx: l.cu ? l.hx : undefined, hz: l.cu ? l.hz : undefined })), // 1.81.0: kese, deneyim, yoldaş, bağımsızlık // 1.49.0; 1.53.0: pr (esir): k (krallık değiştiren lord)
-      war: W.war, kw: W.kw, sf: sefSave(W), realm: W.realm || 0, truce: W.truce || kArr(), wars: W.wars || kArr(), trust: W.trust || kArr(50), pact: W.pact || kArr(), ally: W.ally || kArr(), mkt: W.mkt || {},
+      lords: W.lords.map(l => ({ id: l.id, x: r2(l.x), z: r2(l.z), roster: l.roster, bor: l.bor || 0, dead: l.dead, respawn: r2(l.respawn || 0), home: l.home, k: l.k, pr: l.pr || 0, g: Math.round(l.g || 0), xp: Math.round(l.xp || 0), bx: Math.round(l.bx || 0), npc: l.npc, ex: l.ex, fr: l.fr, wrn: l.wrn || 0, kr: l.kr, mr: l.mr || undefined, taz: l.taz || undefined, tzx: l.tzx || undefined, tzw: l.tzw || undefined, tzs: l.tzs || undefined, inv: l.inv || undefined, cu: l.cu || undefined, co: l.cu ? l.co : undefined, hx: l.cu ? l.hx : undefined, hz: l.cu ? l.hz : undefined })), // 1.81.0: kese, deneyim, yoldaş, bağımsızlık // 1.49.0; 1.53.0: pr (esir): k (krallık değiştiren lord)
+      war: W.war, kw: W.kw, sf: sefSave(W), dvn: dvnInit(W), realm: W.realm || 0, truce: W.truce || kArr(), wars: W.wars || kArr(), trust: W.trust || kArr(50), pact: W.pact || kArr(), ally: W.ally || kArr(), mkt: W.mkt || {},
       vl: W.lords.filter(l => l.id >= 100).map(l => ({ id: l.id, k: l.k, n: l.n })),
       // 1.37: sığınaklar (yeri, temizlendi mi, kalan çete); NPC kervanları kaydedilmez, oyuncu kervanları kaydedilir
       ho: (W.hideouts || []).map(h => ({ id: h.id, regId: h.regId, x: h.x, z: h.z, disc: h.discovered ? 1 : 0, cleared: h.cleared || 0, respawn: r2(h.respawn || 0), roster: h.roster })),
@@ -23710,7 +24258,7 @@ function applySave(sv) {
   if (!old && !relayout) {
     for (const l of W.lords) {
       const L = worldState.lords.find(x => x.id === l.id);
-      if (L) Object.assign(L, { x: l.x * ws, z: l.z * ws, roster: l.roster || L.roster, dead: l.dead || 0, respawn: l.respawn || 0, home: l.home ?? L.home, k: l.k ?? L.k, st: 'idle', pr: l.pr || null, inv: l.inv ? { ...l.inv, o: swapped ? 1 - l.inv.o : l.inv.o } : 0 }, l.g === undefined ? {} : { g: l.g, xp: l.xp || 0, bx: l.bx || 0, npc: l.npc, ex: l.ex, fr: l.fr, wrn: l.wrn || 0, kr: l.kr, mr: l.mr || 0 }, l.cu ? { cu: swapped ? 3 - l.cu : l.cu, co: CU_ORD[l.co] ? l.co : 'with', hx: l.hx, hz: l.hz, st: 'cu', inS: 0 } : {});
+      if (L) Object.assign(L, { x: l.x * ws, z: l.z * ws, roster: l.roster || L.roster, dead: l.dead || 0, respawn: l.respawn || 0, home: l.home ?? L.home, k: l.k ?? L.k, st: 'idle', pr: l.pr || null, inv: l.inv ? { ...l.inv, o: swapped ? 1 - l.inv.o : l.inv.o } : 0 }, l.g === undefined ? {} : { g: l.g, xp: l.xp || 0, bx: l.bx || 0, npc: l.npc, ex: l.ex, fr: l.fr, wrn: l.wrn || 0, kr: l.kr, mr: l.mr || 0, taz: l.taz || 0, tzx: l.tzx || 0, tzw: l.tzw || 0, tzs: l.tzs || 0 }, l.cu ? { cu: swapped ? 3 - l.cu : l.cu, co: CU_ORD[l.co] ? l.co : 'with', hx: l.hx, hz: l.hz, st: 'cu', inS: 0 } : {});
     }
     for (const L of worldState.lords) [L.x, L.z] = dryPt(L.x, L.z);
     if (!kv2) for (const L of worldState.lords) { const h = SETTLEMENTS.find(x => x.id === L.home); if (L.k > 0 && (!h || h.owner !== L.k)) { const n = nearestSeat(L.k, L.x, L.z); if (n) L.home = n.id; } }
@@ -23718,7 +24266,7 @@ function applySave(sv) {
   } else if (old) {
     worldState.lords = LORD_DEFS.map(d => spawnLord(d, 14 + Math.floor(Math.random() * 5)));
   } else for (const sl of [0, 1]) { const a = worldState.pl[sl] && worldState.pl[sl].army; if (a) for (const id of a.l) { const L = lordById(id); if (L) { L.army = sl + 1; L.st = 'army'; } } }
-  worldState.cb = W.cb || {}; sefLoad(old || relayout ? null : W.sf, swapped); // 1.94.0
+  worldState.cb = W.cb || {}; sefLoad(old || relayout ? null : W.sf, swapped); dvnLoad(old || relayout ? null : W.dvn, swapped); // 1.94.0; 1.99.0
   for (const l of W.lords || []) if (l.bor) { const L = lordById(l.id); if (L) L.bor = l.bor; }
   if (!old && !relayout && !W.est) { // 1.91.0: eski kayda 5'er yeni lord katılır; kimsenin yerini almazlar, köy bekleyen lord olarak başlarlar
     const fresh = L => L.id >= LORD_NEW && L.id < 100 && !W.lords.some(l => l.id === L.id);
@@ -24228,6 +24776,7 @@ function kgHtml() { // { me: kendi satırın, k: { krallık: satırı } }
 function renderKingdoms() { const O = kgHtml(); $('kingBody').innerHTML = AI_KS.map(k => O.k[k]).join(''); }
 function renderRealm() {
   const W = worldState, ms = mySlot(), ps = PL(ms), O = kgHtml(); let h = O.me;
+  h += dvnHtml(ms); // 1.99.0: divan ve topraksız lordlar
   if (W.realm) h += lawHtml(ms);
   else {
     const own = SETTLEMENTS.some(x => x.type !== 'village' && (ps.sworn ? x.fief === ms + 1 : x.owner === 0)), m = (ok, t) => `<div class="sart${ok ? ' var' : ''}"><i>${ok ? '✅' : ''}</i>${t}</div>`;
@@ -24429,6 +24978,7 @@ function updateTopHud() {
   renderEncounter();
   if (!$('kingModal').classList.contains('hidden') && $('dipModal').classList.contains('hidden') && clock - kingT > 1) { kingT = clock; if ($('realmModal').classList.contains('hidden')) renderKingdoms(); else renderRealm(); }
   if (!$('dipModal').classList.contains('hidden') && clock - dipT > 1) { dipT = clock; renderDip(); }
+  if (dvnUI) { if (worldState.pending) closeDivan(); else if (clock - dvnT > 0.5) { dvnT = clock; renderDivan(); } }
   if (talkUI) { if (worldState.pending) closeTalk(); else if (clock - talkT > 0.4) { talkT = clock; renderTalk(); } }
   $('btnCamFocus').classList.toggle('primary', !!camAt);
   $('compassIco').style.transform = `rotate(${(worldYaw * 180 / Math.PI).toFixed(1)}deg)`;

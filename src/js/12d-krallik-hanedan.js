@@ -141,7 +141,7 @@ function realmDay() {
     if (ps.spouse) ps.inf = r2((ps.inf || 0) + 0.2); // eş hanedana nüfuz kazandırır
     spyDay(sl); // 1.89.0: casus raporları (12j)
   }
-  hbDay(); davaDay(); yoDay(); // 1.95.0: haberciler (12m); 1.96.0: köy davaları (12n)
+  dvnDay(); hbDay(); davaDay(); yoDay(); // 1.95.0: haberciler (12m); 1.96.0: köy davaları (12n)
   if (W.realm && d % 10 === 0) { // yasaların lordlara ve halka etkisi
     const L0 = law(), dl = [2, 0, -2][L0.tax] + [0, -1, 1][L0.rec], ds = [1, 0, -1][L0.tax];
     for (const sl of activeSlots()) if (!PL(sl).sworn && dl) for (const L of realmLords()) addRel(sl, L.id, dl);

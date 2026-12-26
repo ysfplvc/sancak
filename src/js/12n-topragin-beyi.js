@@ -25,7 +25,7 @@ const OKUL_GUN = [0, 9, 6, 4], GOZ_R = [0, 90, 180, 320], VOL_BASE = { city: 10,
 const yapiLv = (s, k) => { const i = s ? YAPI[s.type].findIndex(y => y.k === k) : -1; return i < 0 || !s.yp ? 0 : s.yp[i] | 0; };
 const ypSync = s => { s.maxStock = VOL_BASE[s.type] + yapiLv(s, 'okul') + (yoTamam(s) ? 4 : 0); };
 const incMul = s => 1 + YP_INC * yapiLv(s, s.type === 'city' ? 'pazar' : 'degirmen');
-const fiefInc = s => Math.round(FIEF_INC[s.type] * incMul(s));
+const fiefInc = s => Math.round(FIEF_INC[s.type] * incMul(s) * fiefTax(s)); // 1.99.0: kralın vergisi
 const raidT = (s, t) => Math.round(t * (1 - 0.2 * yapiLv(s, 'gozcu')));
 const surMul = s => 1 + 0.2 * yapiLv(s, 'sur');
 const visitS = () => SETTLEMENTS.find(x => x.id === (worldState.activeEncounter || {}).targetId);

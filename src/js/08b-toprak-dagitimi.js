@@ -80,14 +80,14 @@ function settleAll(k) {
 function landDay(k) {
   const W = worldState, cb = W.cb || (W.cb = {}), d = W.day || 0;
   for (const id in cb) if (d - cb[id][1] > CAP_DAYS) delete cb[id];
-  const o = openPlaces(k).filter(s => { const r = cb[(isSeat(s) ? s : vilSeat(s) || s).id]; return !r || r[1] < d; })[0];
+  const o = openPlaces(k).filter(s => { if (dvnHold(k, s)) return false; /* 1.99.0: divan karar verir */ const r = cb[(isSeat(s) ? s : vilSeat(s) || s).id]; return !r || r[1] < d; })[0];
   if (o) kingGrant(k, o);
   else if (Math.random() < 0.2 && landlessIn(k).some(L => lordKr(L) > -60)) {
-    const kv = keptVils(k), min = (KINGS[k] || {}).p === 'tuccar' ? 1 : 0, ks = SETTLEMENTS.find(s => s.owner === k && isSeat(s) && s.bey === -2 && !s.fief && s !== kingSeat(k)), g = ks || (kv.length > min ? kv[0] : null);
+    const kv = keptVils(k).filter(s => !dvnHold(k, s)), min = (KINGS[k] || {}).p === 'tuccar' ? 1 : 0, ks = SETTLEMENTS.find(s => s.owner === k && isSeat(s) && s.bey === -2 && !s.fief && s !== kingSeat(k)), g = ks || (kv.length > min ? kv[0] : null);
     if (g) kingGrant(k, g);
   }
   for (const L of W.lords) if (L.k === k && !L.cu) { // bağlılık yavaşça toprağına göre değişir, emek unutulur
-    const v = estVal(L), to = v ? Math.min(35, 5 + v / 3) : -45; lordKr(L); addKr(L, Math.sign(to - L.kr) * Math.min(Math.abs(to - L.kr), v ? 0.4 : 0.7)); L.mr = r2((L.mr || 0) * 0.97);
+    const v = estVal(L), to = v ? Math.min(35, 5 + v / 3) : L.taz ? lordKr(L) : -45; lordKr(L); addKr(L, Math.sign(to - L.kr) * Math.min(Math.abs(to - L.kr), v ? 0.4 : 0.7)); L.mr = r2((L.mr || 0) * 0.97);
   }
 }
 // Krallık değiştiren ya da ayrılan lordun toprağı boşa çıkar
@@ -102,7 +102,7 @@ function vilGiveErr(slot, v) {
 // Yer verilince: alan sevinir; toprağı hiç olmayan öteki lordlar, zaten toprağı olana verildiyse gücenir
 function grantRel(slot, s, L, had) {
   addRel(slot, L.id, isSeat(s) ? (had ? 10 : 20) : had ? 6 : 12); if (!had) return '';
-  const u = realmLords().filter(o => o !== L && !o.pr && !estOf(o).length); for (const o of u) for (const sl of activeSlots()) addRel(sl, o.id, -4);
+  const u = realmLords().filter(o => o !== L && !o.pr && !o.taz && !estOf(o).length); for (const o of u) for (const sl of activeSlots()) addRel(sl, o.id, -4);
   return u.length ? ` Toprağı olmayan ${u.length > 1 ? u.length + ' lordun' : u[0].n} buna gücendi.` : '';
 }
 function giveVil(slot, v, L) {

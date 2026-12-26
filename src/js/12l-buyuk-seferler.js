@@ -219,11 +219,11 @@ const seatDef = s => garPow(s) * 1.2 + worldState.lords.reduce((a, o) => a + (o.
 const campFree = L => !L.dead && !L.pr && !L.cu && !L.army && !L.sfr && !L.inv && !L.akn && L.id !== KARA_BEY && !['siege', 'raid', 'flee', 'chase'].includes(L.st) && partyCount(L) >= 9;
 // Hedef adayları: yakın, zayıf savunulan ve değerli yerler öne geçer
 function campTargets(k) {
-  const own = kingdomSeats(k); if (!own.length) return [];
+  const own = kingdomSeats(k), tg = (dvnInit().tg || [])[k]; if (!own.length) return [];
   return SETTLEMENTS.filter(s => s.type !== 'village' && lordCanAttack(k, s) && !s.bs && !playerBesieging(s)).map(s => {
     const gs = own.reduce((a, o) => Math.hypot(o.x - s.x, o.z - s.z) < Math.hypot(a.x - s.x, a.z - s.z) ? o : a), d = Math.hypot(gs.x - s.x, gs.z - s.z), def = seatDef(s);
     return { s, gs, d, def, v: d + def * 0.35 - (s.type === 'city' ? 70 : 0) };
-  }).filter(o => o.d < 900).sort((a, b) => a.v - b.v).slice(0, 6);
+  }).filter(o => o.d < 900).sort((a, b) => a.v - b.v).slice(0, 6).sort((a, b) => (b.s.id === tg) - (a.s.id === tg)); // 1.99.0: divanın seçtiği hedef öne geçer
 }
 function campPick(k, o, want = CAMP_MIN + Math.floor(Math.random() * 3)) { // hedef için yeterli lord: önce toplanma yerine yakın ve güçlü olanlar
   const c = worldState.lords.filter(L => L.k === k && campFree(L)).sort((a, b) => (Math.hypot(a.x - o.gs.x, a.z - o.gs.z) - a.power * 0.8) - (Math.hypot(b.x - o.gs.x, b.z - o.gs.z) - b.power * 0.8)), out = []; let p = 0;
@@ -247,6 +247,7 @@ function campLaunch(k) {
   const W = worldState, d = W.day || 0; let best = null;
   for (const o of campTargets(k)) { const c = campPick(k, o); if (c.l.length >= CAMP_MIN && c.p >= o.def * 1.35) { best = { o, c }; break; } }
   if (!best) { W.cmpN[k] = d + 5; return 0; } // yeterli lord yok: birkaç gün sonra yeniden dener
+  dvnInit().tg[k] = -1;
   const { o, c } = best, B = c.l.slice().sort((a, b) => (b.power + lordKr(b) * 1.5 + (b.mr || 0) * 3) - (a.power + lordKr(a) * 1.5 + (a.mr || 0) * 3))[0];
   const C = W.cmp[k] = { k, c: B.id, l: c.l.map(L => L.id), sid: o.s.id, gs: o.gs.id, ph: 'g', t: 0, d, pl: [0, 0], ok: [0, 0] };
   for (const L of c.l) { L.sfr = k; L.st = 'army'; L.inS = 0; L.tgt = o.s.id; L.tgtL = 0; }
@@ -261,7 +262,7 @@ function campLead(slot, k, sid) {
   if (ps.sworn !== k || ps.captive > 0 || W.cmp[k] || !s || !lordCanAttack(k, s) || !armyOk(slot)) return 0;
   const ls = W.lords.filter(L => L.k === k && campFree(L)).sort((a, b) => (Math.hypot(a.x - p.x, a.z - p.z) - a.power) - (Math.hypot(b.x - p.x, b.z - p.z) - b.power)).slice(0, 5);
   if (ls.length < 2) return 0;
-  ps.army = ps.army || { l: [], coh: 100 }; ps.army.coh = 100; ps.army.ks = 1;
+  ps.army = ps.army || { l: [], coh: 100 }; ps.army.coh = 100; ps.army.ks = 1; dvnInit().tg[k] = -1;
   for (const L of ls) { ps.army.l.push(L.id); L.army = slot + 1; L.st = 'army'; L.inS = 0; }
   W.cmp[k] = { k, c: 1000 + slot, l: ls.map(L => L.id), sid, gs: -1, ph: 'p', t: 0, d, end: d + 25, pl: [0, 0], ok: [0, 0] }; W.cmpA[k] = 0;
   wnews(`📯 ${KINGS[k].n}, sefer komutanlığını ${names[slot]} adlı lorduna verdi! ${ls.length} lord ordusuna katılıyor. Hedef: ${yerAd(s)}.`, 1);

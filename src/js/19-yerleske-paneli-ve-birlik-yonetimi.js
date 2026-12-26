@@ -846,6 +846,7 @@ function handlePartyManage(slot, act) {
   if (act.startsWith('cg_')) return cmpGear(slot, act.slice(3)); // 1.82.0: yoldaş teçhizatı
   if (act.startsWith('cu_')) return cuAct(slot, act.slice(3)); // 1.83.0: yoldaş birliği
   if (act.startsWith('cf_')) { if (gameState === 'world' || siegeState.walk) cmpAct(slot, 'fire', act.slice(3), t => ev(['k', t])); return; }
+  if (act.startsWith('dn_')) return dvnAct(slot, act.slice(3)); // 1.99.0: divan
   if (act.startsWith('law_')) { const [, k, v] = act.split('_'); return setLaw(slot, k, +v); } // 1.55.0
   if (act.startsWith('wsel_')) { const k = act.slice(5); if (WSEL[k] && (k === 'w1' || (ps.own || {})[k])) ps.wsel = k; return; }
   if (act.startsWith('pk_')) return pkAct(slot, act.slice(3)); // 1.98.0: yetenek dalı

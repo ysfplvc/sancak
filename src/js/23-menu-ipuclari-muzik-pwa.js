@@ -164,6 +164,7 @@ function kgHtml() { // { me: kendi satırın, k: { krallık: satırı } }
 function renderKingdoms() { const O = kgHtml(); $('kingBody').innerHTML = AI_KS.map(k => O.k[k]).join(''); }
 function renderRealm() {
   const W = worldState, ms = mySlot(), ps = PL(ms), O = kgHtml(); let h = O.me;
+  h += dvnHtml(ms); // 1.99.0: divan ve topraksız lordlar
   if (W.realm) h += lawHtml(ms);
   else {
     const own = SETTLEMENTS.some(x => x.type !== 'village' && (ps.sworn ? x.fief === ms + 1 : x.owner === 0)), m = (ok, t) => `<div class="sart${ok ? ' var' : ''}"><i>${ok ? '✅' : ''}</i>${t}</div>`;
@@ -365,6 +366,7 @@ function updateTopHud() {
   renderEncounter();
   if (!$('kingModal').classList.contains('hidden') && $('dipModal').classList.contains('hidden') && clock - kingT > 1) { kingT = clock; if ($('realmModal').classList.contains('hidden')) renderKingdoms(); else renderRealm(); }
   if (!$('dipModal').classList.contains('hidden') && clock - dipT > 1) { dipT = clock; renderDip(); }
+  if (dvnUI) { if (worldState.pending) closeDivan(); else if (clock - dvnT > 0.5) { dvnT = clock; renderDivan(); } }
   if (talkUI) { if (worldState.pending) closeTalk(); else if (clock - talkT > 0.4) { talkT = clock; renderTalk(); } }
   $('btnCamFocus').classList.toggle('primary', !!camAt);
   $('compassIco').style.transform = `rotate(${(worldYaw * 180 / Math.PI).toFixed(1)}deg)`;

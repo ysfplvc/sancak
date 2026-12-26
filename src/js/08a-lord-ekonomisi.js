@@ -78,6 +78,7 @@ function playerLedger(slot) {
     o.seat += plcGross(s) * sh; o.gar += garWage(s) * sh; o.gn += rosterTotal(s.gar || {});
   }
   if (pk(slot, 'multezim')) for (const k of ['seat', 'vil', 'tax', 'fief']) o[k] *= 1.1; // 1.98.0
+  o.taz = worldState.realm ? tazCost(slot) : 0; // 1.99.0: topraksız lordların maaşı
   for (const k in o) o[k] = r2(o[k]);
   return o;
 }
@@ -182,12 +183,12 @@ function economyDay() {
   for (const s of SETTLEMENTS) {
     const B = plcLord(s), g = plcGross(s);
     if (!isSeat(s)) { // 1.91.0: köy geliri (oyuncunun kendi köyleri aşağıda, tımar köyler fiefTick'te)
-      if (B) { B.g += g * (1 - BEY_TAX); if (s.owner > 0) W.ktr[s.owner] += g * BEY_TAX; const fr = beyFx(B).rel; if (fr && W.day % Math.abs(fr) === 0) addSRel(s, Math.sign(fr)); }
+      if (B) { const kt = kingTax(s.owner); B.g += g * (1 - kt); if (s.owner > 0) W.ktr[s.owner] += g * kt; const fr = beyFx(B).rel; if (fr && W.day % Math.abs(fr) === 0) addSRel(s, Math.sign(fr)); }
       else if (s.owner > 0 && !s.fief) W.ktr[s.owner] += g;
       continue;
     }
     if (B) {
-      B.g += g * (1 - BEY_TAX) - garWage(s); if (s.owner > 0) W.ktr[s.owner] += g * BEY_TAX;
+      const kt = kingTax(s.owner); B.g += g * (1 - kt) - garWage(s); if (s.owner > 0) W.ktr[s.owner] += g * kt;
       if (B.g < -40 && rosterTotal(s.gar) > 0) drop1(s.gar);
       const fr = beyFx(B).rel; if (fr && W.day % Math.abs(fr) === 0) addSRel(s, Math.sign(fr));
     } else if (s.owner > 0 && !s.fief) { W.ktr[s.owner] += g - garWage(s); if (W.ktr[s.owner] < 0) { W.ktr[s.owner] = 0; if (rosterTotal(s.gar) > 6) drop1(s.gar); } }

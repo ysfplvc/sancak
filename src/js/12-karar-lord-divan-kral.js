@@ -411,6 +411,7 @@ function handleTalk(slot, kd, id, a) {
   if (a === 'dg' && !hostile) return donateGold(slot, L, say); // 1.81.0: bağış
   if (String(a).startsWith('ds:') && !hostile) return donateTroops(slot, L, a.slice(3), say);
   if (a === 'dism' && own) { const e = dismissBey(L); if (e) say(e); return; }
+  if ((a === 'tz1' || a === 'tz0') && own) return tazSet(slot, L, a === 'tz1', say); // 1.99.0: topraksız lorda maaş
   if (a === 'expel' && own) { const e = expelLord(slot, L); if (e) say(e); return; }
   if (a === 'chat') {
     if (talkCd(slot, 'L' + L.id) > 0) return say(`${L.n}: "Az önce konuştuk; yolum uzun."`);

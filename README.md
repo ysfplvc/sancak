@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.98.0**
+**Version: 1.99.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -56,6 +56,12 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.99.0
+- **The divan.** Every 60 days each king calls his lords to council, with up to three matters: war, peace, tax, who gets a place, where the next campaign goes, or pay for a landless lord. Lords speak and vote by interest, character and friendship. As a vassal you bring the king one request beforehand and spend influence to make your vote heavier. As king you pick the agenda from your lords' requests and have the last word, but overruling the majority, or skipping twice in a row, costs you their goodwill.
+- **Pay for landless lords.** Lords without land in your kingdom slowly turn cold. 90 gold a month stops that without mending it; stopping the pay makes them furious.
+- A king's tax now changes what your fiefs earn (15% more or less).
+- The guide has two new entries.
 
 ### 1.98.0
 - **Skill branches.** At 4, 7 and 10 points of each of the six skills you pick one of two talents: 18 permanent choices, 36 talents. Many change how you play: a heavy arm breaks an enemy guard on the second blocked hit, a whistle calls your horse, a scout sees the make-up of armies on the map. Older saves are offered their choices when opened.
