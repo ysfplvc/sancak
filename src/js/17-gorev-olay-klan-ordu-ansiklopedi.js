@@ -10,7 +10,7 @@ function updateStatBar(me) {
   setTxt('hudRen', me.renown);
   setTxt('hudInf', Math.floor(me.inf || 0));
   { const h = Math.round(hpfOf(sl) * 100); setTxt('hudHp', h); $('hudHp').parentElement.className = h < 40 ? 'neg' : ''; } // 1.87.0: kalıcı yaralar
-  setTxt('charBadge', '+' + me.pts); $('charBadge').classList.toggle('hidden', !me.pts); // dağıtılmamış komutan puanı
+  { const n = me.pts + pkTick(sl); setTxt('charBadge', '+' + n); $('charBadge').classList.toggle('hidden', !n); } // dağıtılmamış komutan puanı
   if (p) {
     setTxt('hudTroops', partyCount(p) + '/' + (p.cap || partyCap(sl)));
     { const n = promoN(sl); setTxt('partyBadge', n); $('partyBadge').classList.toggle('hidden', !n); } // 1.74.0
@@ -18,7 +18,7 @@ function updateStatBar(me) {
     const days = Math.floor(me.food / foodNeed(p));
     setTxt('hudFood', me.test ? '∞' : (me.food || 0)); setTxt('hudFoodD', '(' + days + 'g)'); // 1.58.0: erzak sayısı artık güncellenir
     $('hudFoodD').className = days <= 3 ? 'neg' : '';
-    { const w = p.inS || uiSettle || editMode ? '' : atFord(p.x, p.z) ? '🏞️ Sığ geçit: yavaş' : inForest(p.x, p.z) ? '🌲 Orman: yavaş' : ''; setTxt('terTxt', w); $('terTxt').classList.toggle('hidden', !w); } // 1.90.0: yavaşlatan arazi
+    { const w = p.inS || uiSettle || editMode ? '' : atFord(p.x, p.z) ? '🏞️ Sığ geçit: yavaş' : inForest(p.x, p.z) && !pk(sl, 'orman') ? '🌲 Orman: yavaş' : ''; setTxt('terTxt', w); $('terTxt').classList.toggle('hidden', !w); } // 1.90.0: yavaşlatan arazi
     setTxt('hudSpd', mapSpeed(p).toFixed(1)); $('hudSpd').closest('span').title = `Harita hızı (${spdName(partyBaseSpd(p))}${overLoad(sl) ? ' · aşırı yük −%25' : ''})`; $('hudSpd').className = overLoad(sl) ? 'neg' : '';
   }
   setTxt('hudMorale', me.morale);
@@ -65,7 +65,7 @@ function questItems() {
   if (ps.task && ps.task.dn) items.push(tdQuest(mySlot(), ps.task)); // 1.96.0: ödül bekliyor
   else if (isGv(ps.task)) items.push(gvQuest(mySlot(), ps.task)); // 1.97.0
   else if (ps.task) items.push(['t' + ps.task.gn + taskText(ps.task).length, `📜 Görev (${ps.task.gn})`, `${cap1(taskText(ps.task, 1))}. Kalan süre: ${gunTxt(ps.task.t)}`]);
-  items.push(...yoQuest(), ...davaQuests(mySlot()));
+  items.push(...huyQuest(mySlot()), ...yoQuest(), ...davaQuests(mySlot()));
   if (ps.merc && KINGDOMS[ps.merc]) items.push(['p' + ps.merc, '🗡️ Paralı askerlik', `${KINGDOMS[ps.merc].n} için savaşıyorsun. Kalan süre: ${gunTxt(ps.mercT)} · Ücret ${mercWage(worldState.parties[mySlot()])}🪙 / gün`]);
   return items;
 }
@@ -232,7 +232,7 @@ function renderEncy() {
         const by = cmpHiredBy(i), lord = cmpIsLord(i), inn = SETTLEMENTS.find(x => x.id === npcTavernOf(i));
         const where = lord ? 'Lord oldu (Sancak beyi)' : by !== undefined ? `${names[by]} yoldaşı${cmpUnit(i) ? ', kendi birliğinin başında' : ''}` : inn ? `${inn.name} hanında` : 'Yolda';
         h += row(`${P.ic} ${d.n}`, `${'★'.repeat(d.lv)}${'☆'.repeat(3 - d.lv)} · ${where}`,
-          `Meslek: ${P.n} · ustalık ${d.lv}/3<br>${cmpEffTxt(d)}<br>Nerede: ${where}${by === undefined && !lord ? ' (10 günde bir başka hana geçer)' : ''}<br>Ücret: ${i === STORY_CMP ? 'istemez' : CMP_WAGE[d.lv] + '🪙/gün'}<br><i>“${d.bio}”</i>`);
+          `Meslek: ${P.n} · ustalık ${d.lv}/3<br>${cmpEffTxt(d)}<br>Nerede: ${where}${by === undefined && !lord ? ' (10 günde bir başka hana geçer)' : ''}<br>Ücret: ${i === STORY_CMP ? 'istemez' : CMP_WAGE[d.lv] + '🪙/gün'}${huyKisa(i) && ((PL(ms).kn || {})['c' + i] || by === ms) ? '<br>' + huyKisa(i) : ''}<br><i>“${d.bio}”</i>`);
       });
     }
   } else if (encyTab === 'A') { h = knHtml(ms); // 1.95.0: tanınan karakterler

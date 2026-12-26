@@ -309,6 +309,7 @@ function stepCaravans(dt) {
     for (const L of W.lords) {
       if (L.dead || L.inS || L.army || L.cu || (isPl ? !hostileToPlayer(L.k, cv.owner) : !atWar(L.k, cv.k))) continue;
       if (Math.hypot(L.x - cv.x, L.z - cv.z) < 4.2 && cv.calm <= 0) {
+        if (isPl && pk(cv.owner, 'yoldostu') && Math.random() < 0.6) { cv.calm = 20; ev(['k', `🐫 ${cv.name}: gözcüler ${L.n} birliğini erken gördü, kervan yan yola saptı.`]); break; } // 1.98.0
         if (isPl) {
           cv.atk = { kind: 'lord', id: L.id, t: 20 };
           wnews(`⚠️ ${cv.name} saldırı altında! ${L.n} (${KINGDOMS[L.k].n}) yolunu kesti — 1 gün içinde yetiş!`, 1);
@@ -333,6 +334,7 @@ function stepCaravans(dt) {
     for (const b of W.bandits) {
       if (b.dead || b.hunt || b.hid || b.tmp) continue;
       if (Math.hypot(b.x - cv.x, b.z - cv.z) < 4.2 && b.power >= cv.power * 0.85 && cv.calm <= 0) {
+        if (isPl && pk(cv.owner, 'yoldostu') && Math.random() < 0.6) { cv.calm = 20; ev(['k', `🐫 ${cv.name}: gözcüler ${b.name} çetesini erken gördü, kervan yan yola saptı.`]); break; } // 1.98.0
         if (isPl) {
           cv.atk = { kind: 'field', id: b.id, t: 20 };
           wnews(`⚠️ ${cv.name} saldırı altında! ${b.name} yolunu kesti — 1 gün içinde yetiş!`, 1);

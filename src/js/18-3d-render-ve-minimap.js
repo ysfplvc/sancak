@@ -667,7 +667,7 @@ function renderMinimap() {
   }
   // 1.29: görüş alanı ve kameranın baktığı yer
   { const me = worldState.parties[mySlot()];
-    if (me) { const [mx, my] = toM(me.x, me.z); ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(mx, my, VIS_R * msc, 0, TAU); ctx.stroke();
+    if (me) { const [mx, my] = toM(me.x, me.z); ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(mx, my, visR() * msc, 0, TAU); ctx.stroke();
       if (camAt) { const [vx, vy] = toM(camAt.x, camAt.z); ctx.strokeStyle = '#f6e05e'; ctx.strokeRect(vx - 4, vy - 4, 8, 8); }
       // 1.33: pusula — kameranın baktığı yön (ok) ve kuzey (K)
       const c = camT || me, [ax, ay] = toM(c.x, c.z), dx = -Math.sin(worldYaw), dy = -Math.cos(worldYaw), L = 16;
@@ -780,7 +780,7 @@ function renderWorldMap(elapsed) {
     seen.add(k + 'L');
     if (L.cu) { projectWorldLabel(k + 'L', L.x, y + 4.2, L.z, `<b class="wn">${npcDef(L.npc).P.ic} ${L.n}</b> <span class="wi">👥 ${cnt} ⚡ ${L.power}</span>${mode === 'solo' && L.co === 'with' ? '' : `<br><small>${mode === 'solo' ? '' : names[L.cu - 1] + ' yoldaşı · '}${CU_ORD[L.co] ? CU_ORD[L.co][0] + ' ' + CU_ORD[L.co][2] : ''}</small>`}`, L.cu === 2 ? allyCol : KINGDOMS[0].c); continue; } // 1.83.0
     projectWorldLabel(k + 'L', L.x, y + 5.2, L.z,
-      `<b class="wn${hostile ? ' wd' : ''}">🛡️ ${L.n}</b> <span class="wi">👥 ${cnt} ⚡ ${L.power}</span><br><small>${KINGDOMS[L.k].n}${hostile ? ' · <span style="color:var(--kir)">Düşman</span>' : ''}${st ? ' · ' + st : ''}</small>`,
+      `<b class="wn${hostile ? ' wd' : ''}">🛡️ ${L.n}</b> <span class="wi">👥 ${cnt} ⚡ ${L.power}</span>${izciTxt(L)}<br><small>${KINGDOMS[L.k].n}${hostile ? ' · <span style="color:var(--kir)">Düşman</span>' : ''}${st ? ' · ' + st : ''}</small>`,
       hostile ? '#fc8181' : ownerCol(L.k));
   }
 
@@ -800,7 +800,7 @@ function renderWorldMap(elapsed) {
     seen.add(k + 'L');
     projectWorldLabel(
       k + 'L', b.x, y + 4.3, b.z,
-      `<b class="wn${b.hunt ? '' : ' wd'}"${mk ? ' style="color:var(--cyan)"' : ''}>${b.hunt ? '🎯' : '💀'} ${b.name}</b> <span class="wi">👥 ${total} ⚡ ${b.power}</span>${b.hunt ? '<br><small>Ödül avcıları · tarafsız</small>' : ''}${stateTag ? '<br>' + stateTag : ''}`,
+      `<b class="wn${b.hunt ? '' : ' wd'}"${mk ? ' style="color:var(--cyan)"' : ''}>${b.hunt ? '🎯' : '💀'} ${b.name}</b> <span class="wi">👥 ${total} ⚡ ${b.power}</span>${izciTxt(b)}${b.hunt ? '<br><small>Ödül avcıları · tarafsız</small>' : ''}${stateTag ? '<br>' + stateTag : ''}`,
       mk ? ST_COL : b.hunt ? '#f1efe8' : b.aiState === 'CHASE' ? '#fc8181' : (b.aiState === 'FLEE' ? '#f6e05e' : '#9a9a9a')
     );
   }

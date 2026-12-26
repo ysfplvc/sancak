@@ -1,5 +1,6 @@
 // ---------- OKÇU / ARBALETÇİ FİZİĞİ ----------
 // ---------- 1.1 "KILIÇ": SİLAH SINIFLARI, KALKAN, YAN/ARKA VURUŞ, AT CANI, DAYANIKLILIK ----------
+const SARS_K = 14; // 1.98.0: bunun altındaki darbe Sarsılmaz komutanı sendeletmez
 const ARROWS_AI = 20, ARROWS_PLAYER = 30;
 const horseHp = tier => 90 + tier * 25;
 const SIDE_MUL = 1.3, BACK_MUL = 1.6, SPEAR_VS_CAV = 1.6;
@@ -35,6 +36,7 @@ function killHorse(h, by) {
 }
 function damageHorse(h, by, dmg) {
   if (!h || h.dead) return;
+  if (h.rider) { const r = units.find(u => u.id === h.rider); if (r && r.player >= 0 && pk(r.player, 'zirhli')) dmg *= 0.5; } // 1.98.0
   h.hp = (h.hp ?? horseHp(h.tier || 1)) - dmg * tempoMul();
   if (h.hp <= 0) killHorse(h, by);
   else ev(['hh', h.id, by ? r2(Math.atan2(by.x - h.x, by.z - h.z)) : 0]); // 1.16: at irkilir
@@ -140,9 +142,9 @@ function stepProjectiles(dt) {
         const attacker = units.find(x => x.id === a.ownerId);
         u.arT = 3; // 1.56: ok yiyen asker birkaç saniye kalkanını kaldırarak ilerler
         // 1.1: arbalet zırhı deler, yay zırha takılır
-        const zn = arrowZone(u, a.y - uy), arm = (u.armor || 0) * zoneArm(u, zn); // 1.93.0
+        const zn = arrowZone(u, a.y - uy), ap = attacker && attacker.player >= 0 ? attacker.player : -1, arm = (u.armor || 0) * zoneArm(u, zn) * (pk(ap, 'delen') ? 0.5 : 1); // 1.93.0
         let dmg = Math.max(8, a.dmg - arm * (a.bolt ? 0.1 : a.hxb ? 0.12 : a.xb ? 0.25 : 0.9)) * (a.xb ? 1 : 1 - Math.min(0.35, arm * 0.03)) * (attacker && attacker.team === 0 ? moraleDmg(moraleOf(attacker.owner)) : 1.0);
-        if (attacker && attacker.player >= 0) dmg *= (1 + 0.07 * PL(attacker.player).tr.ok) * (1 + eqv(attacker.player, 'b', 'v')) * (1 + (wsOf(attacker.player).ok || 0) * 0.002);
+        if (attacker && attacker.player >= 0) dmg *= (1 + 0.07 * PL(attacker.player).tr.ok) * (1 + eqv(attacker.player, 'b', 'v')) * (1 + (wsOf(attacker.player).ok || 0) * 0.002) * (attacker.mounted && pk(ap, 'atok') ? 1.2 : 1) * (zn === 1 && pk(ap, 'usta') ? 1.4 : 1);
         if (front > 2.3) dmg *= 1.25;
         // Atlıya atılan okların bir kısmı ata saplanır
         if (u.mounted && Math.random() < 0.4) { ev(['ash', u.horse, r2(Math.atan2(a.vx, a.vz))]); damageHorse(hb(u.horse), attacker, dmg); arrows.splice(i, 1); gone = true; break; } // 1.16: ok ata saplanır
@@ -207,7 +209,7 @@ function startAtk(u, dir) {
       if (u.xbR > 0) { if (u.player === 0 && mode !== 'client' && !u.xbTip) { u.xbTip = 1; showToast('⏳ Arbalet kuruluyor…'); } return; }
       const pi = inputs[u.player];
       fireProjectile(u, pi.ay ?? u.aim, pi.ap ?? 0.08, true);
-      u.xbR = XB_RELOAD; u.xbTip = 0; u.atk = 4; u.atkT = ATK_STRIKE; u.hitDone = 1; u.swung = 1;
+      u.xbR = XB_RELOAD * (pk(u.player, 'hizliel') ? 0.67 : 1) * (u.mounted && pk(u.player, 'atok') ? 0.75 : 1); u.xbTip = 0; u.atk = 4; u.atkT = ATK_STRIKE; u.hitDone = 1; u.swung = 1;
       return;
     }
     if (u.player >= 0 && !isXbK(u.troopKey)) { if (!u.drawing) { u.drawing = 1; u.drw = 0; u.drwFull = 0; } return; }
@@ -261,7 +263,10 @@ function damage(t, by, dmg, stagger, zn = 0) {
     if (by && by.team !== S.at && by.onWall && !by.rangedMode && t.team === S.at) dmg *= 1.25; // yukarıdan vuran
   }
   if (t.player >= 0 && PL(t.player).test) dmg = 0; // 1.10: test modu — komutan ölümsüz
+  if (t.snT > 0) dmg = 0; // 1.98.0: son nefes
   if (!t.dead) creditHit(by, Math.min(dmg, Math.max(0, t.hp)), t.hp - dmg <= 0);
+  if (dmg < SARS_K && t.player >= 0 && pk(t.player, 'sars')) stagger = 0; // 1.98.0
+  if (t.hp - dmg <= 0 && sonNefes(t)) return;
   if (t.player >= 0) stagger *= 0.5; // 1.10.1: komutan darbelere daha dayanıklı
   t.hp -= dmg; t.stagger = Math.max(t.stagger, stagger);
   if (t.atk && t.atkT < ATK_STRIKE && !t.les && (t.player < 0 || stagger >= 0.25)) t.atk = 0;
@@ -277,11 +282,11 @@ function strike(u) {
   const reach = u.mounted ? (u.spear ? 3.7 : 3.0) : (u.spear ? 2.75 + (ikiEl(u) ? IKI_MENZIL : 0) : 2.35), cone = u.atk === 4 || u.spear ? 0.7 : 1.18;
   const moraleDmgMul = u.team === 0 ? moraleDmg(moraleOf(u.owner)) : 1.0;
 
-  const S = siegeState;
+  const S = siegeState, kapiM = u.player >= 0 && pk(u.player, 'kapi') ? 2 : 1;
   if (S.active && u.team === S.at && !u.climb && !u.onWall && !u.stair) {
     const lz = u.z * S.sw;
     if (!S.gateBroken && Math.abs(u.x) < 3.4 && Math.abs(lz - 16.5) < 2.2) {
-      S.gateHp = Math.max(0, S.gateHp - 9 * moraleDmgMul); // 1.31: kılıçla kapı zor kırılır
+      S.gateHp = Math.max(0, S.gateHp - 9 * moraleDmgMul * kapiM); // 1.31: kılıçla kapı zor kırılır
       if (u.player >= 0) bxp.cmd[u.player] += 4;
       ev(['ram', 0, 18 * S.sw]);
       if (S.gateHp <= 0) { S.gateBroken = true; ev(['k', '💥 Sur kapısı kırıldı! Avluya hücum!']); }
@@ -289,7 +294,7 @@ function strike(u) {
     }
     // 1.6: şehrin iç kapısı
     if (S.inner && SG.ig && !S.igOpen && Math.abs(u.x - SG.ig[0]) < 3.4 && Math.abs(lz - (SG.IZ - 1.5)) < 2.2) {
-      S.igHp = Math.max(0, S.igHp - 14 * moraleDmgMul);
+      S.igHp = Math.max(0, S.igHp - 14 * moraleDmgMul * kapiM);
       if (u.player >= 0) bxp.cmd[u.player] += 4;
       ev(['ram', SG.ig[0], SG.IZ * S.sw]);
       if (S.igHp <= 0) { S.igOpen = 1; ev(['k', '💥 İç kapı kırıldı! İç avluya girin!']); }
@@ -307,7 +312,7 @@ function strike(u) {
     if (Math.abs(angDiff(Math.atan2(dx, dz), u.aim)) > cone) continue;
     if (d < bd) { bd = d; best = t; }
   }
-  if (!best) { grHit(u, moraleDmgMul); return; }
+  if (!best) { grHit(u, moraleDmgMul * kapiM); return; }
   const t = best;
   const toAtt = Math.atan2(u.x - t.x, u.z - t.z);
   const side = hitSide(t, u.x, u.z);
@@ -324,7 +329,9 @@ function strike(u) {
         t.sta = 0; t.block = 0; t.stagger = Math.max(t.stagger, 0.9); guardBroken = true;
         ev(['brk', r2(t.x), r2(t.z)]);
         ev(['k', `🛡️ ${names[t.player]}: savunma çöktü!`]);
-      }
+      } else if (pk(t.player, 'cevik')) t.cvT = 1.5; // 1.98.0
+    } else if (u.player >= 0 && pk(u.player, 'agir') && (t.gy = (t.gy || 0) + 1) >= 2) { // 1.98.0: ağır kol ikinci vuruşta savunmayı açar
+      t.gy = 0; t.block = 0; t.blockT = -0.6; t.stagger = Math.max(t.stagger, 0.9); guardBroken = true; ev(['brk', r2(t.x), r2(t.z)]);
     }
     if (!guardBroken) {
       ev(['c', r2(t.x), r2(t.z), (t.yOffset || 0) + (t.mounted ? 2.3 : 1.5), u.id, u.atk]); // 1.19: saldıranın kılıcı seker
@@ -335,7 +342,8 @@ function strike(u) {
   if (u.arena) lesHit(u, t);
   const zn = meleeZone(u, t), dirMul = zn ? 1 : u.atk === 4 ? 0.95 : 1.0; // 1.93.0: yönün gücü artık bölgeden gelir
   let dmg = Math.max(8, (u.baseDmg || 24) * dirMul - (t.armor || 0) * zoneArm(t, zn) * 0.65) * (0.88 + Math.random() * 0.24) * moraleDmgMul;
-  if (u.mounted) dmg += speedOf(u) * (u.player >= 0 ? 2.2 * (1 + 0.08 * PL(u.player).tr.bin) * (1 + eqv(u.player, 'h', 'ch')) : 1.1);
+  const krg = u.player >= 0 && pk(u.player, 'kargi') ? 1.4 : 1; // 1.98.0
+  if (u.mounted) dmg += speedOf(u) * krg * (u.player >= 0 ? 2.2 * (1 + 0.08 * PL(u.player).tr.bin) * (1 + eqv(u.player, 'h', 'ch')) : 1.1);
   if (u.player >= 0) {
     dmg *= (u.tired ? 0.6 : 1.15) * wsDmg(u) * (ikiEl(u) ? IKI_HASAR[u.wk] || 1 : 1);
     dmg *= 1 + Math.min(0.35, (u.holdT || 0) * 0.5); // 1.17: basılı tutularak güçlendirilmiş vuruş
@@ -344,7 +352,7 @@ function strike(u) {
       dmg *= 1 + clamp(cl * 0.06, -0.12, 0.22);
       if (d < 0.85 && !u.spear) dmg *= 0.75;
     }
-    if (u.mounted && u.spear) dmg += speedOf(u) * 1.4; // 1.10: kargı hücumu
+    if (u.mounted && u.spear) dmg += speedOf(u) * 1.4 * krg; // 1.10: kargı hücumu
   }
   dmg *= zoneMul(t, zn);
   if (guardBroken) dmg *= 0.5;
@@ -409,7 +417,7 @@ function rideHorse(u, h, mx, mz, maxSpd, dt) {
       const fast = h.speed > 9; // 1.16: dörtnala çarpılan asker (komutan ve bey hariç) sırtüstü yıkılır, sonra kalkar
       t.bumpCd = 2; t.x += dx / (d || 1) * (fast ? 1.6 : 1.1); t.z += dz / (d || 1) * (fast ? 1.6 : 1.1); h.speed *= 0.7;
       if (fast && t.player < 0 && !t.boss && !t.block) { t.kdT = 1.7; t.yaw = t.aim = Math.atan2(-dx, -dz); t.atk = 0; }
-      damage(t, u, 4 + h.speed * (u.player >= 0 ? 1.0 : 0.65), 0.4);
+      damage(t, u, (4 + h.speed * (u.player >= 0 ? 1.0 : 0.65)) * (u.player >= 0 && pk(u.player, 'kargi') ? 1.4 : 1), 0.4);
     }
   }
 }
@@ -422,6 +430,7 @@ function toggleMount(u) {
     let best = null, bd = 3.2;
     for (const h of horses) { if (h.rider || h.dead || h.team !== u.team) continue; const d = Math.hypot(h.x - u.x, h.z - u.z); if (d < bd) { bd = d; best = h; } }
     if (best) { u.mounted = 1; u.horse = best.id; best.rider = u.id; u.x = best.x; u.z = best.z; u.atk = 0; }
+    else if (u.player >= 0 && pk(u.player, 'islik') && !isSiegeMode) islikCal(u); // 1.98.0
   }
 }
 
@@ -429,6 +438,7 @@ let bowTipShown = 0;
 function playerUpdate(u, inp, dt) {
   if (u.sit) return innSitStep(u, inp, dt); // 1.50.0: handa oturuyor
   u.aim = u.rangedMode && inp.ay !== undefined ? inp.ay : inp.aim; u.ap = inp.ap || 0;
+  if (u.cvT > 0) u.cvT -= dt; if (u.snT > 0) u.snT -= dt; if (u.isl) islikStep(u, dt); // 1.98.0
   if (u.xbR > 0) u.xbR = Math.max(0, u.xbR - dt); // 1.36.9: ağır arbaletin kurulması
   if (inp.mountReq) { inp.mountReq = false; if (!u.onBal && !u.arena) toggleMount(u); }
   if (inp.actReq) { inp.actReq = false; if (siegeState.active) siegeAct(u); } // 1.36.4: Eylem
@@ -461,10 +471,10 @@ function playerUpdate(u, inp, dt) {
   if (u.drawing) {
     if (!u.rangedMode || u.stagger > 0.25) { u.drawing = 0; u.drw = 0; }
     else if (inp.hold) {
-      const T = 0.8 / (1 + (wsOf(u.player).ok || 0) * 0.006);
+      const T = 0.8 / (1 + (wsOf(u.player).ok || 0) * 0.006) * (pk(u.player, 'hizliel') ? 0.67 : 1) * (u.mounted && pk(u.player, 'atok') ? 0.75 : 1);
       if (u.drw < 1) u.drw = Math.min(1, u.drw + dt / T); else u.drwFull += dt;
     } else {
-      const p = u.drw, wob = u.drwFull > 1.5 ? Math.min(1, (u.drwFull - 1.5) / 3) * 0.05 : 0; // 1.36.1: titremeye ek, yorgun kolun bırakış sapması
+      const p = u.drw, wob = u.drwFull > 1.5 && !(u.mounted && pk(u.player, 'atok')) ? Math.min(1, (u.drwFull - 1.5) / 3) * 0.05 : 0; // 1.36.1: titremeye ek, yorgun kolun bırakış sapması
       fireProjectile(u, (inp.ay ?? u.aim) + (Math.random() - 0.5) * wob, (inp.ap ?? 0.08) + (Math.random() - 0.5) * wob, false, p);
       u.atk = 4; u.atkT = ATK_STRIKE; u.hitDone = 1; u.swung = 1;
       u.drawing = 0; u.drw = 0; u.drwFull = 0;
@@ -472,8 +482,8 @@ function playerUpdate(u, inp, dt) {
     }
   }
   // 1.1: dayanıklılık — dinlenirken hızlı, blokta yavaş dolar
-  u.sta = Math.min(100, (u.sta ?? 100) + (u.atk ? 0 : (inp.block ? 6 : STA_REGEN)) * dt);
-  if (PL(u.player).test) u.sta = 100;
+  u.sta = Math.min(staMax(u), (u.sta ?? 100) + (u.atk ? 0 : (inp.block ? 6 : STA_REGEN)) * dt);
+  if (PL(u.player).test) u.sta = staMax(u);
   u.block = inp.block && !u.rangedMode && !u.atk && u.stagger <= 0 && u.sta > 0 && (!siegeState.walk || (u.arena && !u.aOut)) ? 1 : 0;
   u.bd = u.block ? inp.bd | 0 : 0;
   if (u.mounted) { const h = hb(u.horse); if (h) rideHorse(u, h, inp.mx, inp.mz, 9.8 * (1 + 0.03 * PL(u.player).tr.bin) * (1 + eqv(u.player, 'h', 'sp')), dt); return; }

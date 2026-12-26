@@ -35,17 +35,18 @@ const inHeal = sl => { const p = worldState.parties[sl]; return p && p.inS ? 1 +
 const ownPlace = (slot, s) => s.fief ? s.fief === slot + 1 : s.owner === 0 && !plcLord(s);
 const ypDots = l => '●'.repeat(l) + '○'.repeat(YP_MAX - l);
 const ypTxt = s => YAPI[s.type].map((y, i) => (s.yp || [])[i] ? `${y.n} ${s.yp[i]}` : '').filter(Boolean).join(', ');
+const yapiP = (slot, b) => Math.round(priceOf(slot, b) * (pk(slot, 'yapi') ? 0.8 : 1)); // 1.98.0
 const ypDays = (slot, s, i) => Math.max(2, Math.round(YAPI[s.type][i].d[(s.yp || [])[i] | 0] / (1 + (slot < 0 ? 0 : cmpB(slot, 'muhendis')))));
 function yapiErr(slot, s, i) { // '' = yapılabilir
   const y = YAPI[s.type][i]; if (!y || !ownPlace(slot, s)) return 'Burayı sen yönetmiyorsun.';
   if (s.raid > 0) return 'Yağmalanmış köyde inşaat yapılmaz.'; if (s.bs) return 'Kuşatma sürerken inşaat yapılmaz.';
   const l = (s.yp || [])[i] | 0; if (l >= YP_MAX) return 'En yüksek seviyede.'; if (s.yi) return 'Burada süren bir inşaat var.';
-  return PL(slot).gold < priceOf(slot, y.c[l]) ? 'Altının yetmiyor.' : '';
+  return PL(slot).gold < yapiP(slot, y.c[l]) ? 'Altının yetmiyor.' : '';
 }
 function yapiAct(slot, s, i, notify) {
   if (!nearPl(slot, s)) return notify('İnşaat başlatmak için yerleşkenin yanında olmalısın.');
   const e = yapiErr(slot, s, i); if (e) return notify('🚫 ' + e);
-  const y = YAPI[s.type][i], l = (s.yp || [])[i] | 0, n = ypDays(slot, s, i); PL(slot).gold -= priceOf(slot, y.c[l]);
+  const y = YAPI[s.type][i], l = (s.yp || [])[i] | 0, n = ypDays(slot, s, i); PL(slot).gold -= yapiP(slot, y.c[l]);
   s.yi = [i, (worldState.day || 0) + n]; notify(`🔨 ${y.n} (${l + 1}. seviye) inşaatı başladı: ${n} gün.`); lastRenderedSettleKey = '';
 }
 const nearPl = (slot, s) => { const p = worldState.parties[slot]; return !!p && (p.inS === s.id + 1 || Math.hypot(p.x - s.x, p.z - s.z) < 22); };
@@ -217,7 +218,7 @@ function davaTxt(e) {
 const davaNo = (slot, e) => { const ps = PL(slot), p = worldState.parties[slot]; return e.g < 0 && ps.gold < -e.g ? '“Kesende o kadar altın yok, beyim.”' : e.a < 0 && partyCount(p) <= -e.a ? '“Bırakacak askerin yok, beyim.”' : e.a > 0 && partyCount(p) + e.a > partyCap(slot) ? '“Birliğinde yer yok, beyim.”' : ''; };
 function davaEff(slot, s, e) {
   const ps = PL(slot), r = worldState.parties[slot].roster;
-  if (e.g) ps.gold = Math.max(0, ps.gold + e.g); if (e.r) addSRel(s, e.r); if (e.m) ps.morale = clamp(ps.morale + e.m, 10, 100);
+  if (e.g) ps.gold = Math.max(0, ps.gold + e.g); if (e.r) addSRel(s, e.r); if (e.m) ps.morale = clamp(ps.morale + pkMor(slot, e.m), 10, 100);
   if (e.n) ps.renown = Math.max(0, (ps.renown || 0) + e.n); if (e.f) ps.fear = (ps.fear || 0) + e.f; if (e.e) addFood(slot, e.e); if (e.av) ps.relHunters = (ps.relHunters || 0) + e.av;
   if (e.a > 0) r.inf1 = (r.inf1 || 0) + e.a; for (let i = 0; i < -(e.a || 0); i++) drop1(r);
   for (let i = 0; i < (e.v || 0) && s.pool.length < s.maxStock; i++) { s.pool.push(rollTier1Unit(s.type)); s.stock = s.pool.length; }
@@ -253,7 +254,7 @@ function davaTalk(slot, o, a, say) { // ev sahibinde; true = dava sırada kalır
   const x = /^dv[0-2]$/.test(a) && c.o[+a[2]]; if (!x) return true;
   const no = davaNo(slot, x[2]); if (no) { say(`Muhtar: ${no}`); return true; }
   const ok = x[4] === undefined || Math.random() < davaP(slot, x), e = ok ? x[2] : x[5], ps = PL(slot);
-  davaEff(slot, s, e); ps.yol = { ...(ps.yol || {}), [x[1]]: ((ps.yol || {})[x[1]] || 0) + 1 };
+  davaEff(slot, s, e); if (x[1] === 'onurlu') cmpMood(slot, 'zay'); ps.yol = { ...(ps.yol || {}), [x[1]]: ((ps.yol || {})[x[1]] || 0) + 1 };
   ps.ql = (ps.ql || []).concat([`${dateText(worldState.day)} · Dava (${yerAd(s)}): ${c.n}`]).slice(-25); lastRenderedSettleKey = '';
   say(`${davaFill(o, ok ? x[3] : x[6])}\n(${davaTxt(e)})`); return false;
 }

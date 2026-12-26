@@ -7,7 +7,7 @@ function renderYapiPage(s, ms, addAct) {
     tpNote(C, `<div class="yp-l"><span>${ypDots(l)}</span> ${l ? `${l}. seviye` : 'henüz yok'}</div>${l ? `<div><b>Şimdi:</b> ${y.t(l)}</div>` : ''}${l < YP_MAX ? `<div${l ? ' class="yp-n"' : ''}><b>${l ? 'Sonraki' : 'Etkisi'}:</b> ${y.t(l + 1)}</div>` : ''}`);
     if (on) { const T = Math.max(0, s.yi[1] - d); tpNote(C, `<b class="g">🔨 İnşaat sürüyor: ${T ? `${T} gün kaldı` : 'yarın bitiyor'}</b>`); }
     else if (l < YP_MAX) {
-      const c = priceOf(ms, y.c[l]);
+      const c = yapiP(ms, y.c[l]);
       addAct(`🔨 ${l ? `${l + 1}. seviyeye çıkar` : 'Yaptır'} (${c}🪙 · ${ypDays(ms, s, i)} gün)`, c, !!e, () => sendSettleAction(s.id, 'yp:' + i), 'btn primary sm', C);
       if (e && s.yi) tpNote(C, 'Aynı anda tek inşaat yapılır.');
     } else tpNote(C, '<b class="g">✅ En yüksek seviye</b>');

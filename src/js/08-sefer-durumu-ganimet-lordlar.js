@@ -42,7 +42,7 @@ const wsOf = slot => { const p = PL(slot); return p.ws || (p.ws = { t1: 0, t2: 0
 const wsKind = u => u.rangedMode ? 'ok' : u.wk === 'w2' ? 't2' : u.wk === 'sp' ? (u.mounted ? 'kg' : 'mz') : 't1';
 const wsSpd = (k, v) => WSK.find(x => x.k === k).base * (1 + v * (k === 'ok' ? 0.006 : 0.004));
 // 1.10.1: yapay zekâ askerinin hızı seviyesine bağlı (acemi %86, muhafız %102); lordlar ve komutanlar %100
-const atkSpd = u => u.player >= 0 ? wsSpd(wsKind(u), wsOf(u.player)[wsKind(u)] || 0) * (u.wk === 'w1' && ikiEl(u) ? IKI_HIZ : 1) : (u.boss ? 1 : 0.82 + (u.tier || 1) * 0.04);
+const atkSpd = u => u.player >= 0 ? wsSpd(wsKind(u), wsOf(u.player)[wsKind(u)] || 0) * (u.wk === 'w1' && ikiEl(u) ? IKI_HIZ : 1) * (u.cvT > 0 ? 1.5 : 1) : (u.boss ? 1 : 0.82 + (u.tier || 1) * 0.04);
 // 1.80.0: kalkan modu. eqSh: elde kalkan olabilir (kuşanılmış ve silah tek elle tutulabiliyor), shOff: oyuncu kalkanı sırtına astı.
 // Yaya ve kalkansız komutan kılıcı ya da mızrağı iki elle tutar: daha ağır vurur ama korumasızdır.
 const shSync = u => { u.shield = u.eqSh && !u.shOff ? 1 : 0; };
@@ -66,6 +66,7 @@ function gainWs(u, dmg) {
 }
 const CAPTIVE_SHORT = 45, CAPTIVE_LONG = 150; // sn: bağımsız / krallığa bağlı
 const newPlayerState = () => ({
+  pk: {}, // 1.98.0: seçilen yetenek dalları
   esr: [], esf: [], esg: {}, // 1.93.0: esir askerler · saflara katılanlar · serbest bırakma sayacı
   ch: { g: 'm', fn: '', ln: '' }, // 1.25: karakter (cinsiyet, ad, soyad)
   gold: 260, food: 45, morale: 75,
@@ -119,7 +120,8 @@ function goodRawPrice(s, gk) {
   return Math.max(1, Math.round(base * (regMul + varOff) * (1 + shift)));
 }
 function goodSellPrice(slot, s, gk) {
-  return Math.max(1, Math.round(goodRawPrice(s, gk) * 0.85 * (1 + cmpB(slot, 'tuccar'))));
+  const p = Math.round(goodRawPrice(s, gk) * 0.85 * (1 + cmpB(slot, 'tuccar')) * sellMul(slot));
+  return Math.max(1, Math.min(p, Math.floor(goodBuyPrice(slot, s, gk) * 0.98))); // 1.98.0: aynı pazarda alıp hemen satmak kâr getirmez
 }
 function tradeGood(slot, s, gk, qty, isBuy, notify) {
   if (!s || s.type !== 'city') return;
@@ -190,12 +192,13 @@ function nearestCityOf(s) {
 }
 const zanMul = s => 1 + 0.15 * yapiLv(s, 'zanaat'); // 1.96.0
 function estimateBizNet(s, ty) {
+  const esnaf = pk(mySlot(), 'esnaf') ? 1.15 : 1;
   const bt = BIZ_TYPES[ty];
   if (!bt || !s) return 0;
   if (ty === 'inn') {
     const relB = Math.max(0, s.rel || 0);
     const cvB = Math.min(10, (worldState.cvVis && worldState.cvVis[s.id]) || 0) * 8;
-    return Math.round((40 + relB + cvB) * zanMul(s)) - bt.upkeep;
+    return Math.round((40 + relB + cvB) * zanMul(s) * esnaf) - bt.upkeep;
   }
   const city = nearestCityOf(s);
   if (!city) return -bt.upkeep;
@@ -210,7 +213,7 @@ function estimateBizNet(s, ty) {
     rev += Math.max(1, Math.round(bp * 0.85));
     sh = clamp(Math.round((sh - 0.01) * 1000) / 1000, -0.4, 0.4);
   }
-  return rev - bt.upkeep;
+  return Math.round(rev * esnaf) - bt.upkeep;
 }
 function bizBuildBlock(slot, s) {
   if (mode === 'solo' && slot === 1) return 'Yapay zekâ müttefik işletme kuramaz';
@@ -254,7 +257,7 @@ function bizTick() {
         }
       }
     }
-    const net = Math.round(rev * zanMul(s)) - bt.upkeep;
+    const net = Math.round(rev * zanMul(s) * (pk(b.own, 'esnaf') ? 1.15 : 1)) - bt.upkeep;
     const ps = PL(b.own);
     ps.gold = Math.max(0, ps.gold + net);
     b.last = net;
@@ -291,11 +294,11 @@ const clanTier = () => { const r = clanRen(); let t = 0; while (t < 5 && r >= TI
 const clanName = () => dynName() + (worldState.realm ? ' Hanedanı' : ' Hanesi');
 // Asker başına günlük maaş (seviyeye göre). Bir sefer günü DAY_SEC (15) sn.
 const WAGE = [0, 0.25, 0.4, 0.6, 0.9, 1.3];
-function wageOf(p) { let w = 0; for (const k of ALL_TROOP_KEYS) w += (p.roster[k] || 0) * WAGE[TROOP_TYPES[k].tier]; return w; }
+function wageOf(p) { let w = 0; for (const k of ALL_TROOP_KEYS) w += (p.roster[k] || 0) * WAGE[TROOP_TYPES[k].tier]; return pk(p.slot, 'comert') ? w * 0.9 : w; }
 const SEASONS = ['İlkbahar', 'Yaz', 'Sonbahar', 'Kış'], SEASON_DAYS = 21, START_YEAR = 1250;
 function dateText(d) { d = d || 0; return `${SEASONS[Math.floor(d / SEASON_DAYS) % 4]} ${d % SEASON_DAYS + 1}, ${START_YEAR + Math.floor(d / (SEASON_DAYS * 4))}`; }
 const foodNeed = p => Math.max(1, Math.ceil((partyCount(p) + esrMouth(PL(p.slot))) / 7)); // 1.93.0: esirler de yer
-const mapSpeed = p => partyBaseSpd(p) * loadSpdMul(p.slot) * moraleSpdOf(moraleOf(p.slot)) * terrainSpeed(p.x, p.z);
+const mapSpeed = p => partyBaseSpd(p) * loadSpdMul(p.slot) * moraleSpdOf(moraleOf(p.slot)) * yolMul(p);
 // ---------- 1.8: NÜFUZ VE ORDU ----------
 // Yemin etmiş ya da krallık kurmuş oyuncu, nüfuz harcayarak krallığının lordlarını ordusuna çağırır
 const armyK = slot => PL(slot).sworn || (worldState.realm ? 0 : -1);
@@ -303,7 +306,7 @@ const armyOk = slot => armyK(slot) >= 0 && !(mode === 'solo' && slot === 1);
 function armyLords(slot) { const a = PL(slot).army; return a ? a.l.map(id => lordById(id)).filter(L => L && !L.dead) : []; }
 const armyPow = slot => fieldLords(slot).reduce((t, L) => t + (L.power || 0), 0);
 const inAnyArmy = id => [0, 1].some(sl => PL(sl).army && PL(sl).army.l.includes(id));
-function callCost(slot, L) { const p = worldState.parties[slot]; return Math.round(4 + (L.power || 0) / 50 + Math.hypot(L.x - p.x, L.z - p.z) / 60); }
+function callCost(slot, L) { const p = worldState.parties[slot]; return Math.round((4 + (L.power || 0) / 50 + Math.hypot(L.x - p.x, L.z - p.z) / 60) * (pk(slot, 'sefer') ? 0.6 : 1)); }
 function callableLords(slot) {
   const k = armyK(slot), p = worldState.parties[slot];
   if (k < 0) return [];
@@ -398,7 +401,7 @@ function rollLoot(kind, pow) {
 function giveItem(slot, id) {
   const ps = PL(slot); ps.inv = ps.inv || [];
   if (!ITEMS[id]) return false;
-  if (!invRoom(slot)) { ps.gold += Math.round(ITEMS[id].p / 2); return false; }
+  if (!invRoom(slot)) { ps.gold += Math.round(ITEMS[id].p / 2 * sellMul(slot)); return false; }
   ps.inv.push(id);
   return true;
 }
@@ -413,7 +416,7 @@ const moraleDmg = m => m >= 75 ? 1.15 : (m < 30 ? 0.8 : 1.0);
 const moraleSpdOf = m => m >= 75 ? 1.12 : (m < 30 ? 0.85 : 1.0);
 const priceMul = slot => 1 - 0.03 * PL(slot).tr.tic - cmpB(slot, 'tuccar'); // 1.48.0: tüccar yoldaş
 const priceOf = (slot, base) => Math.max(1, Math.round(base * priceMul(slot)));
-const partyCap = slot => 30 + 2 * PL(slot).tr.lid + 5 * clanTier(); // 1.8: her klan kademesi +5
+const partyCap = slot => 30 + 2 * PL(slot).tr.lid + 5 * clanTier() + (pk(slot, 'sofra') ? 8 : 0); // 1.8: her klan kademesi +5
 const escapeChance = slot => Math.min(0.95, 0.35 + 0.06 * PL(slot).tr.tak);
 const wnews = (text, imp = 0) => ev(['wk', text, imp]);
 function gainCmdXp(slot, amt) {
@@ -621,7 +624,7 @@ function spawnLord(def, n = 16) {
   };
 }
 const rosterTotal = r => { let n = 0; for (const k in r) n += r[k] || 0; return n; };
-const garPow = s => Math.round(calcRosterPower(s.gar || {}, 70) * (1 + beyFx(beyOf(s)).def) * (1 + 0.1 * yapiLv(s, 'sur'))); // 1.96.0: sağlam sur · 1.81.0: mühendis bey surları sağlamlaştırır
+const garPow = s => Math.round((pkYer(s, 'kalebeyi') ? 1.2 : 1) * calcRosterPower(s.gar || {}, 70) * (1 + beyFx(beyOf(s)).def) * (1 + 0.1 * yapiLv(s, 'sur'))); // 1.96.0: sağlam sur · 1.81.0: mühendis bey surları sağlamlaştırır
 function gdefOf(s) {
   if (s.owner === 0) return s.type === 'city' ? { inf3: 8, rng2: 6, cav2: 3 } : { inf2: 6, rng2: 4, inf3: 2 };
   return s.garrison || { inf2: 8, rng2: 4 };

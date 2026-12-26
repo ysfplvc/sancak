@@ -73,7 +73,7 @@ function banditTalk(pd, b, c, slots, goAway) { // oyuncunun sözü → çetenin 
       return go(BT_ME.hag, btFill(ka ? (ok ? K.hy : K.hn) : ok ? L.hy : L.hn, pd));
     }
     if (!pd.att && c === 'bt_pay' && ps.gold >= pd.C) {
-      ps.gold -= pd.C; for (const s of slots) PL(s).morale = Math.max(10, PL(s).morale - 3);
+      ps.gold -= pd.C; for (const s of slots) PL(s).morale = Math.max(10, PL(s).morale + pkMor(s, -3));
       freeCv();
       return goAway(60, `💰 Haraç ödendi (−${pd.C}🪙). ${pd.name}: “${ka ? K.paid : L.paid}”\nAskerlerin bunu pek sevmedi: moral −3.`);
     }

@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.97.0**
+**Version: 1.98.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -56,6 +56,12 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.98.0
+- **Skill branches.** At 4, 7 and 10 points of each of the six skills you pick one of two talents: 18 permanent choices, 36 talents. Many change how you play: a heavy arm breaks an enemy guard on the second blocked hit, a whistle calls your horse, a scout sees the make-up of armies on the map. Older saves are offered their choices when opened.
+- **30 companions with their own temper.** Fifteen new people wander the taverns. Each companion likes one kind of behaviour and dislikes another: raiding villages, selling prisoners, retreating, late wages, helping the weak, rich loot. A pleased companion does their job 25% better. One who has been upset three times wants to talk: give your word, make it up with a gift, or let them go. Seven pairs do not get along. Kutay never leaves.
+- Buying goods and selling them straight back in the same market can no longer make a profit.
+- The guide has two new entries.
 
 ### 1.97.0
 - **Five new kinds of task.** Defend a village from raiders, escort a caravan, collect taxes, find the spy, rescue a kidnapped person. Each can be handled in more than one way: train the villagers first, pay part of the tax yourself, compare what three suspects say, or bargain with the kidnappers instead of fighting.

@@ -72,9 +72,10 @@ function esrAct(slot, a) {
   }
   ps.esr = ps.esr.filter(e => e[2] > 0);
   if (!n) return note('👥 Birliğinde yer yok.');
-  if (op === 's') { ps.gold += g; note(`⛓️ ${names[slot]}: ${n} esir satıldı, +${g}🪙.`); }
-  else if (op === 'k') { const d = Math.min(12, n); ps.morale = Math.max(10, ps.morale - d); note(`⛓️ ${names[slot]}: ${n} esir saflarına katıldı. Moral −${d}.`); }
+  if (op === 's') { ps.gold += g; note(`⛓️ ${names[slot]}: ${n} esir satıldı, +${g}🪙.`); cmpMood(slot, 'esr'); }
+  else if (op === 'k') { const d = -pkMor(slot, -Math.min(12, n)); ps.morale = Math.max(10, ps.morale - d); note(`⛓️ ${names[slot]}: ${n} esir saflarına katıldı. Moral −${d}.`); }
   else note(`🕊️ ${names[slot]}: ${n} esir serbest bırakıldı.`);
+  if (op === 'b' && n >= 3) cmpMood(slot, 'zay'); // 1.98.0
 }
 function renderEsr() {
   const sl = mySlot(), ps = PL(sl), p = worldState.parties[sl], n = esrN(ps), inn = mode === 'client' ? true : esrInn(sl), room = partyCap(sl) - partyCount(p); // misafirde yer denetimini ev sahibi yapar

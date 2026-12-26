@@ -152,7 +152,7 @@ const PLAN_TXT = {
   kanat: 'Düşman atlıları kanattan dolanmaya hazırlanıyor!'
 };
 const isMorUnit = u => !u.dead && u.player < 0 && !u.boss && u.mor !== undefined;
-function morHit(u, v) { if (isMorUnit(u)) u.mor = clamp(u.mor - v, 0, 100); }
+function morHit(u, v) { if (isMorUnit(u)) u.mor = clamp(u.mor - (u.team === 0 && pk(u.owner, 'duzen') ? v * 0.6 : v), 0, 100); }
 // 1.7: YEDEK DALGALARI — sahadaki asker 22'nin altına inince yedekten 12'ye kadar asker kendi kenarından girer
 let waves = [], waveInfo = [0, 0];
 const waveLeft = team => waves.reduce((a, w) => a + (w.team === team ? Object.values(w.r).reduce((x, y) => x + y, 0) : 0), 0);
@@ -172,7 +172,7 @@ function stepWaves(dt) {
     spawnRosterUnits(part, w.team, w.owner, w.team === 0 ? (w.owner === 1 ? 6 : -6) : 0, z, isSiegeMode);
     if (w.al) for (let i = before; i < units.length; i++) units[i].al = w.al;
     const kind = worldState.activeEncounter && worldState.activeEncounter.kind;
-    const base1 = kind === 'siege' ? 80 : kind === 'lord' ? 68 : 55;
+    const base1 = (kind === 'siege' ? 80 : kind === 'lord' ? 68 : 55) - (pkSaha('pusucu') ? 15 : 0); pkField();
     for (let i = before; i < units.length; i++) {
       const u = units[i];
       u.mor = u.team === 0 ? clamp(40 + PL(u.owner).morale * 0.5 + u.tier * 3, 30, 100) : clamp(base1 + u.tier * 4 + Math.random() * 8, 30, 100);
@@ -209,7 +209,7 @@ function toggleJoint() {
   else { jointCmd = jointCmd ? 0 : 1; ev(['jc', jointCmd]); }
 }
 function initBattleMorale(kind) {
-  const base1 = kind === 'siege' ? 80 : kind === 'lord' ? 68 : 55;
+  const base1 = (kind === 'siege' ? 80 : kind === 'lord' ? 68 : 55) - (pkSaha('pusucu') ? 15 : 0); // 1.98.0
   teamStart = [0, 0];
   for (const u of units) {
     if (u.player >= 0 || u.boss || u.cmp) continue; // 1.57.0: yoldaşın morali sarsılmaz
@@ -218,7 +218,7 @@ function initBattleMorale(kind) {
     u.mor0 = u.mor; u.rout = 0;
     teamStart[u.team]++;
   }
-  morT = 0; fightT = 0; wdT = 0; teamMor = [0, 0];
+  morT = 0; fightT = 0; wdT = 0; teamMor = [0, 0]; pkField(); // 1.98.0
 }
 // Sahada düşmanın başı: lord atlı, çete reisi yaya. Ölürse ordusu sarsılır.
 function spawnBoss(kind, name, roster) {
@@ -334,8 +334,10 @@ function stepMorale(dt) {
     if (ratio > 2) dm -= 2; else if (ratio > 1.4) dm -= 1;
     if (nearE > 15) dm += u.rout ? 2 : 1.5;
     if (lead) dm += u.rout ? 3 : 1;
+    if (dm < 0 && u.team === 0 && pk(u.owner, 'duzen')) dm *= 0.6; // 1.98.0
     u.mor = clamp(u.mor + dm, 0, Math.max(u.mor0 || 70, 50) + 10);
     if (siegeState.active && u.team !== siegeState.at) u.mor = Math.max(u.mor, 5); // kuşatılan kalede kaçacak yer yok
+    if (!u.rout && lead && u.team === 0 && u.mor < 5 && pk(u.owner, 'ruh')) u.mor = 5; // 1.98.0: komutanının yanındaki kaçmaz
     if (!u.rout && u.mor <= 0 && !u.onWall) { startRout(u); routs[u.team]++; }
     else if (u.rout && !u.wd && u.mor >= ROUT_RALLY && nearE > 8) { u.rout = 0; rallies[u.team]++; }
     sum[u.team] += u.rout ? 0 : u.mor; cnt[u.team]++;
@@ -383,7 +385,7 @@ function routUpdate(u, dt) {
   if (nearE < 8) { const d = nearE || 1; mx += (u.x - ex) / d * 0.8; mz += (u.z - ez) / d * 0.8; }
   const L = Math.hypot(mx, mz) || 1; mx /= L; mz /= L;
   if (u.mounted) { const h = hb(u.horse); if (h) rideHorse(u, h, mx, mz, (u.moveSpd || 9.4) * 1.05, dt); return; }
-  const sp = (u.moveSpd || 4.1) * 1.05 * (u.stagger > 0 ? 0.3 : 1), k = Math.min(1, 8 * dt);
+  const sp = (u.moveSpd || 4.1) * (u.wd && pk(u.owner, 'cekilis') ? 1.3 : 1.05) * (u.stagger > 0 ? 0.3 : 1), k = Math.min(1, 8 * dt);
   u.vx = lerp(u.vx, mx * sp, k); u.vz = lerp(u.vz, mz * sp, k);
   u.x += u.vx * dt; u.z += u.vz * dt;
   u.yaw = turnTo(u.yaw, Math.atan2(mx, mz), 8 * dt); u.aim = u.yaw;
@@ -479,7 +481,7 @@ function aiUpdate(u, dt) {
       u.rangedMode = 1;
       const isXbow = isXbK(u.troopKey);
       const reloadBase = u.troopKey === 'rng2' ? 2.8 : u.troopKey === 'hxb' ? 5.6 : (isXbow ? 4.6 : 3.4); // 1.36.9: ağır arbalet en uzun kurulur // 1.9: gerçekçi dolum
-      const spread = (u.tier >= 2 ? 0.045 : 0.09) * (BF.w === 'yagmur' ? 1.8 : 1); // 1.7: yağmurda isabet düşer, sis ve gecede görüş kısalır
+      const spread = (u.tier >= 2 ? 0.045 : 0.09) * (BF.w === 'yagmur' ? 1.8 : 1) * (u.team === 0 && !u.al && pk(u.owner, 'okcubasi') ? 0.45 : 1); // 1.7: yağmurda isabet düşer, sis ve gecede görüş kısalır
       const vis = bfVis() + (isSiegeMode || !t ? 0 : clamp((H(u.x, u.z) - H(t.x, t.z)) * 1.3, 0, 10)); // 1.56: yüksekteki okçu daha uzağa atar
 
       if (u.onWall) {

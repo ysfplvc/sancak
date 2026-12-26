@@ -381,7 +381,7 @@ function koyVenueHtml(id, sl, ps, row, bt) {
     h += `<div class="sec-h">Yiyecek</div><div class="tp-note" style="margin:0 0 4px">${foodVarTxt(ps)}.</div>`;
     for (const F of FOODS) h += row(`${F.ic} ${F.n} (${f[F.k]})`, '', `<span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">`
       + [5, 20].map(n => { const c = foodPrice(sl, s, F, n); return bt(`+${n} (${c}🪙)`, 'fb', `${F.k}:${n}`, 'btn xs primary', !ok || rm < n || ps.gold < c); }).join('')
-      + bt(`−5 (+${foodSell(s, F, 5)}🪙)`, 'fs', `${F.k}:5`, 'btn xs', f[F.k] < 5) + '</span>');
+      + bt(`−5 (+${foodSell(s, F, 5, mySlot())}🪙)`, 'fs', `${F.k}:5`, 'btn xs', f[F.k] < 5) + '</span>');
   } else if (id === 'kgonullu') {
     const pool = s.pool || [], cnt = k => pool.filter(x => x === k).length, rb = recruitBlock(s), cap = partyCap(sl), full = partyCount(p) >= cap;
     sub += ` · Birlik: ${partyCount(p)}/${cap}` + (rb ? ` · 🚫 ${rb}` : '');

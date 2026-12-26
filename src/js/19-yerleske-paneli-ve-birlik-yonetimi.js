@@ -71,7 +71,7 @@ function stepBuild(dt) {
     for (const sl of b.j.slice()) if (!near(sl) || !playerCanSiege(sl, s.owner)) leaveSiege(sl, s, 'uzaklaştı');
     if (s.owner === 0 || !near(b.o) || !playerCanSiege(b.o, s.owner) || besiegerOf(s)) { leaveSiege(b.o, s, near(b.o) ? '' : `${names[b.o]} uzaklaştı`); continue; }
     if (b.t >= BUILD_T[b.m]) continue;
-    b.t = Math.min(BUILD_T[b.m], b.t + dt * (1 + cmpB(b.o, 'muhendis'))); // 1.48.0: mühendis yoldaş
+    b.t = Math.min(BUILD_T[b.m], b.t + dt * (1 + cmpB(b.o, 'muhendis') + (pk(b.o, 'kusatmaci') ? 0.5 : 0))); // 1.48.0: mühendis yoldaş
     if (b.t >= BUILD_T[b.m]) { wnews(`✅ ${METH_NAME[b.m]} hazır: ${s.name} hücuma açık!`, 1); lastRenderedSettleKey = ''; }
   }
 }
@@ -474,7 +474,7 @@ function renderMarketPage(s, ms, ps, addAct) {
     const row = document.createElement('div'), btns = document.createElement('span'), info = document.createElement('span'); row.className = 'mk-row';
     info.innerHTML = `${F.ic} <b>${F.n}</b> (${f[F.k]})`;
     for (const n of [5, 20]) { const c = foodPrice(ms, s, F, n); addAct(`+${n} (${c}🪙)`, c, foodRoom(ms) < n, () => sendSettleAction(s.id, `fb_${F.k}_${n}`), 'btn xs primary', btns); }
-    addAct(`−5 (+${foodSell(s, F, 5)}🪙)`, 0, f[F.k] < 5, () => sendSettleAction(s.id, `fs_${F.k}_5`), 'btn xs', btns);
+    addAct(`−5 (+${foodSell(s, F, 5, ms)}🪙)`, 0, f[F.k] < 5, () => sendSettleAction(s.id, `fs_${F.k}_5`), 'btn xs', btns);
     row.append(info, btns); L.appendChild(row);
   }
   tpNote(L, `Erzak: <b>${ps.food || 0}</b> · günde ${foodNeed(worldState.parties[ms])} yenir. ${foodVarTxt(ps)}.${foodRoom(ms) < 5 ? '<br><b style="color:var(--tur)">📦 Yükün dolu:</b> yeni yiyecek almak için önce biraz sat.' : ''}`);
@@ -848,6 +848,8 @@ function handlePartyManage(slot, act) {
   if (act.startsWith('cf_')) { if (gameState === 'world' || siegeState.walk) cmpAct(slot, 'fire', act.slice(3), t => ev(['k', t])); return; }
   if (act.startsWith('law_')) { const [, k, v] = act.split('_'); return setLaw(slot, k, +v); } // 1.55.0
   if (act.startsWith('wsel_')) { const k = act.slice(5); if (WSEL[k] && (k === 'w1' || (ps.own || {})[k])) ps.wsel = k; return; }
+  if (act.startsWith('pk_')) return pkAct(slot, act.slice(3)); // 1.98.0: yetenek dalı
+  if (act.startsWith('ch_')) return cmpHuyAct(slot, act.slice(3)); // 1.98.0: kırılan yoldaş
   if (act.startsWith('tr_')) {
     const k = act.slice(3);
     if (ps.pts > 0 && ps.tr[k] !== undefined && ps.tr[k] < TRAIT_MAX) { ps.tr[k]++; ps.pts--; p.cap = partyCap(slot); }
@@ -881,7 +883,7 @@ function handlePartyManage(slot, act) {
   } else if (act.startsWith('sell_')) {
     ps.inv = ps.inv || [];
     const i = +act.slice(5), it = ITEMS[ps.inv[i]];
-    if (it) { ps.gold += Math.round(it.p / 2); ps.inv.splice(i, 1); }
+    if (it) { ps.gold += Math.round(it.p / 2 * sellMul(slot)); ps.inv.splice(i, 1); }
   } else if (act.startsWith('uneq_')) {
     ps.inv = ps.inv || []; ps.eq = ps.eq || {};
     const s = act.slice(5);
@@ -905,7 +907,7 @@ function renderCommander(slot) {
   h += `<div class="sec-h">Özellikler · dağıtılacak puan: ${ps.pts}</div><div class="ko-2">`;
   for (const t of TRAITS) {
     const v = ps.tr[t.k];
-    h += `<div class="list-row ko-t"><div><b>${t.name}</b> <span class="g">${v}/${TRAIT_MAX}</span><small>${t.desc}</small></div><button class="btn xs primary" data-tr="${t.k}" ${ps.pts > 0 && v < TRAIT_MAX ? '' : 'disabled'}>+1</button></div>`;
+    h += `<div class="list-row ko-t"><div class="ko-tg"><b>${t.name}</b> <span class="g">${v}/${TRAIT_MAX}</span><small>${t.desc}</small>${pkChips(ps, t.k)}</div><button class="btn xs primary" data-tr="${t.k}" ${ps.pts > 0 && v < TRAIT_MAX ? '' : 'disabled'}>+1</button></div>`;
   }
   h += '</div><div class="sec-h">Silah ustalıkları</div><div class="ko-2">';
   for (const w of WSK) {
@@ -926,7 +928,7 @@ function renderCommander(slot) {
     };
   };
   box.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => {
-    const act = 'tr_' + b.dataset.tr;
+    const act = 'tr_' + b.dataset.tr; { const i = PK_LV.indexOf((ps.tr[b.dataset.tr] || 0) + 1); if (i >= 0) setTimeout(() => { if (pkWait(slot).some(w => w[0] === b.dataset.tr && w[1] === i)) { pkKey = pkWait(slot).join('|'); pkOpen(b.dataset.tr, i); } }, mode === 'client' ? 700 : 150); }
     if (mode === 'client') send({ t: 'partyAct', act });
     else handlePartyManage(0, act);
     setTimeout(renderPartyModal, 120);

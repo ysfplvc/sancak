@@ -381,7 +381,7 @@ const TILT_MIN = 0.16; // 1.33: ufka kadar eğilebilir
 // 1.47: düzenleme modunda eğim = bakış açısı (radyan, 1.5 = tam kuş bakışı) ve yakınlaşma sınırları çok geniş
 const zMin = () => editMode ? 0.25 : 0.7, zMax = () => editMode ? 70 : 2.2, tMin = () => editMode ? 0.15 : TILT_MIN, tMax = () => editMode ? 1.5 : 1.8;
 const VIS_R = 105; // 1.29: savaş sisi — birliğinin görebildiği yarıçap (1.36.7: 70 → 105, %50 geniş)
-const seesMap = (x, z) => { if (editMode) return true; const p = worldState.parties[mySlot()]; return !p || Math.hypot(x - p.x, z - p.z) < VIS_R; };
+const seesMap = (x, z) => { if (editMode) return true; const p = worldState.parties[mySlot()]; return !p || Math.hypot(x - p.x, z - p.z) < visR(); };
 // 1.33: harita kaydırılınca kamera haritanın o noktasında durur (birlik yürüse de kaymaz): { x, z } dünya konumu
 let camAt = null, camT = null;
 function lookAtMap(x, z) { camAt = { x: clamp(x, -WORLD_HALF, WORLD_HALF), z: clamp(z, -WORLD_HALF, WORLD_HALF) }; }

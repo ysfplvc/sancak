@@ -538,10 +538,10 @@ function frame(now) {
       const dr = me && !me.dead && me.rangedMode ? (me.drw || 0) : 0;
       if (myDrw > 0.45 && dr < 0.05 && me && me.rangedMode) shakeT = Math.max(shakeT, 0.05);
       myDrw = dr;
-      const fv = 60 - 10 * dr * dr;
+      const fv = 60 - (dr && pk(mySlot(), 'keskin') ? 28 : 10) * dr * dr; // 1.98.0: keskin göz
       if (Math.abs(camera.fov - fv) > 0.05) { camera.fov = lerp(camera.fov, fv, Math.min(1, dt * (dr ? 5 : 12))); camera.updateProjectionMatrix(); }
       // 1.36.1: tam gerili yay uzun tutulursa kol yorulur: nişan titrer, titreme giderek büyür
-      fullT = dr >= 1 ? fullT + dt : 0; trT += dt;
+      fullT = dr >= 1 && !(me.mounted && pk(mySlot(), 'atok')) ? fullT + dt : 0; trT += dt;
       const amp = clamp((fullT - 1.5) / 3, 0, 1) * 0.06;
       trY = amp * (Math.sin(trT * 7.3) * 0.7 + Math.sin(trT * 13.1) * 0.3); trP = amp * (Math.sin(trT * 5.9 + 1) * 0.6 + Math.sin(trT * 11.7) * 0.4);
       const kpx = innerHeight / (camera.fov * Math.PI / 180);
@@ -609,7 +609,7 @@ function frame(now) {
       $('hpfill').style.width = Math.max(0, mine.hp / mine.max * 100) + '%';
       const wsl = mine.arena && siegeState.arena && siegeState.arena.sub === 'talim' ? 'w1' : wselOf(mySlot()), myEq = PL(mySlot()).eq || {}, shHas = wsl !== 'w2' && !!(myEq.k || mine.arena), shUp = shHas && !mine.shOff, wpnTxt = mine.arena ? (wsl === 'sp' ? '🪵 Talim sopası' : '🪵 Talim kılıcı') : mine.onBal ? '🎯 Balista' : mine.rangedMode ? (((PL(mySlot()).eq || {}).b === 'b4') ? '🎯 Ağır Arbalet' : '🏹 Yay') : (wsl === 'w2' ? '⚔️ Çift elli kılıç' : (wsl === 'sp' ? (mine.mounted ? '🏇 Kargı' : '🔱 Mızrak') : '🗡️ Kılıç') + (shUp ? ' ve kalkan' : mine.mounted ? '' : ' (iki elle)')); // 1.10
       const sta = mine.sta ?? 100;
-      $('stafill').style.width = Math.max(0, sta) + '%';
+      $('stafill').style.width = Math.max(0, sta / staMax(mine) * 100) + '%';
       $('stafill').classList.toggle('low', sta < STA_ATK);
       $('meinfo').textContent = mine.dead
         ? 'Yaralandın, savaşı izliyorsun'

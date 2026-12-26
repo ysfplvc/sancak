@@ -418,6 +418,7 @@ function doYagma(slot, s, notify) {
   ps.gold += g; const f = addFood(slot, 15, 'th'); ps.renown = Math.max(0, ps.renown - 3);
   addSRel(s, -60); addKRel(slot, k, hos ? -3 : -8); addRel(slot, KING_ID(k), hos ? -2 : -10); if (B) addRel(slot, B.id, -12);
   if (hos) { warWear(k, worldState.kw[k] ? 0 : tenSide(slot), 4); if (worldState.kw[k]) warNote(k, 'won', 0.5); } else addTenPl(slot, k, 40, 'koy', whyKoy(s));
+  cmpMood(slot, 'yag');
   const n = n0 - partyCount(p); wnews(`🔥 ${names[slot]}, ${yerAd(s)} köyünü yağmaladı: +${g}🪙${f ? `, +${f} erzak` : ''}${n ? `, ${n} asker öldü` : ''}.${hos ? '' : ` ${KINGDOMS[k].n} ile gerginlik arttı.`}`.replace('Köyü köyünü', 'Köyü\'nü'), 1);
   lastRenderedSettleKey = '';
 }

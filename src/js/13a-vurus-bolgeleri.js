@@ -34,7 +34,7 @@ function kbOk(u, t) { // u vuran, t vurulan
 function kbDo(u, t) {
   ev(['c', r2((u.x + t.x) / 2), r2((u.z + t.z) / 2), (t.yOffset || 0) + (t.mounted ? 2.3 : 1.5), u.id, u.atk]);
   ev(['kb', u.id, t.id, u.player, t.player]);
-  if (t.player >= 0) { t.sta = Math.min(100, (t.sta ?? 100) + KB_STA); t.atk = 0; t.atkM = 0; }
+  if (t.player >= 0) { t.sta = Math.min(staMax(t), (t.sta ?? 100) + KB_STA); t.atk = 0; t.atkM = 0; if (pk(t.player, 'cevik')) t.cvT = 1.5; }
   u.stagger = u.player >= 0 ? 0.3 : 0.6; if (u.player < 0) u.cd = Math.max(u.cd, 0.5);
   if (t.arena) lesKb(u, t);
   u.atk = 0;

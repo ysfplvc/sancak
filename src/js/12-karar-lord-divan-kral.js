@@ -31,7 +31,7 @@ function offerEncounter(kind, target, together, d0, d1) {
   pd.eCount = partyCount(target);
   pd.chance = Math.round(fleeChance(slots, target) * 100);
   // Her birlik kendi askerlerinin %30'unu bırakır (en az 1, en az 1 asker kalır)
-  pd.leave = slots.reduce((a, s) => { const n = partyCount(W.parties[s]); return a + (n >= 2 ? Math.max(1, Math.ceil(n * 0.3)) : 0); }, 0);
+  pd.leave = slots.reduce((a, s) => { const n = partyCount(W.parties[s]); return a + (n >= 2 ? Math.max(1, Math.ceil(n * (pk(s, 'cekilis') ? 0.12 : 0.3))) : 0); }, 0);
   if (kind === 'field') banditOpen(pd, target); // 1.77.0: haydutla konuşma
   W.pending = pd;
   for (const p of W.parties) { p.tx = p.x; p.tz = p.z; }
@@ -102,11 +102,11 @@ function resolveEncounter(choice) {
   }
   if (choice === 'flee') {
     if (Math.random() < pd.chance / 100) {
-      calm(12); pushAway(); dropAtkCv();
+      calm(12); pushAway(); dropAtkCv(); for (const s of slots) cmpMood(s, 'cek');
       ev(['encres', `🏃 Kaçış başarılı! ${pd.name} geride kaldı.`, slots]);
       return;
     }
-    for (const s of slots) PL(s).morale = Math.max(10, PL(s).morale - 10);
+    for (const s of slots) PL(s).morale = Math.max(10, PL(s).morale + pkMor(s, -10));
     ev(['k', `❌ ${who} kaçamadı! ${pd.name} yetişti. Moral −10.`]);
     if (canBattle) aidBattle(pd, target, lead, 1);
     else autoBattle(pd, target, slots);
@@ -117,10 +117,10 @@ function resolveEncounter(choice) {
     for (const s of slots) {
       const p = W.parties[s], n = partyCount(p);
       if (n < 2) continue;
-      const lose = Math.max(1, Math.ceil(n * 0.3));
+      const lose = Math.max(1, Math.ceil(n * (pk(s, 'cekilis') ? 0.12 : 0.3)));
       shrinkRoster(p.roster, lose / n); pruneTxp(p); lost += n - partyCount(p);
     }
-    calm(18); pushAway(); dropAtkCv();
+    calm(18); pushAway(); dropAtkCv(); for (const s of slots) cmpMood(s, 'cek');
     ev(['encres', `🩸 ${lost} askerin geride kalıp ${pd.name} ordusunu oyaladı; birliğin kurtuldu.`, slots]);
   }
 }
@@ -213,7 +213,7 @@ function fiefTick() {
     if (s.type === 'village' && s.raid > 0) continue; // yağmalanmış köy vergi vermez
     inc[sl] += fiefInc(s);
   }
-  for (const sl of [0, 1]) if (inc[sl] && !(mode === 'solo' && sl === 1)) PL(sl).gold += inc[sl];
+  for (const sl of [0, 1]) if (inc[sl] && !(mode === 'solo' && sl === 1)) PL(sl).gold += Math.round(inc[sl] * (pk(sl, 'multezim') ? 1.1 : 1));
 }
 // Hükümdarın bir lordu kuşatmaya başlayınca yakındaki vasallarını çağırır ve onları bekler
 function summonVassals(L, s) {
@@ -258,6 +258,7 @@ function completeTask(slot, rep) {
   if (t.gk === 'L' || t.gk === 'K') knAdd(slot, tGiver(t), rep ? 0 : 3);
   ps.task = null;
   ps.gold += t.gold; ps.renown += 4; gainCmdXp(slot, 40); taskRel(slot, t, 12);
+  if (t.gk === 'v') cmpMood(slot, 'zay');
   if (t.gk === 'v') addSRel(SETTLEMENTS.find(x => x.id === t.giver), 12);
   ps.ql = (ps.ql || []).concat([`${dateText(worldState.day)} · Görev (${t.gn}): ${taskText({ ...t, dn: 0 })}`]).slice(-25);
   wnews(`✅ ${names[slot]}, ${t.gn} için görevi tamamladı: +${t.gold}🪙, +4 ün, ilişki +12.`, 1);
@@ -855,7 +856,8 @@ function finalizeBattleRewards(win, retreat) {
       out = resolveDefeat(s, (enc && enc.pre && enc.pre[s]) || {});
     }
     const esL = !win && !retreat ? esrLost(s) : 0; // 1.93.0: bozgunda esirler kaçar
-    ps.morale = clamp(ps.morale + moralDelta, 10, 100);
+    ps.morale = clamp(ps.morale + pkMor(s, moralDelta), 10, 100);
+    if (out === 'retreat') cmpMood(s, 'cek'); else if (win && lootSlots.includes(s) && share >= 180) cmpMood(s, 'gan'); // 1.98.0
     // 1.28: asker türü başına rapor; düşenlerin bir kısmı yaralı olarak kurtulur, zamanla birliğe döner
     const rp = [], pre = (enc && enc.pre && enc.pre[s]) || {}, post = worldState.parties[s].roster, earned = bxp.troop[s] || {}, tk = (bxp.tk && bxp.tk[s]) || {};
     const keep = out === 'win' || out === 'retreat' || out === 'escape';
@@ -865,7 +867,7 @@ function finalizeBattleRewards(win, retreat) {
       if (!a && !b) continue;
       const fell = Math.max(0, a - b);
       let wd = 0;
-      if (keep) for (let i = 0; i < fell; i++) if (Math.random() < (win ? 0.4 : 0.25)) wd++;
+      if (keep) for (let i = 0; i < fell; i++) if (Math.random() < (win ? 0.4 : out === 'retreat' && pk(s, 'cekilis') ? 0.65 : 0.25)) wd++;
       if (wd) ps.wnd[k] = (ps.wnd[k] || 0) + wd;
       rp.push([k, Math.round((earned[k] || 0) + (win ? b * 4 : 0)), tk[k] || 0, fell - wd, wd, b]);
     }

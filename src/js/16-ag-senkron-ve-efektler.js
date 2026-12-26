@@ -19,8 +19,8 @@ function worldSnap() {
     st: SETTLEMENTS.map(x => [x.id, x.owner, x.stock, Math.ceil(x.regenCd), x.pool, x.type === 'village' ? 0 : garPow(x), Math.ceil(x.raid || 0), x.bs || 0, x.fief || 0, x.rel || 0, bizSnap(x.id), x.bld ? [x.bld.o, x.bld.m, Math.round(x.bld.t), x.bld.j || []] : 0, x.type !== 'village' && (Math.hypot(W.parties[1].x - x.x, W.parties[1].z - x.z) < 60 || spyReady(1, x)) ? x.gar || {} : 0, x.bey ?? -1, x.owner === 0 || x.fief ? x.gtx || 0 : 0, x.yp || x.yi ? [x.yp || 0, x.yi || 0] : 0, x.sb || 0]), // 1.96.0: yapılar, subaşı · 1.81.0: bey, garnizon talimi // 1.55.0: casus raporu // 1.51.0: misafire yanındaki garnizonun dökümü
     p: W.parties.map(p => [p.slot, r2(p.x), r2(p.z), r2(p.tx), r2(p.tz), r2(p.yaw), p.roster, p.cap, p.txp || {}, p.inS || 0, p.stv || 0]),
     fl: [W.flow || 0, W.wait || 0].concat(W.parties.map(p => { const s = p.stv && SETTLEMENTS.find(x => x.id === p.stv - 1); return s ? Math.round(s.hun || 0) : 0; })),
-    b: W.bandits.filter(b => full || b.tmp || nearAnyPlayer(b.x, b.z)).map(b => [b.id, b.name, r2(b.x), r2(b.z), b.power, b.aiState, b.dead, partyCount(b), b.hid ? 1 : 0, b.hunt ? 1 : 0]),
-    L: W.lords.filter(l => full || l.pr || l.cu || nearAnyPlayer(l.x, l.z)).map(l => [l.id, l.k, l.n, r2(l.x), r2(l.z), l.power, l.st, l.dead, partyCount(l), r2(l.yaw || 0), l.tgt, l.inS || 0, l.home ?? -1, l.pr ? [l.pr.o, l.pr.s, l.pr.d, l.pr.v] : 0, l.npc ?? -1, l.cu ? [l.cu, l.co, Math.floor(l.g || 0), l.roster] : 0, l.k > 0 ? Math.round(lordKr(l)) : 0]), // 1.91.0: krala bağlılık · 1.84.0: yoldaş birliği
+    b: W.bandits.filter(b => full || b.tmp || nearAnyPlayer(b.x, b.z)).map(b => [b.id, b.name, r2(b.x), r2(b.z), b.power, b.aiState, b.dead, partyCount(b), b.hid ? 1 : 0, b.hunt ? 1 : 0, kompSnap(b.roster)]), // 1.98.0: izciye birliğin dökümü
+    L: W.lords.filter(l => full || l.pr || l.cu || nearAnyPlayer(l.x, l.z)).map(l => [l.id, l.k, l.n, r2(l.x), r2(l.z), l.power, l.st, l.dead, partyCount(l), r2(l.yaw || 0), l.tgt, l.inS || 0, l.home ?? -1, l.pr ? [l.pr.o, l.pr.s, l.pr.d, l.pr.v] : 0, l.npc ?? -1, l.cu ? [l.cu, l.co, Math.floor(l.g || 0), l.roster] : 0, l.k > 0 ? Math.round(lordKr(l)) : 0, kompSnap(l.roster)]), // 1.91.0: krala bağlılık · 1.84.0: yoldaş birliği
     li: W.lords.map(l => l.id), // 1.81.0: görevden alınan bey misafirde de silinir
     // 1.37: kervanlar ve haydut sığınakları (oyuncu kervanları her zaman gider)
     cv: (W.caravans || []).filter(c => c.owner >= 0 || full || nearAnyPlayer(c.x, c.z)).map(c => [c.id, c.name, c.k, r2(c.x), r2(c.z), r2(c.yaw || 0), c.power, c.dead ? 1 : 0, partyCount(c), c.toId, c.goods || 0, c.food || 0, c.owner >= 0 ? c.owner : -1, c.cap || 0, c.cargo || 0, c.atk ? 1 : 0, c.wait ? 1 : 0]),
@@ -119,7 +119,7 @@ function applySnapshot(s) {
       let l = worldState.lords.find(x => x.id === la[0]);
       if (!l) { l = { id: la[0], x: la[3], z: la[4], roster: {} }; worldState.lords.push(l); }
       Object.assign(l, { k: la[1], n: la[2], tx: la[3], tz: la[4], power: la[5], st: la[6], dead: la[7], count: la[8], yaw: la[9], tgt: la[10], inS: la[11] || 0 }); if (la[12] !== undefined && la[12] >= 0) l.home = la[12];
-      l.kr = la[16] || 0;
+      l.kr = la[16] || 0; l.kmp = la[17] || 0;
       { const c = la[15]; l.cu = c ? c[0] : 0; if (c) { l.co = c[1]; l.g = c[2]; l.roster = { ...createEmptyRoster(), ...c[3] }; } } // 1.84.0
       l.npc = la[14] >= 0 ? la[14] : undefined; l.pr = la[13] ? { o: la[13][0], s: la[13][1], d: la[13][2], v: la[13][3] } : null; // 1.53.0: esir
     }
@@ -132,7 +132,7 @@ function applySnapshot(s) {
     for (const ba of (s.w.b || [])) {
       let b = worldState.bandits.find(x => x.id === ba[0]);
       if (!b) { b = { id: ba[0], x: ba[2], z: ba[3], roster: createEmptyRoster() }; worldState.bandits.push(b); }
-      Object.assign(b, { name: ba[1], tx: ba[2], tz: ba[3], power: ba[4], aiState: ba[5], dead: ba[6], count: ba[7], hid: ba[8] || 0, hunt: ba[9] || 0 });
+      Object.assign(b, { name: ba[1], tx: ba[2], tz: ba[3], power: ba[4], aiState: ba[5], dead: ba[6], count: ba[7], hid: ba[8] || 0, hunt: ba[9] || 0, kmp: ba[10] || 0 });
     }
     worldState.caravans = worldState.caravans || [];
     const seenPlCv = new Set();

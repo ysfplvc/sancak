@@ -43,7 +43,7 @@ function stepTani(dt) { // görüş alanındaki tanıdıkların yeri tazelenir
   if ((knT -= dt) > 0) return; knT = 2; const W = worldState;
   for (const sl of activeSlots()) {
     const kn = PL(sl).kn, p = W.parties[sl]; if (!kn || !p) continue;
-    for (const L of W.lords) { const q = kn[L.id]; if (q && !L.dead && Math.hypot(L.x - p.x, L.z - p.z) < VIS_R) { q[1] = W.day || 0; q[2] = L.inS ? L.inS - 1 : nearPlace(L.x, L.z); } }
+    for (const L of W.lords) { const q = kn[L.id]; if (q && !L.dead && Math.hypot(L.x - p.x, L.z - p.z) < VIS_R * (pk(p.slot, 'izci') ? 1.5 : 1)) { q[1] = W.day || 0; q[2] = L.inS ? L.inS - 1 : nearPlace(L.x, L.z); } }
   }
 }
 function knLoad(ps, lords) { // eski kayıt: ilişkin sıfırdan farklı olan herkesle tanışılmış sayılır
@@ -255,7 +255,7 @@ function knHtml(ms) {
   const mine = cmpAll(ms).map(c => c.i), cs = NPC_DEFS.map((_, i) => i).filter(i => mine.includes(i) || kn['c' + i]);
   if (cs.length) h += '<div class="sec-h">🧭 Yoldaşlar</div>' + cs.map(i => {
     const D = npcDef(i), my = mine.includes(i), S = SETTLEMENTS.find(x => x.id === (kn['c' + i] || [])[2]);
-    return row('c' + i, `${D.P.ic} ${D.n}`, `${D.P.n} · ${my ? 'yanında' : cmpIsLord(i) ? 'lord oldu' : 'tanıştın'}`, `${cmpEffTxt(D)}<br><i>“${D.bio}”</i>${my || cmpIsLord(i) ? '' : `<br>Son görüldüğü yer: ${S ? yerBag(S) + ' hanı' : 'bilinmiyor'}`}`);
+    return row('c' + i, `${D.P.ic} ${D.n}`, `${D.P.n} · ${my ? 'yanında' : cmpIsLord(i) ? 'lord oldu' : 'tanıştın'}`, `${cmpEffTxt(D)}${huyKisa(i) ? '<br>' + huyKisa(i) : ''}<br><i>“${D.bio}”</i>${my || cmpIsLord(i) ? '' : `<br>Son görüldüğü yer: ${S ? yerBag(S) + ' hanı' : 'bilinmiyor'}`}`);
   }).join('');
   return h;
 }

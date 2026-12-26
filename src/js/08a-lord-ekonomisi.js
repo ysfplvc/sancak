@@ -77,6 +77,7 @@ function playerLedger(slot) {
     if (!isSeat(s)) { o.vil += plcGross(s) * sh; continue; }
     o.seat += plcGross(s) * sh; o.gar += garWage(s) * sh; o.gn += rosterTotal(s.gar || {});
   }
+  if (pk(slot, 'multezim')) for (const k of ['seat', 'vil', 'tax', 'fief']) o[k] *= 1.1; // 1.98.0
   for (const k in o) o[k] = r2(o[k]);
   return o;
 }

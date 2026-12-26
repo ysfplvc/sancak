@@ -27,7 +27,7 @@ function yoWin() {
   const y = worldState.yo, s = yoS(); if (!y || y.s !== 3) return;
   y.s = 4; y.lv = 0; s.raid = 0; addSRel(s, YO_REL); ypSync(s);
   while (s.pool.length < s.maxStock) s.pool.push(rollTier1Unit(s.type)); s.stock = s.pool.length;
-  for (const sl of activeSlots()) { const ps = PL(sl); ps.renown = (ps.renown || 0) + 10; ps.ql = (ps.ql || []).concat([`${dateText(worldState.day)} · Yan görev: Yeşilova yeniden kuruldu`]).slice(-25); }
+  for (const sl of activeSlots()) { const ps = PL(sl); cmpMood(sl, 'zay'); ps.renown = (ps.renown || 0) + 10; ps.ql = (ps.ql || []).concat([`${dateText(worldState.day)} · Yan görev: Yeşilova yeniden kuruldu`]).slice(-25); }
   lastRenderedSettleKey = ''; wnews(`🎉 Yeşilova yeniden kuruldu! Köyle ilişki +${YO_REL}, +10 ün. Gönüllüler artık daha çok ve daha ucuz.`, 1);
 }
 

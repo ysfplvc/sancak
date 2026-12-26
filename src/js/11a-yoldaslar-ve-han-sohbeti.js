@@ -1,5 +1,5 @@
 // ---------- 1.48.0: AŞAMA 6 — YOLDAŞLAR (MESLEKLİ NPC'LER) VE HANDA SOHBET ----------
-// Diyarda 15 meslekli NPC dolaşır: asker, tüccar, hekim, mühendis, soylu (her meslekten 3 kişi, ustalıkları 1-3).
+// Diyarda 30 meslekli NPC dolaşır: asker, tüccar, hekim, mühendis, soylu (1.98.0: her meslekten 6 kişi, ustalıkları 1-3; huyları 12q'da).
 // Kiralanmamış NPC'ler şehir ve kale hanlarında oturur; 10 günde bir başka hana geçerler. Yer, günden ve NPC'nin sırasından
 // hesaplanır (ev sahibi ve misafirde aynı sonuç, ağdan ayrıca bir şey gönderilmez). Kiralananlar oyuncunun kaydında durur: PL(slot).cmp
 // 1.50.0: NPC'ler han içinde masalarda oturur (11b-han-ici.js); konuşma penceresi yanlarına gidip Eylem'e basınca açılır.
@@ -31,7 +31,23 @@ const NPC_DEFS = [
   ['Bey Atabek', 'soylu', 3, 'm', 'Adımı duymuşsundur. Duymadıysan da yakında duyarsın; yanımda olursan seninkini de duyarlar.', 'Ailem üç kuşak boyunca Kayra divanında oturdu. Bir saray oyununda her şeyimi kaybettim.', 'Lordların dilini bilirim. Kapılar sana benimle daha kolay açılır.'],
   ['Hanzade Gülbahar', 'soylu', 2, 'f', 'Bir hanımefendi hanlarda ne arar, diye düşünüyorsun. Ben de aynısını düşünüyorum.', 'Severia\'nın bir prensiyle nişanlıydım. Nişan bozuldu, ben de kendi yolumu seçtim.', 'Sarayların kapısında bekletilmezsin artık.'],
   ['Genç Bey Orhan', 'soylu', 1, 'm', 'Babam bana ad bıraktı, para bırakmadı. Ad da bir şeydir, değil mi?', 'Küçük bir beyliğin varisiyim. Topraklarımız komşu lordların eline geçti.', 'Adımı senin zaferlerinle yeniden duyuracağım.'],
-  ['Kutay', 'asker', 1, 'm', 'Buradayım. O geceden beri nereye gidersen oradayım.', 'Yeşilova\'da birlikte büyüdük. O gece köyden yalnız ikimiz çıkabildik.', 'Birlikte başladık, birlikte bitireceğiz.']
+  ['Kutay', 'asker', 1, 'm', 'Buradayım. O geceden beri nereye gidersen oradayım.', 'Yeşilova\'da birlikte büyüdük. O gece köyden yalnız ikimiz çıkabildik.', 'Birlikte başladık, birlikte bitireceğiz.'],
+  // 1.98.0: on beş yeni yoldaş (sıra değişmez, kayıtlar numarayla tutar)
+  ['Demirhan Ağa', 'asker', 3, 'm', 'Otur, komutan. Önce para konuşuruz, sonra savaş; sırası karışırsa ikisi de kötü biter.', 'Yirmi beş yıl paralı bölük yönettim. Beş kralın parasını yedim, hiçbirinin duasını almadım.', 'Adamlarına savaşmayı öğretirim. Hayatta kalmayı da öğretirim, o biraz pahalıdır.'],
+  ['Burçak Hatun', 'asker', 2, 'f', 'Yayımı duvara astım ama kirişini hâlâ her sabah yağlarım.', 'Kayra bozkırında at üstünde doğdum. Ağabeylerimle avlanırdım; en çok avı hep ben getirirdim.', 'Okçularının eli titremeyecek. Ama düşmana arkamı döndürme bana.'],
+  ['Temur Çeri', 'asker', 1, 'm', 'Daha yeni zırh giydim, biraz büyük geldi. İçine büyürüm!', 'Safarid sınırında esir pazarından kaçan bir çocuktum. Beni bir nöbetçi saklayıp büyüttü.', 'Ne öğrenirsem yanımdakine de öğretirim, söz.'],
+  ['Reis Süleyman', 'tuccar', 3, 'm', 'Karada yürümeyi sevmem, yer sallanmıyor. Otur da denizden söz edelim.', 'Üç gemim vardı; biri fırtınaya, ikisi borca gitti. Ama liman liman bütün fiyatları ezbere bilirim.', 'Rüzgârı da pazarı da önceden koklarım. Dümeni bana bırak.'],
+  ['Mihri Sarraf', 'tuccar', 2, 'f', 'Paranı saymadan masaya koyma. Bak, biri zaten eksik.', 'Valen\'de altın tartardım. Bir gün bir beyin sahte parasını yüzüne söyledim; ertesi gün dükkânım yoktu.', 'Kesene giren her altını iki kere sayarım. Çıkanı üç kere.'],
+  ['Çerçi Dursun', 'tuccar', 1, 'm', 'İğne var, iplik var, ayna var! Eh, bir de ben varım.', 'Sırtımda sandıkla köy köy dolaştım. Paradan çok hikâye topladım.', 'Köylü bana kapısını açar. Sana da açar artık.'],
+  ['Tabip Zübeyde', 'hekim', 3, 'f', 'Elini uzat. Nabzın hızlı; ya korkuyorsun ya da uykusuzsun. İkisine de ilacım var.', 'Safarid sarayında hekimdim. Bir gece emre uymayıp düşman yaralısını iyileştirdim, sabahına kapı dışarı edildim.', 'Geride bırakılan yaralıyı iyileştiremem. Beni cephenin yakınında tut.'],
+  ['Otacı Barak', 'hekim', 2, 'm', 'Bu merhem yanığa, bu kesiğe, bu da çorbaya iyi gelir. Tadına bakmak ister misin?', 'Pazar pazar gezip merhem sattım. Yarısı işe yarardı; hangi yarısı olduğunu zamanla öğrendim.', 'Askerin yarası kapanır, merhemin ücreti de fazla tutmaz.'],
+  ['Sınıkçı Halime', 'hekim', 1, 'f', 'Kolun mu çıktı? Sesini çıkarma, bir anda biter.', 'Annemden kırık sarmayı öğrendim. Kasabada herkesin bir kemiği elimden geçti.', 'Kitap okumadım ama elim yanılmaz.'],
+  ['Topal İlyas', 'muhendis', 3, 'm', 'Bu bacağı bir mancınık aldı. Mancınığı ben yapmıştım, kızamıyorum.', 'On bir kale kuşattım, dokuzuna girdim. Kuşatma uzun sürünce civar köyleri biz beslenelim diye soyardık.', 'Kuleyi dört günde dikerim. Yeter ki ustanın hakkı zamanında verilsin.'],
+  ['Nakkaş Behzat', 'muhendis', 2, 'm', 'Şu bardağın kulpuna bak; iki parmak kalın yapsalar düşmezdi.', 'Saray tavanları süsledim. Tavan çökünce kirişin nakıştan önemli olduğunu anladım, hesap öğrendim.', 'Yapacağım kule hem sağlam olur hem de yakışıklı.'],
+  ['Kılavuz Zeynep', 'muhendis', 1, 'f', 'Haritan yanlış. Köprü orada değil, bir fersah aşağıda.', 'Kervanlara yol gösterirdim. Köprü yıkılınca yenisini kurmak da bana düşerdi.', 'Merdivenin boyunu surun gölgesinden ölçerim. Göreceksin.'],
+  ['Melike Hatun', 'soylu', 3, 'f', 'Ayağa kalkmamı bekleme. Benim ailemde beyler bizim önümüzde ayağa kalkardı.', 'Arion sarayında iki dükün evliliğini, üç beyin düşüşünü ayarladım. Sonunda sıra bana geldi.', 'Hangi lord kime borçlu, hepsini bilirim. Vaktimizi köylü kavgalarıyla harcama yeter.'],
+  ['Boyar Radvan', 'soylu', 2, 'm', 'Bir kadeh daha getirin! Komutan ödüyor, değil mi?', 'Severia\'da bir kalem vardı. Bir gecede şarkı, şarap ve bir iddia yüzünden elimden çıktı.', 'Lordlarla içmeyi bilen adam, lordlarla anlaşmayı da bilir.'],
+  ['Çelebi İshak', 'soylu', 1, 'm', 'Şiir okuyordum. Dinleyen yoktu ama sen gelince vazgeçmedim.', 'Babam medresede okuyup kadı olmamı isterdi. Ben kılıcın da bir adaleti olduğuna inandım.', 'Adını yalnız kılıçla değil, sözle de duyururum.']
 ];
 // 1.57.0: YOLDAŞLAR SAVAŞTA — komutanın yanında dövüşürler. Silahları mesleğe ve ustalığa göre; düşen yoldaş ölmez, yaralanır ve savaştan sonra yine yanındadır.
 // 1.82.0: canı, hasarı ve silahı üstündekilere göre (11f); 1.83.0: yakındaki birliğin yoldaşı da sahaya iner
@@ -54,8 +70,8 @@ const cmpHiredBy = i => [0, 1].find(sl => cmpAll(sl).some(c => c.i === i));
 // meslekteki en usta yoldaşın etkisi (aynı meslekten ikinci yoldaş etkiyi büyütmez)
 function cmpB(slot, pr) {
   if (slot !== 0 && slot !== 1) return 0;
-  let lv = 0; for (const c of cmpList(slot)) { const d = npcDef(c.i); if (d && d.pr === pr) lv = Math.max(lv, d.lv); }
-  return lv ? CMP_PROF[pr].v[lv - 1] : 0;
+  let v = 0; for (const c of cmpList(slot)) { const d = npcDef(c.i); if (d && d.pr === pr) v = Math.max(v, CMP_PROF[pr].v[d.lv - 1] * (cmpHos(c) ? HOS_MUL : 1)); } // 1.98.0: hoşnut yoldaş işini daha iyi yapar
+  return v;
 }
 const cmpWage = slot => cmpList(slot).reduce((a, c) => { const d = npcDef(c.i); return a + (d && c.i !== STORY_CMP ? CMP_WAGE[d.lv] : 0); }, 0);
 const cmpHireCost = (slot, d) => Math.round(CMP_HIRE[d.lv] * (1 - 0.03 * PL(slot).tr.tic));
@@ -83,6 +99,7 @@ function cmpAct(slot, act, arg, say, pay, s) {
   if (act === 'hire') {
     if (!npcsAt(s.id).includes(i)) return say('🚪 Bu kişi artık handa değil.');
     if (cmpCnt(slot) >= CMP_MAX) return say(`👥 Yanında en çok ${CMP_MAX} yoldaş olabilir.`);
+    if (cmpKusOf(slot, i)) return say(`${d.n} sana hâlâ kırgın.`); // 1.98.0
     if (!pay(cmpHireCost(slot, d))) return;
     ps.cmp.push({ i, d: worldState.day || 0 });
     say(`${d.P.ic} ${d.n} sancağına katıldı!`);
@@ -100,7 +117,7 @@ function cmpTavernHtml(sl, sid) {
   for (const i of here) { const d = npcDef(i); h += row(`${d.P.ic} ${d.n}`, `${d.P.n} · ${'★'.repeat(d.lv)}${'☆'.repeat(3 - d.lv)}`, `<button class="btn xs primary" onclick="npcTalk(${i})">Konuş</button>`); }
   h += `<div class="sec-h">👥 Yoldaşların (${cmpCnt(sl)}/${CMP_MAX}) · günlük ücret ${cmpWage(sl)}🪙</div>`;
   if (!mine.length) h += `<div class="list-row"><small style="opacity:.85">Henüz yanında yoldaş yok. Hanlardaki meslek sahiplerini sancağına katabilirsin.</small></div>`;
-  for (const c of mine) { const d = npcDef(c.i); if (d) h += row(`${d.P.ic} ${d.n}`, cmpEffTxt(d), `<button class="btn xs" onclick="npcTalk(${c.i})">Konuş</button>`); }
+  for (const c of mine) { const d = npcDef(c.i); if (d) h += row(`${d.P.ic} ${d.n}`, cmpEffTxt(d) + (!c.u && !c.s && huyHal(c) ? '<br>' + huyHal(c) : ''), `<button class="btn xs" onclick="npcTalk(${c.i})">Konuş</button>`); }
   const ru = npcRumor(sid);
   if (ru.length) h += `<div class="list-row"><b>🍺 Hancı fısıldıyor</b><div style="font-size:11.5px;margin-top:4px;opacity:.9">${ru.join('<br>')}</div></div>`;
   return h;
@@ -184,7 +201,7 @@ function npcTalk(i) {
       </div><div id="npcOpts" class="npc-opts"></div></div>`;
     document.body.appendChild(m); X_DO.npcModal = npcClose;
   }
-  npcOpenI = i; npcPage = cmpAll(mySlot()).some(c => c.i === i) ? 'mine' : 'hi'; m.classList.remove('hidden'); renderNpc(); npcPortrait(i);
+  npcOpenI = i; { const c = cmpOf(mySlot(), i); npcPage = c ? c.w && !c.u && !c.s ? 'dert' : 'mine' : 'hi'; } m.classList.remove('hidden'); renderNpc(); npcPortrait(i);
 }
 window.npcTalk = npcTalk;
 function npcClose() { npcOpenI = -1; const m = $('npcModal'); if (m) m.classList.add('hidden'); if (venueOpen && !$('venueModal').classList.contains('hidden')) venuePortrait(); }
@@ -193,6 +210,7 @@ function npcPick(p) {
   if (p === 'bye') return npcClose();
   if (p === 'hire') { npcPage = 'wait'; venueDo('hire', String(npcOpenI)); setTimeout(renderNpc, 150); setTimeout(renderNpc, 900); return; }
   if (p === 'gear') return cgOpen(npcOpenI);
+  if (p.startsWith('ch_')) { const act = `ch_${npcOpenI}_${p[3]}`; npcPage = p === 'ch_g' ? 'gone' : 'baris'; if (mode === 'client') send({ t: 'partyAct', act }); else handlePartyManage(0, act); return renderNpc(); } // 1.98.0
   if (p === 'unit') { const i = npcOpenI; if (cmpUnit(i)) { npcClose(); return cuOpen(i); } return cuNew(i); } // 1.83.0
   if (p === 'fire2') { const act = 'cf_' + npcOpenI; if (mode === 'client') send({ t: 'partyAct', act }); else handlePartyManage(0, act); npcPage = 'gone'; }
   else npcPage = p;
@@ -204,26 +222,31 @@ function renderNpc() {
   const d = npcDef(npcOpenI); if (!d) return npcClose();
   const sl = mySlot(), ps = PL(sl), mine = cmpAll(sl).some(c => c.i === d.i), full = cmpCnt(sl) >= CMP_MAX, cost = cmpHireCost(sl, d), wage = CMP_WAGE[d.lv];
   if (npcPage === 'wait' && mine) npcPage = 'joined';
+  const C = cmpOf(sl, d.i), kus = cmpKusOf(sl, d.i), zit = cmpZitOf(sl, d.i), ged = gonulBedel(d); // 1.98.0
   const L = {
-    hi: d.hi, bio: d.bio, bio2: d.bio + ' ' + d.join, job: `${cmpEffTxt(d)} Ustalığım: ${'★'.repeat(d.lv)}${'☆'.repeat(3 - d.lv)}.`,
+    huy: `${huySev(d.i)}${zit ? ' ' + zit[1] : ''}`, baris: 'Peki. Bu konuyu kapatalım, yolumuza bakalım.',
+    dert: C && C.y ? `Konuşmamız gerek, komutan. ${C.y === 'zit' && zit ? zit[1] : YHUY[C.y][3]} ${C.sz ? 'Bana daha önce söz vermiştin; sözün artık yetmez.' : 'Böyle sürerse ben yokum.'}` : '',
+    hi: kus ? 'Seninle yollarımız iyi ayrılmadı. Bir süre yüzünü görmek istemiyorum.' : d.hi, bio: d.bio, bio2: d.bio + ' ' + d.join, job: `${cmpEffTxt(d)} Ustalığım: ${'★'.repeat(d.lv)}${'☆'.repeat(3 - d.lv)}.`,
     offer: `Sancağına katılırım. Şimdi ${cost}🪙 peşin, sonra her gün ${wage}🪙 ücret. Anlaştık mı?`,
     wait: 'Peki… (kese uzatılıyor)', joined: d.join, mine: d.i === STORY_CMP ? d.hi : 'Emrindeyim, komutan. Ne buyurursun?',
-    how: cmpUnit(d.i) ? `Birliğimin başındayım; kendi birliğimde ${cuFxTxt(d)}.` : `${cmpEffTxt(d)} Yolumuz uzun ama gönlüm rahat.`, fire: 'Yollarımızı ayırmak mı istiyorsun? Emin misin?', gone: 'Hakkını helal et. Beni yine hanlarda bulursun.'
+    how: cmpUnit(d.i) ? `Birliğimin başındayım; kendi birliğimde ${cuFxTxt(d)}.` : `${cmpEffTxt(d)} ${C && C.k ? 'Açık konuşayım, canım biraz sıkkın.' : C && cmpHos(C) ? 'Keyfim yerinde; işime daha sıkı sarılıyorum.' : 'Yolumuz uzun ama gönlüm rahat.'}`, fire: 'Yollarımızı ayırmak mı istiyorsun? Emin misin?', gone: 'Hakkını helal et. Beni yine hanlarda bulursun.'
   };
   const btn = (lab, p, cls = 'btn') => `<button class="${cls}" onclick="npcPick('${p}')">${lab}</button>`;
   let o = '';
-  if (npcPage === 'mine' || npcPage === 'how' || npcPage === 'bio2') o = btn('🎒 Teçhizatını ver', 'gear', 'btn info cu-2') + (!cmpUnit(d.i) ? btn('🚩 Kendi birliğini kur', 'unit', cuFormErr(sl, d.i) ? 'btn cu-2' : 'btn info cu-2') : cmpUnit(d.i).dead ? '' : btn('🚩 Birliğini yönet', 'unit', 'btn info cu-2')) + btn('Nasıl gidiyor?', 'how') + (d.i === STORY_CMP ? btn('O geceyi hatırlıyor musun?', 'bio2') : cmpUnit(d.i) ? '' : btn('Yollarımız ayrılsın', 'fire')) + btn('Devam edelim', 'bye', 'btn primary');
+  if (npcPage === 'dert') o = (C && C.sz ? '' : btn(`🤝 Söz ver: “${YHUY[C && C.y || 'zit'][4]}”`, 'ch_s', 'btn primary')) + btn(`🎁 Gönlünü al (${ged}🪙)`, 'ch_a', ps.gold >= ged ? 'btn cu-2' : 'btn cu-2" disabled title="') + btn('👋 İstersen git', 'ch_g', 'btn danger cu-2') + btn('⏳ Sonra konuşalım', 'bye');
+  else if (npcPage === 'mine' || npcPage === 'huy2' || npcPage === 'how' || npcPage === 'bio2') o = btn('🎒 Teçhizatını ver', 'gear', 'btn info cu-2') + (!cmpUnit(d.i) ? btn('🚩 Kendi birliğini kur', 'unit', cuFormErr(sl, d.i) ? 'btn cu-2' : 'btn info cu-2') : cmpUnit(d.i).dead ? '' : btn('🚩 Birliğini yönet', 'unit', 'btn info cu-2')) + btn('Nasıl gidiyor?', 'how', d.i === STORY_CMP ? 'btn' : 'btn cu-2') + (d.i === STORY_CMP ? '' : btn('Neyi seversin, neyi sevmezsin?', 'huy2', 'btn cu-2')) + (d.i === STORY_CMP ? btn('O geceyi hatırlıyor musun?', 'bio2') : cmpUnit(d.i) ? '' : btn('Yollarımız ayrılsın', 'fire', 'btn cu-2')) + btn('Devam edelim', 'bye', d.i === STORY_CMP || cmpUnit(d.i) ? 'btn primary' : 'btn primary cu-2');
   else if (npcPage === 'fire') o = btn('Evet, ayrılalım', 'fire2', 'btn danger') + btn('Hayır, kal', 'mine', 'btn primary');
-  else if (npcPage === 'gone' || npcPage === 'joined') o = btn('Tamam', 'bye', 'btn primary');
+  else if (npcPage === 'gone' || npcPage === 'joined' || npcPage === 'baris') o = btn('Tamam', 'bye', 'btn primary');
   else if (npcPage === 'wait') o = '';
   else {
-    o = btn('Kendinden bahset', 'bio') + btn('Ne iş yaparsın?', 'job');
-    if (npcPage === 'offer') o += full ? `<div style="opacity:.75;font-size:12px">Yanında zaten ${CMP_MAX} yoldaş var.</div>` : btn(`Anlaştık (${cost}🪙)`, 'hire', ps.gold >= cost ? 'btn primary' : 'btn');
-    else o += btn('Sancağıma katılır mısın?', 'offer', 'btn info');
+    o = btn('Kendinden bahset', 'bio', 'btn cu-2') + btn('Ne iş yaparsın?', 'job', 'btn cu-2') + btn('Neyi seversin, neyi sevmezsin?', 'huy', 'btn cu-2');
+    if (kus) o += `<div style="opacity:.75;font-size:12px">Sana kırgın: ${kus} gün daha katılmaz.</div>`;
+    else if (npcPage === 'offer') o += full ? `<div style="opacity:.75;font-size:12px">Yanında zaten ${CMP_MAX} yoldaş var.</div>` : btn(`Anlaştık (${cost}🪙)`, 'hire', ps.gold >= cost ? 'btn primary' : 'btn');
+    else o += btn('Sancağıma katılır mısın?', 'offer', 'btn info cu-2');
     o += btn('Hoşça kal', 'bye');
   }
   $('npcFace').textContent = d.P.ic; $('npcName').textContent = d.n; $('npcWho').textContent = d.n + ':';
   $('npcRole').textContent = `${d.P.n} · ${'★'.repeat(d.lv)}${'☆'.repeat(3 - d.lv)}${mine ? ' · yoldaşın' : ''}`;
-  $('npcSay').textContent = '“' + (L[npcPage] || d.hi) + '”';
+  $('npcSay').textContent = '“' + (L[npcPage === 'huy2' ? 'huy' : npcPage] || d.hi) + '”';
   $('npcOpts').innerHTML = o;
 }

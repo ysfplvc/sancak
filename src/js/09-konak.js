@@ -39,7 +39,7 @@ function beginDefense(slot, s) {
   const gs = capRoster(s.gar || {}, 18);
   const before = units.length;
   spawnRosterUnits(gs, 0, slot, 10, -24, true);
-  for (let i = before; i < units.length; i++) { const u = units[i]; u.gar = 1; u.mor = u.mor0 = 75 + u.tier * 3; u.rout = 0; teamStart[0]++; }
+  for (let i = before; i < units.length; i++) { const u = units[i]; u.gar = 1; pkGar(u, slot); u.mor = u.mor0 = 75 + u.tier * 3; u.rout = 0; teamStart[0]++; }
   placeWallArchers(0);
   assignGroupSlots();
   Object.assign(worldState.activeEncounter, { defend: s.id + 1, garOrig: { ...(s.gar || {}) }, garSpawn: gs });
@@ -440,6 +440,7 @@ function stepWorld(dt) {
     worldState.day = (worldState.day || 0) + 1; // 1.8: takvim
     prisonDay(); // 1.53.0: zindandan kaçış
     esrDay(); // 1.93.0
+    cmpHuyDay(); // 1.98.0
     worldEventsDay(); // 1.54.0: rastgele olaylar ve turnuva
     warsDay(); // 1.94.0: gerginlik, savaş yorgunluğu, kral seferleri (12l)
     realmDay(); // 1.55.0: yasalar, eş, casuslar
@@ -462,7 +463,7 @@ function stepWorld(dt) {
         const V = foodVar(ps), cap = FOOD_CAP[V]; if (ps.morale < cap) ps.morale = Math.min(cap, ps.morale + (V >= 4 ? 2 : 1)); // 1.75.0: yemek çeşidi morali yükseltir
       } else {
         ps.food = 0;
-        ps.morale = Math.max(10, ps.morale - 6);
+        ps.morale = Math.max(10, ps.morale + pkMor(p.slot, -6));
         ev(['k', `⚠️ ${names[p.slot]}: erzak bitti! Askerlerin morali düşüyor!`]);
       }
     }
@@ -481,10 +482,10 @@ function stepWorld(dt) {
         const pay = Math.floor(ps.wacc) + (ps.debt || 0); ps.wacc -= Math.floor(ps.wacc);
         if (ps.gold >= pay) { ps.gold -= pay; if (ps.owe) ev(['k', `💰 ${names[p.slot]}: birikmiş maaşlar ödendi.`]); ps.debt = 0; ps.owe = 0; }
         else if ((ps.owe || 0) < WAGE_GRACE) { // 1.58.0: 3 gün tolerans — borç birikir, asker henüz kaçmaz
-          ps.debt = pay - ps.gold; ps.gold = 0; ps.owe = (ps.owe || 0) + 1; ps.morale = Math.max(10, ps.morale - 1);
+          ps.debt = pay - ps.gold; ps.gold = 0; ps.owe = (ps.owe || 0) + 1; ps.morale = Math.max(10, ps.morale + pkMor(p.slot, -1)); cmpMood(p.slot, 'maas');
           ev(['k', `💸 ${names[p.slot]}: maaş ödenemedi (borç ${ps.debt}🪙). ${WAGE_GRACE - ps.owe + 1} gün içinde ödenmezse askerler kaçmaya başlar!`]);
         } else {
-          ps.debt = Math.min(pay - ps.gold, 9999); ps.gold = 0; ps.owe++; ps.morale = Math.max(10, ps.morale - 4);
+          ps.debt = Math.min(pay - ps.gold, 9999); ps.gold = 0; ps.owe++; ps.morale = Math.max(10, ps.morale + pkMor(p.slot, -4)); cmpMood(p.slot, 'maas');
           const ks = ALL_TROOP_KEYS.filter(k => p.roster[k] > 0);
           if (ks.length && Math.random() < 0.5) { const k = ks[Math.floor(Math.random() * ks.length)]; p.roster[k]--; ev(['k', `💸 ${names[p.slot]}: maaş ödenemedi, bir ${TROOP_TYPES[k].name} birliği terk etti!`]); }
           else ev(['k', `💸 ${names[p.slot]}: askerlerin maaşı ödenemiyor! Moral düşüyor.`]);
@@ -541,7 +542,7 @@ function stepWorld(dt) {
     if (d <= 0.35 && !p.fol) tryEnterSettlement(p);
     if (d > 0.35) {
       // 1.4: yenilgiden/çekilmeden sonra kısa süre iki kat hızlı kaçış
-      const sp = partyBaseSpd(p) * loadSpdMul(p.slot) * moraleSpdOf(moraleOf(p.slot)) * terrainSpeed(p.x, p.z) * (p.boost > 0 ? 2 : 1); // 1.58.0: en yavaş askere göre
+      const sp = partyBaseSpd(p) * loadSpdMul(p.slot) * moraleSpdOf(moraleOf(p.slot)) * yolMul(p) * (p.boost > 0 ? 2 : 1); // 1.58.0: en yavaş askere göre
       // 1.21: ırmağın karşısına köprüden ya da sığ geçitten dolaşarak gider
       const [wx, wz] = navTarget(p, p.tx, p.tz, dt), ox = p.x, oz = p.z;
       navStep(p, wx, wz, sp * dt);

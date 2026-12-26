@@ -16,7 +16,7 @@ const invCap = slot => Math.min(INV_TOP, INV_BASE + Math.max(1, PL(slot).lvl || 
 function loadCap(slot) {
   const p = worldState.parties[slot]; let c = LOAD_BASE;
   if (p && p.roster) for (const k of ALL_TROOP_KEYS) c += (p.roster[k] || 0) * (TROOP_TYPES[k].branch === 'cav' ? LOAD_CAV : LOAD_FOOT);
-  return c;
+  return pk(slot, 'ambar') ? Math.round(c * 1.25) : c;
 }
 const foodLoad = ps => Math.ceil((ps.food || 0) / FOOD_PER_LOAD);
 const loadUsed = slot => { const ps = PL(slot); return foodLoad(ps) + goodsTotal(ps); };
@@ -46,7 +46,7 @@ function foodsOf(ps) {
 const foodVar = ps => { const f = foodsOf(ps); return FOODS.filter(F => f[F.k] > 0).length; };
 const foodCapOf = ps => FOOD_CAP[foodVar(ps)];
 const foodPrice = (slot, s, F, n) => priceOf(slot, F.p * n * foodMulAt(s) * (s.type === 'village' ? F.v : F.t) * (1 - 0.08 * yapiLv(s, 'degirmen'))); // 1.96.0: değirmen
-const foodSell = (s, F, n) => Math.max(1, Math.floor(F.p * n * foodMulAt(s) * (s.type === 'village' ? F.v : F.t) * 0.5));
+const foodSell = (s, F, n, sl) => Math.max(1, Math.floor(F.p * n * foodMulAt(s) * (s.type === 'village' ? F.v : F.t) * 0.5 * sellMul(sl)));
 // Pazardan yiyecek al ya da sat (yerleşke ekranı ve gezintideki pazar ortak)
 function tradeFood(slot, s, k, n, buy, say) {
   const ps = PL(slot), F = FOODS.find(x => x.k === k); n = Math.min(100, Math.floor(n)); if (!F || !(n > 0)) return;
@@ -58,7 +58,7 @@ function tradeFood(slot, s, k, n, buy, say) {
     ps.gold -= c; ps.food = (ps.food || 0) + n; f[k] += n; say(`${F.ic} +${n} ${F.n} alındı (−${c}🪙).`);
   } else {
     if (f[k] < n) return say(`${F.ic} Elinde o kadar ${F.n.toLowerCase()} yok.`);
-    const c = foodSell(s, F, n); ps.gold += c; ps.food -= n; f[k] -= n; say(`${F.ic} ${n} ${F.n} satıldı (+${c}🪙).`);
+    const c = foodSell(s, F, n, slot); ps.gold += c; ps.food -= n; f[k] -= n; say(`${F.ic} ${n} ${F.n} satıldı (+${c}🪙).`);
   }
   lastRenderedSettleKey = '';
 }

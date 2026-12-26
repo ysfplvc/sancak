@@ -294,7 +294,7 @@ function renderVenue() {
     if (st) { // 1.75.0: beş yiyecek (yerleşke ekranındaki pazarla aynı fiyatlar)
       const f = foodsOf(ps), rm = foodRoom(sl);
       h += `<div class="sec-h">Yiyecek</div><div class="tp-note" style="margin:0 0 4px">${foodVarTxt(ps)}.</div>`;
-      for (const F of FOODS) h += row(`${F.ic} ${F.n} (${f[F.k]})`, '', `<span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">` + [5, 20].map(n => { const c = foodPrice(sl, st, F, n); return bt(`+${n} (${c}🪙)`, 'fb', `${F.k}:${n}`, 'btn xs primary', rm < n || ps.gold < c); }).join('') + bt(`−5 (+${foodSell(st, F, 5)}🪙)`, 'fs', F.k + ':5', 'btn xs', f[F.k] < 5) + '</span>');
+      for (const F of FOODS) h += row(`${F.ic} ${F.n} (${f[F.k]})`, '', `<span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">` + [5, 20].map(n => { const c = foodPrice(sl, st, F, n); return bt(`+${n} (${c}🪙)`, 'fb', `${F.k}:${n}`, 'btn xs primary', rm < n || ps.gold < c); }).join('') + bt(`−5 (+${foodSell(st, F, 5, sl)}🪙)`, 'fs', F.k + ':5', 'btn xs', f[F.k] < 5) + '</span>');
     }
     h += row('🐎 At tüccarı (+1 Acemi Atlı)', 'Pazardaki at tüccarından binekli nefer kirala.', bt(`Kirala (${priceOf(sl, 65)}🪙)`, 'cav', 1, 'btn xs'));
     if (st && st.type === 'city' && canEnter(sl, st) && !st.bs) {
@@ -631,7 +631,7 @@ function syncSurvivingRoster(party, ownerSlot) {
   if (saved) ev(['k', `⚕️ Hekim ${saved} yaralı askeri kurtardı.`]);
   // Asker türü XP havuzu: sağ kalanlar kendi kazandıklarını korur, tamamen yok olan türün havuzu sıfırlanır
   party.txp = party.txp || {};
-  const earned = bxp.troop[ownerSlot] || {}, xm = 1 + cmpB(ownerSlot, 'asker'); // 1.48.0: kıdemli asker yoldaş
+  const earned = bxp.troop[ownerSlot] || {}, xm = 1 + cmpB(ownerSlot, 'asker') + (pk(ownerSlot, 'talim') ? 0.4 : 0); // 1.48.0: kıdemli asker yoldaş
   for (const k of ALL_TROOP_KEYS) {
     if (!nextRoster[k]) { delete party.txp[k]; continue; }
     party.txp[k] = Math.round((party.txp[k] || 0) + (earned[k] || 0) * xm);

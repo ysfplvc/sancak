@@ -98,7 +98,7 @@ function addPlayer(slot, isSiege) {
     armor: 6 + Math.floor(lv / 2) + eqv(slot, 'a', 'ar'), player: slot, owner: slot, troopKey: 'inf5', role: 'inf', tier: 5
   });
   const eq = PL(slot).eq || {};
-  u.ammo = eq.b ? ARROWS_PLAYER : 0; // 1.76.0: yay yoksa ok da yok
+  u.ammo = eq.b ? ARROWS_PLAYER + (pk(slot, 'sadak') ? 10 : 0) : 0; u.sta = staMax(u); // 1.76.0: yay yoksa ok da yok
   // 1.10: seçilen yakın dövüş silahı
   const wsel = wselOf(slot);
   u.wk = wsel; u.eqSh = wsel !== 'w2' && eq.k ? 1 : 0; u.shOff = 0; shSync(u); u.spear = wsel === 'sp' ? 1 : 0; // 1.80.0: savaş her zaman kalkanla başlar
@@ -106,7 +106,7 @@ function addPlayer(slot, isSiege) {
   if (!isSiege) {
     const [ht, hhp] = HORSE_EQ[eq.h] || [1, 140];
     const h = { id: nextId++, x: u.x, z: u.z, yaw: 0, speed: 0, rider: u.id, ci: slot ? 2 : 0, team: 0, owner: slot, tier: ht, hp: hhp, dead: 0 };
-    horses.push(h); u.mounted = 1; u.horse = h.id;
+    horses.push(h); u.mounted = 1; u.horse = h.id; u.myH = h.id;
   }
   return u;
 }
