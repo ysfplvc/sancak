@@ -1,17 +1,21 @@
 // ---------- 1.99.0: DİVAN — TALEPLER, OYLAMA VE TOPRAKSIZ LORDA MAAŞ ----------
-// Her krallığın kralı 60 günde bir lordlarını toplar; gündemde en çok üç madde olur, her maddede iki ya da üç seçenek vardır.
+// Her krallığın kralı ilkbaharda ve sonbaharda birer kez lordlarını toplar (1.99.1); gündemde en çok üç madde olur, her maddede iki ya da üç seçenek vardır.
 //   W.dvn : { n: [krallık → sonraki divan günü], s: [krallık → açık divan], sk: oyuncunun üst üste atladığı divan,
 //             tx: [krallık → vergi 0 düşük / 1 olağan / 2 ağır], tg: [krallık → divanın seçtiği sefer hedefi], lg: { krallık: [son kararlar] } }
 //   açık divan { k, d, end, ph: 'sec' (kral oyuncu gündemi seçiyor) | 'oy' | 'son', rq: [talepler], it: [maddeler] }
 //   madde { ty: sav|bar|ver|top|sef|taz, o|v|sid|c|L, by: isteyen (lord kimliği, 1000 + oyuncu, -1 kral), vt: [[lord, seçenek, ağırlık]], pv: [oyuncu → [seçenek, ek oy]], kp: kralın gönlü, r: { d, w, ov, tx } }
 //   ps.dvT : krala iletilen talep { a: kod, d: varış günü, st: 0 yolda | 1 gündemde | 2 geri çevrildi, m }
 //   L.taz : topraksız lordun maaşı (0 yok · 1 / 2 ödeyen oyuncu · 9 kendi kralı), L.tzx: ödenemeyen gün
-const DVN_DAYS = 60, DVN_WARN = 12, DVN_OPEN = 12, DVN_MAX = 3, DVN_HOLD = 12;
+const DVN_WARN = 8, DVN_OPEN = 8, DVN_MAX = 3, DVN_HOLD = 12;
 const DVN_INF = [[0, 0], [10, 2], [25, 4], [50, 7]]; // harcanan nüfuz → ek oy
 const TAZ_DAY = 3, TAZ_CUT = 12;
 const FIEF_TAX = [1.15, 1, 0.85], KING_TAX = [0.1, BEY_TAX, 0.3];
+// Sıradaki divan günü: d gününden sonraki ilk ilkbahar ya da sonbahar; her krallık mevsimin başka gününde toplanır
+const dvnNext = (k, d) => { const P = SEASON_DAYS * 2, o = 3 + k * 2; return o + P * Math.max(0, Math.floor((d - o) / P) + 1); };
+const dvnLater = (k, d) => seasonIdx(d + 5) % 2 ? dvnNext(k, d) : d + 5; // bugün toplanamadı: mevsim bitmeden yeniden dene
+const dvnSea = d => ['ilkbahar', 'yaz', 'sonbahar', 'kış'][seasonIdx(d)];
 function dvnInit(W = worldState) {
-  if (!W.dvn || !Array.isArray(W.dvn.n)) W.dvn = { n: kArr(0), s: kArr(0), sk: 0, tx: kArr(1), tg: kArr(-1), lg: {} };
+  if (!W.dvn || !Array.isArray(W.dvn.n)) W.dvn = { v: 2, n: kArr(0), s: kArr(0), sk: 0, tx: kArr(1), tg: kArr(-1), lg: {} };
   return W.dvn;
 }
 const kingTax = k => k > 0 ? KING_TAX[dvnInit().tx[k]] ?? BEY_TAX : BEY_TAX; // lordların krala verdiği pay
@@ -161,7 +165,7 @@ function dvnApply(k, it, i, ks) {
   }
   const L = lordById(it.L); if (i) return `${L.n} için maaş bağlanmadı.`;
   L.taz = k ? 9 : ks + 1; L.tzx = 0; if (it.by >= 1000) addRel(it.by - 1000, L.id, 8);
-  return `${L.n} artık ayda ${TAZ_DAY * 30}🪙 maaş alacak.`;
+  return `${L.n} artık mevsimde ${TAZ_DAY * SEASON_DAYS}🪙 maaş alacak.`;
 }
 // Kral oyuncu: seferi destekleyen lordlar bedelsiz orduya katılır
 function dvnArmy(ks, it, i, s) {
@@ -192,10 +196,10 @@ function dvnDecide(S, it, ch) {
 }
 // ---- Divanın toplanması ----
 function dvnOpen(k) {
-  const W = worldState, D = dvnInit(), d = W.day || 0, ks = dvnKing(k), mem = dvnMem(k); D.n[k] = d + DVN_DAYS;
+  const W = worldState, D = dvnInit(), d = W.day || 0, ks = dvnKing(k), mem = dvnMem(k); D.n[k] = dvnNext(k, d);
   if (!k) {
-    if (PL(ks).captive > 0) { D.n[0] = d + 10; return 0; }
-    const rq = dvnWishes(0, 6); if (!rq.length) { D.n[0] = d + 15; return 0; }
+    if (PL(ks).captive > 0) { D.n[0] = dvnLater(0, d); return 0; }
+    const rq = dvnWishes(0, 6); if (!rq.length) { D.n[0] = dvnLater(0, d); return 0; }
     D.s[0] = { k: 0, d, end: d + DVN_OPEN, ph: 'sec', rq, it: [] };
     dvnCall(ks, D.s[0]); return 1;
   }
@@ -223,11 +227,12 @@ function dvnSkip(S) { // kral divanı toplamadı
 }
 function dvnDay() { // her gün (ev sahibinde)
   const W = worldState, D = dvnInit(), d = W.day || 0; sefInit(); tazDay();
+  if (D.v !== 2) { D.v = 2; for (const k of [0, ...AI_KS]) if (D.n[k]) D.n[k] = dvnNext(k, d + DVN_WARN); } // 1.99.0 kaydı: 60 günlük takvimden mevsimlere
   for (const sl of activeSlots()) { const ps = PL(sl), T = ps.dvT; if (T && !ps.sworn) ps.dvT = 0; else if (T && !T.st && d >= T.d) dvnAnswer(sl, T); }
   for (const k of [0, ...AI_KS]) {
     const S = D.s[k], live = k ? kAlive(k) : dvnKing(0) >= 0;
     if (!live) { D.s[k] = 0; if (!k) D.n[0] = 0; continue; }
-    if (!D.n[k]) { D.n[k] = d + (k ? dvnMem(k).length ? 14 : 8 + Math.floor(Math.random() * 45) : 20); continue; }
+    if (!D.n[k]) { D.n[k] = dvnNext(k, d + DVN_WARN); continue; }
     if (S) {
       if (S.ph === 'oy') dvnStep(S);
       if (d >= S.end) {
@@ -236,7 +241,7 @@ function dvnDay() { // her gün (ev sahibinde)
       }
       continue;
     }
-    if (k && D.n[k] - d === DVN_WARN) for (const sl of dvnMem(k)) if (!PL(sl).dvT) ev(['k', `🏛️ ${names[sl]}: ${KINGS[k].n} ${DVN_WARN} gün sonra divanı toplayacak. O güne dek krala bir talep iletebilirsin.`]);
+    if (k && D.n[k] - d === DVN_WARN) for (const sl of dvnMem(k)) if (!PL(sl).dvT) ev(['k', `🏛️ ${names[sl]}: ${KINGS[k].n} ${DVN_WARN} gün sonra ${dvnSea(D.n[k])} divanını toplayacak. O güne dek krala bir talep iletebilirsin.`]);
     if (d >= D.n[k]) dvnOpen(k);
   }
 }
@@ -332,7 +337,7 @@ const tazCost = sl => tazWho(sl).length * TAZ_DAY;
 const tazOk = (sl, L) => !!L && !!worldState.realm && !PL(sl).sworn && dvnTazOk(0, L);
 function tazSet(slot, L, on, say = m => ev(['k', m])) {
   if (!L || L.k !== 0 || PL(slot).sworn) return;
-  if (on) { if (!tazOk(slot, L)) return; if (PL(slot).gold < TAZ_DAY * 5) return say(`${L.n}: “Kesen boşken verilen söze güvenemem.”`); L.taz = slot + 1; L.tzx = 0; return say(`${L.n}: “Bu bana yeter, şimdilik. Ama gözüm hep toprakta olacak.” (ayda ${TAZ_DAY * 30}🪙)`); }
+  if (on) { if (!tazOk(slot, L)) return; if (PL(slot).gold < TAZ_DAY * 5) return say(`${L.n}: “Kesen boşken verilen söze güvenemem.”`); L.taz = slot + 1; L.tzx = 0; return say(`${L.n}: “Bu bana yeter, şimdilik. Ama gözüm hep toprakta olacak.” (mevsimde ${TAZ_DAY * SEASON_DAYS}🪙)`); }
   if (!L.taz) return; tazCut(L); say(`${L.n}: “Demek sözün buraya kadarmış!” (ilişki −${TAZ_CUT})`);
 }
 function tazCut(L) { L.taz = 0; L.tzx = 0; dvnGone(0, L, -TAZ_CUT); }

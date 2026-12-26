@@ -118,7 +118,7 @@ document.addEventListener('click', e => {
   if (b.dataset.divask !== undefined) return openDivan(+b.dataset.divask, 1);
   const L = lordById(+b.dataset.maas); if (!L) return; const son = () => setTimeout(renderRealm, 200);
   if (L.taz) return onay(`${L.n} maaşını kaybederse eskisinden çok kızar.`, () => { dvnDo(`z_${L.id}_0`); son(); }, { t: '🪙 Maaş kesilsin mi?', y: 'Kes', d: 1 });
-  if (!tazOk(ms, L)) return; onay(`${L.n} ayda ${TAZ_DAY * 30}🪙 maaş alır. Küskünlüğü durur ama geçmez. Toprak verirsen maaş biter.`, () => { dvnDo(`z_${L.id}_1`); son(); }, { t: '🪙 Maaş bağla', y: 'Bağla' });
+  if (!tazOk(ms, L)) return; onay(`${L.n} mevsimde ${TAZ_DAY * SEASON_DAYS}🪙 maaş alır. Küskünlüğü durur ama geçmez. Toprak verirsen maaş biter.`, () => { dvnDo(`z_${L.id}_1`); son(); }, { t: '🪙 Maaş bağla', y: 'Bağla' });
 });
 // ---- Ulak: divan çağrısı ----
 function dvnView(ms, o) {
@@ -137,7 +137,7 @@ function dvnHtml(ms) {
   const W = worldState, ps = PL(ms), k = dvnMyK(ms), D = W.dvn; if (k < 0 || !D || !D.n) return ''; const d = W.day || 0, S = dvnSes(k), king = dvnKing(k) === ms, L = [], few = !k && dvnLords(0).length < 2;
   let h = '<div class="sec-h">🏛️ Divan</div><div class="list-row">';
   if (S && S.ph !== 'son') h += `<div class="rh"><b>${S.ph === 'sec' ? 'Lordların talepleri seni bekliyor' : 'Divan toplandı'}</b><button class="btn xs primary" data-divan="${k}">🏛️ Divana git</button></div>`;
-  else h += few ? '<small>Divan için en az iki lordun olmalı.</small>' : `<div class="rh"><b>Sonraki divan: ${D.n[k] ? Math.max(1, D.n[k] - d) + ' gün sonra' : 'yakında'}</b>${S ? `<button class="btn xs" data-divan="${k}">Kararları gör</button>` : ''}</div>`;
+  else h += few ? '<small>Divan için en az iki lordun olmalı.</small>' : `<div class="rh"><b>Sonraki divan: ${D.n[k] ? `${dateText(D.n[k]).split(',')[0]} (${Math.max(1, D.n[k] - d)} gün sonra)` : 'yakında'}</b>${S ? `<button class="btn xs" data-divan="${k}">Kararları gör</button>` : ''}</div>`;
   if (k) {
     const T = ps.dvT, q = T && dvnParse(k, ms, T.a); h += `<div class="rh" style="margin-top:6px"><small>${T && q ? `Talebin: ${dvnQ(k, q)} ${T.st === 1 ? '<b style="color:var(--green)">Gündemde</b>' : T.st === 2 ? '<b style="color:var(--kir)">Geri çevrildi</b>' : '<b>Haberci yolda</b>'}` : 'Divan başına krala bir talep iletebilirsin.'}</small><button class="btn xs" data-divask="${k}">Talep ilet</button></div>`;
     h += `<small style="display:block;margin-top:6px">💰 ${LAWS.tax.o[D.tx[k]][0]}: tımarların ${['%15 fazla', 'olağan', '%15 az'][D.tx[k]]} gelir verir.</small>`;
@@ -145,6 +145,6 @@ function dvnHtml(ms) {
   const lg = (D.lg || {})[k] || []; if (lg.length) h += `<small style="display:block;margin-top:6px"><b>Son kararlar</b><br>${lg.slice().reverse().join('<br>')}</small>`;
   h += '</div>';
   if (king) for (const o of realmLords()) if (!estOf(o).length && o.npc === undefined && !o.pr) L.push(o);
-  if (L.length) h += '<div class="sec-h">🪙 Topraksız lordlar</div>' + L.map(o => { const r = lrel(ms, o.id); return `<div class="list-row"><div class="rh"><b>🛡️ ${o.n}</b><button class="btn xs${o.taz ? '' : ' primary'}" data-maas="${o.id}">${o.taz ? 'Maaşı kes' : 'Maaş bağla'}</button></div><small>İlişki ${r > 0 ? '+' : ''}${r} · ${o.taz ? `ayda ${TAZ_DAY * 30}🪙 alıyor, küskünlüğü artmıyor` : 'toprağı yok, yavaş yavaş küsüyor'}</small></div>`; }).join('');
+  if (L.length) h += '<div class="sec-h">🪙 Topraksız lordlar</div>' + L.map(o => { const r = lrel(ms, o.id); return `<div class="list-row"><div class="rh"><b>🛡️ ${o.n}</b><button class="btn xs${o.taz ? '' : ' primary'}" data-maas="${o.id}">${o.taz ? 'Maaşı kes' : 'Maaş bağla'}</button></div><small>İlişki ${r > 0 ? '+' : ''}${r} · ${o.taz ? `mevsimde ${TAZ_DAY * SEASON_DAYS}🪙 alıyor, küskünlüğü artmıyor` : 'toprağı yok, yavaş yavaş küsüyor'}</small></div>`; }).join('');
   return h;
 }

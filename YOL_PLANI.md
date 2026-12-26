@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 26 Aralık 2026 · Şu anki sürüm: 1.99.0 (yayındaki: 1.92.0) · 1.87–1.91 planı tamamlandı*
+*Son güncelleme: 26 Aralık 2026 · Şu anki sürüm: 1.99.1 (yayındaki: 1.92.0) · 1.87–1.91 planı tamamlandı*
 
 ## Temel kararlar
 
@@ -23,7 +23,7 @@ Ayrıntı: `rapor/plan-1.93-2.1.html`. Numaralar öneri raporundaki maddeler.
 - ✅ **1.96.0 Toprağın Beyi** (6, 11, 8): Yerleşke yapıları, Subaşı, Köy davaları
 - ✅ **1.97.0 Yollar ve İşler** (9, 7): Yeni görev türleri, Yeşilova’yı yeniden kurmak
 - ✅ **1.98.0 Komutanın Yolu** (17, 19): Yetenek dalları, Yoldaş huyları ve 30 yoldaş
-- ✅ **1.99.0 Divan** (14, 13): Divan ve oylama, Topraksız lorda tazminat
+- ✅ **1.99.0 Divan** (14, 13): Divan ve oylama, Topraksız lorda tazminat (1.99.1: divan yılda iki kez, ilkbahar ve sonbaharda)
 - ⬜ **2.0.0 Salon ve Ziyafet** (15): Salon, Ziyafet
 - ⬜ **2.1.0 Taht İddiacıları** (16): İddiacılar, Sonuçlar
 - Çıkarıldı: gizli giriş ve zindandan kaçırma (belki sonra), zar oyunu, hazinedar ve vezir.

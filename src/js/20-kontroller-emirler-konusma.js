@@ -551,7 +551,7 @@ function renderTalk() {
         for (const x of tg) btn.push([`🏰 Kuşat: ${x.name}`, 'sg:' + x.id, false, '', L.st === 'siege' && L.tgt === x.id ? { no: '“Zaten orayı kuşatıyorum, hükümdarım.”' } : null]);
       }
       if (own && L.taz) btn.push(['🪙 Maaşını kes', 'tz0', false, '', { q: '“Verdiğin sözü geri mi alıyorsun? Bunu unutmam.”', y: '🪙 Maaşı kes' }]); // 1.99.0
-      else if (tazOk(ms, L)) btn.push(['🪙 Maaş bağla', 'tz1', false, '', { q: `“Toprağım yok, hükümdarım. Ayda ${TAZ_DAY * 30} dinar verirsen beklerim. Ama unutma: maaş toprağın yerini tutmaz.”`, y: '🪙 Kabul et' }]);
+      else if (tazOk(ms, L)) btn.push(['🪙 Maaş bağla', 'tz1', false, '', { q: `“Toprağım yok, hükümdarım. Mevsimde ${TAZ_DAY * SEASON_DAYS} dinar verirsen beklerim. Ama unutma: maaş toprağın yerini tutmaz.”`, y: '🪙 Kabul et' }]);
       if (own && worldState.realm && !ps.sworn) btn.push(L.npc !== undefined ? ['🔁 Beylikten al', 'dism', false, '', dismissErr(L) ? { no: dismissErr(L) } : null] : ['🚪 Krallıktan at', 'expel', false, 'btn danger', expelErr(L) ? { no: expelErr(L) } : null]); // 1.81.0
       if (!own && !liege) btn.push(['⚔️ Saldır', 'attack', false, 'btn danger']);
     } else if (sur) { // 1.89.0: surların ardındaki lorddan ancak teslim istenir

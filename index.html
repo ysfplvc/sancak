@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.99.0">
-<title>Sancak v1.99.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.99.1">
+<title>Sancak v1.99.1 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1618,7 +1618,7 @@ setTimeout(function () {
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.99.0';
+const VERSION = '1.99.1';
 // 1.63.0: geliştirici kilidi. Harita ve avlu düzenleyicileri ile test modu yalnız geliştiricinin tarayıcısında açılır.
 // Gizli bağlantıyla (?gelistirici=...) bir kez açılır (25); kodda anahtarın kendisi yok, yalnız SHA-256 özeti var.
 const DEV_HASH = '2b4587c5f232e9c3be3f4f4c3f1646b17037aec2f8cbb04b737731d64b2840d3';
@@ -16136,19 +16136,23 @@ const huyHal = c => c.i === STORY_CMP || !CMP_HUY[c.i] ? '' : c.w ? '<span class
 // Görevler ekranında bekleyen yoldaş
 const huyQuest = ms => cmpList(ms).filter(c => c.w).map(c => { const D = npcDef(c.i); return ['h' + c.i, `💬 ${D.n} seninle konuşmak istiyor`, `Sana üç kez kırıldı. Kalan süre: ${Math.max(1, c.w - (worldState.day || 0))} gün; konuşmazsan ayrılır.<br><button class="btn xs primary" style="margin-top:6px" onclick="npcTalk(${c.i})">💬 Konuş</button>`]; });
 // ---------- 1.99.0: DİVAN — TALEPLER, OYLAMA VE TOPRAKSIZ LORDA MAAŞ ----------
-// Her krallığın kralı 60 günde bir lordlarını toplar; gündemde en çok üç madde olur, her maddede iki ya da üç seçenek vardır.
+// Her krallığın kralı ilkbaharda ve sonbaharda birer kez lordlarını toplar (1.99.1); gündemde en çok üç madde olur, her maddede iki ya da üç seçenek vardır.
 //   W.dvn : { n: [krallık → sonraki divan günü], s: [krallık → açık divan], sk: oyuncunun üst üste atladığı divan,
 //             tx: [krallık → vergi 0 düşük / 1 olağan / 2 ağır], tg: [krallık → divanın seçtiği sefer hedefi], lg: { krallık: [son kararlar] } }
 //   açık divan { k, d, end, ph: 'sec' (kral oyuncu gündemi seçiyor) | 'oy' | 'son', rq: [talepler], it: [maddeler] }
 //   madde { ty: sav|bar|ver|top|sef|taz, o|v|sid|c|L, by: isteyen (lord kimliği, 1000 + oyuncu, -1 kral), vt: [[lord, seçenek, ağırlık]], pv: [oyuncu → [seçenek, ek oy]], kp: kralın gönlü, r: { d, w, ov, tx } }
 //   ps.dvT : krala iletilen talep { a: kod, d: varış günü, st: 0 yolda | 1 gündemde | 2 geri çevrildi, m }
 //   L.taz : topraksız lordun maaşı (0 yok · 1 / 2 ödeyen oyuncu · 9 kendi kralı), L.tzx: ödenemeyen gün
-const DVN_DAYS = 60, DVN_WARN = 12, DVN_OPEN = 12, DVN_MAX = 3, DVN_HOLD = 12;
+const DVN_WARN = 8, DVN_OPEN = 8, DVN_MAX = 3, DVN_HOLD = 12;
 const DVN_INF = [[0, 0], [10, 2], [25, 4], [50, 7]]; // harcanan nüfuz → ek oy
 const TAZ_DAY = 3, TAZ_CUT = 12;
 const FIEF_TAX = [1.15, 1, 0.85], KING_TAX = [0.1, BEY_TAX, 0.3];
+// Sıradaki divan günü: d gününden sonraki ilk ilkbahar ya da sonbahar; her krallık mevsimin başka gününde toplanır
+const dvnNext = (k, d) => { const P = SEASON_DAYS * 2, o = 3 + k * 2; return o + P * Math.max(0, Math.floor((d - o) / P) + 1); };
+const dvnLater = (k, d) => seasonIdx(d + 5) % 2 ? dvnNext(k, d) : d + 5; // bugün toplanamadı: mevsim bitmeden yeniden dene
+const dvnSea = d => ['ilkbahar', 'yaz', 'sonbahar', 'kış'][seasonIdx(d)];
 function dvnInit(W = worldState) {
-  if (!W.dvn || !Array.isArray(W.dvn.n)) W.dvn = { n: kArr(0), s: kArr(0), sk: 0, tx: kArr(1), tg: kArr(-1), lg: {} };
+  if (!W.dvn || !Array.isArray(W.dvn.n)) W.dvn = { v: 2, n: kArr(0), s: kArr(0), sk: 0, tx: kArr(1), tg: kArr(-1), lg: {} };
   return W.dvn;
 }
 const kingTax = k => k > 0 ? KING_TAX[dvnInit().tx[k]] ?? BEY_TAX : BEY_TAX; // lordların krala verdiği pay
@@ -16298,7 +16302,7 @@ function dvnApply(k, it, i, ks) {
   }
   const L = lordById(it.L); if (i) return `${L.n} için maaş bağlanmadı.`;
   L.taz = k ? 9 : ks + 1; L.tzx = 0; if (it.by >= 1000) addRel(it.by - 1000, L.id, 8);
-  return `${L.n} artık ayda ${TAZ_DAY * 30}🪙 maaş alacak.`;
+  return `${L.n} artık mevsimde ${TAZ_DAY * SEASON_DAYS}🪙 maaş alacak.`;
 }
 // Kral oyuncu: seferi destekleyen lordlar bedelsiz orduya katılır
 function dvnArmy(ks, it, i, s) {
@@ -16329,10 +16333,10 @@ function dvnDecide(S, it, ch) {
 }
 // ---- Divanın toplanması ----
 function dvnOpen(k) {
-  const W = worldState, D = dvnInit(), d = W.day || 0, ks = dvnKing(k), mem = dvnMem(k); D.n[k] = d + DVN_DAYS;
+  const W = worldState, D = dvnInit(), d = W.day || 0, ks = dvnKing(k), mem = dvnMem(k); D.n[k] = dvnNext(k, d);
   if (!k) {
-    if (PL(ks).captive > 0) { D.n[0] = d + 10; return 0; }
-    const rq = dvnWishes(0, 6); if (!rq.length) { D.n[0] = d + 15; return 0; }
+    if (PL(ks).captive > 0) { D.n[0] = dvnLater(0, d); return 0; }
+    const rq = dvnWishes(0, 6); if (!rq.length) { D.n[0] = dvnLater(0, d); return 0; }
     D.s[0] = { k: 0, d, end: d + DVN_OPEN, ph: 'sec', rq, it: [] };
     dvnCall(ks, D.s[0]); return 1;
   }
@@ -16360,11 +16364,12 @@ function dvnSkip(S) { // kral divanı toplamadı
 }
 function dvnDay() { // her gün (ev sahibinde)
   const W = worldState, D = dvnInit(), d = W.day || 0; sefInit(); tazDay();
+  if (D.v !== 2) { D.v = 2; for (const k of [0, ...AI_KS]) if (D.n[k]) D.n[k] = dvnNext(k, d + DVN_WARN); } // 1.99.0 kaydı: 60 günlük takvimden mevsimlere
   for (const sl of activeSlots()) { const ps = PL(sl), T = ps.dvT; if (T && !ps.sworn) ps.dvT = 0; else if (T && !T.st && d >= T.d) dvnAnswer(sl, T); }
   for (const k of [0, ...AI_KS]) {
     const S = D.s[k], live = k ? kAlive(k) : dvnKing(0) >= 0;
     if (!live) { D.s[k] = 0; if (!k) D.n[0] = 0; continue; }
-    if (!D.n[k]) { D.n[k] = d + (k ? dvnMem(k).length ? 14 : 8 + Math.floor(Math.random() * 45) : 20); continue; }
+    if (!D.n[k]) { D.n[k] = dvnNext(k, d + DVN_WARN); continue; }
     if (S) {
       if (S.ph === 'oy') dvnStep(S);
       if (d >= S.end) {
@@ -16373,7 +16378,7 @@ function dvnDay() { // her gün (ev sahibinde)
       }
       continue;
     }
-    if (k && D.n[k] - d === DVN_WARN) for (const sl of dvnMem(k)) if (!PL(sl).dvT) ev(['k', `🏛 ${names[sl]}: ${KINGS[k].n} ${DVN_WARN} gün sonra divanı toplayacak. O güne dek krala bir talep iletebilirsin.`]);
+    if (k && D.n[k] - d === DVN_WARN) for (const sl of dvnMem(k)) if (!PL(sl).dvT) ev(['k', `🏛 ${names[sl]}: ${KINGS[k].n} ${DVN_WARN} gün sonra ${dvnSea(D.n[k])} divanını toplayacak. O güne dek krala bir talep iletebilirsin.`]);
     if (d >= D.n[k]) dvnOpen(k);
   }
 }
@@ -16469,7 +16474,7 @@ const tazCost = sl => tazWho(sl).length * TAZ_DAY;
 const tazOk = (sl, L) => !!L && !!worldState.realm && !PL(sl).sworn && dvnTazOk(0, L);
 function tazSet(slot, L, on, say = m => ev(['k', m])) {
   if (!L || L.k !== 0 || PL(slot).sworn) return;
-  if (on) { if (!tazOk(slot, L)) return; if (PL(slot).gold < TAZ_DAY * 5) return say(`${L.n}: “Kesen boşken verilen söze güvenemem.”`); L.taz = slot + 1; L.tzx = 0; return say(`${L.n}: “Bu bana yeter, şimdilik. Ama gözüm hep toprakta olacak.” (ayda ${TAZ_DAY * 30}🪙)`); }
+  if (on) { if (!tazOk(slot, L)) return; if (PL(slot).gold < TAZ_DAY * 5) return say(`${L.n}: “Kesen boşken verilen söze güvenemem.”`); L.taz = slot + 1; L.tzx = 0; return say(`${L.n}: “Bu bana yeter, şimdilik. Ama gözüm hep toprakta olacak.” (mevsimde ${TAZ_DAY * SEASON_DAYS}🪙)`); }
   if (!L.taz) return; tazCut(L); say(`${L.n}: “Demek sözün buraya kadarmış!” (ilişki −${TAZ_CUT})`);
 }
 function tazCut(L) { L.taz = 0; L.tzx = 0; dvnGone(0, L, -TAZ_CUT); }
@@ -20096,8 +20101,8 @@ const GUIDE = [
   ['✉ Haberci', () => `Tanıştığın bir lorda ya da krala, <b>🤝 Tanınanlar</b> bölümünde adına dokunup haberci yollarsın. Ücreti ve süresi (1–4 gün) uzaklığa bağlıdır; aynı anda en çok ${HB_MAX} habercin yolda olabilir.<br><br>Haberciyle selam ve hediye yollar, lordu yanına çağırır, biten görevi bildirir ya da savaştaki krala barış teklif edersin.<br><br>Bir lordun ya da kralın verdiği savaş görevini bitirince ödülü almak için ona haber vermen gerekir: ya yanına gidersin ya da haberci yollarsın. Görev alma, evlilik, yemin ve taraf değiştirme ise yalnız yüz yüze yapılır.`],
   ['📯 Savaş sebebi ve kral seferi', () => `<b>Gerginlik:</b> sınır anlaşmazlığı, yağmalanan köy ya da kervan, esir tutulan lord ve güçlenen komşu krallıkların arasını bozar. Gerginlik dolunca kral ya savaş açar ya da özür parası ister. Senin yaptığın yağmalar da sayılır: bağlı olduğun krallığı bilerek savaşa sokabilirsin. Kimin kiminle neden savaştığı 👑 Krallıklar ekranında yazar.<br><br><b>Yorgunluk:</b> kayıplar, düşen kaleler, yağmalar ve geçen günler iki tarafı da yorar. Yorulan kral barış ister; çok yorulan para ya da köy verir. Barıştan sonra ${TRUCE_DAYS} gün ateşkes olur.<br><br><b>Kral seferi:</b> savaştaki kral 30–40 günde bir ${CAMP_MIN}–${CAMP_MAX} lordu toplar; hepsi bir komutanın ardından tek hedefe yürür. Krala yeminliysen sana da ulak gelir. Kuşatma başlayınca surların önünde olursan nüfuz, altın ve kralın sevgisini kazanırsın; hücuma kendin de katılabilirsin. Söz verip gelmezsen kral küser. ${CAMP_REN} ünün varsa ve kralın sana bakışı en az +${CAMP_OP} ise komutan sen olursun, hedefi sen seçersin.`],
   ['👑 Krallık ve beyler', () => `Krallığını kurunca savaş ve barış kararını 👑 Krallıklar ekranından verirsin; yasaları aynı ekrandaki <b>Krallığım</b> düğmesinden değiştirirsin. Kale ve şehirlerine bedava bey atarsın: krallığına katılan lordlar ya da yoldaşların. Gelirin %80'i beyin, %20'si senin olur; bey ordusunu ve garnizonunu bu parayla kurar. Köyler kaleyle birlikte verilmez: köyün panelindeki <b>Köyü bir lorda ver</b> düğmesiyle ayrıca bağışlarsın ya da kendinde tutarsın. Soylu yoldaşlar yönetimde iyidir, ötekilerin bir artısı bir eksisi vardır.<br><br>Garnizonlar kendiliğinden dolmaz: içinde yalnız bırakılan askerler olur, yarım maaş alır ve yavaşça tecrübe kazanırlar. Yoldaş bey görevden alınabilir; yerleşik lordun toprağını geri almak için onu krallıktan atman gerekir. Lordlara 🎁 Bağış yap ile günde bir kez 100🪙 (ilişki +2) ve iki kez asker (sayısına göre ilişki en çok +3) verebilirsin.<br><br>Bütün kale ve şehirler senin olunca diyar birleşir.`],
-  ['🏛 Divan', () => `Her krallığın kralı ${DVN_DAYS} günde bir lordlarını divana toplar. Gündemde en çok ${DVN_MAX} mesele olur: savaş, barış, vergi, bir toprağın kime verileceği, sefer hedefi ya da topraksız bir lorda maaş. Lordlar çıkarlarına, huylarına ve dostluklarına göre konuşup oy verir; toprağı olan lordun oyu daha ağırdır.<br><br><b>Bir krala yeminliysen</b> divandan önce ona bir talep iletirsin: yanına giderek ya da Krallığım ekranından haberci yollayarak. Kral uygun bulursa gündeme alır. Divanda sen de oy verirsin; nüfuz harcarsan oyun ağırlaşır. Talebini desteklediğin lord sana ısınır, karşı çıktığın biraz soğur.<br><br><b>Kral sensen</b> lordlar taleplerini sana getirir, gündemi sen seçersin. Son söz senindir; ama çoğunluğu dinlemezsen karşı oy verenler küser. Divanı bir kez atlayabilirsin; üst üste atlarsan talebi bekleyen lordlar gücenir. Divanda çıkan vergi yasası nüfuz istemez, seçilen seferi destekleyen lordlar da ordunla bedelsiz yürür.<br><br><b>Vergi:</b> kralın düşük vergisi tımar gelirini %15 artırır, ağır vergisi %15 azaltır.`],
-  ['🪙 Topraksız lorda maaş', () => `Krallığında toprağı olmayan lord 10 günde bir 1 ilişki soğur. Toprak veremiyorsan ona ayda ${TAZ_DAY * 30}🪙 maaş bağla: onunla konuş ya da Krallığım ekranındaki <b>Topraksız lordlar</b> bölümünü kullan.<br><br>Maaş küskünlüğü durdurur ama geçirmez. Toprak verince maaş kendiliğinden biter. Maaşı kesersen ya da üç gün ödeyemezsen lord çok kızar (ilişki −${TAZ_CUT}).`],
+  ['🏛 Divan', () => `Her krallığın kralı yılda iki kez, ilkbaharda ve sonbaharda lordlarını divana toplar. Gündemde en çok ${DVN_MAX} mesele olur: savaş, barış, vergi, bir toprağın kime verileceği, sefer hedefi ya da topraksız bir lorda maaş. Lordlar çıkarlarına, huylarına ve dostluklarına göre konuşup oy verir; toprağı olan lordun oyu daha ağırdır.<br><br><b>Bir krala yeminliysen</b> divandan önce ona bir talep iletirsin: yanına giderek ya da Krallığım ekranından haberci yollayarak. Kral uygun bulursa gündeme alır. Divanda sen de oy verirsin; nüfuz harcarsan oyun ağırlaşır. Talebini desteklediğin lord sana ısınır, karşı çıktığın biraz soğur.<br><br><b>Kral sensen</b> lordlar taleplerini sana getirir, gündemi sen seçersin. Son söz senindir; ama çoğunluğu dinlemezsen karşı oy verenler küser. Divanı bir kez atlayabilirsin; üst üste atlarsan talebi bekleyen lordlar gücenir. Divanda çıkan vergi yasası nüfuz istemez, seçilen seferi destekleyen lordlar da ordunla bedelsiz yürür.<br><br><b>Vergi:</b> kralın düşük vergisi tımar gelirini %15 artırır, ağır vergisi %15 azaltır.`],
+  ['🪙 Topraksız lorda maaş', () => `Krallığında toprağı olmayan lord 10 günde bir 1 ilişki soğur. Toprak veremiyorsan ona mevsimde ${TAZ_DAY * SEASON_DAYS}🪙 maaş bağla: onunla konuş ya da Krallığım ekranındaki <b>Topraksız lordlar</b> bölümünü kullan.<br><br>Maaş küskünlüğü durdurur ama geçirmez. Toprak verince maaş kendiliğinden biter. Maaşı kesersen ya da üç gün ödeyemezsen lord çok kızar (ilişki −${TAZ_CUT}).`],
   ['🧱 Yapılar ve subaşı', () => `Kendi köyünde, kalende ve şehrinde <b>Yapılar</b> düğmesiyle inşaat yaptırırsın. Her yerde üç yapı vardır, her yapı 3 seviyedir ve aynı anda tek inşaat sürer. Yağma ve kuşatma inşaatı geciktirir. Savaşla el değiştiren yerin en gelişmiş yapısı bir seviye düşer.<br><br>${Object.keys(YAPI).map(t => `<b>${{ village: 'Köy', castle: 'Kale', city: 'Şehir' }[t]}:</b> ${YAPI[t].map(y => y.n.toLocaleLowerCase('tr')).join(', ')}`).join('<br>')}<br><br>Lordlar ve krallar da kendi yerlerini geliştirir; saldırmadan önce panelde yapılara bak.<br><br><b>Subaşı:</b> kalende ya da şehrinde çevre köylerden gönüllü toplar, garnizona götürür ve eğitir. Maaşı ustalığına göre günde ${SB_WAGE[1]}–${SB_WAGE[3]}🪙. Hedef asker sayısını ve günlük harcama sınırını sen yazarsın. Handan birini tutabilir ya da asker meslekli yoldaşını görevlendirebilirsin.`],
   ['⚖ Köy davaları', () => `Yönettiğin bir yer varsa 15–25 günde bir halk sana bir dava getirir. Üç hükümden birini seçersin; sonucu para, halkla ilişki ve moral gibi şeyleri değiştirir. Hükümlerin Komutan ekranındaki yoluna (Onurlu, Sert, Kurnaz) sayılır.<br><br>Hemen karar vermek istemezsen <b>Sonra karar ver</b> dersin; dava Görevler ekranında bekler. 10 gün içinde karar vermezsen halk küser (ilişki −${DV_KUS}).`],
   ['🏘 Lordlar ve toprak', () => `Her krallıkta bir kral ve 11 lord vardır. Şehirleri, kaleleri ve köyleri kral <b>tek tek</b> bağışlar; dilediğini kendinde tutar. Fethedilen bir yer alınınca kral kalenin ve köylerin sahibini sonraki günlerde ayrı ayrı seçer.<br><br>Kral şunlara bakar: kimin toprağı az, yeri kim aldı, son savaşlarda kim çalıştı, kim kendisine bağlı. Kralın huyu da etkiler: savaşçı kral emeğe, tüccar kral dostluğa, temkinli kral eşitliğe daha çok önem verir.<br><br>Hakkı yenen ya da toprağı olmayan lord kralına küser. Küskün lordu krallığına çekmek daha kolaydır (ilişki 50 yerine 30 yeter; yalnız köyü olan lordda 40). Lordun topraklarını ve kralına bağlılığını bu ansiklopedinin Lordlar bölümünde görürsün.<br><br><b>Bir krala yeminliysen</b> sen de adaysın: savaşta çalışır ve kralla iyi geçinirsen yeni köyler ve kaleler sana da düşer. <b>Kendi krallığında</b> dağıtan sensin; toprağı olan lorda verip hiç toprağı olmayanı atlarsan o lord gücenir.`],
@@ -20232,7 +20237,7 @@ document.addEventListener('click', e => {
   if (b.dataset.divask !== undefined) return openDivan(+b.dataset.divask, 1);
   const L = lordById(+b.dataset.maas); if (!L) return; const son = () => setTimeout(renderRealm, 200);
   if (L.taz) return onay(`${L.n} maaşını kaybederse eskisinden çok kızar.`, () => { dvnDo(`z_${L.id}_0`); son(); }, { t: '🪙 Maaş kesilsin mi?', y: 'Kes', d: 1 });
-  if (!tazOk(ms, L)) return; onay(`${L.n} ayda ${TAZ_DAY * 30}🪙 maaş alır. Küskünlüğü durur ama geçmez. Toprak verirsen maaş biter.`, () => { dvnDo(`z_${L.id}_1`); son(); }, { t: '🪙 Maaş bağla', y: 'Bağla' });
+  if (!tazOk(ms, L)) return; onay(`${L.n} mevsimde ${TAZ_DAY * SEASON_DAYS}🪙 maaş alır. Küskünlüğü durur ama geçmez. Toprak verirsen maaş biter.`, () => { dvnDo(`z_${L.id}_1`); son(); }, { t: '🪙 Maaş bağla', y: 'Bağla' });
 });
 // ---- Ulak: divan çağrısı ----
 function dvnView(ms, o) {
@@ -20251,7 +20256,7 @@ function dvnHtml(ms) {
   const W = worldState, ps = PL(ms), k = dvnMyK(ms), D = W.dvn; if (k < 0 || !D || !D.n) return ''; const d = W.day || 0, S = dvnSes(k), king = dvnKing(k) === ms, L = [], few = !k && dvnLords(0).length < 2;
   let h = '<div class="sec-h">🏛 Divan</div><div class="list-row">';
   if (S && S.ph !== 'son') h += `<div class="rh"><b>${S.ph === 'sec' ? 'Lordların talepleri seni bekliyor' : 'Divan toplandı'}</b><button class="btn xs primary" data-divan="${k}">🏛 Divana git</button></div>`;
-  else h += few ? '<small>Divan için en az iki lordun olmalı.</small>' : `<div class="rh"><b>Sonraki divan: ${D.n[k] ? Math.max(1, D.n[k] - d) + ' gün sonra' : 'yakında'}</b>${S ? `<button class="btn xs" data-divan="${k}">Kararları gör</button>` : ''}</div>`;
+  else h += few ? '<small>Divan için en az iki lordun olmalı.</small>' : `<div class="rh"><b>Sonraki divan: ${D.n[k] ? `${dateText(D.n[k]).split(',')[0]} (${Math.max(1, D.n[k] - d)} gün sonra)` : 'yakında'}</b>${S ? `<button class="btn xs" data-divan="${k}">Kararları gör</button>` : ''}</div>`;
   if (k) {
     const T = ps.dvT, q = T && dvnParse(k, ms, T.a); h += `<div class="rh" style="margin-top:6px"><small>${T && q ? `Talebin: ${dvnQ(k, q)} ${T.st === 1 ? '<b style="color:var(--green)">Gündemde</b>' : T.st === 2 ? '<b style="color:var(--kir)">Geri çevrildi</b>' : '<b>Haberci yolda</b>'}` : 'Divan başına krala bir talep iletebilirsin.'}</small><button class="btn xs" data-divask="${k}">Talep ilet</button></div>`;
     h += `<small style="display:block;margin-top:6px">💰 ${LAWS.tax.o[D.tx[k]][0]}: tımarların ${['%15 fazla', 'olağan', '%15 az'][D.tx[k]]} gelir verir.</small>`;
@@ -20259,7 +20264,7 @@ function dvnHtml(ms) {
   const lg = (D.lg || {})[k] || []; if (lg.length) h += `<small style="display:block;margin-top:6px"><b>Son kararlar</b><br>${lg.slice().reverse().join('<br>')}</small>`;
   h += '</div>';
   if (king) for (const o of realmLords()) if (!estOf(o).length && o.npc === undefined && !o.pr) L.push(o);
-  if (L.length) h += '<div class="sec-h">🪙 Topraksız lordlar</div>' + L.map(o => { const r = lrel(ms, o.id); return `<div class="list-row"><div class="rh"><b>🛡 ${o.n}</b><button class="btn xs${o.taz ? '' : ' primary'}" data-maas="${o.id}">${o.taz ? 'Maaşı kes' : 'Maaş bağla'}</button></div><small>İlişki ${r > 0 ? '+' : ''}${r} · ${o.taz ? `ayda ${TAZ_DAY * 30}🪙 alıyor, küskünlüğü artmıyor` : 'toprağı yok, yavaş yavaş küsüyor'}</small></div>`; }).join('');
+  if (L.length) h += '<div class="sec-h">🪙 Topraksız lordlar</div>' + L.map(o => { const r = lrel(ms, o.id); return `<div class="list-row"><div class="rh"><b>🛡 ${o.n}</b><button class="btn xs${o.taz ? '' : ' primary'}" data-maas="${o.id}">${o.taz ? 'Maaşı kes' : 'Maaş bağla'}</button></div><small>İlişki ${r > 0 ? '+' : ''}${r} · ${o.taz ? `mevsimde ${TAZ_DAY * SEASON_DAYS}🪙 alıyor, küskünlüğü artmıyor` : 'toprağı yok, yavaş yavaş küsüyor'}</small></div>`; }).join('');
   return h;
 }
 // ---------- 3D RENDERING & MİNİ HARİTA ----------
@@ -23088,7 +23093,7 @@ function renderTalk() {
         for (const x of tg) btn.push([`🏰 Kuşat: ${x.name}`, 'sg:' + x.id, false, '', L.st === 'siege' && L.tgt === x.id ? { no: '“Zaten orayı kuşatıyorum, hükümdarım.”' } : null]);
       }
       if (own && L.taz) btn.push(['🪙 Maaşını kes', 'tz0', false, '', { q: '“Verdiğin sözü geri mi alıyorsun? Bunu unutmam.”', y: '🪙 Maaşı kes' }]); // 1.99.0
-      else if (tazOk(ms, L)) btn.push(['🪙 Maaş bağla', 'tz1', false, '', { q: `“Toprağım yok, hükümdarım. Ayda ${TAZ_DAY * 30} dinar verirsen beklerim. Ama unutma: maaş toprağın yerini tutmaz.”`, y: '🪙 Kabul et' }]);
+      else if (tazOk(ms, L)) btn.push(['🪙 Maaş bağla', 'tz1', false, '', { q: `“Toprağım yok, hükümdarım. Mevsimde ${TAZ_DAY * SEASON_DAYS} dinar verirsen beklerim. Ama unutma: maaş toprağın yerini tutmaz.”`, y: '🪙 Kabul et' }]);
       if (own && worldState.realm && !ps.sworn) btn.push(L.npc !== undefined ? ['🔁 Beylikten al', 'dism', false, '', dismissErr(L) ? { no: dismissErr(L) } : null] : ['🚪 Krallıktan at', 'expel', false, 'btn danger', expelErr(L) ? { no: expelErr(L) } : null]); // 1.81.0
       if (!own && !liege) btn.push(['⚔ Saldır', 'attack', false, 'btn danger']);
     } else if (sur) { // 1.89.0: surların ardındaki lorddan ancak teslim istenir
