@@ -896,7 +896,7 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
     innSync(); // 1.50.0: han içi
     koySync(dt); // 1.86.0: köy gezintisi (şehir sahnesi gizlenir, köy kurulur)
     if (breachSeg) { breachSeg.visible = !S.brOpen; breachRubble.visible = !!S.brOpen; }
-    if (wallSetC) { wallSetC.visible = !S.inner; wallSetT.visible = !!S.inner; if (innerGate) innerGate.visible = !S.igOpen; }
+    if (wallSetC) { const c = S.inner === 1; wallSetC.visible = !c; wallSetT.visible = c; const ig = (c ? wallSetT : wallSetC).userData.ig; if (ig) ig.visible = !S.igOpen; }
     if (kuleGroup) kuleGroup.visible = !!S.kule;
     if (siegeWorks) siegeWorks.visible = !S.walk;
   }

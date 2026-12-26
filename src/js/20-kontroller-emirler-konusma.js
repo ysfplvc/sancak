@@ -274,7 +274,7 @@ function renderBattleMap() {
     ctx.fillStyle = 'rgba(203,170,120,.28)';
     for (const o of [...SG.obs.filter(o => o[4] !== 'yd'), ...VENUES[SG.city ? 't' : 'c'].map(v => [v.x, v.z, v.hx, v.hz])]) { const p = toM(o[0] + o[2], o[1] * sw + o[3]), k = W / R; ctx.fillRect(p[0], p[1], o[2] * k, o[3] * k); }
     ctx.strokeStyle = 'rgba(216,178,90,.6)'; ctx.lineWidth = 3; ln(-SG.CW, SG.WZ, SG.CW, SG.WZ); for (const q of D.ws) ln(...q);
-    ctx.lineWidth = 2; if (SG.city) for (const q of D.iw) ln(...q);
+    ctx.lineWidth = 2; if (D.iw) for (const q of D.iw) ln(...q);
   } else if (siegeState.active) { ctx.strokeStyle = 'rgba(216,178,90,.6)'; ctx.lineWidth = 3; const [, y] = toM(0, 18 * (siegeState.sw || 1)); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
   if (walkShow && walkTagsOn()) for (const v of walkVenues) { // 1.75.0: girilebilen yapılar
     const [mx, my] = toM(v.ex, v.ez * (siegeState.sw || 1)); mmMark(ctx, mx, my);

@@ -75,7 +75,7 @@ function applySnapshot(s) {
     isSiegeMode = s.isSiege;
     updateTerrainGeometry();
   }
-  if (s.sg && !hold) sgDims(!!s.sg[10]);
+  if (s.sg && !hold) sgDims(s.sg[10] === 1);
   siegeState = s.sg && !hold ? {
     active: true, gateHp: s.sg[0], gateMax: s.sg[1], gateBroken: !!s.sg[2], ramZ: s.sg[3], def: s.sg[4] || 0, sw: s.sg[4] ? -1 : 1, at: s.sg[4] ? 1 : 0,
     meth: s.sg[5] || 'ram', towX: -14, towZ: s.sg[6] || 0, towOn: s.sg[7] || 0, brX: 21, brHp: s.sg[8] || 0, brMax: 420, brOpen: s.sg[9] || 0,

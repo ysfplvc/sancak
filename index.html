@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.91.0">
-<title>Sancak v1.91.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.92.0">
+<title>Sancak v1.92.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1562,7 +1562,7 @@ setTimeout(function () {
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.91.0';
+const VERSION = '1.92.0';
 // 1.63.0: geliştirici kilidi. Harita ve avlu düzenleyicileri ile test modu yalnız geliştiricinin tarayıcısında açılır.
 // Gizli bağlantıyla (?gelistirici=...) bir kez açılır (25); kodda anahtarın kendisi yok, yalnız SHA-256 özeti var.
 const DEV_HASH = '2b4587c5f232e9c3be3f4f4c3f1646b17037aec2f8cbb04b737731d64b2840d3';
@@ -2001,6 +2001,15 @@ const DEFAULT_AVLU = { v: 1, t: {
   o: [["House_Single",11,34.5,-1.5708],["House_Stone_Dormer",11,43.1,-1.5708],["House_Single",11,51.7,-1.5708],["House_Single",20,36,1.5708],["House_Row_3x",20,48.2,1.5708],["House_Stone_Leanto",34,37,-1.5708],["House_Single",34,46.2,-1.5708],["House_Single",34,53.2,-1.5708],["House_L_2Story",47,36.5,3.1416],["House_Row_3x",50,53.5,0],["House_Stone_Leanto",61,37,3.1416],["House_Single",62.2,53.5,0],["House_Single",76,54.5,0],["House_L_2Story",49,73,3.1416],["House_Single",75,71,3.1416],["House_Single",82,71,3.1416],["House_Single",40.15,73,3.1416],["House_Row_3x",-11,39.7,1.5708],["House_Single",-11,51.9,1.5708],["House_Row_3x",-20,40.5,-1.5708],["House_Single",-20,52.7,-1.5708],["House_L_2Story",-35.5,37,1.5708],["House_L_2Story",-35.5,52,1.5708],["House_Stone_Leanto",-47,37,3.1416],["House_Single",-56.2,37,3.1416],["House_Single",-63.2,37,3.1416],["House_Row_3x",-52,54,0],["House_Single",-64.2,54,0],["House_Single",-71.2,54,0],["House_Row_3x",-42,71,3.1416],["House_L_2Story",17,110.5,3.1416],["House_Stone_Dormer",49,109.5,3.1416],["House_L_2Story",-17,110.5,3.1416],["House_Single",-25.85,110.5,3.1416],["House_Single",-32.85,110.5,3.1416],["House_Single",-39.85,110.5,3.1416],["House_Single",-66,121.5,3.1416],["House_Row_3x",-34,131,0],["House_Row_3x",65.5,111,-1.5708],["House_L_2Story",83,82.5,0],["House_L_2Story",79,122,3.1416],["keep",0,161.9,0],["City_Training_Yard_Large",38,141,3.1416],["City_Barracks",28,161,3.1416],["City_Barracks",47,161,3.1416],["City_Stable_Large",-36,160,3.1416],["City_Stable_Open",-59,158,3.1416],["well",36,81,0],["well",72,98,0],["well",-47,90,0],["well",-19,147,0]],
   v: {"market":[14,68,0],"tavern":[34,102,0],"guild":[-33,85,2],"smithy":[82,105,0],"arena":[-74.5,93,0]},
   p: [[0,84,"F",0],[5.3,30,"L",0],[-5.3,40,"L",0],[5.3,49,"L",0],[-5.3,59,"L",0],[5.3,113,"L",0],[-5.3,115,"L",0],[5.3,130,"L",0],[-5.3,136,"L",0],[19,76,"L",0],[-19,76,"L",0],[-22,100,"L",0],[44,85,"L",0],[-46,100.5,"L",0],[62,86.5,"L",0],[-8.5,119,"ban",0],[8.5,119,"ban",0],[-9.5,146.5,"ban",0],[9.5,146.5,"ban",0],[-9.5,141,"bra",0],[9.5,139,"bra",0],[57,153,"bra",0],[-52.5,99.5,"bra",0],[88,111,"b",0],[26,75,"b",0],[-24,70.5,"b",0],[59,156,"b",0],[86,96.5,"b",0],[89,107,"c",0],[24.5,72,"c",0],[-24,103,"c",0],[91,100,"c",0],[67,81,"cart",0],[-13,69,"cart",0],[-19,156,"hay",0],[-19,160,"hay",0],[-51,149.5,"hay",0],[-41,149,"hit",0],[-31,149,"hit",0],[-59,146.5,"wag",0],[75,94,"wag",0],[88,117,"fw",0],[87,90,"fw",0],[73,78.5,"fw",0],[62,161,"arm",-1.5707963267948966],[21,127.5,"grd",0],[95,81,"ta",0],[71,85,"ta",0],[96,106,"ta",0],[57,97,"ta",0],[56,81,"ta",0],[43,45,"ta",0],[70,44,"ta",0],[41,28.8,"ta",0],[-43,45,"ta",0],[-66,43,"ta",0],[-79,49,"ta",0],[-55,45,"ta",0],[-90,64,"ta",0],[-52,79,"ta",0],[-78,126,"ta",0],[-53,121,"ta",0],[-52,111,"ta",0],[-47,81,"ta",0],[-7,105,"ta",0],[24,120,"ta",0],[54,115,"ta",0],[17,168,"ta",0],[-17.5,167,"ta",0],[61,150,"ta",0],[-22.5,129,"ta",0],[-48,137,"ta",0],[30,125.5,"ta",0],[-45.5,132,"ta",0],[60,140,"ta",0],[86,126,"ta",0],[55,170,"tc",0],[-54,170,"tc",0],[-44,169,"tc",0],[61,167,"tc",0],[-63,167,"tc",0],[69,146,"tc",0],[-70,146,"tc",0],[40,169.5,"tc",0],[-38,169,"tc",0],[-84,121,"tc",0],[-80,130,"tc",0],[-74,146,"tc",0]]
+},
+// 1.92.0: kale planı (kullanıcının krokisi): 152 m kare, ara sur ve iç kapı, iç kale arka sura yaslı; iç avluda kışla, talim alanı, ahır ve çitli ağıl;
+// dış kalede ortada büyük çeşmeli meydan: han ve demirci (batı), arena (doğu) kapılarıyla meydana bakar, pazarcılar meydanın çevresinde;
+// evler kapıdan ~20 m geride başlar, sokak boyunca yan yana dizilir, iki sıranın arkası arasında ~5 m bahçe kalır (lonca yalnız şehirde)
+c: {
+"d":{"CW":76,"IZ":100,"ws":[[76,18,76,100],[76,100,76,152],[76,152,-76,152],[-76,152,-76,100],[-76,100,-76,18]],"tw":[[76,100,7,7,"t",10.4],[-76,100,7,7,"t",10.4],[76,152,7,7,"t",10.4],[-76,152,7,7,"t",10.4],[19,152,7,7,"t",10.4],[-19,152,7,7,"t",10.4],[-40,0,5.8,3.8,"b"],[40,0,5.8,3.8,"b"]],"st":[[-50,-58.4],[-13.2,-4.8],[13.2,4.8],[50,58.4]],"iw":[[4.2,100,76,100],[-76,100,-4.2,100]],"ig":[0,100],"itw":[],"ist":[[-16,-10,100],[16,10,100]],"sst":[[76,60,76,68.4],[-76,26,-76,34.4],[-76,110,-76,118.4],[40,152,31.6,152],[-24,152,-32.4,152]],"rd":{"c":[[7,[0,17],[0,100]],[6,[0,100],[0,124]],[5,[-22,60],[61,60]],[4,[10,72],[18.5,72]],[4,[11,48.4],[18.5,48.4]]],"p":[[0,31,8],[0,60,16],[0,110,7]],"m":[[4,[-70,28],[70,28]],[3.6,[37,28],[37,96]],[3.6,[61,28],[61,96]],[3.6,[-61.5,28],[-61.5,96]],[3.4,[-70,96],[70,96]],[4,[0,110],[-30,112],[-31,128],[-44,130]],[4,[0,110],[26,112]],[3.4,[50,127],[59,127]]],"y":[[-46,116,11,10.5],[28.5,50,4,6.5],[-46,129.5,13,2.5]]}},
+"o":[["keep",0,138.9,0],["City_Barracks",66,117,-1.5708],["City_Barracks",66,136.5,-1.5708],["City_Training_Yard_Large",40,127,1.5708],["City_Stable_Large",-46,140,3.1416],["City_Stable_Open",-68,128,1.5708],["well",-22,112,0],["House_Single",9,41,-1.5708],["House_Single",-9,41,1.5708],["House_Row_3x",9,85.3,-1.5708],["House_Row_3x",-9,85.3,1.5708],["House_Single",42.5,41.8,-1.5708],["House_Stone_Dormer",42.5,51,-1.5708],["House_Row_3x",42.5,71.6,-1.5708],["House_Stone_Dormer",42.5,85.9,-1.5708],["House_Stone_Dormer",54,43.5,1.5708],["House_Single",54,52.6,1.5708],["House_Stone_Dormer",54,68.1,1.5708],["House_Row_3x",54,82.5,1.5708],["House_Stone_Leanto",67.5,44.1,-1.5708],["House_Single",67.5,53.6,-1.5708],["House_Single",67.5,66.5,-1.5708],["House_Stone_Leanto",67.5,76.4,-1.5708],["House_Single",67.5,86.8,-1.5708],["House_Single",-68.5,41.8,1.5708],["House_Stone_Dormer",-68.5,51,1.5708],["House_Row_3x",-68.5,71.6,1.5708],["House_Stone_Dormer",-68.5,85.9,1.5708],["House_Single",-26,89,0],["House_Stone_Dormer",-35.2,89,0],["House_Row_3x",-49.6,89,0]],
+"v":{"market":[-11.5,74,2],"tavern":[26,72,0],"smithy":[23,50,0],"arena":[-40,60,0]},
+"p":[[0,60,"F",0],[-9,47.5,"sa",-0.6],[9,47.5,"sb",0.6],[-14.2,54.5,"sb",-1.25],[-14.2,65.5,"sa",-1.9],[14.2,57,"sa",1.4],[12.5,66,"sb",2.1],[4.5,75.4,"sa",2.9],[5.3,24,"L",0],[-5.3,24,"L",0],[5.3,34,"L",0],[-5.3,34,"L",0],[5.3,95,"L",0],[-5.3,95,"L",0],[-16.5,70,"L",0],[16.5,42,"L",0],[-20,62.8,"L",0],[37,62.8,"L",0],[-6.5,97.5,"ban",0],[6.5,97.5,"ban",0],[-6,104,"ban",0],[6,104,"ban",0],[-8,120,"bra",0],[8,120,"bra",0],[54,127,"arm",-1.5708],[55,112,"bra",0],[55,142,"bra",0],[-26,134,"hay",0],[-26,139,"hay",0],[-46,116,"hay",0],[-22,146,"wag",0],[31,46,"fw",1.5708],[31,53.5,"cart",0],[28,42.5,"c",0],[34,82,"b",0],[34,66,"c",0],[58.5,92,"b",0],[-58.5,34,"c",0],[-63.8,93,"b",0],[15,90,"cart",0],[-20,124,"c",0],[24,146,"b",0],[-30,106,"ta",0],[20,147,"tc",0],[-66,144,"tc",0],[70,147,"ta",0],[48.2,47,"tc",0],[48.2,77,"ta",0],[-44,34,"tc",0],[44,34,"ta",0],[-16,90,"ta",0],[16,82,"tc",0],[-36.5,106,"hit",0],[-36.5,126,"hit",0],[-39.5,106,"hit",0],[-39.5,126,"hit",0],[-42.5,106,"hit",0],[-45.5,106,"hit",0],[-48.5,106,"hit",0],[-48.5,126,"hit",0],[-51.5,106,"hit",0],[-51.5,126,"hit",0],[-54.5,106,"hit",0],[-54.5,126,"hit",0],[-35,108.5,"hit",1.5708],[-57,108.5,"hit",1.5708],[-35,111.5,"hit",1.5708],[-57,111.5,"hit",1.5708],[-35,114.5,"hit",1.5708],[-57,114.5,"hit",1.5708],[-35,117.5,"hit",1.5708],[-57,117.5,"hit",1.5708],[-35,120.5,"hit",1.5708],[-57,120.5,"hit",1.5708],[-35,123.5,"hit",1.5708],[-57,123.5,"hit",1.5708]]
 } };
 // 1.47.1: Nihai (varsayılan) yerleşke düzeni. null = otomatik yerleştirme. 1.47.9: nihai harita buraya işlendi. Düzenleyiciden dışa aktarılan dosyadaki "list" buraya konur.
 // Oyuncunun kendi düzenlemesi (localStorage "sancak_yerlesim") varsa o öncelikli, ♻ Varsayılan ise bu düzene döner.
@@ -3461,7 +3470,7 @@ const SG_PROPS = {
     [36, 60, 'arm', -Math.PI / 2], [-40, 78, 'hay'], [62, 40, 'wag'], [3.3, 30, 'L'], [-3.3, 45, 'L'], [3.3, 45, 'L'], [-3.3, 60, 'L'], [3.3, 60, 'L']]
 };
 // 1.62.0: model eşyaların ölçüsü (model yoksa sabit ölçü): [model, yarıX, yarıZ]
-const SG_PM = { F: ['Prop_Stone_Fountain', 1.9, 1.9], L: ['Prop_Lantern_Post', 0.3, 0.3], ban: ['Prop_Banner_Standard', 0.45, 0.45], bra: ['Prop_Brazier_Stand', 0.45, 0.45],
+const SG_PM = { F: ['Prop_Stone_Fountain', 1.9, 1.9], L: ['Prop_Lantern_Post', 0.3, 0.3], ban: ['Prop_Banner_Standard', 0.45, 0.45], sa: ['Prop_Market_Stall_A', 1.6, 1.0], sb: ['Prop_Market_Stall_B', 1.6, 1.0], bra: ['Prop_Brazier_Stand', 0.45, 0.45],
   hit: ['Prop_Hitching_Post', 1.2, 0.3], fw: ['Prop_Firewood_Rack', 1.2, 0.5], hay: ['Prop_Hay_Bales', 1.25, 0.65], wag: ['Prop_Supply_Wagon', 1.0, 2.5], arm: ['Prop_Armory_Display', 1.95, 0.35], grd: ['Prop_Guard_Barricade', 1.5, 0.6] };
 // dünyadaki çarpışma kutusu [ortaX, ortaZ, yarıX, yarıZ] (dönüş 90 derecenin katları)
 function sgPmBox(x, z, ty, ry = 0) {
@@ -3505,7 +3514,7 @@ function sgWallD(city) {
 // itw: iç sur kuleleri [[x, z]], ist: iç sur merdivenleri [dip x, tepe x, yaslandığı surun z'si] }
 // Eski düzende iç sur tek çizgiydi (IZ): iki yan sur arasında, ortası kapılı iki duvara çevrilir.
 function sgInnerUp(d, city) {
-  if (!city) return d;
+  if (!city && !d.iw) return d; // 1.92.0: kalede de düzende iç sur varsa
   if (!d.iw) {
     const z = d.IZ, xs = [];
     for (const q of d.ws) if (q[1] !== q[3] && (q[1] - z) * (q[3] - z) <= 0) xs.push(q[0] + (q[2] - q[0]) * (z - q[1]) / (q[3] - q[1]));
@@ -3521,7 +3530,7 @@ const sgD = sgWallD;
 // segs: 0 ön sur, sonra d.ws sırasıyla (a: başlangıç, d: yön, L: boy, n: avlunun ortasına bakan dik). hsegs: zarfın kenarları (içe bakan dik)
 function sgPolyBuild(D, city) {
   const W = SG, Z = W.WZ, hp = [[-D.CW, Z], [D.CW, Z], [-D.CW, Z + 24], [D.CW, Z + 24]];
-  for (const q of D.ws.concat(city ? D.iw : [])) hp.push([q[0], q[1]], [q[2], q[3]]);
+  for (const q of D.ws.concat(D.iw || [])) hp.push([q[0], q[1]], [q[2], q[3]]);
   for (const o of SG_OBS[city ? 't' : 'c'] || []) hp.push([o[0] - o[2], o[1] - o[3]], [o[0] + o[2], o[1] + o[3]], [o[0] - o[2], o[1] + o[3]], [o[0] + o[2], o[1] - o[3]]);
   const P = W.poly = sgHull(hp), n = P.length; let A = 0;
   for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; A += a[0] * b[1] - b[0] * a[1]; }
@@ -3585,7 +3594,7 @@ function sgCross(ax, az, bx, bz, s, e) {
 function sgInnerBuild(D, city) {
   const W = SG, O = 0.05, I = 0.82; // 1.72.0: mazgalın iç yüzü 0,65'te; karakterin omzu taşa girmesin
   W.isegs = []; W.igs = null; W.ig = null; W.itw = []; W.inet = []; W.iposts = []; W.istx = []; W.istOk = [];
-  if (!city) { W.isep = false; W.iG = null; W.ikey = ''; W.ibar = W.segs.filter(s => s.i); W.iN = null; return; }
+  if (!D.iw) { W.isep = false; W.iG = null; W.ikey = ''; W.ibar = W.segs.filter(s => s.i); W.iN = null; return; }
   W.ig = D.ig ? D.ig.slice() : null; W.itw = D.itw.map(t => t.slice()); W.istx = D.ist.map(q => q.slice());
   const rx = W.ig ? W.ig[0] : 0, rz = (W.ig ? W.ig[1] : W.IZ) + 15; // iç avluda bir nokta: mazgallar bunun ters yanına bakar
   W.isegs = D.iw.map((q, i) => { const s = sgMkSeg(q, i); if (s.n[0] * (rx - (q[0] + q[2]) / 2) + s.n[1] * (rz - (q[1] + q[3]) / 2) < 0) s.n = [-s.n[0], -s.n[1]]; return s; });
@@ -3819,7 +3828,8 @@ function sgHull(pts) {
   return lo.slice(0, -1).concat(up.slice(0, -1));
 }
 // 1.72.0: şehrin iç hisarı ayrı ve büyük model (kalelerde eski donjon kalır)
-const sgKeepKey = city => city && MODELS.Castle_Keep_Grand ? 'Castle_Keep_Grand' : 'Castle_Keep';
+const sgKeepKey = city => MODELS.Castle_Keep_Grand // 1.92.0: kalede de büyük iç kale
+   ? 'Castle_Keep_Grand' : 'Castle_Keep';
 // 1.72.0: içine girilen büyük talim alanının katı parçaları (çitler, direkler, hedefler): [x, z, yarıX, yarıZ] modelin ekseninde (blender/ic-avlu.py yazar)
 const SG_YARD = [
   [-12.75, 8.25, 1.75, 0.2], [-7.25, 8.25, 1.75, 0.2], [-12.75, -1.25, 1.75, 0.2], [-7.25, -1.25, 1.75, 0.2], [-14.25, 3.5, 0.2, 4.75], [-5.75, 3.5, 0.2, 4.75], // kılıç yeri çiti
@@ -3857,12 +3867,13 @@ function sgRebuildWalls(city) {
   const old = city ? wallSetT : wallSetC; if (old) siegeDecorGroup.remove(old);
   sgDims(city); const g = buildWallSet(SG.CW, SG.BZ, city); sgTowGap(g);
   if (city) { wallSetT = g; innerGroup = g; } else wallSetC = g;
+  innerGate = g.userData.ig;
   siegeDecorGroup.add(g); return g;
 }
 function sgDims(city) {
   const D = sgWallD(city), W = SG; // 1.64.0: sur çokgeni, kuleler ve merdivenler düzenden (varsayılan: SG_DEF_D)
   // 1.62.0: büyük arena sığsın diye şehir 64 -> 76 / iç sur 66 -> 74, kale 56 -> 72 / 76 -> 92 // 1.47.12: şehir büyüdü; 1.47.14: kale 36 -> 40
-  W.city = city; W.CW = D.CW; W.IZ = city ? D.IZ : 0; W.wver = (W.wver || 0) + 1;
+  W.city = city; W.CW = D.CW; W.IZ = D.iw ? D.IZ : 0; W.wver = (W.wver || 0) + 1;
   sgPolyBuild(D, city);
   W.BZ = Math.max(...W.poly.map(p => p[1]));
   W.bnd = Math.max(BATTLE_BOUND, W.BZ + 6, ...W.poly.map(p => Math.abs(p[0]) + 6)); // 1.70.0
@@ -3885,7 +3896,7 @@ function sgDims(city) {
   for (const T of tt) {
     if (T.kule) { if (MODELS.Castle_Burc_On && Math.abs(T.w - 5.8) < 0.3 && Math.abs(T.d - 3.8) < 0.3) { sgBurcSet(T, 'Castle_Burc_On', Math.PI, 1, [[0, 1, 0]]); T.w = 5.8; T.d = 3.8; } }
     else if (!sgBurcFit(T)) sgTowerDoors(T);
-    T.iron = !!(T.fix || T.kule || (city && D.iw.some(q => twIn(T, q[0], q[1], 1) || twIn(T, q[2], q[3], 1)))); // demir parmaklıklı burçlar: ön surdakiler ve iç surun dış sura bağlandığı yerdekiler
+    T.iron = !!(T.fix || T.kule || (D.iw && D.iw.some(q => twIn(T, q[0], q[1], 1) || twIn(T, q[2], q[3], 1)))); // demir parmaklıklı burçlar: ön surdakiler ve iç surun dış sura bağlandığı yerdekiler
     T.ry = T.h + 0.43; // ry: tepe yüzeyi
     if (!T.mk) {
       T.dl = T.doors.map(d => { const g = d[1] === '+' ? 1 : -1, o = (T.dof && T.dof[d]) || 0, si = T.dsg ? T.dsg[d] : 0; return d[0] === 'x' ? { n: [g, 0], p: [T.x + g * T.w / 2, T.z + o], si } : { n: [0, g], p: [T.x + o, T.z + g * T.d / 2], si }; });
@@ -5140,7 +5151,8 @@ function buildWallSet(CW, BZ, city) {
   if (RD) g.add(sgGround(RD, CW)); // 1.71.0
   for (const m of g.children) if (m.material === mat.cobble || m.material === mat.yard || m.material === mat.mud) m.castShadow = false;
   g.add(sgDisCevre(city)); // 1.73.0: kapıdan ovaya giden yol, köyler, tarlalar, ağaçlar
-  if (city) {
+  kuleGroup = kuleGroup || new THREE.Group(); g.userData.ig = null;
+  if (W.isegs.length) { // 1.92.0: iç sur kalede de olabilir
     // İç sur ve ikinci kapı
     const I = GB(), KI = new Map();
     for (const s of W.isegs) { // 1.69.0: iç sur ayrı duvar parçalarından (eğik olabilir); mazgallar iç avlunun ters yanında
@@ -5168,9 +5180,9 @@ function buildWallSet(CW, BZ, city) {
     innerGate = new THREE.Group();
     innerGate.add(mesh(BOX(5.4, 4.0, 0.6), mat.wood, 0, 2.0, 0), mesh(BOX(5.5, 0.3, 0.7), mat.metal, 0, 1.2, 0), mesh(BOX(5.5, 0.3, 0.7), mat.metal, 0, 2.9, 0));
     innerGate.position.set(GX, 0, IZ);
-    g.add(innerGate);
+    g.add(innerGate); g.userData.ig = innerGate; // her sur takımının kendi iç kapısı
     }
-  } else kuleGroup = new THREE.Group();
+  }
   return g;
 }
 // 1.35: kuşatma çevresi. Saldıranın yapıları (siper hendekleri, kalkan duvarları, sepet siperler, ordugâh) gezintide gizlenir;
@@ -9664,7 +9676,8 @@ function newSiegeState(active, opt, s) {
   return {
     active, def, sw: def ? -1 : 1, at: def ? 1 : 0, meth, gateHp: 1500, gateMax: 1500, gateBroken: false, ramZ: -4, ramHitCd: 0,
     lb: [0, 0, 0, 0], towX: -14, towZ: -8, towOn: 0, brX: 21, brHp: 420, brMax: 420, brOpen: 0, catCd: 6,
-    inner: city ? 1 : 0, igHp: 900, igMax: 900, igOpen: 0, kule: s && s.type === 'castle' && s.id % 2 === 0 ? 1 : 0, dmT: 0,
+    inner: city ? 1 : SG.isegs.length ? 2 : 0, // 1.92.0: 1 şehir, 2 iç surlu kale (iki aşamalı kuşatma)
+    igHp: 900, igMax: 900, igOpen: 0, kule: s && s.type === 'castle' && s.id % 2 === 0 ? 1 : 0, dmT: 0,
     bal: [{ yaw: Math.PI, pitch: -0.1, cd: 2, user: 0, crew: 0 }, { yaw: Math.PI, pitch: -0.1, cd: 3.5, user: 0, crew: 0 }], oil: { cd: 4, pour: 0, burn: 0, tick: 0 }, stones: [{ n: 5, cd: 0 }, { n: 5, cd: 0 }, { n: 5, cd: 0 }] // 1.36.9
   };
 }
@@ -9916,7 +9929,7 @@ function beginWalk(s, lead = 0) {
   const onGraph = (u, k, r) => { u.gph = GN; u.gt = k; u.gp = -1; u.x = GN.n[k][0] + (r() - 0.5) * 0.8; u.z = GN.n[k][1] + (r() - 0.5) * 0.8; };
   // 1.36: kapı nöbetçileri — dış kapının önünde, içinde ve şehirde iç kapıda; kalanlar devriye
   const posts = [[-2.3, W.WZ - W.WT - 4.4, Math.PI], [2.3, W.WZ - W.WT - 4.4, Math.PI], [-2.2, W.WZ + W.WT + 2.4, 0], [2.2, W.WZ + W.WT + 2.4, 0]];
-  if (city && W.ig) posts.push([W.ig[0] - 3.4, W.ig[1] - 2.6, Math.PI], [W.ig[0] + 3.4, W.ig[1] - 2.6, Math.PI]);
+  if (W.ig) posts.push([W.ig[0] - 3.4, W.ig[1] - 2.6, Math.PI], [W.ig[0] + 3.4, W.ig[1] - 2.6, Math.PI]);
   const foot = gu.filter(u => !u.onWall);
   while (foot.length < posts.length + 2) { const u = newUnit(0, 0, W.WZ + 6, { owner: 0, troopKey: 'inf2', role: 'inf', formIdx: 70 + foot.length }); u.gar = 1; u.walkG = 1; foot.push(u); }
   foot.forEach((u, k) => {
@@ -16685,7 +16698,7 @@ function applySnapshot(s) {
     isSiegeMode = s.isSiege;
     updateTerrainGeometry();
   }
-  if (s.sg && !hold) sgDims(!!s.sg[10]);
+  if (s.sg && !hold) sgDims(s.sg[10] === 1);
   siegeState = s.sg && !hold ? {
     active: true, gateHp: s.sg[0], gateMax: s.sg[1], gateBroken: !!s.sg[2], ramZ: s.sg[3], def: s.sg[4] || 0, sw: s.sg[4] ? -1 : 1, at: s.sg[4] ? 1 : 0,
     meth: s.sg[5] || 'ram', towX: -14, towZ: s.sg[6] || 0, towOn: s.sg[7] || 0, brX: 21, brHp: s.sg[8] || 0, brMax: 420, brOpen: s.sg[9] || 0,
@@ -18600,7 +18613,7 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
     innSync(); // 1.50.0: han içi
     koySync(dt); // 1.86.0: köy gezintisi (şehir sahnesi gizlenir, köy kurulur)
     if (breachSeg) { breachSeg.visible = !S.brOpen; breachRubble.visible = !!S.brOpen; }
-    if (wallSetC) { wallSetC.visible = !S.inner; wallSetT.visible = !!S.inner; if (innerGate) innerGate.visible = !S.igOpen; }
+    if (wallSetC) { const c = S.inner === 1; wallSetC.visible = !c; wallSetT.visible = c; const ig = (c ? wallSetT : wallSetC).userData.ig; if (ig) ig.visible = !S.igOpen; }
     if (kuleGroup) kuleGroup.visible = !!S.kule;
     if (siegeWorks) siegeWorks.visible = !S.walk;
   }
@@ -20185,7 +20198,7 @@ function renderBattleMap() {
     ctx.fillStyle = 'rgba(203,170,120,.28)';
     for (const o of [...SG.obs.filter(o => o[4] !== 'yd'), ...VENUES[SG.city ? 't' : 'c'].map(v => [v.x, v.z, v.hx, v.hz])]) { const p = toM(o[0] + o[2], o[1] * sw + o[3]), k = W / R; ctx.fillRect(p[0], p[1], o[2] * k, o[3] * k); }
     ctx.strokeStyle = 'rgba(216,178,90,.6)'; ctx.lineWidth = 3; ln(-SG.CW, SG.WZ, SG.CW, SG.WZ); for (const q of D.ws) ln(...q);
-    ctx.lineWidth = 2; if (SG.city) for (const q of D.iw) ln(...q);
+    ctx.lineWidth = 2; if (D.iw) for (const q of D.iw) ln(...q);
   } else if (siegeState.active) { ctx.strokeStyle = 'rgba(216,178,90,.6)'; ctx.lineWidth = 3; const [, y] = toM(0, 18 * (siegeState.sw || 1)); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
   if (walkShow && walkTagsOn()) for (const v of walkVenues) { // 1.75.0: girilebilen yapılar
     const [mx, my] = toM(v.ex, v.ez * (siegeState.sw || 1)); mmMark(ctx, mx, my);
