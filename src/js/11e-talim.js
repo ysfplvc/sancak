@@ -1,5 +1,5 @@
 // ---------- 1.76.0: ARENADA SİLAH TALİMİ (kılıç ve kalkan dersi) ----------
-// Arena Ustası'yla adım adım: dört vuruş yönü, blok, yönlü blok, sonunda kısa bir düello. Kimse ölmez; düello kaybedilse de ders biter.
+// Arena Ustası'yla adım adım: dört vuruş yönü, blok, yönlü blok, karşı blok (1.93.0), sonunda kısa bir düello. Kimse ölmez; düello kaybedilse de ders biter.
 // Hepsi ev sahibinde yürür; ders kutusunun yazısı ev(['les', oyuncu, adım, not]) ile oyuncunun kendi ekranında çıkar.
 const LES_ARR = { 1: '⬆️', 2: '➡️', 3: '⬅️', 4: '⬇️' };
 const LESSON = [
@@ -11,6 +11,7 @@ const LESSON = [
   { k: 'b', d: 2, a: 3, n: 'Sağdan gelen vuruş', w: 'SAĞA' },
   { k: 'b', d: 3, a: 2, n: 'Soldan gelen vuruş', w: 'SOLA' },
   { k: 'b', d: 1, a: 1, n: 'Yukarıdan gelen vuruş', w: 'YUKARI' },
+  { k: 'c', d: 1, a: 1, n: 'Karşı blok', w: 'YUKARI' }, // 1.93.0
   { k: 'd', n: 'Kısa düello', w: '' }
 ];
 const LES_DUEL = LESSON.length - 1, LES_TRY = 5; // bir blok adımı 5 denemede de olmazsa geçilir
@@ -19,6 +20,7 @@ function lesText(i) {
   if (L.k === 'a') return `Ustaya yaklaş. ${t ? `<b>SALDIR</b> tuşuna bas, parmağını <b>${L.w}</b> kaydır ve bırak.` : `Fareyi <b>${L.w}</b> oynat ve hemen sol tıkla.`}`;
   if (L.k === 'b' && !L.d) return `Usta sana vuracak. Ona bak ve ${t ? '<b>BLOK</b> tuşunu' : '<b>sağ fare tuşunu</b>'} basılı tut.`;
   if (L.k === 'b') return `${t ? `<b>BLOK</b> tuşunu basılı tutarken parmağını <b>${L.w}</b> kaydır` : `<b>Sağ fare tuşunu</b> basılı tutarken fareyi <b>${L.w}</b> oynat`}. Doğru yön daha az yorar.`;
+  if (L.k === 'c') return `Usta yukarıdan vuracak. Kılıcı inerken sen de aynı anda ${t ? `<b>SALDIR</b> ile <b>${L.w}</b> kaydırıp` : `fareyi <b>${L.w}</b> oynatıp sol tıkla,`} vur. Kılıçlar çarpışır, vuruşu bloklarsın.`;
   return `Şimdi öğrendiklerini dene. Kaybetsen de ders tamam sayılır.`;
 }
 function lesShow(slot, i, note) {
@@ -51,14 +53,18 @@ function lesHit(u, t) {
   if (u.player === ls.slot && t.id === ls.tr && L.k === 'a') {
     if (u.atk === L.d) lesNext(ls, 'Güzel! Sıradaki:'); else lesSay(ls, `Bu vuruş ${LES_DN[u.atk] || 'başka'} oldu; bir daha dene.`);
   } else if (u.id === ls.tr && L.k === 'b') lesMiss(ls, 'Vuruş geçti. Ustaya bak ve bloğu tut.');
+  else if (u.id === ls.tr && L.k === 'c') lesMiss(ls, (t.atk ? kbDir(t.atk) !== BLK_NEED[u.atk] ? 'Yön tutmadı: kırmızı okun yönüne vur.' : 'Erken vurdun: kılıç inmeye başlayınca vur.' : 'Geç kaldın: kırmızı oku görünce vur.'));
 }
 // strike() içinden: tutulan vuruş (ok: 1 doğru yön, 0 yönsüz, −1 ters yön)
 function lesBlock(u, t, ok) {
   const ls = lesOn(); if (!ls || u.id !== ls.tr || t.player !== ls.slot) return;
-  const L = LESSON[ls.i]; if (L.k !== 'b') return;
+  const L = LESSON[ls.i]; if (L.k === 'c') return lesMiss(ls, 'Tuttun ama bu kez bloğa basma; sen de vur.');
+  if (L.k !== 'b') return;
   if (!L.d || ok > 0) lesNext(ls, L.d ? 'Doğru yön! Neredeyse hiç yorulmadın.' : 'Tuttun! Şimdi bloğa yön ver:');
   else lesMiss(ls, ok < 0 ? 'Tuttun ama ters yöndü, çok yordu. Bir daha.' : 'Tuttun; şimdi kaydırarak yön de ver.');
 }
+// kbDo() içinden: kılıçlar çarpıştı
+function lesKb(u, t) { const ls = lesOn(); if (ls && u.id === ls.tr && t.player === ls.slot && LESSON[ls.i].k === 'c') lesNext(ls, 'Kılıçlar çarpıştı! Şimdi son adım:'); }
 function lesMiss(ls, m) {
   if (++ls.n >= LES_TRY) return lesNext(ls, 'Bu da zamanla oturur. Devam:');
   ls.tell = 0; ls.w = 1; lesSay(ls, m);
@@ -69,11 +75,11 @@ function lesTrainer(tr, dt) {
   if (!u) { tr.vx *= 0.8; tr.vz *= 0.8; return; }
   const L = LESSON[ls.i], d = Math.hypot(u.x - tr.x, u.z - tr.z);
   u.hp = u.max; tr.hp = tr.max; u.sta = Math.max(u.sta, 55);
-  if (L.k === 'b' && d > 2.1 && !tr.atk) { siegeMove(tr, u.x, u.z * siegeState.sw, dt, 2.4); if (d > 2.3) return; }
+  if (L.k !== 'a' && d > 2.1 && !tr.atk) { siegeMove(tr, u.x, u.z * siegeState.sw, dt, 2.4); if (d > 2.3) return; }
   else { tr.vx *= 0.7; tr.vz *= 0.7; tr.yaw = tr.aim = turnTo(tr.yaw, Math.atan2(u.x - tr.x, u.z - tr.z), 7 * dt); }
-  if (L.k !== 'b' || tr.atk || tr.stagger > 0) return;
+  if (L.k === 'a' || tr.atk || tr.stagger > 0) return;
   if ((ls.w -= dt) > 0) return;
-  startAtk(tr, L.a); ls.w = 2.2;
+  startAtk(tr, L.a); ls.w = L.k === 'c' ? 2.6 : 2.2;
 }
 // Arena bitince (endArenaMatch): düelloya kadar gelen dersi tamamlamış sayılır
 function lesEnd(A) {

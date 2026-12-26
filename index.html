@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.92.0">
-<title>Sancak v1.92.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.93.0">
+<title>Sancak v1.93.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -519,6 +519,8 @@ body.ctl-dual.ph-fight #lookHint{display:flex}
 @keyframes hmk{0%{opacity:1;transform:scale(.7)}100%{opacity:0;transform:scale(1.25)}}
 @keyframes hmkK{0%{opacity:1;transform:scale(1.4) rotate(0)}100%{opacity:0;transform:scale(2) rotate(12deg)}}
 #hitNum{position:fixed;left:calc(50% + 22px);top:calc(46% - 26px);pointer-events:none;z-index:13;font:800 15px var(--bf);color:#ffd9c8;text-shadow:0 1px 3px #000;opacity:0}
+#hitNum.bas{color:#ffd36b}
+.esr-b{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.esr-b .btn{flex:1 1 0;min-width:84px;white-space:nowrap}#btnEsr{margin:0 auto 8px;display:block}#resEsr{font-size:12.5px;margin:-2px 0 8px}
 #hitNum.show{animation:hnum .6s ease-out}#hitNum.kill{color:#ff6b55;font-size:19px}
 @keyframes hnum{0%{opacity:1;transform:translateY(4px)}100%{opacity:0;transform:translateY(-16px)}}
 #crosshair.full{border-color:#ff7a4a}
@@ -692,6 +694,7 @@ body.inn #bmap{display:none!important} /* 1.74.0: handa mini harita yok */
 #blkCue i.my{color:#ffd36b;text-shadow:0 0 6px #000,0 0 2px #000}
 #blkCue i.in.my{color:#7ee08a}
 #blkCue b{position:absolute;top:92px;left:0;transform:translateX(-50%);white-space:nowrap;font-size:13px;opacity:0;text-shadow:0 1px 4px #000}
+@media (max-height:520px){#blkCue b{top:36px}}
 #blkCue b.show{opacity:1}#blkCue b.ok{color:#7ee08a}#blkCue b.no{color:#ff9a6a}
 #lesBox{position:fixed;left:50%;top:calc(46px + env(safe-area-inset-top));transform:translateX(-50%);z-index:20;display:none;flex-direction:column;gap:3px;width:max-content;max-width:min(380px,46vw);padding:8px 14px;border-radius:12px;background:rgba(15,12,8,.82);border:1px solid rgba(64,224,208,.6);text-align:center;font-size:12.5px;line-height:1.35;pointer-events:none}
 #lesBox.show{display:flex}
@@ -1159,7 +1162,17 @@ html.aydinlik .yk-g .es-k:not(.bos):not(.sec){background:radial-gradient(circle 
   <div class="card wide">
     <h2>🛡 Birlik</h2>
     <p class="sub" id="partySummary"></p>
+    <button class="btn sm" id="btnEsr" onclick="openEsr()">⛓ Esirler</button>
     <div class="troop-list" id="troopList"></div>
+  </div>
+</div>
+
+<div class="screen hidden" id="esrModal" style="z-index:62">
+  <div class="card wide">
+    <h2>⛓ Esirler</h2>
+    <p class="sub" id="esrSub"></p>
+    <div id="esrList"></div>
+    <p class="sub" id="esrNote"></p>
   </div>
 </div>
 
@@ -1435,6 +1448,7 @@ html.aydinlik .yk-g .es-k:not(.bos):not(.sec){background:radial-gradient(circle 
       <div class="stat-box">Ganimet<b id="resGold">+100 🪙</b></div>
     </div>
     <div id="resTable"></div>
+    <div id="resEsr" class="hidden"></div>
     <div id="resAllySurv" style="font-size:11.5px;opacity:.85;margin:-4px 0 10px"></div>
     </div>
     <div class="ban-foot"><button class="btn primary" id="btnReturnMap">🗺 Dünya Haritasına Dön</button><button class="btn" id="btnMenu">Ana Menü</button></div>
@@ -1562,7 +1576,7 @@ setTimeout(function () {
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.92.0';
+const VERSION = '1.93.0';
 // 1.63.0: geliştirici kilidi. Harita ve avlu düzenleyicileri ile test modu yalnız geliştiricinin tarayıcısında açılır.
 // Gizli bağlantıyla (?gelistirici=...) bir kez açılır (25); kodda anahtarın kendisi yok, yalnız SHA-256 özeti var.
 const DEV_HASH = '2b4587c5f232e9c3be3f4f4c3f1646b17037aec2f8cbb04b737731d64b2840d3';
@@ -7306,6 +7320,7 @@ function gainWs(u, dmg) {
 }
 const CAPTIVE_SHORT = 45, CAPTIVE_LONG = 150; // sn: bağımsız / krallığa bağlı
 const newPlayerState = () => ({
+  esr: [], esf: [], esg: {}, // 1.93.0: esir askerler · saflara katılanlar · serbest bırakma sayacı
   ch: { g: 'm', fn: '', ln: '' }, // 1.25: karakter (cinsiyet, ad, soyad)
   gold: 260, food: 45, morale: 75,
   xp: 0, lvl: 1, pts: 0, tr: { guc: 0, bin: 0, ok: 0, lid: 0, tic: 0, tak: 0 },
@@ -7532,7 +7547,7 @@ const WAGE = [0, 0.25, 0.4, 0.6, 0.9, 1.3];
 function wageOf(p) { let w = 0; for (const k of ALL_TROOP_KEYS) w += (p.roster[k] || 0) * WAGE[TROOP_TYPES[k].tier]; return w; }
 const SEASONS = ['İlkbahar', 'Yaz', 'Sonbahar', 'Kış'], SEASON_DAYS = 21, START_YEAR = 1250;
 function dateText(d) { d = d || 0; return `${SEASONS[Math.floor(d / SEASON_DAYS) % 4]} ${d % SEASON_DAYS + 1}, ${START_YEAR + Math.floor(d / (SEASON_DAYS * 4))}`; }
-const foodNeed = p => Math.max(1, Math.ceil(partyCount(p) / 7));
+const foodNeed = p => Math.max(1, Math.ceil((partyCount(p) + esrMouth(PL(p.slot))) / 7)); // 1.93.0: esirler de yer
 const mapSpeed = p => partyBaseSpd(p) * loadSpdMul(p.slot) * moraleSpdOf(moraleOf(p.slot)) * terrainSpeed(p.x, p.z);
 // ---------- 1.8: NÜFUZ VE ORDU ----------
 // Yemin etmiş ya da krallık kurmuş oyuncu, nüfuz harcayarak krallığının lordlarını ordusuna çağırır
@@ -8784,6 +8799,7 @@ function stepWorld(dt) {
     const soloBot = mode === 'solo';
     worldState.day = (worldState.day || 0) + 1; // 1.8: takvim
     prisonDay(); // 1.53.0: zindandan kaçış
+    esrDay(); // 1.93.0
     worldEventsDay(); // 1.54.0: rastgele olaylar ve turnuva
     realmDay(); // 1.55.0: yasalar, eş, casuslar
     seasonDay(); applySeasonLook(); achCheck(); // 1.57.0: mevsim haberi ve görünümü, başarımlar
@@ -8799,7 +8815,7 @@ function stepWorld(dt) {
       if (ps.captive > 0) continue;
       if (soloBot && p.slot === 1) { ps.morale = 75; continue; } // yapay zekâ müttefikin erzağı kendiliğinden
       if (ps.merc) ps.gold += mercWage(p); // paralı asker ücreti
-      const needed = Math.max(1, Math.ceil(partyCount(p) / 7));
+      const needed = foodNeed(p);
       if (ps.food >= needed) {
         ps.food -= needed;
         const V = foodVar(ps), cap = FOOD_CAP[V]; if (ps.morale < cap) ps.morale = Math.min(cap, ps.morale + (V >= 4 ? 2 : 1)); // 1.75.0: yemek çeşidi morali yükseltir
@@ -10278,6 +10294,7 @@ function renderVenue() {
     { const st = SETTLEMENTS.find(x => x.id === (worldState.activeEncounter || {}).targetId), dn = ps.drk === (worldState.day || 0) + 1; // 1.75.0
       if (st) h += row('🍻 Handakilere içki ısmarla', `Günde bir: ${st.name} ile ilişki +2 (şimdi ${st.rel || 0}), moral +3.`, dn ? bt('Bugün ısmarladın', '', '', '', true) : bt(`Ismarla (${priceOf(sl, DRINK_COST)}🪙)`, 'drink', 1)); }
     h += row('🍗 Askerlere han ziyafeti', 'Birlik morali +15.', bt(`Ziyafet (${feastCost(p)}🪙)`, 'feast', 1, 'btn xs primary', ps.morale >= 100));
+    if (esrN(ps)) h += row('⛓ Esirlerini sat', `Yanında ${esrN(ps)} esir var. Hancı işçi arayan birini tanıyor.`, `<button class="btn xs primary" onclick="openEsr()">Esirler</button>`); // 1.93.0
     h += row('🗡 Kıdemli paralı askerler (2 Kıdemli Piyade)', 'Handa iş bekleyen deneyimli savaşçılar.', bt(`Kirala (${priceOf(sl, 190)}🪙)`, 'merc', 1, 'btn xs'));
     h += cmpTavernHtml(sl, (worldState.activeEncounter || {}).targetId ?? -1); // 1.48.0: handaki NPC'ler ve yoldaşlar
     h += `<div class="list-row"><b>🗣 Hancıdan söylentiler</b><div style="font-size:11.5px;margin-top:4px;opacity:.9">${wars.length ? 'Diyarda süren savaşlar: ' + wars.join(' · ') : 'Krallıklar arasında şimdilik sessizlik var.'}</div></div>`;
@@ -10389,7 +10406,7 @@ function startArenaMatch(sub, slot) {
   const npc = (team, side, off, key, hm = 1) => {
     const [x, z] = at(side, off);
     const u = newUnit(team, x, z * sw, { owner: team ? 2 : slot, troopKey: key, role: 'inf', formIdx: 150 + units.length % 30 });
-    u.hp = u.max = Math.round(u.max * hm); put(u, team, side, off); return u;
+    u.hp = u.max = Math.round(u.max * hm); put(u, team, side, off); if (team && sub !== 'talim' && sub !== 'solo3') u.champ = 1; return u; // 1.93.0: şampiyonlar ara sıra karşı blok yapar
   };
   for (const u of who) { if (u.mounted) toggleMount(u); A.home.push([u.id, u.team]); }
   let msg;
@@ -11280,7 +11297,7 @@ function walkTags() { // her karede, kamera yerleştikten sonra
 function setWalkShow(on) { walkShow = on; $('bYer').classList.toggle('on', on); }
 $('bYer').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); setWalkShow(!walkShow); });
 // ---------- 1.76.0: ARENADA SİLAH TALİMİ (kılıç ve kalkan dersi) ----------
-// Arena Ustası'yla adım adım: dört vuruş yönü, blok, yönlü blok, sonunda kısa bir düello. Kimse ölmez; düello kaybedilse de ders biter.
+// Arena Ustası'yla adım adım: dört vuruş yönü, blok, yönlü blok, karşı blok (1.93.0), sonunda kısa bir düello. Kimse ölmez; düello kaybedilse de ders biter.
 // Hepsi ev sahibinde yürür; ders kutusunun yazısı ev(['les', oyuncu, adım, not]) ile oyuncunun kendi ekranında çıkar.
 const LES_ARR = { 1: '⬆', 2: '➡', 3: '⬅', 4: '⬇' };
 const LESSON = [
@@ -11292,6 +11309,7 @@ const LESSON = [
   { k: 'b', d: 2, a: 3, n: 'Sağdan gelen vuruş', w: 'SAĞA' },
   { k: 'b', d: 3, a: 2, n: 'Soldan gelen vuruş', w: 'SOLA' },
   { k: 'b', d: 1, a: 1, n: 'Yukarıdan gelen vuruş', w: 'YUKARI' },
+  { k: 'c', d: 1, a: 1, n: 'Karşı blok', w: 'YUKARI' }, // 1.93.0
   { k: 'd', n: 'Kısa düello', w: '' }
 ];
 const LES_DUEL = LESSON.length - 1, LES_TRY = 5; // bir blok adımı 5 denemede de olmazsa geçilir
@@ -11300,6 +11318,7 @@ function lesText(i) {
   if (L.k === 'a') return `Ustaya yaklaş. ${t ? `<b>SALDIR</b> tuşuna bas, parmağını <b>${L.w}</b> kaydır ve bırak.` : `Fareyi <b>${L.w}</b> oynat ve hemen sol tıkla.`}`;
   if (L.k === 'b' && !L.d) return `Usta sana vuracak. Ona bak ve ${t ? '<b>BLOK</b> tuşunu' : '<b>sağ fare tuşunu</b>'} basılı tut.`;
   if (L.k === 'b') return `${t ? `<b>BLOK</b> tuşunu basılı tutarken parmağını <b>${L.w}</b> kaydır` : `<b>Sağ fare tuşunu</b> basılı tutarken fareyi <b>${L.w}</b> oynat`}. Doğru yön daha az yorar.`;
+  if (L.k === 'c') return `Usta yukarıdan vuracak. Kılıcı inerken sen de aynı anda ${t ? `<b>SALDIR</b> ile <b>${L.w}</b> kaydırıp` : `fareyi <b>${L.w}</b> oynatıp sol tıkla,`} vur. Kılıçlar çarpışır, vuruşu bloklarsın.`;
   return `Şimdi öğrendiklerini dene. Kaybetsen de ders tamam sayılır.`;
 }
 function lesShow(slot, i, note) {
@@ -11332,14 +11351,18 @@ function lesHit(u, t) {
   if (u.player === ls.slot && t.id === ls.tr && L.k === 'a') {
     if (u.atk === L.d) lesNext(ls, 'Güzel! Sıradaki:'); else lesSay(ls, `Bu vuruş ${LES_DN[u.atk] || 'başka'} oldu; bir daha dene.`);
   } else if (u.id === ls.tr && L.k === 'b') lesMiss(ls, 'Vuruş geçti. Ustaya bak ve bloğu tut.');
+  else if (u.id === ls.tr && L.k === 'c') lesMiss(ls, (t.atk ? kbDir(t.atk) !== BLK_NEED[u.atk] ? 'Yön tutmadı: kırmızı okun yönüne vur.' : 'Erken vurdun: kılıç inmeye başlayınca vur.' : 'Geç kaldın: kırmızı oku görünce vur.'));
 }
 // strike() içinden: tutulan vuruş (ok: 1 doğru yön, 0 yönsüz, −1 ters yön)
 function lesBlock(u, t, ok) {
   const ls = lesOn(); if (!ls || u.id !== ls.tr || t.player !== ls.slot) return;
-  const L = LESSON[ls.i]; if (L.k !== 'b') return;
+  const L = LESSON[ls.i]; if (L.k === 'c') return lesMiss(ls, 'Tuttun ama bu kez bloğa basma; sen de vur.');
+  if (L.k !== 'b') return;
   if (!L.d || ok > 0) lesNext(ls, L.d ? 'Doğru yön! Neredeyse hiç yorulmadın.' : 'Tuttun! Şimdi bloğa yön ver:');
   else lesMiss(ls, ok < 0 ? 'Tuttun ama ters yöndü, çok yordu. Bir daha.' : 'Tuttun; şimdi kaydırarak yön de ver.');
 }
+// kbDo() içinden: kılıçlar çarpıştı
+function lesKb(u, t) { const ls = lesOn(); if (ls && u.id === ls.tr && t.player === ls.slot && LESSON[ls.i].k === 'c') lesNext(ls, 'Kılıçlar çarpıştı! Şimdi son adım:'); }
 function lesMiss(ls, m) {
   if (++ls.n >= LES_TRY) return lesNext(ls, 'Bu da zamanla oturur. Devam:');
   ls.tell = 0; ls.w = 1; lesSay(ls, m);
@@ -11350,11 +11373,11 @@ function lesTrainer(tr, dt) {
   if (!u) { tr.vx *= 0.8; tr.vz *= 0.8; return; }
   const L = LESSON[ls.i], d = Math.hypot(u.x - tr.x, u.z - tr.z);
   u.hp = u.max; tr.hp = tr.max; u.sta = Math.max(u.sta, 55);
-  if (L.k === 'b' && d > 2.1 && !tr.atk) { siegeMove(tr, u.x, u.z * siegeState.sw, dt, 2.4); if (d > 2.3) return; }
+  if (L.k !== 'a' && d > 2.1 && !tr.atk) { siegeMove(tr, u.x, u.z * siegeState.sw, dt, 2.4); if (d > 2.3) return; }
   else { tr.vx *= 0.7; tr.vz *= 0.7; tr.yaw = tr.aim = turnTo(tr.yaw, Math.atan2(u.x - tr.x, u.z - tr.z), 7 * dt); }
-  if (L.k !== 'b' || tr.atk || tr.stagger > 0) return;
+  if (L.k === 'a' || tr.atk || tr.stagger > 0) return;
   if ((ls.w -= dt) > 0) return;
-  startAtk(tr, L.a); ls.w = 2.2;
+  startAtk(tr, L.a); ls.w = L.k === 'c' ? 2.6 : 2.2;
 }
 // Arena bitince (endArenaMatch): düelloya kadar gelen dersi tamamlamış sayılır
 function lesEnd(A) {
@@ -12083,7 +12106,7 @@ function autoBattle(pd, target, slots) {
   const lines = slots.map(s => {
     const L = PL(s).last || {}, lost = before[s] - mid[s];
     const gain = win ? `+${L.loot || 0}🪙 +${L.xp || 0} XP` : (OUTS[L.out] || '');
-    return `${names[s]}: ${gain}${lost ? `, ${lost} asker kaybı` : ''}${L.item && ITEMS[L.item] ? `, 🎁 ${ITEMS[L.item].n}` : ''}`;
+    return `${names[s]}: ${gain}${lost ? `, ${lost} asker kaybı` : ''}${L.item && ITEMS[L.item] ? `, 🎁 ${ITEMS[L.item].n}` : ''}${L.es && L.es[0] ? `, ⛓ ${L.es[0]} esir` : ''}`;
   });
   ev(['encres', (win ? `🏆 Askerlerin ${pd.name} ordusunu yendi!\n` : `💀 Askerlerin ${pd.name} karşısında bozguna uğradı.\n`) + lines.join('\n'), slots]);
   W.activeEncounter = null;
@@ -12617,6 +12640,7 @@ function finalizeBattleRewards(win, retreat) {
   const slots = (enc && enc.slots) || (worldState.allyReinforced ? [0, 1] : [0]);
   const ag = (enc && enc.auto) ? [] : allyReport(enc);
   if (win && !retreat) for (const s of slots) { const ps = PL(s); ps.bw = (ps.bw || 0) + 1; if (enc && enc.kind === 'siege') ps.sw = (ps.sw || 0) + 1; } // 1.57.0: başarım sayaçları
+  const esF = win && !retreat ? esrFallen(enc) : null; // 1.93.0: düşman dağılmadan önce sayılır
   if (!win) breakSiegesOf(slots); // 1.45: yenilen ya da çekilen kuşatanın kuşatması dağılır
   if (!(enc && enc.auto)) for (const s of slots) { syncSurvivingRoster(worldState.parties[s], s); woundOut(s); }
   // 1.8: ordudaki lordların sağ kalan askerleri kendi birliklerine döner
@@ -12741,7 +12765,7 @@ function finalizeBattleRewards(win, retreat) {
   // Ganimet katılanlara eşit bölünür; savaş sonucu XP'si her katılana tam verilir
   // Tek kişilik seferde yapay zekâ müttefik ganimet almaz
   const lootSlots = mode === 'solo' ? [0] : slots;
-  const share = Math.floor(loot / lootSlots.length);
+  const share = Math.floor(loot / lootSlots.length), esG = esrTake(esF, lootSlots.filter(s => slots.includes(s))); // 1.93.0
   for (const s of slots) {
     const ps = PL(s);
     const act = gainCmdXp(s, bxp.cmd[s]);
@@ -12767,6 +12791,7 @@ function finalizeBattleRewards(win, retreat) {
     } else {
       out = resolveDefeat(s, (enc && enc.pre && enc.pre[s]) || {});
     }
+    const esL = !win && !retreat ? esrLost(s) : 0; // 1.93.0: bozgunda esirler kaçar
     ps.morale = clamp(ps.morale + moralDelta, 10, 100);
     // 1.28: asker türü başına rapor; düşenlerin bir kısmı yaralı olarak kurtulur, zamanla birliğe döner
     const rp = [], pre = (enc && enc.pre && enc.pre[s]) || {}, post = worldState.parties[s].roster, earned = bxp.troop[s] || {}, tk = (bxp.tk && bxp.tk[s]) || {};
@@ -12782,7 +12807,7 @@ function finalizeBattleRewards(win, retreat) {
       rp.push([k, Math.round((earned[k] || 0) + (win ? b * 4 : 0)), tk[k] || 0, fell - wd, wd, b]);
     }
     const cp = Object.keys(bxp.cs || {}).filter(c => bxp.cs[c] === s).map(c => [+c - 1, (bxp.ck && bxp.ck[c]) || 0, bxp.cf && bxp.cf[c] ? 1 : 0]); // 1.60.0: yoldaşlar [npc, indirdi, yaralandı]
-    ps.last = { cp, food, foodLost, loot: win && lootSlots.includes(s) ? share : 0, xp: act + res, mor: moralDelta, out, kills: bxp.kills[s], item, sold, rp, ag, co: slots.length > 1 ? 1 : 0 };
+    ps.last = { es: (esG[s] || [0, 0]).concat(esL), cp, food, foodLost, loot: win && lootSlots.includes(s) ? share : 0, xp: act + res, mor: moralDelta, out, kills: bxp.kills[s], item, sold, rp, ag, co: slots.length > 1 ? 1 : 0 };
   }
   if (win && enc && enc.kind === 'siege') checkVictory();
 }
@@ -13497,7 +13522,7 @@ const foodLoad = ps => Math.ceil((ps.food || 0) / FOOD_PER_LOAD);
 const loadUsed = slot => { const ps = PL(slot); return foodLoad(ps) + goodsTotal(ps); };
 const loadFree = slot => loadCap(slot) - loadUsed(slot);
 const overLoad = slot => !PL(slot).test && loadFree(slot) < 0;
-const loadSpdMul = slot => overLoad(slot) ? 0.75 : 1;
+const loadSpdMul = slot => (overLoad(slot) ? 0.75 : 1) * esrSpd(slot);
 const foodRoom = slot => PL(slot).test ? 999 : Math.max(0, loadFree(slot) * FOOD_PER_LOAD + ((PL(slot).food || 0) % 2));
 const invRoom = slot => (PL(slot).inv || []).length < invCap(slot);
 // 1.75.0: beş yiyecek. ps.food toplam erzak, ps.fd dökümü. Yalnız toplamı değiştiren yerler de doğru kalır:
@@ -14192,6 +14217,107 @@ function askYield(slot, L, say) {
   wnews(`🏳 ${L.n}, ${nm} kapılarını ${names[slot]} önünde açtı; garnizon silahını bırakıp çekildi.`, 1);
   say(`“Yeter… Adamlarımın canına dokunma. Kapıları açın!”\n${nm} savaşsız teslim oldu; garnizon ve ${L.n} çekildi. (+10 ün)`);
 }
+// ---------- 1.93.0: ESİR ASKERLER ----------
+// Kazanılan savaşta düşen düşmanların yaklaşık beşte biri esir alınır. ps.esr = [[krallık (0: haydut), asker türü, sayı], ...]
+// Üç yol: serbest bırak (o krallığın lordları seni daha iyi anar), handa sat, saflarına kat (moral düşer, ilk 5 gün kaçabilirler).
+// Esirler erzak yer (iki esir bir asker kadar) ve orduyu yavaşlatır. En çok birliğinin yarısı kadar esir taşırsın.
+const ESR_ORAN = 0.2, ESR_FIYAT = [0, 2, 4, 6, 9, 12], ESR_GUN = 5, ESR_KAC = 0.07, ESR_REL = 5; // ESR_REL: kaç serbest bırakma +1 ilişki eder
+const esrN = ps => (ps.esr || []).reduce((a, e) => a + e[2], 0);
+const esrCap = slot => Math.floor(partyCount(worldState.parties[slot]) / 2);
+const esrTier = k => clamp((TROOP_TYPES[k] || {}).tier || 1, 1, 5);
+const esrFiyat = k => ESR_FIYAT[esrTier(k)];
+const esrYer = k => k > 0 && KINGDOMS[k] ? KINGDOMS[k].n : 'Haydut';
+const esrSpd = slot => { const n = esrN(PL(slot)), p = worldState.parties[slot]; return n && p ? 1 - Math.min(0.1, 0.2 * n / Math.max(1, partyCount(p))) : 1; };
+const esrMouth = ps => esrN(ps) * 0.5;
+function esrAdd(ps, k, key, n) { const L = ps.esr || (ps.esr = []), e = L.find(x => x[0] === k && x[1] === key); if (e) e[2] += n; else L.push([k, key, n]); }
+// Handa satış: gezintide ya da kapısı sana açık bir şehrin / kalenin girişinde
+function esrInn(slot) {
+  if (siegeState.walk) return !siegeState.koy;
+  const p = worldState.parties[slot]; if (gameState !== 'world' || !p) return false;
+  return SETTLEMENTS.some(s => s.type !== 'village' && canEnter(slot, s) && (p.inS === s.id + 1 || nearEntrance(p, s)));
+}
+// Savaş biterken, düşman birliği dağılmadan önce çağrılır: düşenler ve kimin askeri oldukları
+function esrFallen(enc) {
+  if (!enc || !enc.orig) return null;
+  const surv = encSurvivors(enc) || {}, r = [];
+  for (const k of ALL_TROOP_KEYS) for (let i = Math.max(0, (enc.orig[k] || 0) - (surv[k] || 0)); i > 0; i--) r.push(k);
+  if (!r.length) return null;
+  const t = enc.kind === 'siege' ? (SETTLEMENTS.find(s => s.id === enc.targetId) || {}).owner : enc.kind === 'lord' ? (worldState.lords.find(l => l.id === enc.targetId) || {}).k : enc.kind === 'caravan' ? (encTarget('caravan', enc.targetId) || {}).k : 0;
+  return { k: t > 0 ? t : 0, r };
+}
+// Esirleri savaşa katılanlara bölüştürür; [oyuncu] = [alınan, yer olmadığı için bırakılan]
+function esrTake(F, slots) {
+  const out = {}; for (const s of slots) out[s] = [0, 0];
+  if (!F || !slots.length) return out;
+  let n = Math.floor(F.r.length * ESR_ORAN + Math.random());
+  for (let i = 0; i < n; i++) {
+    const key = F.r.splice(Math.floor(Math.random() * F.r.length), 1)[0], s = slots[i % slots.length], ps = PL(s);
+    if (esrN(ps) < esrCap(s)) { esrAdd(ps, F.k, key, 1); out[s][0]++; } else out[s][1]++;
+  }
+  return out;
+}
+const esrLost = slot => { const ps = PL(slot), n = esrN(ps); ps.esr = []; return n; };
+// Her gün: birliğin yarısını aşan esirlerin bir kısmı kaçar; yeni katılanlar ilk günlerde kaçabilir
+function esrDay() {
+  for (const p of worldState.parties) {
+    const s = p.slot, ps = PL(s);
+    if (ps.captive > 0 || (mode === 'solo' && s === 1)) continue;
+    let over = Math.ceil(Math.max(0, esrN(ps) - esrCap(s)) / 2), gone = 0;
+    while (over-- > 0 && ps.esr.length) { const e = ps.esr[Math.floor(Math.random() * ps.esr.length)]; e[2]--; gone++; ps.esr = ps.esr.filter(x => x[2] > 0); }
+    if (gone) ev(['k', `⛓ ${names[s]}: başlarında yeterli asker yok, ${gone} esir kaçtı.`]);
+    let fled = 0;
+    for (const e of ps.esf || []) { // [tür, sayı, kalan gün]
+      for (let i = e[1]; i > 0; i--) if (Math.random() < ESR_KAC) { e[1]--; if ((p.roster[e[0]] || 0) > 0 && partyCount(p) > 1) { p.roster[e[0]]--; fled++; } }
+      e[2]--;
+    }
+    ps.esf = (ps.esf || []).filter(e => e[1] > 0 && e[2] > 0);
+    if (fled) { pruneTxp(p); ev(['k', `🏃 ${names[s]}: saflarına kattığın eski esirlerden ${fled} asker gece kaçtı.`]); }
+  }
+}
+// Pencereden gelen istek (handlePartyManage 'es_'): b serbest, s sat, k kat · arg: krallık:tür:sayı ya da 'hep'
+function esrAct(slot, a) {
+  if (gameState !== 'world' && !siegeState.walk) return;
+  const [op, arg] = [a[0], a.slice(2)], ps = PL(slot), p = worldState.parties[slot]; if (!p || ps.captive > 0) return;
+  const [k0, key, n0] = arg.split(':'), L = (ps.esr || []).filter(e => arg === 'hep' || (e[0] === +k0 && e[1] === key)), lim = arg === 'hep' ? 1e9 : Math.max(1, Math.floor(+n0) || 1);
+  const note = t => ev(['k', t]); let n = 0, g = 0;
+  if (!L.length || !'bsk'.includes(op)) return;
+  if (op === 's' && !esrInn(slot)) return note('🍺 Esirler şehir ya da kaledeki handa satılır.');
+  for (const e of L) {
+    let m = Math.min(e[2], lim); if (op === 'k') m = Math.min(m, partyCap(slot) - partyCount(p)); if (m <= 0) continue;
+    e[2] -= m; n += m;
+    if (op === 's') g += m * esrFiyat(e[1]);
+    else if (op === 'k') { p.roster[e[1]] = (p.roster[e[1]] || 0) + m; (ps.esf || (ps.esf = [])).push([e[1], m, ESR_GUN]); }
+    else if (e[0] > 0) { const c = ps.esg || (ps.esg = {}); c[e[0]] = (c[e[0]] || 0) + m; const up = Math.floor(c[e[0]] / ESR_REL); if (up) { c[e[0]] -= up * ESR_REL; addKRel(slot, e[0], up); note(`🤝 ${KINGDOMS[e[0]].n}: serbest bıraktığın askerler evlerine döndü. İlişki +${up}.`); } }
+  }
+  ps.esr = ps.esr.filter(e => e[2] > 0);
+  if (!n) return note('👥 Birliğinde yer yok.');
+  if (op === 's') { ps.gold += g; note(`⛓ ${names[slot]}: ${n} esir satıldı, +${g}🪙.`); }
+  else if (op === 'k') { const d = Math.min(12, n); ps.morale = Math.max(10, ps.morale - d); note(`⛓ ${names[slot]}: ${n} esir saflarına katıldı. Moral −${d}.`); }
+  else note(`🕊 ${names[slot]}: ${n} esir serbest bırakıldı.`);
+}
+function renderEsr() {
+  const sl = mySlot(), ps = PL(sl), p = worldState.parties[sl], n = esrN(ps), inn = mode === 'client' ? true : esrInn(sl), room = partyCap(sl) - partyCount(p); // misafirde yer denetimini ev sahibi yapar
+  $('esrSub').textContent = `Esir: ${n} / ${esrCap(sl)} · Birlik: ${partyCount(p)} / ${partyCap(sl)}`;
+  const b = (op, arg, t, c = '', off = false) => `<button class="btn xs ${c}" data-es="${op}_${arg}"${off ? ' disabled' : ''}>${t}</button>`;
+  const top = (ps.esr || []).reduce((a, e) => a + e[2] * esrFiyat(e[1]), 0);
+  let h = '';
+  for (const [k, key, c] of (ps.esr || []).slice().sort((a, b) => esrTier(b[1]) - esrTier(a[1]))) {
+    const T = TROOP_TYPES[key]; if (!T) continue; const a = `${k}:${key}:`;
+    h += `<div class="list-row esr-r"><div class="rh"><span><b>${T.name}</b> <span class="g">x${c}</span><br><small>${esrYer(k)} · satış ${esrFiyat(key)}🪙</small></span></div><div class="esr-b">${b('b', a + 1, 'Serbest bırak')}${b('s', a + 1, 'Sat', '', !inn)}${b('k', a + 1, 'Saflarına kat', 'primary', room < 1)}</div></div>`;
+  }
+  if (n > 1) h += `<div class="list-row esr-r"><div class="rh"><b>Hepsi (${n})</b></div><div class="esr-b">${b('b', 'hep', 'Serbest bırak')}${b('s', 'hep', `Sat (${top}🪙)`, '', !inn)}${b('k', 'hep', 'Saflarına kat', 'primary', room < 1)}</div></div>`;
+  $('esrList').innerHTML = h || '<p class="sub">Şu an esirin yok. Kazandığın savaşlarda düşenlerin bir kısmı esir alınır.</p>';
+  $('esrNote').textContent = (inn ? '' : 'Satmak için bir şehir ya da kalenin hanına git. ') + `Esirler erzak yer ve orduyu yavaşlatır. Saflarına kattıkların morali düşürür, ilk ${ESR_GUN} gün kaçabilirler.`;
+}
+function openEsr() { renderEsr(); openModal('esrModal'); }
+window.openEsr = openEsr;
+xKoy('esrModal');
+$('esrList').addEventListener('click', e => {
+  const b = e.target.closest('[data-es]'); if (!b || b.disabled) return; const a = b.dataset.es, act = 'es_' + a;
+  const go = () => { if (mode === 'client') send({ t: 'partyAct', act }); else handlePartyManage(0, act); const r = () => { renderEsr(); if (!$('partyModal').classList.contains('hidden')) renderPartyModal(); if (venueOpen) renderVenue(); }; if (mode === 'client') setTimeout(r, 350); else r(); };
+  if (!a.endsWith('hep')) return go();
+  onay(a[0] === 's' ? 'Bütün esirler satılsın mı?' : a[0] === 'k' ? 'Bütün esirler saflarına katılsın mı? Moral düşer.' : 'Bütün esirler serbest bırakılsın mı?', go, { t: 'Esirler', y: a[0] === 's' ? 'Sat' : a[0] === 'k' ? 'Kat' : 'Bırak' });
+});
 // ---------- OKÇU / ARBALETÇİ FİZİĞİ ----------
 // ---------- 1.1 "KILIÇ": SİLAH SINIFLARI, KALKAN, YAN/ARKA VURUŞ, AT CANI, DAYANIKLILIK ----------
 const ARROWS_AI = 20, ARROWS_PLAYER = 30;
@@ -14334,14 +14460,15 @@ function stepProjectiles(dt) {
         const attacker = units.find(x => x.id === a.ownerId);
         u.arT = 3; // 1.56: ok yiyen asker birkaç saniye kalkanını kaldırarak ilerler
         // 1.1: arbalet zırhı deler, yay zırha takılır
-        let dmg = Math.max(8, a.dmg - (u.armor || 0) * (a.bolt ? 0.1 : a.hxb ? 0.12 : a.xb ? 0.25 : 0.9)) * (a.xb ? 1 : 1 - Math.min(0.35, (u.armor || 0) * 0.03)) * (attacker && attacker.team === 0 ? moraleDmg(moraleOf(attacker.owner)) : 1.0);
+        const zn = arrowZone(u, a.y - uy), arm = (u.armor || 0) * zoneArm(u, zn); // 1.93.0
+        let dmg = Math.max(8, a.dmg - arm * (a.bolt ? 0.1 : a.hxb ? 0.12 : a.xb ? 0.25 : 0.9)) * (a.xb ? 1 : 1 - Math.min(0.35, arm * 0.03)) * (attacker && attacker.team === 0 ? moraleDmg(moraleOf(attacker.owner)) : 1.0);
         if (attacker && attacker.player >= 0) dmg *= (1 + 0.07 * PL(attacker.player).tr.ok) * (1 + eqv(attacker.player, 'b', 'v')) * (1 + (wsOf(attacker.player).ok || 0) * 0.002);
         if (front > 2.3) dmg *= 1.25;
         // Atlıya atılan okların bir kısmı ata saplanır
         if (u.mounted && Math.random() < 0.4) { ev(['ash', u.horse, r2(Math.atan2(a.vx, a.vz))]); damageHorse(hb(u.horse), attacker, dmg); arrows.splice(i, 1); gone = true; break; } // 1.16: ok ata saplanır
-        if (a.y > uy + 1.55) dmg *= 1.35;
+        dmg *= zoneMul(u, zn);
         if (a.shP) dmg *= 0.75;
-        damage(u, attacker, dmg, a.bolt ? 0.8 : 0.22);
+        damage(u, attacker, dmg, a.bolt ? 0.8 : 0.22, zn);
         if (a.bolt && !u.dead && u.player < 0 && !u.boss && !u.climb && !u.onWall) u.kdT = 1.0; // cırit askeri yere serer
         ev(['as', u.id, r2(a.y - uy), r2(Math.atan2(a.vx, a.vz)), 0]); // 1.13: ok gövdeye saplanır
         arrows.splice(i, 1); gone = true;
@@ -14411,7 +14538,7 @@ function startAtk(u, dir) {
     u.atk = 4; u.atkT = ATK_STRIKE; u.hitDone = 1; u.swung = 1;
     return;
   }
-  u.atk = dir; u.atkT = 0; u.hitDone = 0; u.swung = 0; u.atkId = atkCounter++; u.block = 0; u.blockT = 0; u.holdT = 0;
+  u.atk = dir; u.atkT = 0; u.hitDone = 0; u.swung = 0; u.atkId = atkCounter++; u.block = 0; u.blockT = 0; u.holdT = 0; u.atkA = 0; u.atkM = 0;
   // Yorgun komutan daha zayıf vurur
   if (u.player >= 0) { u.tired = u.sta < STA_ATK ? 1 : 0; u.sta = Math.max(0, u.sta - STA_ATK); }
 }
@@ -14443,7 +14570,7 @@ function cmdAura(u) {
   const c = units.find(x => x.player === u.owner && !x.dead && x.hp > 0);
   return c && Math.hypot(c.x - u.x, c.z - u.z) < 14 ? 1 + cmdAuraPct(u.owner) : 1;
 }
-function damage(t, by, dmg, stagger) {
+function damage(t, by, dmg, stagger, zn = 0) {
   if (by && by.team === 0 && !(by.player >= 0) && (by.owner === 0 || by.owner === 1)) dmg *= cmdAura(by);
   if (by && !isSiegeMode) dmg *= 1 + clamp((H(by.x, by.z) - H(t.x, t.z)) * 0.07, -0.2, 0.3); // 1.7: yukarıdan vuran güçlü vurur
   dmg *= DMG_K * tempoMul();
@@ -14457,8 +14584,9 @@ function damage(t, by, dmg, stagger) {
   if (!t.dead) creditHit(by, Math.min(dmg, Math.max(0, t.hp)), t.hp - dmg <= 0);
   if (t.player >= 0) stagger *= 0.5; // 1.10.1: komutan darbelere daha dayanıklı
   t.hp -= dmg; t.stagger = Math.max(t.stagger, stagger);
-  if (t.atk && t.atkT < ATK_STRIKE && (t.player < 0 || stagger >= 0.25)) t.atk = 0;
-  ev(['h', r2(t.x), r2(t.z), (t.yOffset || 0) + (t.mounted ? 2.3 : 1.4), t.id, by ? by.id : 0, dmg >= 26 ? 1 : 0, Math.round(dmg), t.hp <= 0 && !t.dead ? 1 : 0]);
+  if (t.atk && t.atkT < ATK_STRIKE && !t.les && (t.player < 0 || stagger >= 0.25)) t.atk = 0;
+  if (zn === 2 && !t.mounted) t.legT = LEG_T; // 1.93.0
+  ev(['h', r2(t.x), r2(t.z), (t.yOffset || 0) + (t.mounted ? 2.3 : 1.4), t.id, by ? by.id : 0, dmg >= 26 ? 1 : 0, Math.round(dmg), t.hp <= 0 && !t.dead ? 1 : 0, zn]);
   if (t.hp <= 0) kill(t, by);
 }
 
@@ -14523,9 +14651,10 @@ function strike(u) {
       u.stagger = u.player >= 0 ? 0.22 : 0.45; if (t.arena) lesBlock(u, t, blk); u.atk = 0; return;
     }
   }
+  if (!guardBroken && kbOk(u, t)) return kbDo(u, t); // 1.93.0: karşı blok
   if (u.arena) lesHit(u, t);
-  const dirMul = [1, 1.18, 1.0, 1.0, 0.9, 1, 1, 1.1, 1.1][u.atk] || 1.0;
-  let dmg = Math.max(8, (u.baseDmg || 24) * dirMul - (t.armor || 0) * 0.65) * (0.88 + Math.random() * 0.24) * moraleDmgMul;
+  const zn = meleeZone(u, t), dirMul = zn ? 1 : u.atk === 4 ? 0.95 : 1.0; // 1.93.0: yönün gücü artık bölgeden gelir
+  let dmg = Math.max(8, (u.baseDmg || 24) * dirMul - (t.armor || 0) * zoneArm(t, zn) * 0.65) * (0.88 + Math.random() * 0.24) * moraleDmgMul;
   if (u.mounted) dmg += speedOf(u) * (u.player >= 0 ? 2.2 * (1 + 0.08 * PL(u.player).tr.bin) * (1 + eqv(u.player, 'h', 'ch')) : 1.1);
   if (u.player >= 0) {
     dmg *= (u.tired ? 0.6 : 1.15) * wsDmg(u) * (ikiEl(u) ? IKI_HASAR[u.wk] || 1 : 1);
@@ -14537,6 +14666,7 @@ function strike(u) {
     }
     if (u.mounted && u.spear) dmg += speedOf(u) * 1.4; // 1.10: kargı hücumu
   }
+  dmg *= zoneMul(t, zn);
   if (guardBroken) dmg *= 0.5;
   if (u.mounted && !t.shield) dmg *= 1.3; // kalkansız yaya (okçu) atlı darbesine açık
   dmg *= side === 2 ? BACK_MUL : (side === 1 ? SIDE_MUL : 1);
@@ -14547,7 +14677,7 @@ function strike(u) {
   } else if (u.spear) dmg *= u.player >= 0 ? 0.9 : 0.75; // yakın dövüşte mızrak kılıçtan hantal
   // 1.3: arkadan ya da yandan yenen darbe morali sarsar
   if (side) morHit(t, side === 2 ? 7 : 2.5);
-  damage(t, u, dmg, side === 2 ? 0.5 : 0.3);
+  damage(t, u, dmg, side === 2 ? 0.5 : 0.3, zn);
   if (u.player >= 0) u.hsT = dmg >= 26 ? 0.07 : 0.045; // 1.19: kılıç ete gömülür gibi bir an takılır — yalnız vuranın kolu
 }
 
@@ -14643,8 +14773,8 @@ function playerUpdate(u, inp, dt) {
       let d = u.qAtk; u.qAtk = 0;
       // Blok tutarken saldırı = kalkanla itme
       if (inp.block && u.shield && !u.rangedMode && !u.mounted && d !== 6) d = 6; // 1.80.0: kalkansızken blok bırakılmadan da vurulur
-      if (d === 5) d = smartDir(u); // 1.22: dokununca vuruş türü düşmana ve bakışa göre seçilir
-      startAtk(u, d);
+      const man = d !== 5; if (d === 5) d = smartDir(u); // 1.22: dokununca vuruş türü düşmana ve bakışa göre seçilir
+      startAtk(u, d); if (u.atk) u.atkM = man ? 1 : 0; // 1.93.0: yalnız yönü seçilen vuruş karşı blok olur
     }
   }
   // 1.17: yay germe — basılı tuttukça gerilir; bırakınca gerildiği kadar güçlü ok çıkar; çok uzun tutunca nişan titrer
@@ -14674,6 +14804,47 @@ function playerUpdate(u, inp, dt) {
   u.x += u.vx * dt; u.z += u.vz * dt; u.yaw = turnTo(u.yaw, u.aim, 10 * dt);
 }
 
+// ---------- 1.93.0: VURUŞ BÖLGELERİ VE KARŞI BLOK ----------
+// Bölge: 0 gövde, 1 baş, 2 bacak. Okta okun değdiği yükseklik, yakın dövüşte vuruşun yönü belirler.
+// Baş ×1,5 (miğferliye ×1,25), bacak ×0,7 ve kısa süre yavaşlatır. Zırh başta miğfer varsa, bacakta yarım sayılır.
+const ZONE_HEAD = 1.5, ZONE_HELM = 1.25, ZONE_LEG = 0.7, LEG_T = 3, LEG_SPD = 0.6, LEG_SPD_PL = 0.75;
+const helmed = u => u.player >= 0 ? !!(PL(u.player).eq || {}).a : (u.armor || 0) >= 3; // 1. seviye askerde ve düz kıyafetli komutanda miğfer yok
+const zoneMul = (t, z) => z === 1 ? (helmed(t) ? ZONE_HELM : ZONE_HEAD) : z === 2 ? ZONE_LEG : 1;
+const zoneArm = (t, z) => z === 1 ? (helmed(t) ? 1 : 0) : z === 2 ? 0.5 : 1;
+// Ok: a.y − ayak yüksekliği (atlının ayağı üzengide, ~1 m yukarıda)
+const arrowZone = (t, y) => { const h = y - (t.mounted ? 0.85 : 0); return h > 1.5 ? 1 : h < 0.75 ? 2 : 0; };
+// Kılıç ve mızrak: tepeden inen başa, yatay vuruş gövdeye, alttan saplama bacağa gelir
+function meleeZone(u, t) {
+  if (t.mounted && !u.mounted) return 0; // yerden atlının başına yetişilmez
+  if (t.kdT > 0) return u.atk === 1 ? 1 : 0;
+  if (u.atk === 1 || u.atk === 7 || u.atk === 8) return u.player >= 0 || Math.random() < 0.5 ? 1 : 0;
+  if (u.atk === 4) return u.player >= 0 ? ((u.ap || 0) < -0.22 ? 2 : 0) : Math.random() < 0.35 ? 2 : 0;
+  return 0;
+}
+// Bacağından vurulan yaya birkaç saniye yavaş yürür (stepBattle'dan, hareketten sonra çağrılır)
+function legSlow(u, px, pz, dt) {
+  u.legT -= dt; if (u.mounted) return;
+  const f = u.player >= 0 ? LEG_SPD_PL : LEG_SPD; u.x = px + (u.x - px) * f; u.z = pz + (u.z - pz) * f;
+}
+
+// Karşı blok: gelen vuruşa tam zamanında ve aynı yönden vurulursa iki kılıç çarpışır, vuruş bloklanmış sayılır.
+// Yön kırmızı okla aynıdır (BLK_NEED). Basılı tutulup bekletilen ya da yönsüz (dokunuş) vuruş sayılmaz.
+const KB_T = 0.4, KB_NET = 0.14, KB_STA = 5, KB_AI = 0.16; // sn · misafirin bağlantı payı · geri verilen dayanıklılık · usta dövüşçünün şansı
+const kbDir = a => a === 7 || a === 8 ? 1 : a;
+function kbOk(u, t) { // u vuran, t vurulan
+  if (u.atk === 6 || (u.mounted && u.spear) || t.rangedMode) return false;
+  if (Math.abs(angDiff(Math.atan2(u.x - t.x, u.z - t.z), t.aim)) > 1.1) return false;
+  if (t.player >= 0) return !!t.atk && t.atk !== 6 && !!t.atkM && !t.hitDone && (t.holdT || 0) < 0.08 && (t.atkA || 0) <= KB_T + (t.player === 1 && mode !== 'solo' ? KB_NET : 0) && kbDir(t.atk) === BLK_NEED[u.atk];
+  return !!(t.boss || t.champ) && !t.les && u.player >= 0 && !t.block && !t.atk && t.stagger <= 0 && !(t.kdT > 0) && Math.random() < KB_AI; // lord ve arena şampiyonu ara sıra
+}
+function kbDo(u, t) {
+  ev(['c', r2((u.x + t.x) / 2), r2((u.z + t.z) / 2), (t.yOffset || 0) + (t.mounted ? 2.3 : 1.5), u.id, u.atk]);
+  ev(['kb', u.id, t.id, u.player, t.player]);
+  if (t.player >= 0) { t.sta = Math.min(100, (t.sta ?? 100) + KB_STA); t.atk = 0; t.atkM = 0; }
+  u.stagger = u.player >= 0 ? 0.3 : 0.6; if (u.player < 0) u.cd = Math.max(u.cd, 0.5);
+  if (t.arena) lesKb(u, t);
+  u.atk = 0;
+}
 // ---------- 1.2 SAF: GRUPLAR, DİZİLİŞ VE EMİRLER ----------
 const DEPLOY_SEC = 15; // 1.56: kuş bakışı diziliş için 15 sn
 const groupOf = u => u.role === 'rng' ? 'rng' : u.role === 'cav' ? 'cav' : 'inf';
@@ -16562,6 +16733,7 @@ function stepBattle(dt) {
     if (u.kdT > 0) { u.kdT -= dt; u.atk = 0; u.block = 0; u.stagger = Math.max(u.stagger, 0.3); continue; } // 1.16: yerde yatan asker bir şey yapamaz
     if (u.aOut) { stepArenaOut(u, dt); if (u.aOut < 3 || u.player < 0) continue; } // 1.36.11: yenilen arenadan yürüyerek çıkar; dışarı varınca oyuncu kontrolü geri alır
     if (u.atk) {
+      u.atkA = (u.atkA || 0) + dt;
       const pin = u.player >= 0 ? inputs[u.player] : null;
       if (pin && pin.hold && (u.atk <= 4 || u.atk >= 7) && !u.rangedMode && !u.swung && u.atkT >= ATK_WIND * 0.9 && (u.holdT || 0) < 3) {
         // 1.17: silah havada bekler; uzun bekleyen vuruş daha sert iner. Bloğa basmak vuruştan vazgeçirir.
@@ -16578,6 +16750,7 @@ function stepBattle(dt) {
     if (u.player >= 0) playerUpdate(u, inputs[u.player], dt);
     else aiUpdate(u, dt);
     if (!isSiegeMode) terrainSlow(u, px, pz); // 1.7
+    if (u.legT > 0) legSlow(u, px, pz, dt); // 1.93.0
   }
 
   const n = units.length;
@@ -16841,14 +17014,16 @@ function feed(text) {
   while ($('feed').children.length > 5) $('feed').lastChild.remove();
 }
 let hurtT = 0, shakeT = 0, hitStop = 0;
+let myLegT = 0; // 1.93.0: misafirin kendi hareket tahmini için
 // 1.19: yönlü kamera itmesi (hızla söner) ve nişangâh isabet işareti
 let kickY = 0, kickP = 0, hmT = 0;
 function camKick(y, p) { kickY = clamp(kickY + y, -0.06, 0.06); kickP = clamp(kickP + p, -0.06, 0.06); }
-function hitMark(kind, dmg) {
+const ZN_TXT = ['', ' Baş', ' Bacak']; // 1.93.0: isabet eden bölge
+function hitMark(kind, dmg, zn = 0) {
   const m = $('hitMk'); if (!m) return;
   m.className = ''; void m.offsetWidth; m.className = kind;
   const n = $('hitNum');
-  if (dmg !== undefined) { n.textContent = dmg; n.className = ''; void n.offsetWidth; n.className = kind === 'kill' ? 'show kill' : 'show'; }
+  if (dmg !== undefined) { n.textContent = dmg + ZN_TXT[zn]; n.className = ''; void n.offsetWidth; n.className = (kind === 'kill' ? 'show kill' : 'show') + (zn === 1 ? ' bas' : ''); }
 }
 function fx(e) {
   const [type] = e;
@@ -16872,12 +17047,12 @@ function fx(e) {
       }
     }
     // 1.19: vuruş hissi akıcı — oyun yavaşlamaz; kamera vuruş yönünde hafifçe itilir, nişangâhta isabet işareti ve hasar çıkar
-    if (e[4] === myId) { hurtT = 0.5; camKick(0, -0.022 - (heavy ? 0.02 : 0)); }
+    if (e[4] === myId) { hurtT = 0.5; camKick(0, -0.022 - (heavy ? 0.02 : 0)); if (e[9] === 2 && !(unitById(myId) || {}).mounted) { myLegT = LEG_T; cueNote('Bacağından vuruldun, yavaşladın', 'no', 1.3); } }
     if (e[5] && e[5] === myId) {
       const me = unitById(myId), d = me && me.atk;
       const k = heavy ? 1.6 : 1;
       camKick(d === 2 ? 0.02 * k : d === 3 ? -0.02 * k : 0, d === 1 ? 0.022 * k : d === 4 ? 0.01 * k : 0.008 * k);
-      hitMark(e[8] ? 'kill' : 'hit', e[7]);
+      hitMark(e[8] ? 'kill' : 'hit', e[7], e[9] | 0);
     }
   }
   else if (type === 'hh') { const hv = views.get('h' + e[1]); if (hv) { const d = hv.userData; d.fl = 0.001; d.flS = angDiff(e[2], hv.rotation.y) > 0 ? 1 : -1; } }
@@ -16905,6 +17080,7 @@ function fx(e) {
     else { const m = mesh(SPH(0.32), mat.stoneDark); scene.add(m); catStones.push({ m, t: 0, x0: e[3], y0: 2.5, z0: e[4], x1: e[1], z1: e[2] }); }
   }
   else if (type === 'bk') blkNote(e[1], e[2]);
+  else if (type === 'kb') kbFx(e[1], e[2], e[3], e[4]); // 1.93.0
   else if (type === 'les') lesShow(e[1], e[2], e[3]);
   else if (type === 'ab') seyCosku(1.25), arenaBanner(e[1][mySlot()]);
   else if (type === 'k') { feed(e[1]); if (gameState === 'world') showToast(e[1]); }
@@ -17693,6 +17869,8 @@ const GUIDE = [
   ['🍖 Erzak, maaş ve moral', () => `Bir sefer günü ${DAY_SEC} saniyedir. Birliğin her gün erzak yer (yaklaşık 7 askere 1) ve maaş ister. Yiyecekleri pazardan alırsın; kervanlar tahıl satar. Beş yiyecek var: ekmek, sebze, et, tahıl ve bira. Çeşit arttıkça askerlerin morali kendiliğinden daha yükseğe çıkar (tek çeşitle %80, beş çeşitle %100).<br><br>Altının yetmezse borç birikir; ${WAGE_GRACE} gün içinde ödenmezse moral düşer ve askerler ayrılır. Erzak bitince de moral düşer. Han ziyafeti, handa içki ısmarlamak ve zaferler morali yükseltir.`],
   ['👥 Asker toplama ve terfi', () => `Köy, kale ve şehirlerden gönüllü al. Yerleşkeyle ilişkin iyiyse daha çok gönüllü gelir; −10 ve altındaysa hiç gelmez.<br><br>Savaştan sağ çıkan askerler deneyim kazanır. <b>🛡 Birlik</b> ekranından altın harcayıp bir üst basamağa terfi ettirirsin; bütün basamaklar bu ansiklopedinin Birlikler bölümünde. Komutan seviye atlayınca puanını <b>👤 Komutan</b> ekranından dağıtırsın.`],
   ['⚔ Savaş', () => `Karşılaşınca seçersin: savaşa kendin gir, <b>askerlerini gönder</b> (kendiliğinden çözülür), haraçla ya da konuşarak anlaş.<br><br><b>Haydutlar:</b> önce konuşursun. Sen bastıysan haraç istersin, onlar bastıysa senden isterler; öder, pazarlık eder ya da reddedersin. Haraç işi bağlanmazsa savaş seçenekleri açılır. Kara Sancak haraç vermez.<br><br><b>Diziliş:</b> savaş 15 saniyelik kuş bakışıyla başlar. Üstten grubu seç (Piyade, Okçu, Atlı), araziye dokun; grup oraya dizilir.<br><br><b>Dövüş:</b> sol çubuk yürütür, ekranın sağını kaydırınca bakarsın. <b>SALDIR</b> düğmesini basılı tut, kaydırarak nişan al, bırakınca vur. <b>BLOK</b> da aynı biçimde: tut, vuruşun geldiği yöne kaydır, bırak. Doğru yön az, ters yön çok yorar; kaydırmazsan yine tutarsın. Kırmızı ok vuruşun geldiği yönü gösterir. Okları yalnız kalkan durdurur. Bilgisayarda WASD ve fare; V kamerayı değiştirir.<br><br><b>Emirler:</b> HÜCUM, TAKİP, TUT, DUVAR, KANAT, GERİ. Tepeyi tutan avantajlıdır. Mızrak atlıya karşı güçlüdür.`],
+  ['🎯 Vuruş bölgeleri ve karşı blok', () => `<b>Baş:</b> en çok hasarı verir; miğfer korur. <b>Gövde:</b> zırhın tam koruduğu yer. <b>Bacak:</b> az hasar verir ama vurulan ${LEG_T} saniye yavaşlar.<br><br>Okta nişan aldığın yer sayılır. Kılıçta yukarıdan vuruş başa, sağdan ve soldan vuruş gövdeye iner. Bacağa vurmak için aşağı bakarak sapla. Vurunca hasarın yanında bölge yazar.<br><br><b>Karşı blok:</b> düşmanın kılıcı inerken sen de kırmızı okun yönünde vurursan kılıçlar çarpışır. Hasar almazsın, blok tutmaktan az yorulursun, rakibin sendeler. Erken, geç ya da ters yönde vurursan darbeyi yersin. Oku durdurmaz. Lordlar ve arena şampiyonları da ara sıra yapar. Arenadaki silah taliminde öğrenirsin.`],
+  ['⛓ Esir askerler', () => `Kazandığın savaşta düşen düşmanların yaklaşık beşte biri esir düşer. En çok birliğinin yarısı kadar esir taşırsın. <b>🛡 Birlik</b> ekranındaki <b>Esirler</b> düğmesinden seçersin:<br>• <b>Serbest bırak:</b> askerin krallığı seni daha iyi anar.<br>• <b>Sat:</b> şehir ve kale hanlarında, asker başına ${ESR_FIYAT[1]}–${ESR_FIYAT[5]}🪙.<br>• <b>Saflarına kat:</b> bedava asker, ama birliğin morali düşer ve ilk ${ESR_GUN} gün bazıları kaçar.<br><br>Esirler erzak yer ve orduyu yavaşlatır. Yenilirsen kaçarlar.`],
   ['⚒ Silah ustalığı ve demirci', () => `Kullandığın silahın ustalığı artar (en çok 100). Her puan vuruş hızını %0,4 (okçulukta %0,6), hasarı %0,2 artırır. Karşılaştırma: acemi düşman %86, kıdemli %94, muhafız %102.<br>${WSK.map(w => `• ${w.ic} <b>${w.n}:</b> ${w.d}`).join('<br>')}<br><br>Yakın dövüş silahını <b>🎒 Teçhizat</b> ekranından seçersin; sonraki savaşta geçerli olur.<br><br>Şehir ve kalelerdeki demirci kuşandığın teçhizatı +3'e kadar geliştirir ve yenisini satar. Yola basit bir kılıçla çıkarsın; kalkan, yay ve zırhı yağmada bulur ya da demirciden alırsın. Çift elli kılıç ve mızrak da demircide satılır.<br><br><b>Silah duruşları:</b> savaşa kalkanla başlarsın. <b>Kalkan</b> düğmesi (klavyede Z) kalkanı sırtına asar; kılıcı ya da mızrağı iki elle tutar, daha ağır vurursun ama korumasız kalırsın. Tekrar basınca kalkan ele gelir. <b>Yay</b> düğmesi (X) yaya geçirir. At üstünde silah hep tek elle tutulur. Kuşandığın her şey üstünde görünür.<br><br>Arenadaki <b>silah talimi</b> vuruş yönlerini ve bloğu adım adım gösterir.`],
   ['🏰 Kuşatma ve savunma', () => `Düşman bir kale ya da şehrin önünde kuşatma aracı hazırlarsın: merdiven, koçbaşı, kule; şehirlerde mancınık da var. İstersen kapıda bekleyip içeridekileri aç bırakırsın.<br><br>İçinde konakladığın yer kuşatılırsa surlardan savunursun: kızgın yağ ve balista senin elindedir. Bir krallığın kalesine saldırmak o krallıkla savaş demektir.`],
   ['🚶 Şehir, han ve yoldaşlar', () => `Bir şehir ya da kaleye girince <b>gez</b> düğmesiyle sokaklarında yürürsün: han, demirci, pazar, lonca ve arena. Kapıya yaklaşınca Eylem düğmesi çıkar.<br><br>Hanlarda asker, tüccar, hekim, mühendis ve soylular iş arar; 10 günde bir yer değiştirirler. Yanına en çok ${CMP_MAX} yoldaş alırsın.${mode === 'solo' ? ` ${names[1]} bu sayıya girmez ve ücret istemez.` : ''} Yoldaşlar savaşta yanında dövüşür; düşerlerse ölmez, yaralanırlar.<br><br><b>Teçhizat:</b> yoldaşına çantandan silah, kalkan, zırh, at ve yay verirsin (🎒 Teçhizat ekranının üstünden yoldaşı seç). At verirsen atlı, yay verirsen okçu dövüşür.<br><br><b>Kendi birliği:</b> klanın 2. kademeye ulaşınca bir yoldaşın birlik kurabilir; her kademede bir yoldaş daha. Ona asker ve altın ver, sonra emir ver: yanımda gel, asker topla, haydut avla, burada bekle. Yakınındaki birlik savaşına katılır. Yenilirse askerleri dağılır, kendisi 3 gün sonra döner.`],
@@ -19490,6 +19668,7 @@ function renderPartyModal() {
   $('partySummary').textContent = `Birlik: ${total} / ${partyCap(slot)} Asker · ⚡ Güç Puanı: ${pow} · 🪙 ${ps.gold} Dinar`;
   if (!$('cmdModal').classList.contains('hidden')) renderCommander(slot);
 
+  { const n = esrN(ps); $('btnEsr').textContent = `⛓ Esirler (${n})`; } // 1.93.0
   const list = $('troopList');
   list.innerHTML = '';
 
@@ -19559,6 +19738,7 @@ function handlePartyManage(slot, act) {
   if (act === 'killall') return testKillAll(slot); // test modu: savaşı hızlı geçmek için
   if (act === 'test') { if (!DEV) return; // 1.63.0: yalnız geliştirici
  ps.test = ps.test ? 0 : 1; ev(['k', `🧪 ${names[slot]}: test modu ${ps.test ? 'açık (sınırsız para, ölümsüz komutan)' : 'kapalı'}`]); return; }
+  if (act.startsWith('es_')) return esrAct(slot, act.slice(3)); // 1.93.0
   if (act.startsWith('ad_')) { // 1.87.0: komutanın adı
     const [fn, ln] = act.slice(3).split('|').map(x => cleanName(x, 12)); if (!fn) return;
     ps.ch = { ...ps.ch, fn, ln: ln || '' }; names[slot] = fullName(ps.ch); return;
@@ -20876,7 +21056,13 @@ function blkCueUI(ulist, me, dt) {
 // Tutulan vuruşun sonucu (ev 'bk'): kısa yazı
 function blkNote(slot, ok) {
   if (slot !== mySlot()) return;
-  const b = blkCue.lastChild; b.textContent = ok > 0 ? 'Doğru yön' : ok < 0 ? 'Ters yön' : 'Blok'; b.className = 'show ' + (ok > 0 ? 'ok' : ok < 0 ? 'no' : ''); cueT = 0.7;
+  cueNote(ok > 0 ? 'Doğru yön' : ok < 0 ? 'Ters yön' : 'Blok', ok > 0 ? 'ok' : ok < 0 ? 'no' : '');
+}
+function cueNote(t, c, s = 0.7) { const b = blkCue.lastChild; b.textContent = t; b.className = 'show ' + c; cueT = s; }
+// 1.93.0: karşı blok (ev 'kb'): iki kılıç da geri seker
+function kbFx(uid, tid, up, tp) {
+  const v = views.get('u' + tid); if (v) { v.userData.bncT = 0; v.userData.bncD = 1; }
+  if (tp === mySlot()) { camKick(0, 0.014); cueNote('Karşı blok!', 'ok', 0.9); } else if (up === mySlot()) cueNote('Rakip karşı blok yaptı', 'no', 0.9);
 }
 // ---------- 2 KİŞİLİK CO-OP AĞ KATMANI: FIREBASE (Google ile giriş + Realtime Database) ----------
 // Kurulum: Firebase Console > Proje ayarları > "Web uygulaması" yapılandırmasındaki değerleri buraya yapıştır.
@@ -21238,7 +21424,7 @@ function predStep(s, f, me) {
     s.x += Math.sin(s.yaw) * s.speed * f.dt; s.z += Math.cos(s.yaw) * s.speed * f.dt;
   } else {
     const moraleSpd = moraleSpdOf(moraleOf(1));
-    const sp = (me.stagger > 0 ? 1.2 : (f.b && !me.rangedMode) ? 2.4 : me.atk ? 3.2 : 4.8) * moraleSpd;
+    const sp = (me.stagger > 0 ? 1.2 : (f.b && !me.rangedMode) ? 2.4 : me.atk ? 3.2 : 4.8) * moraleSpd * (f.leg ? LEG_SPD_PL : 1);
     const k = Math.min(1, 12 * f.dt);
     s.vx = lerp(s.vx, f.mx * sp, k); s.vz = lerp(s.vz, f.mz * sp, k);
     s.x += s.vx * f.dt; s.z += s.vz * f.dt;
@@ -21247,7 +21433,7 @@ function predStep(s, f, me) {
 function recordPrediction(dt) {
   const me = cUnits.get(myId);
   if (!pred.on || !me || me.dead || me.sit || gameState !== 'battle') return;
-  const f = { q: inputSeq + 1, mx: input.mx, mz: input.mz, b: input.block, dt };
+  const f = { q: inputSeq + 1, mx: input.mx, mz: input.mz, b: input.block, dt, leg: myLegT > 0 }; if (myLegT > 0) myLegT -= dt;
   predStep(pred, f, me);
   predHist.push(f);
   if (predHist.length > 400) predHist.shift();
@@ -21464,7 +21650,7 @@ function enterWorldUI() {
 }
 
 function enterBattleUI() {
-  for (const id of ['menu', 'coopScreen', 'lobby', 'banner', 'worldUI', 'cmdModal', 'partyModal', 'clanModal', 'realmModal', 'dipModal', 'encModal', 'kingModal', 'talkModal', 'siegeModal', 'gameMenu', 'setScreen', 'statBar']) $(id).classList.add('hidden');
+  for (const id of ['menu', 'coopScreen', 'lobby', 'banner', 'worldUI', 'cmdModal', 'partyModal', 'esrModal', 'clanModal', 'realmModal', 'dipModal', 'encModal', 'kingModal', 'talkModal', 'siegeModal', 'gameMenu', 'setScreen', 'statBar']) $(id).classList.add('hidden');
   talkUI = null; talkWant = 0;
   $('topHud').classList.remove('hidden');
   $('hud').classList.remove('hidden');
@@ -21827,13 +22013,14 @@ function showResult() {
   $('resTable').innerHTML = `<table><tr><th>Asker</th><th>XP</th><th>⚔ Öldürdü</th><th>☠ Öldü</th><th>🤕 Yaralı</th><th>Kalan</th></tr>${rows}</table>`;
   { const h = Math.round(hpfOf(mySlot()) * 100); // 1.87.0
     $('resAllySurv').textContent = [h < 100 ? `❤ Sağlığın %${h}. Her gün iyileşirsin, yerleşkede daha hızlı.` : '', tot[3] ? '🤕 Yaralılar dinlenince birliğe döner (yerleşkede daha hızlı).' : ''].filter(Boolean).join(' '); }
+  { const [a = 0, b = 0, c = 0] = L.es || [], t = a ? `⛓ ${a} esir aldın.${b ? ` ${b} kişiye yer kalmadı.` : ''} Birlik ekranındaki Esirler'den karar ver.` : b ? `⛓ Daha çok esir taşıyamazsın; ${b} kişi bırakıldı.` : c ? `⛓ ${c} esirin kargaşada kaçtı.` : ''; $('resEsr').textContent = t; $('resEsr').classList.toggle('hidden', !t); } // 1.93.0
   $('resMoralChange').textContent = ((L.mor || 0) >= 0 ? '+' : '') + (L.mor || 0) + ' Moral';
   // 1.44: seyirci (bu savaşta birliği yoktu): ortağın sonucu, kendi hanesine bir şey yazılmaz
   if (!myId && mode !== 'solo') {
     const o = names[1 - mySlot()] || 'Ortağın';
     $('banSub').textContent = `👁 ${o} ${result === 'win' ? 'savaşı kazandı' : result === 'retreat' ? 'savaştan çekildi' : 'savaşı kaybetti'}. Sen bu savaşa katılmadın, izledin.`;
     $('resGold').textContent = '—'; $('resXp').textContent = '—'; $('resMoralChange').textContent = '—';
-    $('resTable').innerHTML = ''; $('resAllySurv').textContent = '';
+    $('resTable').innerHTML = ''; $('resAllySurv').textContent = ''; $('resEsr').classList.add('hidden');
   }
   // Savaşı misafir yaptıysa (kurucu izlediyse) haritaya dönüşü misafir de başlatabilir
   $('btnReturnMap').classList.toggle('hidden', mode === 'client' && !(Array.isArray(netSlots) && !netSlots.includes(0)));

@@ -319,6 +319,7 @@ function renderVenue() {
     { const st = SETTLEMENTS.find(x => x.id === (worldState.activeEncounter || {}).targetId), dn = ps.drk === (worldState.day || 0) + 1; // 1.75.0
       if (st) h += row('🍻 Handakilere içki ısmarla', `Günde bir: ${st.name} ile ilişki +2 (şimdi ${st.rel || 0}), moral +3.`, dn ? bt('Bugün ısmarladın', '', '', '', true) : bt(`Ismarla (${priceOf(sl, DRINK_COST)}🪙)`, 'drink', 1)); }
     h += row('🍗 Askerlere han ziyafeti', 'Birlik morali +15.', bt(`Ziyafet (${feastCost(p)}🪙)`, 'feast', 1, 'btn xs primary', ps.morale >= 100));
+    if (esrN(ps)) h += row('⛓️ Esirlerini sat', `Yanında ${esrN(ps)} esir var. Hancı işçi arayan birini tanıyor.`, `<button class="btn xs primary" onclick="openEsr()">Esirler</button>`); // 1.93.0
     h += row('🗡️ Kıdemli paralı askerler (2 Kıdemli Piyade)', 'Handa iş bekleyen deneyimli savaşçılar.', bt(`Kirala (${priceOf(sl, 190)}🪙)`, 'merc', 1, 'btn xs'));
     h += cmpTavernHtml(sl, (worldState.activeEncounter || {}).targetId ?? -1); // 1.48.0: handaki NPC'ler ve yoldaşlar
     h += `<div class="list-row"><b>🗣️ Hancıdan söylentiler</b><div style="font-size:11.5px;margin-top:4px;opacity:.9">${wars.length ? 'Diyarda süren savaşlar: ' + wars.join(' · ') : 'Krallıklar arasında şimdilik sessizlik var.'}</div></div>`;
@@ -430,7 +431,7 @@ function startArenaMatch(sub, slot) {
   const npc = (team, side, off, key, hm = 1) => {
     const [x, z] = at(side, off);
     const u = newUnit(team, x, z * sw, { owner: team ? 2 : slot, troopKey: key, role: 'inf', formIdx: 150 + units.length % 30 });
-    u.hp = u.max = Math.round(u.max * hm); put(u, team, side, off); return u;
+    u.hp = u.max = Math.round(u.max * hm); put(u, team, side, off); if (team && sub !== 'talim' && sub !== 'solo3') u.champ = 1; return u; // 1.93.0: şampiyonlar ara sıra karşı blok yapar
   };
   for (const u of who) { if (u.mounted) toggleMount(u); A.home.push([u.id, u.team]); }
   let msg;

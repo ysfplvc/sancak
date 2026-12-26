@@ -1101,6 +1101,7 @@ function stepBattle(dt) {
     if (u.kdT > 0) { u.kdT -= dt; u.atk = 0; u.block = 0; u.stagger = Math.max(u.stagger, 0.3); continue; } // 1.16: yerde yatan asker bir şey yapamaz
     if (u.aOut) { stepArenaOut(u, dt); if (u.aOut < 3 || u.player < 0) continue; } // 1.36.11: yenilen arenadan yürüyerek çıkar; dışarı varınca oyuncu kontrolü geri alır
     if (u.atk) {
+      u.atkA = (u.atkA || 0) + dt;
       const pin = u.player >= 0 ? inputs[u.player] : null;
       if (pin && pin.hold && (u.atk <= 4 || u.atk >= 7) && !u.rangedMode && !u.swung && u.atkT >= ATK_WIND * 0.9 && (u.holdT || 0) < 3) {
         // 1.17: silah havada bekler; uzun bekleyen vuruş daha sert iner. Bloğa basmak vuruştan vazgeçirir.
@@ -1117,6 +1118,7 @@ function stepBattle(dt) {
     if (u.player >= 0) playerUpdate(u, inputs[u.player], dt);
     else aiUpdate(u, dt);
     if (!isSiegeMode) terrainSlow(u, px, pz); // 1.7
+    if (u.legT > 0) legSlow(u, px, pz, dt); // 1.93.0
   }
 
   const n = units.length;

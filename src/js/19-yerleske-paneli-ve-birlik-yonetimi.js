@@ -747,6 +747,7 @@ function renderPartyModal() {
   $('partySummary').textContent = `Birlik: ${total} / ${partyCap(slot)} Asker · ⚡ Güç Puanı: ${pow} · 🪙 ${ps.gold} Dinar`;
   if (!$('cmdModal').classList.contains('hidden')) renderCommander(slot);
 
+  { const n = esrN(ps); $('btnEsr').textContent = `⛓️ Esirler (${n})`; } // 1.93.0
   const list = $('troopList');
   list.innerHTML = '';
 
@@ -816,6 +817,7 @@ function handlePartyManage(slot, act) {
   if (act === 'killall') return testKillAll(slot); // test modu: savaşı hızlı geçmek için
   if (act === 'test') { if (!DEV) return; // 1.63.0: yalnız geliştirici
  ps.test = ps.test ? 0 : 1; ev(['k', `🧪 ${names[slot]}: test modu ${ps.test ? 'açık (sınırsız para, ölümsüz komutan)' : 'kapalı'}`]); return; }
+  if (act.startsWith('es_')) return esrAct(slot, act.slice(3)); // 1.93.0
   if (act.startsWith('ad_')) { // 1.87.0: komutanın adı
     const [fn, ln] = act.slice(3).split('|').map(x => cleanName(x, 12)); if (!fn) return;
     ps.ch = { ...ps.ch, fn, ln: ln || '' }; names[slot] = fullName(ps.ch); return;

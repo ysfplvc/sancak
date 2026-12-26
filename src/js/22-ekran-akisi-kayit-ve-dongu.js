@@ -39,7 +39,7 @@ function enterWorldUI() {
 }
 
 function enterBattleUI() {
-  for (const id of ['menu', 'coopScreen', 'lobby', 'banner', 'worldUI', 'cmdModal', 'partyModal', 'clanModal', 'realmModal', 'dipModal', 'encModal', 'kingModal', 'talkModal', 'siegeModal', 'gameMenu', 'setScreen', 'statBar']) $(id).classList.add('hidden');
+  for (const id of ['menu', 'coopScreen', 'lobby', 'banner', 'worldUI', 'cmdModal', 'partyModal', 'esrModal', 'clanModal', 'realmModal', 'dipModal', 'encModal', 'kingModal', 'talkModal', 'siegeModal', 'gameMenu', 'setScreen', 'statBar']) $(id).classList.add('hidden');
   talkUI = null; talkWant = 0;
   $('topHud').classList.remove('hidden');
   $('hud').classList.remove('hidden');
@@ -402,13 +402,14 @@ function showResult() {
   $('resTable').innerHTML = `<table><tr><th>Asker</th><th>XP</th><th>⚔ Öldürdü</th><th>☠ Öldü</th><th>🤕 Yaralı</th><th>Kalan</th></tr>${rows}</table>`;
   { const h = Math.round(hpfOf(mySlot()) * 100); // 1.87.0
     $('resAllySurv').textContent = [h < 100 ? `❤️ Sağlığın %${h}. Her gün iyileşirsin, yerleşkede daha hızlı.` : '', tot[3] ? '🤕 Yaralılar dinlenince birliğe döner (yerleşkede daha hızlı).' : ''].filter(Boolean).join(' '); }
+  { const [a = 0, b = 0, c = 0] = L.es || [], t = a ? `⛓️ ${a} esir aldın.${b ? ` ${b} kişiye yer kalmadı.` : ''} Birlik ekranındaki Esirler'den karar ver.` : b ? `⛓️ Daha çok esir taşıyamazsın; ${b} kişi bırakıldı.` : c ? `⛓️ ${c} esirin kargaşada kaçtı.` : ''; $('resEsr').textContent = t; $('resEsr').classList.toggle('hidden', !t); } // 1.93.0
   $('resMoralChange').textContent = ((L.mor || 0) >= 0 ? '+' : '') + (L.mor || 0) + ' Moral';
   // 1.44: seyirci (bu savaşta birliği yoktu): ortağın sonucu, kendi hanesine bir şey yazılmaz
   if (!myId && mode !== 'solo') {
     const o = names[1 - mySlot()] || 'Ortağın';
     $('banSub').textContent = `👁️ ${o} ${result === 'win' ? 'savaşı kazandı' : result === 'retreat' ? 'savaştan çekildi' : 'savaşı kaybetti'}. Sen bu savaşa katılmadın, izledin.`;
     $('resGold').textContent = '—'; $('resXp').textContent = '—'; $('resMoralChange').textContent = '—';
-    $('resTable').innerHTML = ''; $('resAllySurv').textContent = '';
+    $('resTable').innerHTML = ''; $('resAllySurv').textContent = ''; $('resEsr').classList.add('hidden');
   }
   // Savaşı misafir yaptıysa (kurucu izlediyse) haritaya dönüşü misafir de başlatabilir
   $('btnReturnMap').classList.toggle('hidden', mode === 'client' && !(Array.isArray(netSlots) && !netSlots.includes(0)));

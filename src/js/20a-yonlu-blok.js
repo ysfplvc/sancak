@@ -46,5 +46,11 @@ function blkCueUI(ulist, me, dt) {
 // Tutulan vuruşun sonucu (ev 'bk'): kısa yazı
 function blkNote(slot, ok) {
   if (slot !== mySlot()) return;
-  const b = blkCue.lastChild; b.textContent = ok > 0 ? 'Doğru yön' : ok < 0 ? 'Ters yön' : 'Blok'; b.className = 'show ' + (ok > 0 ? 'ok' : ok < 0 ? 'no' : ''); cueT = 0.7;
+  cueNote(ok > 0 ? 'Doğru yön' : ok < 0 ? 'Ters yön' : 'Blok', ok > 0 ? 'ok' : ok < 0 ? 'no' : '');
+}
+function cueNote(t, c, s = 0.7) { const b = blkCue.lastChild; b.textContent = t; b.className = 'show ' + c; cueT = s; }
+// 1.93.0: karşı blok (ev 'kb'): iki kılıç da geri seker
+function kbFx(uid, tid, up, tp) {
+  const v = views.get('u' + tid); if (v) { v.userData.bncT = 0; v.userData.bncD = 1; }
+  if (tp === mySlot()) { camKick(0, 0.014); cueNote('Karşı blok!', 'ok', 0.9); } else if (up === mySlot()) cueNote('Rakip karşı blok yaptı', 'no', 0.9);
 }

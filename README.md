@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.91.0**
+**Version: 1.93.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -56,6 +56,11 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.93.0
+- **Hit zones.** Head ×1.5 (×1.25 through a helmet), body ×1, leg ×0.7. A leg hit slows the target for 3 seconds. Arrows count where they land; an overhead swing goes to the head, side swings to the body, a low thrust to the leg. Armour works fully on the body and half on the legs. The hit number names the zone.
+- **Counter-block.** Swing from the direction of the incoming blow just as it lands and the swords clash: no damage, a little stamina back, the attacker staggers. Lords and arena champions do it now and then. New step in the arena lesson.
+- **Prisoners.** About a fifth of the enemies who fall in a battle you win are captured, up to half your party size. Release them (better relations), sell them at an inn (2–12 gold) or take them into your ranks (morale drops, some desert in the first five days). Prisoners eat and slow the army down, and are lost in a defeat.
 
 ### 1.91.0
 - **25 new lords**, five per kingdom (55 in all). Old saves get them too; nobody loses a seat.

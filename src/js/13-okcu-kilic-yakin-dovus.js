@@ -140,14 +140,15 @@ function stepProjectiles(dt) {
         const attacker = units.find(x => x.id === a.ownerId);
         u.arT = 3; // 1.56: ok yiyen asker birkaç saniye kalkanını kaldırarak ilerler
         // 1.1: arbalet zırhı deler, yay zırha takılır
-        let dmg = Math.max(8, a.dmg - (u.armor || 0) * (a.bolt ? 0.1 : a.hxb ? 0.12 : a.xb ? 0.25 : 0.9)) * (a.xb ? 1 : 1 - Math.min(0.35, (u.armor || 0) * 0.03)) * (attacker && attacker.team === 0 ? moraleDmg(moraleOf(attacker.owner)) : 1.0);
+        const zn = arrowZone(u, a.y - uy), arm = (u.armor || 0) * zoneArm(u, zn); // 1.93.0
+        let dmg = Math.max(8, a.dmg - arm * (a.bolt ? 0.1 : a.hxb ? 0.12 : a.xb ? 0.25 : 0.9)) * (a.xb ? 1 : 1 - Math.min(0.35, arm * 0.03)) * (attacker && attacker.team === 0 ? moraleDmg(moraleOf(attacker.owner)) : 1.0);
         if (attacker && attacker.player >= 0) dmg *= (1 + 0.07 * PL(attacker.player).tr.ok) * (1 + eqv(attacker.player, 'b', 'v')) * (1 + (wsOf(attacker.player).ok || 0) * 0.002);
         if (front > 2.3) dmg *= 1.25;
         // Atlıya atılan okların bir kısmı ata saplanır
         if (u.mounted && Math.random() < 0.4) { ev(['ash', u.horse, r2(Math.atan2(a.vx, a.vz))]); damageHorse(hb(u.horse), attacker, dmg); arrows.splice(i, 1); gone = true; break; } // 1.16: ok ata saplanır
-        if (a.y > uy + 1.55) dmg *= 1.35;
+        dmg *= zoneMul(u, zn);
         if (a.shP) dmg *= 0.75;
-        damage(u, attacker, dmg, a.bolt ? 0.8 : 0.22);
+        damage(u, attacker, dmg, a.bolt ? 0.8 : 0.22, zn);
         if (a.bolt && !u.dead && u.player < 0 && !u.boss && !u.climb && !u.onWall) u.kdT = 1.0; // cırit askeri yere serer
         ev(['as', u.id, r2(a.y - uy), r2(Math.atan2(a.vx, a.vz)), 0]); // 1.13: ok gövdeye saplanır
         arrows.splice(i, 1); gone = true;
@@ -217,7 +218,7 @@ function startAtk(u, dir) {
     u.atk = 4; u.atkT = ATK_STRIKE; u.hitDone = 1; u.swung = 1;
     return;
   }
-  u.atk = dir; u.atkT = 0; u.hitDone = 0; u.swung = 0; u.atkId = atkCounter++; u.block = 0; u.blockT = 0; u.holdT = 0;
+  u.atk = dir; u.atkT = 0; u.hitDone = 0; u.swung = 0; u.atkId = atkCounter++; u.block = 0; u.blockT = 0; u.holdT = 0; u.atkA = 0; u.atkM = 0;
   // Yorgun komutan daha zayıf vurur
   if (u.player >= 0) { u.tired = u.sta < STA_ATK ? 1 : 0; u.sta = Math.max(0, u.sta - STA_ATK); }
 }
@@ -249,7 +250,7 @@ function cmdAura(u) {
   const c = units.find(x => x.player === u.owner && !x.dead && x.hp > 0);
   return c && Math.hypot(c.x - u.x, c.z - u.z) < 14 ? 1 + cmdAuraPct(u.owner) : 1;
 }
-function damage(t, by, dmg, stagger) {
+function damage(t, by, dmg, stagger, zn = 0) {
   if (by && by.team === 0 && !(by.player >= 0) && (by.owner === 0 || by.owner === 1)) dmg *= cmdAura(by);
   if (by && !isSiegeMode) dmg *= 1 + clamp((H(by.x, by.z) - H(t.x, t.z)) * 0.07, -0.2, 0.3); // 1.7: yukarıdan vuran güçlü vurur
   dmg *= DMG_K * tempoMul();
@@ -263,8 +264,9 @@ function damage(t, by, dmg, stagger) {
   if (!t.dead) creditHit(by, Math.min(dmg, Math.max(0, t.hp)), t.hp - dmg <= 0);
   if (t.player >= 0) stagger *= 0.5; // 1.10.1: komutan darbelere daha dayanıklı
   t.hp -= dmg; t.stagger = Math.max(t.stagger, stagger);
-  if (t.atk && t.atkT < ATK_STRIKE && (t.player < 0 || stagger >= 0.25)) t.atk = 0;
-  ev(['h', r2(t.x), r2(t.z), (t.yOffset || 0) + (t.mounted ? 2.3 : 1.4), t.id, by ? by.id : 0, dmg >= 26 ? 1 : 0, Math.round(dmg), t.hp <= 0 && !t.dead ? 1 : 0]);
+  if (t.atk && t.atkT < ATK_STRIKE && !t.les && (t.player < 0 || stagger >= 0.25)) t.atk = 0;
+  if (zn === 2 && !t.mounted) t.legT = LEG_T; // 1.93.0
+  ev(['h', r2(t.x), r2(t.z), (t.yOffset || 0) + (t.mounted ? 2.3 : 1.4), t.id, by ? by.id : 0, dmg >= 26 ? 1 : 0, Math.round(dmg), t.hp <= 0 && !t.dead ? 1 : 0, zn]);
   if (t.hp <= 0) kill(t, by);
 }
 
@@ -329,9 +331,10 @@ function strike(u) {
       u.stagger = u.player >= 0 ? 0.22 : 0.45; if (t.arena) lesBlock(u, t, blk); u.atk = 0; return;
     }
   }
+  if (!guardBroken && kbOk(u, t)) return kbDo(u, t); // 1.93.0: karşı blok
   if (u.arena) lesHit(u, t);
-  const dirMul = [1, 1.18, 1.0, 1.0, 0.9, 1, 1, 1.1, 1.1][u.atk] || 1.0;
-  let dmg = Math.max(8, (u.baseDmg || 24) * dirMul - (t.armor || 0) * 0.65) * (0.88 + Math.random() * 0.24) * moraleDmgMul;
+  const zn = meleeZone(u, t), dirMul = zn ? 1 : u.atk === 4 ? 0.95 : 1.0; // 1.93.0: yönün gücü artık bölgeden gelir
+  let dmg = Math.max(8, (u.baseDmg || 24) * dirMul - (t.armor || 0) * zoneArm(t, zn) * 0.65) * (0.88 + Math.random() * 0.24) * moraleDmgMul;
   if (u.mounted) dmg += speedOf(u) * (u.player >= 0 ? 2.2 * (1 + 0.08 * PL(u.player).tr.bin) * (1 + eqv(u.player, 'h', 'ch')) : 1.1);
   if (u.player >= 0) {
     dmg *= (u.tired ? 0.6 : 1.15) * wsDmg(u) * (ikiEl(u) ? IKI_HASAR[u.wk] || 1 : 1);
@@ -343,6 +346,7 @@ function strike(u) {
     }
     if (u.mounted && u.spear) dmg += speedOf(u) * 1.4; // 1.10: kargı hücumu
   }
+  dmg *= zoneMul(t, zn);
   if (guardBroken) dmg *= 0.5;
   if (u.mounted && !t.shield) dmg *= 1.3; // kalkansız yaya (okçu) atlı darbesine açık
   dmg *= side === 2 ? BACK_MUL : (side === 1 ? SIDE_MUL : 1);
@@ -353,7 +357,7 @@ function strike(u) {
   } else if (u.spear) dmg *= u.player >= 0 ? 0.9 : 0.75; // yakın dövüşte mızrak kılıçtan hantal
   // 1.3: arkadan ya da yandan yenen darbe morali sarsar
   if (side) morHit(t, side === 2 ? 7 : 2.5);
-  damage(t, u, dmg, side === 2 ? 0.5 : 0.3);
+  damage(t, u, dmg, side === 2 ? 0.5 : 0.3, zn);
   if (u.player >= 0) u.hsT = dmg >= 26 ? 0.07 : 0.045; // 1.19: kılıç ete gömülür gibi bir an takılır — yalnız vuranın kolu
 }
 
@@ -449,8 +453,8 @@ function playerUpdate(u, inp, dt) {
       let d = u.qAtk; u.qAtk = 0;
       // Blok tutarken saldırı = kalkanla itme
       if (inp.block && u.shield && !u.rangedMode && !u.mounted && d !== 6) d = 6; // 1.80.0: kalkansızken blok bırakılmadan da vurulur
-      if (d === 5) d = smartDir(u); // 1.22: dokununca vuruş türü düşmana ve bakışa göre seçilir
-      startAtk(u, d);
+      const man = d !== 5; if (d === 5) d = smartDir(u); // 1.22: dokununca vuruş türü düşmana ve bakışa göre seçilir
+      startAtk(u, d); if (u.atk) u.atkM = man ? 1 : 0; // 1.93.0: yalnız yönü seçilen vuruş karşı blok olur
     }
   }
   // 1.17: yay germe — basılı tuttukça gerilir; bırakınca gerildiği kadar güçlü ok çıkar; çok uzun tutunca nişan titrer

@@ -218,14 +218,16 @@ function feed(text) {
   while ($('feed').children.length > 5) $('feed').lastChild.remove();
 }
 let hurtT = 0, shakeT = 0, hitStop = 0;
+let myLegT = 0; // 1.93.0: misafirin kendi hareket tahmini için
 // 1.19: yönlü kamera itmesi (hızla söner) ve nişangâh isabet işareti
 let kickY = 0, kickP = 0, hmT = 0;
 function camKick(y, p) { kickY = clamp(kickY + y, -0.06, 0.06); kickP = clamp(kickP + p, -0.06, 0.06); }
-function hitMark(kind, dmg) {
+const ZN_TXT = ['', ' Baş', ' Bacak']; // 1.93.0: isabet eden bölge
+function hitMark(kind, dmg, zn = 0) {
   const m = $('hitMk'); if (!m) return;
   m.className = ''; void m.offsetWidth; m.className = kind;
   const n = $('hitNum');
-  if (dmg !== undefined) { n.textContent = dmg; n.className = ''; void n.offsetWidth; n.className = kind === 'kill' ? 'show kill' : 'show'; }
+  if (dmg !== undefined) { n.textContent = dmg + ZN_TXT[zn]; n.className = ''; void n.offsetWidth; n.className = (kind === 'kill' ? 'show kill' : 'show') + (zn === 1 ? ' bas' : ''); }
 }
 function fx(e) {
   const [type] = e;
@@ -249,12 +251,12 @@ function fx(e) {
       }
     }
     // 1.19: vuruş hissi akıcı — oyun yavaşlamaz; kamera vuruş yönünde hafifçe itilir, nişangâhta isabet işareti ve hasar çıkar
-    if (e[4] === myId) { hurtT = 0.5; camKick(0, -0.022 - (heavy ? 0.02 : 0)); }
+    if (e[4] === myId) { hurtT = 0.5; camKick(0, -0.022 - (heavy ? 0.02 : 0)); if (e[9] === 2 && !(unitById(myId) || {}).mounted) { myLegT = LEG_T; cueNote('Bacağından vuruldun, yavaşladın', 'no', 1.3); } }
     if (e[5] && e[5] === myId) {
       const me = unitById(myId), d = me && me.atk;
       const k = heavy ? 1.6 : 1;
       camKick(d === 2 ? 0.02 * k : d === 3 ? -0.02 * k : 0, d === 1 ? 0.022 * k : d === 4 ? 0.01 * k : 0.008 * k);
-      hitMark(e[8] ? 'kill' : 'hit', e[7]);
+      hitMark(e[8] ? 'kill' : 'hit', e[7], e[9] | 0);
     }
   }
   else if (type === 'hh') { const hv = views.get('h' + e[1]); if (hv) { const d = hv.userData; d.fl = 0.001; d.flS = angDiff(e[2], hv.rotation.y) > 0 ? 1 : -1; } }
@@ -282,6 +284,7 @@ function fx(e) {
     else { const m = mesh(SPH(0.32), mat.stoneDark); scene.add(m); catStones.push({ m, t: 0, x0: e[3], y0: 2.5, z0: e[4], x1: e[1], z1: e[2] }); }
   }
   else if (type === 'bk') blkNote(e[1], e[2]);
+  else if (type === 'kb') kbFx(e[1], e[2], e[3], e[4]); // 1.93.0
   else if (type === 'les') lesShow(e[1], e[2], e[3]);
   else if (type === 'ab') seyCosku(1.25), arenaBanner(e[1][mySlot()]);
   else if (type === 'k') { feed(e[1]); if (gameState === 'world') showToast(e[1]); }

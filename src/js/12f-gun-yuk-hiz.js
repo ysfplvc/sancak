@@ -22,7 +22,7 @@ const foodLoad = ps => Math.ceil((ps.food || 0) / FOOD_PER_LOAD);
 const loadUsed = slot => { const ps = PL(slot); return foodLoad(ps) + goodsTotal(ps); };
 const loadFree = slot => loadCap(slot) - loadUsed(slot);
 const overLoad = slot => !PL(slot).test && loadFree(slot) < 0;
-const loadSpdMul = slot => overLoad(slot) ? 0.75 : 1;
+const loadSpdMul = slot => (overLoad(slot) ? 0.75 : 1) * esrSpd(slot);
 const foodRoom = slot => PL(slot).test ? 999 : Math.max(0, loadFree(slot) * FOOD_PER_LOAD + ((PL(slot).food || 0) % 2));
 const invRoom = slot => (PL(slot).inv || []).length < invCap(slot);
 // 1.75.0: beş yiyecek. ps.food toplam erzak, ps.fd dökümü. Yalnız toplamı değiştiren yerler de doğru kalır:

@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 26 Aralık 2026 · Şu anki sürüm: 1.91.0 (hazır, yayın onayı bekliyor; yayında 1.81.0) · 1.87–1.91 planı tamamlandı*
+*Son güncelleme: 26 Aralık 2026 · Şu anki sürüm: 1.93.0 (yayındaki: 1.92.0) · 1.87–1.91 planı tamamlandı*
 
 ## Temel kararlar
 
@@ -10,6 +10,24 @@
   - O krallık senin krallığınsa zafer olur.
   - Başka bir krallıksa yenilgi olur.
 - **Sandbox:** zafer ya da yenilgi oyunu kapatmaz; oyuncu isterse oynamaya devam eder.
+
+---
+
+## ⬜ 1.93–2.1 planı (26 Aralık 2026, kullanıcı kararları)
+
+Ayrıntı: `rapor/plan-1.93-2.1.html`. Numaralar öneri raporundaki maddeler.
+
+- ✅ **1.93.0 Savaş Meydanı** (3, 4, 2): Karşı blok, Vuruş bölgeleri, Esir asker
+- ⬜ **1.94.0 Büyük Seferler** (10, 1): Savaş sebebi, Savaş yorgunluğu, Kral seferi
+- ⬜ **1.95.0 Tanışma** (18, 12): Tanınan Karakterler, İkna yolları ve görünüş, Haberci
+- ⬜ **1.96.0 Toprağın Beyi** (6, 11, 8): Yerleşke yapıları, Subaşı, Köy davaları
+- ⬜ **1.97.0 Yollar ve İşler** (9, 7): Yeni görev türleri, Yeşilova’yı yeniden kurmak
+- ⬜ **1.98.0 Komutanın Yolu** (17, 19): Yetenek dalları, Yoldaş huyları ve 30 yoldaş
+- ⬜ **1.99.0 Divan** (14, 13): Divan ve oylama, Topraksız lorda tazminat
+- ⬜ **2.0.0 Salon ve Ziyafet** (15): Salon, Ziyafet
+- ⬜ **2.1.0 Taht İddiacıları** (16): İddiacılar, Sonuçlar
+- Çıkarıldı: gizli giriş ve zindandan kaçırma (belki sonra), zar oyunu, hazinedar ve vezir.
+- 2.0 için kullanıcı Blender'da salon sahnesi yapacak.
 
 ---
 

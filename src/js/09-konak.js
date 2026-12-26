@@ -474,6 +474,7 @@ function stepWorld(dt) {
     const soloBot = mode === 'solo';
     worldState.day = (worldState.day || 0) + 1; // 1.8: takvim
     prisonDay(); // 1.53.0: zindandan kaçış
+    esrDay(); // 1.93.0
     worldEventsDay(); // 1.54.0: rastgele olaylar ve turnuva
     realmDay(); // 1.55.0: yasalar, eş, casuslar
     seasonDay(); applySeasonLook(); achCheck(); // 1.57.0: mevsim haberi ve görünümü, başarımlar
@@ -489,7 +490,7 @@ function stepWorld(dt) {
       if (ps.captive > 0) continue;
       if (soloBot && p.slot === 1) { ps.morale = 75; continue; } // yapay zekâ müttefikin erzağı kendiliğinden
       if (ps.merc) ps.gold += mercWage(p); // paralı asker ücreti
-      const needed = Math.max(1, Math.ceil(partyCount(p) / 7));
+      const needed = foodNeed(p);
       if (ps.food >= needed) {
         ps.food -= needed;
         const V = foodVar(ps), cap = FOOD_CAP[V]; if (ps.morale < cap) ps.morale = Math.min(cap, ps.morale + (V >= 4 ? 2 : 1)); // 1.75.0: yemek çeşidi morali yükseltir

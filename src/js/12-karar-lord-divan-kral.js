@@ -149,7 +149,7 @@ function autoBattle(pd, target, slots) {
   const lines = slots.map(s => {
     const L = PL(s).last || {}, lost = before[s] - mid[s];
     const gain = win ? `+${L.loot || 0}🪙 +${L.xp || 0} XP` : (OUTS[L.out] || '');
-    return `${names[s]}: ${gain}${lost ? `, ${lost} asker kaybı` : ''}${L.item && ITEMS[L.item] ? `, 🎁 ${ITEMS[L.item].n}` : ''}`;
+    return `${names[s]}: ${gain}${lost ? `, ${lost} asker kaybı` : ''}${L.item && ITEMS[L.item] ? `, 🎁 ${ITEMS[L.item].n}` : ''}${L.es && L.es[0] ? `, ⛓️ ${L.es[0]} esir` : ''}`;
   });
   ev(['encres', (win ? `🏆 Askerlerin ${pd.name} ordusunu yendi!\n` : `💀 Askerlerin ${pd.name} karşısında bozguna uğradı.\n`) + lines.join('\n'), slots]);
   W.activeEncounter = null;
@@ -683,6 +683,7 @@ function finalizeBattleRewards(win, retreat) {
   const slots = (enc && enc.slots) || (worldState.allyReinforced ? [0, 1] : [0]);
   const ag = (enc && enc.auto) ? [] : allyReport(enc);
   if (win && !retreat) for (const s of slots) { const ps = PL(s); ps.bw = (ps.bw || 0) + 1; if (enc && enc.kind === 'siege') ps.sw = (ps.sw || 0) + 1; } // 1.57.0: başarım sayaçları
+  const esF = win && !retreat ? esrFallen(enc) : null; // 1.93.0: düşman dağılmadan önce sayılır
   if (!win) breakSiegesOf(slots); // 1.45: yenilen ya da çekilen kuşatanın kuşatması dağılır
   if (!(enc && enc.auto)) for (const s of slots) { syncSurvivingRoster(worldState.parties[s], s); woundOut(s); }
   // 1.8: ordudaki lordların sağ kalan askerleri kendi birliklerine döner
@@ -807,7 +808,7 @@ function finalizeBattleRewards(win, retreat) {
   // Ganimet katılanlara eşit bölünür; savaş sonucu XP'si her katılana tam verilir
   // Tek kişilik seferde yapay zekâ müttefik ganimet almaz
   const lootSlots = mode === 'solo' ? [0] : slots;
-  const share = Math.floor(loot / lootSlots.length);
+  const share = Math.floor(loot / lootSlots.length), esG = esrTake(esF, lootSlots.filter(s => slots.includes(s))); // 1.93.0
   for (const s of slots) {
     const ps = PL(s);
     const act = gainCmdXp(s, bxp.cmd[s]);
@@ -833,6 +834,7 @@ function finalizeBattleRewards(win, retreat) {
     } else {
       out = resolveDefeat(s, (enc && enc.pre && enc.pre[s]) || {});
     }
+    const esL = !win && !retreat ? esrLost(s) : 0; // 1.93.0: bozgunda esirler kaçar
     ps.morale = clamp(ps.morale + moralDelta, 10, 100);
     // 1.28: asker türü başına rapor; düşenlerin bir kısmı yaralı olarak kurtulur, zamanla birliğe döner
     const rp = [], pre = (enc && enc.pre && enc.pre[s]) || {}, post = worldState.parties[s].roster, earned = bxp.troop[s] || {}, tk = (bxp.tk && bxp.tk[s]) || {};
@@ -848,7 +850,7 @@ function finalizeBattleRewards(win, retreat) {
       rp.push([k, Math.round((earned[k] || 0) + (win ? b * 4 : 0)), tk[k] || 0, fell - wd, wd, b]);
     }
     const cp = Object.keys(bxp.cs || {}).filter(c => bxp.cs[c] === s).map(c => [+c - 1, (bxp.ck && bxp.ck[c]) || 0, bxp.cf && bxp.cf[c] ? 1 : 0]); // 1.60.0: yoldaşlar [npc, indirdi, yaralandı]
-    ps.last = { cp, food, foodLost, loot: win && lootSlots.includes(s) ? share : 0, xp: act + res, mor: moralDelta, out, kills: bxp.kills[s], item, sold, rp, ag, co: slots.length > 1 ? 1 : 0 };
+    ps.last = { es: (esG[s] || [0, 0]).concat(esL), cp, food, foodLost, loot: win && lootSlots.includes(s) ? share : 0, xp: act + res, mor: moralDelta, out, kills: bxp.kills[s], item, sold, rp, ag, co: slots.length > 1 ? 1 : 0 };
   }
   if (win && enc && enc.kind === 'siege') checkVictory();
 }

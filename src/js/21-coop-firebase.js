@@ -358,7 +358,7 @@ function predStep(s, f, me) {
     s.x += Math.sin(s.yaw) * s.speed * f.dt; s.z += Math.cos(s.yaw) * s.speed * f.dt;
   } else {
     const moraleSpd = moraleSpdOf(moraleOf(1));
-    const sp = (me.stagger > 0 ? 1.2 : (f.b && !me.rangedMode) ? 2.4 : me.atk ? 3.2 : 4.8) * moraleSpd;
+    const sp = (me.stagger > 0 ? 1.2 : (f.b && !me.rangedMode) ? 2.4 : me.atk ? 3.2 : 4.8) * moraleSpd * (f.leg ? LEG_SPD_PL : 1);
     const k = Math.min(1, 12 * f.dt);
     s.vx = lerp(s.vx, f.mx * sp, k); s.vz = lerp(s.vz, f.mz * sp, k);
     s.x += s.vx * f.dt; s.z += s.vz * f.dt;
@@ -367,7 +367,7 @@ function predStep(s, f, me) {
 function recordPrediction(dt) {
   const me = cUnits.get(myId);
   if (!pred.on || !me || me.dead || me.sit || gameState !== 'battle') return;
-  const f = { q: inputSeq + 1, mx: input.mx, mz: input.mz, b: input.block, dt };
+  const f = { q: inputSeq + 1, mx: input.mx, mz: input.mz, b: input.block, dt, leg: myLegT > 0 }; if (myLegT > 0) myLegT -= dt;
   predStep(pred, f, me);
   predHist.push(f);
   if (predHist.length > 400) predHist.shift();
