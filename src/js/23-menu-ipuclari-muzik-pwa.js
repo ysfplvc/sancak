@@ -1,10 +1,11 @@
 // ---------- 0.8.1: KARAR PENCERESİ, MENÜ VE KRALLIKLAR EKRANI ----------
+let encIk = 0; // 1.95.0: müzakerede söz seçiliyor
 let encKey = '', encResult = null, kingT = 0;
 function chooseEnc(c) {
   if (mode === 'client') send({ t: 'enc', c });
   else resolveEncounter(c);
   if (c.startsWith('bt_')) return; // 1.77.0: konuşma sürüyor, pencere açık kalır
-  encKey = '';
+  encKey = ''; encIk = 0;
   $('encModal').classList.add('hidden');
 }
 function renderEncounter() {
@@ -26,9 +27,9 @@ function renderEncounter() {
     return;
   }
   const pd = worldState.pending;
-  if (!pd || gameState !== 'world') { if (encKey) { encKey = ''; modal.classList.add('hidden'); } return; }
+  if (!pd || gameState !== 'world') { if (encKey) { encKey = ''; modal.classList.add('hidden'); } encIk = 0; return; }
   const ms = mySlot();
-  const key = [pd.kind, pd.id, pd.dec, ms, pd.chance, pd.leave, pd.neg, pd.bribe, pd.say, pd.ph, pd.q, pd.C, PL(ms).gold].join('_');
+  const key = [pd.kind, pd.id, pd.dec, ms, pd.chance, pd.leave, pd.neg, pd.bribe, pd.say, pd.ph, pd.q, pd.C, PL(ms).gold, encIk].join('_');
   if (key === encKey) return;
   encKey = key;
   const slots = encSlots(pd);
@@ -45,7 +46,7 @@ function renderEncounter() {
   let txt = bv ? bv[0] : `“${pd.kind === 'lord' ? (pd.att ? 'Pusu mu bu?! Mızrakları kaldırın!' : 'Sonunda yakaladık seni!') : pd.kind === 'caravan' ? 'Muhafızlar, kervanı koruyun!' : 'Kim var orada?!'}”\n${pd.eCount} asker · ⚡${pd.ePow}  —  sizin gücünüz ⚡${pd.myPow}` + (pd.att ? '' : '\nSeni kovalıyorlar ve yetiştiler.');
   { // 1.60.0: karşılaşma sohbeti
     const L = pd.kind === 'lord' && worldState.lords.find(l => l.id === pd.id);
-    if (L) txt += `\n\n🛡️ ${L.n} (${perTag(L)}): "${perOf(L) === 'onurlu' ? 'Sancağını tanıyorum. Konuşacak mıyız, yoksa kılıçlar mı konuşacak?' : perOf(L) === 'acgozlu' ? 'Savaşın bedeli ağırdır. Belki başka bir yolu vardır…' : 'Karşımda durmaya cesaretin var demek.'}"`;
+    if (L) txt += `\n\n🛡️ ${L.n}${knLvl(ms, L.id) >= 3 ? ` (${perTag(L)})` : ''}: ${encIk ? ikText(ms, L.id, 'neg', 0.15 + 0.45 * (encRatio(pd) - 0.8) + lrel(ms, L.id) / 100 + 0.2) : `“${knLvl(ms, L.id) < 2 ? 'Yolumu kesen sen misin? Söyle, ne istiyorsun?' : perOf(L) === 'onurlu' ? 'Sancağını tanıyorum. Konuşacak mıyız, yoksa kılıçlar mı konuşacak?' : perOf(L) === 'acgozlu' ? 'Savaşın bedeli ağırdır. Belki başka bir yolu vardır…' : 'Karşımda durmaya cesaretin var demek.'}”`}`;
     if (pd.say && !bv) txt += '\n\n' + pd.say;
   }
   const dcv = (worldState.caravans || []).find(c => c.owner === ms && c.atk && (c.atk === 1 || (c.atk.kind === pd.kind && c.atk.id === pd.id)));
@@ -58,6 +59,11 @@ function renderEncounter() {
       const b = document.createElement('button'); b.className = cls; b.textContent = label; b.disabled = dis;
       b.onclick = () => chooseEnc(c); if (c === 'retreat') { b.dataset.geri = 1; xGoster('encModal', 1); } box.appendChild(b);
     };
+    if (encIk && pd.kind === 'lord' && !pd.neg) { // 1.95.0: üç ikna yolu
+      for (const w in WAYS) add(WAYS[w].join(' '), 'neg:' + w, 'btn info');
+      add('↩️ Geri', 'geri'); box.lastChild.onclick = () => { encIk = 0; encKey = ''; renderEncounter(); };
+      $('encText').textContent = txt; return;
+    }
     const canBattle = slots.includes(0), talk = bv && pd.ph !== 'fight'; // haraç işi bağlanmadan savaş seçenekleri açılmaz
     if (talk) for (const [l, c, cls, dis] of bv[1]) add(l, c, cls, dis);
     if (canBattle && !talk) add(pd.att ? '⚔️ Saldır' : '⚔️ Savaş', 'battle', 'btn primary');
@@ -65,7 +71,7 @@ function renderEncounter() {
     { // 1.60.0: haraç ve müzakere
       const g = PL(ms).gold;
       if (pd.kind === 'lord') {
-        add(pd.neg ? '🗣️ Müzakere reddedildi' : '🗣️ “Bugün kan dökmek zorunda değiliz.”', 'neg', 'btn info', !!pd.neg);
+        add(pd.neg ? '🗣️ Müzakere reddedildi' : '🗣️ “Bugün kan dökmek zorunda değiliz.”', 'neg', 'btn info', !!pd.neg); if (!pd.neg) box.lastChild.onclick = () => { encIk = 1; encKey = ''; renderEncounter(); };
         const C = lordBribe(pd); add(pd.bribe ? '💰 Altın reddedildi' : '💰 Altın teklif et', 'bribe', 'btn', !!pd.bribe);
         if (!pd.bribe) box.lastChild.onclick = () => g < C ? onay(`${pd.name}: “${C} dinardan aşağısına kılıcımı indirmem.” Kesende o kadar yok.`, () => { }, { t: '💰 Teklif', y: 'Tamam', tek: 1 }) : onay(`${pd.name}: “${C} dinar ver, belki birbirimizi hiç görmemiş oluruz.”`, () => chooseEnc('bribe'), { t: '💰 Teklif', y: 'Teklif et' });
       }
@@ -109,7 +115,7 @@ function kgHtml() { // { me: kendi satırın, k: { krallık: satırı } }
   const sOf = o => SETTLEMENTS.filter(s => s.owner === o);
   const sum = o => { const a = sOf(o); return `${a.filter(s => s.type === 'city').length} şehir · ${a.filter(s => s.type === 'castle').length} kale · ${a.filter(s => s.type === 'village').length} köy`; };
   const seatList = o => sOf(o).filter(s => s.type !== 'village').map(s => (s.type === 'city' ? '🏛️ ' : '🏰 ') + s.name + (s.bs ? ' <span style="color:var(--kir)">(kuşatmada)</span>' : '')).join(', ') || '<span style="opacity:.6">yok</span>';
-  const ST = { siege: '🔥 kuşatıyor', raid: '🔥 yağmalıyor', march: '➡️ sefere çıktı', flee: '🏃 çekiliyor', home: '🏠 evine dönüyor', idle: '🏠 evinde, asker topluyor', chase: '⚔️ birini kovalıyor' };
+  const ST = { siege: '🔥 kuşatıyor', raid: '🔥 yağmalıyor', march: '➡️ sefere çıktı', flee: '🏃 çekiliyor', home: '🏠 evine dönüyor', idle: '🏠 evinde, asker topluyor', chase: '⚔️ birini kovalıyor', inv: '🐎 davete gidiyor' };
   const row = (title, col, body) => `<div class="troop-row" style="display:block;border-left:4px solid ${col}"><div style="font-family:var(--hf);font-weight:800;color:${txCol(col)};font-size:15px">${title}</div>${body}</div>`;
   const inc = Math.round(SETTLEMENTS.filter(s => s.owner === 0 && !s.fief).reduce((a, s) => a + plcGross(s) * (plcLord(s) ? BEY_TAX : 1), 0)); // 1.81.0
   const mercTxt = s => {
@@ -149,7 +155,7 @@ function kgHtml() { // { me: kendi satırın, k: { krallık: satırı } }
       + (W.kw[k] ? `<span style="font-size:12px">Savaş durumu: <b style="color:${wsc > 0 ? 'var(--green)' : wsc < 0 ? 'var(--kir)' : 'inherit'}">${wsc > 0 ? '+' : ''}${wsc}</b>${(W.offer || [])[k] ? ' · ✉️ <b style="color:var(--sari)">barış teklifi var</b>' : ''}</span>` : '') + '</div>';
     O.k[k] = row(flagImg(k) + KINGDOMS[k].n + (fallen ? ' (yıkıldı)' : ''), ownerCol(k),
       `<div style="font-size:12px">${rel} · ${sum(k)}${W.kw[k] ? ` · <span style="color:var(--kir)">${KINGDOMS[0].n} ile savaşta</span>` : ''}${truce}</div>` + dip
-      + `<div style="font-size:12px;margin-top:3px">👑 ${KINGS[k].n}${KING_PERS[KINGS[k].p] ? ` (${KING_PERS[KINGS[k].p].n}: ${KING_PERS[KINGS[k].p].d})` : ''} · ${kingSeat(k) ? kingSeat(k).name : 'tahtı yok'} · sana bakışı ${kingOpinion(ms, k)} · 🤝 güven ${(W.trust && W.trust[k] !== undefined) ? W.trust[k] : 50}/100${hasAlly(k) ? ' · 🤝 ittifak' : ''}${hasPact(k) ? ` · 📜 pakt ${Math.ceil(W.pact[k] - (W.day || 0))} gün` : ''}</div>`
+      + `<div style="font-size:12px;margin-top:3px">👑 ${KINGS[k].n}${knLvl(ms, KING_ID(k)) >= 3 && KING_PERS[KINGS[k].p] ? ` (${KING_PERS[KINGS[k].p].n}: ${KING_PERS[KINGS[k].p].d})` : ''} · ${kingSeat(k) ? kingSeat(k).name : 'tahtı yok'} · sana bakışı ${kingOpinion(ms, k)} · 🤝 güven ${(W.trust && W.trust[k] !== undefined) ? W.trust[k] : 50}/100${hasAlly(k) ? ' · 🤝 ittifak' : ''}${hasPact(k) ? ` · 📜 pakt ${Math.ceil(W.pact[k] - (W.day || 0))} gün` : ''}</div>`
       + (fallen ? '' : dipLines(k)) // 1.94.0: sebep, yorgunluk, ateşkes, gerginlik
       + `<div style="font-size:12px;margin-top:3px">${seatList(k)}</div><div style="margin-top:4px">${lords}</div>`);
   }
@@ -182,7 +188,7 @@ function renderDip() {
   const bar = (v, lo, hi, txtL, txtR) => { const p = (v - lo) / (hi - lo) * 100; return `<div style="position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,#c53030,#4a4a4a 50%,#2f855a);margin:4px 0 2px"><div style="position:absolute;left:calc(${clamp(p, 0, 100)}% - 3px);top:-3px;width:6px;height:18px;border-radius:3px;background:#f6e05e;box-shadow:0 0 4px #000"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;opacity:.7"><span>${txtL}</span><span>${txtR}</span></div>`; };
   const mp = Math.round(realmPower()), kp = Math.round(kingdomPower(k));
   const fav = kFavor(ms, k), op = kingOpinion(ms, k), tr = (W.trust && W.trust[k] !== undefined) ? W.trust[k] : 50;
-  const kpInfo = KING_PERS[KINGS[k].p];
+  const kpInfo = knLvl(ms, KING_ID(k)) >= 3 && KING_PERS[KINGS[k].p]; // 1.95.0: kişilik tanıdıkça görünür
   const pactLeft = Math.max(0, Math.ceil(((W.pact || [])[k] || 0) - (W.day || 0)));
   const isAlly = hasAlly(k);
   $('dipTitle').innerHTML = `${flagImg(k)} ${KINGDOMS[k].n}`;

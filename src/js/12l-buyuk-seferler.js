@@ -216,7 +216,7 @@ const campCmd = C => C.c >= 1000 ? { n: names[C.c - 1000], pl: C.c - 1000 } : lo
 const campMates = (L, r = 40) => { const C = campOf(L); return !C || C.c >= 1000 ? [L] : C.l.map(lordById).filter(o => o && !o.dead && Math.hypot(o.x - L.x, o.z - L.z) < r); };
 const campPow = L => L.sfr ? campMates(L).reduce((a, o) => a + (o.power || 0), 0) : L.power;
 const seatDef = s => garPow(s) * 1.2 + worldState.lords.reduce((a, o) => a + (o.inS === s.id + 1 && !o.dead ? o.power : 0), 0);
-const campFree = L => !L.dead && !L.pr && !L.cu && !L.army && !L.sfr && !L.akn && L.id !== KARA_BEY && !['siege', 'raid', 'flee', 'chase'].includes(L.st) && partyCount(L) >= 9;
+const campFree = L => !L.dead && !L.pr && !L.cu && !L.army && !L.sfr && !L.inv && !L.akn && L.id !== KARA_BEY && !['siege', 'raid', 'flee', 'chase'].includes(L.st) && partyCount(L) >= 9;
 // Hedef adayları: yakın, zayıf savunulan ve değerli yerler öne geçer
 function campTargets(k) {
   const own = kingdomSeats(k); if (!own.length) return [];
@@ -285,7 +285,7 @@ function campEnd(k, res) {
     const st = C.pl[sl], ps = PL(sl); if (!st || ps.sworn !== k) continue; ps.evQ = (ps.evQ || []).filter(o => !(o.ty === 'sef' && o.k === k));
     if (!fought) { if (st === 2) wnews(`📯 ${yerAd(s)} seferi hücumdan önce dağıldı; kimse sana kırılmadı.`, 1); continue; }
     if (C.ok[sl]) {
-      const w = res === 'win'; ps.inf = r2((ps.inf || 0) + (w ? 15 : 8)); ps.renown += w ? 6 : 3; ps.gold += w ? 150 : 60; addRel(sl, KING_ID(k), w ? 10 : 5); for (const id of C.l) addRel(sl, id, 3); W.quest.called = 1;
+      const w = res === 'win'; ps.inf = r2((ps.inf || 0) + (w ? 15 : 8)); ps.renown += w ? 6 : 3; ps.gold += w ? 150 : 60; addRel(sl, KING_ID(k), w ? 10 : 5); for (const id of C.l) { addRel(sl, id, 3); knAdd(sl, id, 3); } W.quest.called = 1;
       campLog(sl, `Kral seferi: ${yerAd(s)} ${w ? 'alındı' : 'alınamadı'}`);
       wnews(`👑 ${K.n} seferdeki hizmetini gördü (+${w ? 15 : 8} nüfuz, +${w ? 150 : 60}🪙, kralın bakışı +${w ? 10 : 5}).`, 1);
     } else if (st === 2) { addRel(sl, KING_ID(k), -12); ps.inf = Math.max(0, r2((ps.inf || 0) - 5)); wnews(`👑 ${K.n}: “Geleceğim dedin, gelmedin.” (kralın bakışı −12, −5 nüfuz)`, 1); }

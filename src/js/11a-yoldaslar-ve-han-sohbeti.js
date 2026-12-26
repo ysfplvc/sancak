@@ -174,6 +174,7 @@ function talkPortrait(boxId, spec) {
 }
 const npcPortrait = i => talkPortrait('npcPic', cmpOwner(i) !== undefined ? cmpSpec(i) : { k: 'n' + i, t: 'civn' + i, seed: i * 7 + 3 });
 function npcTalk(i) {
+  if (!cmpAll(mySlot()).some(c => c.i === i)) venueDo('tani', String(i)); // 1.95.0: tanışma
   let m = $('npcModal');
   if (!m) {
     m = document.createElement('div'); m.id = 'npcModal'; m.className = 'screen hidden'; m.style.zIndex = '48';

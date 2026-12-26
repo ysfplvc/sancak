@@ -90,6 +90,7 @@ function startWorldEvent(force) {
 // ulak penceresi (renderTalk'tan): seçim soran olaylar
 function evTalkView(ms, o) {
   if (o.ty === 'sef' || o.ty === 'sefk' || o.ty === 'ozur') return sefTalkView(ms, o); // 1.94.0
+  if (o.ty === 'brs') return brsView(ms, o); // 1.95.0: haberciyle barış
   const ps = PL(ms), btn = [], YOK = { no: '“Hazinende o kadar altın yok, efendim.”' };
   let text = '', title = '📜 Ulak', role = EV_NAMES[o.ty] || 'Haber';
   if (o.ty === 'kit') {
@@ -115,6 +116,7 @@ function talkEvent(slot, id, a, say) {
   const ps = PL(slot), o = (ps.evQ || []).find(x => x.id === id); if (!o) return;
   ps.evQ = ps.evQ.filter(x => x !== o);
   if (o.ty === 'sef' || o.ty === 'sefk' || o.ty === 'ozur') return sefTalk(slot, o, a, say); // 1.94.0
+  if (o.ty === 'dvt') return; if (o.ty === 'brs') return brsTalk(slot, o, a, say); // 1.95.0
   if (a === 'no') return say('Ulak eğilip ayrıldı.');
   if (o.ty === 'kit' && a === 'yes') {
     const c = priceOf(slot, 200); if (ps.gold < c) return say('Hazinede yeterli altın yok.');
@@ -146,6 +148,7 @@ function talkEvent(slot, id, a, say) {
 function evPrompt() {
   const ps = PL(mySlot()), q = ps && ps.evQ;
   if (!q || !q.length || talkUI || gameState !== 'world' || worldState.pending || encResult) return;
+  if (q[0].ty === 'dvt') return dvtPrompt(q[0]); // 1.95.0: davet edilen lord geldi
   openTalk('E', q[0].id);
 }
 

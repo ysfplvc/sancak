@@ -316,6 +316,7 @@ function renderVenue() {
     h += stTavernRow(row, bt);
     { const st = SETTLEMENTS.find(x => x.id === (worldState.activeEncounter || {}).targetId), dn = ps.drk === (worldState.day || 0) + 1; // 1.75.0
       if (st) h += row('🍻 Handakilere içki ısmarla', `Günde bir: ${st.name} ile ilişki +2 (şimdi ${st.rel || 0}), moral +3.`, dn ? bt('Bugün ısmarladın', '', '', '', true) : bt(`Ismarla (${priceOf(sl, DRINK_COST)}🪙)`, 'drink', 1)); }
+    h += washRow(sl, row, bt); // 1.95.0
     h += row('🍗 Askerlere han ziyafeti', 'Birlik morali +15.', bt(`Ziyafet (${feastCost(p)}🪙)`, 'feast', 1, 'btn xs primary', ps.morale >= 100));
     if (esrN(ps)) h += row('⛓️ Esirlerini sat', `Yanında ${esrN(ps)} esir var. Hancı işçi arayan birini tanıyor.`, `<button class="btn xs primary" onclick="openEsr()">Esirler</button>`); // 1.93.0
     h += row('🗡️ Kıdemli paralı askerler (2 Kıdemli Piyade)', 'Handa iş bekleyen deneyimli savaşçılar.', bt(`Kirala (${priceOf(sl, 190)}🪙)`, 'merc', 1, 'btn xs'));
@@ -389,6 +390,8 @@ function venueAct(slot, act, arg) {
     const w = WBUY[arg]; ps.own = ps.own || {}; if (!w || ps.own[arg] || !pay(priceOf(slot, w.p))) return;
     ps.own[arg] = 1; say(`⚒️ ${w.n} alındı. 🎒 Teçhizat ekranından seç.`);
   } else if (act === 'fb' || act === 'fs') { const [k, n] = String(arg || '').split(':'); tradeFood(slot, s, k, +n || 5, act === 'fb', say); }
+  else if (act === 'wash') { if (bloody(slot) && pay(WASH_COST)) { ps.bl = 0; say('⛲ Yıkandın, üstün başın temizlendi.'); } } // 1.95.0
+  else if (act === 'tani') { const i = +arg; if (npcsAt(s.id).includes(i)) ps.kn = { ...(ps.kn || {}), ['c' + i]: [1, worldState.day || 0, s.id] }; }
   else if (act === 'drink') { // 1.75.0
     if (ps.drk === (worldState.day || 0) + 1) return say('🍻 Bugün zaten ısmarladın; yarın yine gel.');
     if (!pay(priceOf(slot, DRINK_COST))) return;

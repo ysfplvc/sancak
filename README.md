@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.94.0**
+**Version: 1.95.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -56,6 +56,13 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.95.0
+- **Getting to know people.** The character of lords and kings is hidden at first. Talking, fighting side by side and doing their tasks reveals it in three steps: met, known (a hint), well known (character and how to win them over). A new "Known characters" tab in the encyclopedia lists lords, kings and companions with relation, character and where they were last seen. In old saves everyone you have a relation with counts as met.
+- **Three ways to persuade.** Appeal to honour, show the profit, or threaten. The right one depends on character. No odds are shown; the other side's words tell you. Used when parleying before a battle, asking a lord to join, asking a castle to surrender, and when a king is almost convinced.
+- **Appearance.** Good gear gives your words weight. After a battle you are covered in blood: nobles turn cold, bandits get nervous. Wash at an inn or wait 2 days.
+- **Messengers.** Send one to anyone you have met: greeting, gift, invitation, peace offer or a finished task. 1–4 days and 10–40 gold by distance, three at once. Taking tasks, marriage, oaths and changing sides stay face to face.
+- Combat tasks given by a lord or king are now paid when you report back, in person or by messenger.
 
 ### 1.94.0
 - **Reasons for war.** Tension builds up between kingdoms from border disputes, raided villages and caravans, captive lords and an overgrown neighbour. When it is full, the king goes to war or asks for blood money, depending on his character. The news and the kingdom page name the reason. The old rule that kept at least two wars running is gone; long peaceful spells happen.

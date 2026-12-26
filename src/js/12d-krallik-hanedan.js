@@ -69,6 +69,7 @@ function marryLab(slot, kd, id) {
 function doMarry(slot, kd, id, say) {
   const e = marryErr(slot, kd, id); if (e) return say(`Evlilik olmadı: ${e}.`);
   const ps = PL(slot), W = worldState, p = W.parties[slot], d = W.day || 0;
+  knAdd(slot, kd === 'K' ? KING_ID(id) : id, KN_3); // 1.95.0: aileden biri iyi tanınır
   if (kd === 'L') {
     const L = lordById(id); if (Math.hypot(p.x - L.x, p.z - L.z) > 16) return say(`${L.n} çok uzakta.`);
     const n = SPOUSE_NAMES[L.k][(L.id + d) % SPOUSE_NAMES[L.k].length];
@@ -140,6 +141,7 @@ function realmDay() {
     if (ps.spouse) ps.inf = r2((ps.inf || 0) + 0.2); // eş hanedana nüfuz kazandırır
     spyDay(sl); // 1.89.0: casus raporları (12j)
   }
+  hbDay(); // 1.95.0: haberciler (12m)
   if (W.realm && d % 10 === 0) { // yasaların lordlara ve halka etkisi
     const L0 = law(), dl = [2, 0, -2][L0.tax] + [0, -1, 1][L0.rec], ds = [1, 0, -1][L0.tax];
     for (const sl of activeSlots()) if (!PL(sl).sworn && dl) for (const L of realmLords()) addRel(sl, L.id, dl);

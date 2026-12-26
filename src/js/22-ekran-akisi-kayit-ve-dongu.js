@@ -102,7 +102,7 @@ function buildSave() {
       pl: W.pl, quest: W.quest, won: W.won, lost: W.lost || 0, day: W.day || 0, dyn: W.dyn || { n: 'Sancak', c: 'mavi' },
       parties: W.parties.map(p => ({ slot: p.slot, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), roster: p.roster, txp: p.txp || {} })),
       bandits: W.bandits.map(b => ({ id: b.id, tplIdx: b.tplIdx, x: r2(b.x), z: r2(b.z), ox: b.ox, oz: b.oz, roster: b.roster, dead: b.dead, respawn: r2(b.respawn || 0) })),
-      lords: W.lords.map(l => ({ id: l.id, x: r2(l.x), z: r2(l.z), roster: l.roster, bor: l.bor || 0, dead: l.dead, respawn: r2(l.respawn || 0), home: l.home, k: l.k, pr: l.pr || 0, g: Math.round(l.g || 0), xp: Math.round(l.xp || 0), bx: Math.round(l.bx || 0), npc: l.npc, ex: l.ex, fr: l.fr, wrn: l.wrn || 0, kr: l.kr, mr: l.mr || undefined, cu: l.cu || undefined, co: l.cu ? l.co : undefined, hx: l.cu ? l.hx : undefined, hz: l.cu ? l.hz : undefined })), // 1.81.0: kese, deneyim, yoldaş, bağımsızlık // 1.49.0; 1.53.0: pr (esir): k (krallık değiştiren lord)
+      lords: W.lords.map(l => ({ id: l.id, x: r2(l.x), z: r2(l.z), roster: l.roster, bor: l.bor || 0, dead: l.dead, respawn: r2(l.respawn || 0), home: l.home, k: l.k, pr: l.pr || 0, g: Math.round(l.g || 0), xp: Math.round(l.xp || 0), bx: Math.round(l.bx || 0), npc: l.npc, ex: l.ex, fr: l.fr, wrn: l.wrn || 0, kr: l.kr, mr: l.mr || undefined, inv: l.inv || undefined, cu: l.cu || undefined, co: l.cu ? l.co : undefined, hx: l.cu ? l.hx : undefined, hz: l.cu ? l.hz : undefined })), // 1.81.0: kese, deneyim, yoldaş, bağımsızlık // 1.49.0; 1.53.0: pr (esir): k (krallık değiştiren lord)
       war: W.war, kw: W.kw, sf: sefSave(W), realm: W.realm || 0, truce: W.truce || kArr(), wars: W.wars || kArr(), trust: W.trust || kArr(50), pact: W.pact || kArr(), ally: W.ally || kArr(), mkt: W.mkt || {},
       vl: W.lords.filter(l => l.id >= 100).map(l => ({ id: l.id, k: l.k, n: l.n })),
       // 1.37: sığınaklar (yeri, temizlendi mi, kalan çete); NPC kervanları kaydedilmez, oyuncu kervanları kaydedilir
@@ -137,6 +137,7 @@ function applySave(sv) {
   // konumlar, lordlar, çeteler ve köyler yeni dünyadan gelir, birlik Yeşilova'nın yanından başlar
   const relayout = (sv.wv || 1) < 3, freshParties = worldState.parties;
   worldState.pl = pl;
+  pl.forEach(p => { if (!p.kn) knLoad(p, worldState.lords.concat(W.vl || [])); }); // 1.95.0: tanınan karakterler
   for (const p of pl) p.call = null; // sefer çağrıları kayıtla taşınmaz (lordlar evinde başlar)
   worldState.parties = parties.map((p, i) => { const [x, z] = relayout ? [freshParties[i].x, freshParties[i].z] : dryPt(p.x * sc, p.z * sc); return { ...p, x, z, tx: x, tz: z, cap: 30, txp: p.txp || {} }; });
   worldState.quest = { ...newQuest(), ...(W.quest || {}), hold: 0 };
@@ -196,7 +197,7 @@ function applySave(sv) {
   if (!old && !relayout) {
     for (const l of W.lords) {
       const L = worldState.lords.find(x => x.id === l.id);
-      if (L) Object.assign(L, { x: l.x * ws, z: l.z * ws, roster: l.roster || L.roster, dead: l.dead || 0, respawn: l.respawn || 0, home: l.home ?? L.home, k: l.k ?? L.k, st: 'idle', pr: l.pr || null }, l.g === undefined ? {} : { g: l.g, xp: l.xp || 0, bx: l.bx || 0, npc: l.npc, ex: l.ex, fr: l.fr, wrn: l.wrn || 0, kr: l.kr, mr: l.mr || 0 }, l.cu ? { cu: swapped ? 3 - l.cu : l.cu, co: CU_ORD[l.co] ? l.co : 'with', hx: l.hx, hz: l.hz, st: 'cu', inS: 0 } : {});
+      if (L) Object.assign(L, { x: l.x * ws, z: l.z * ws, roster: l.roster || L.roster, dead: l.dead || 0, respawn: l.respawn || 0, home: l.home ?? L.home, k: l.k ?? L.k, st: 'idle', pr: l.pr || null, inv: l.inv ? { ...l.inv, o: swapped ? 1 - l.inv.o : l.inv.o } : 0 }, l.g === undefined ? {} : { g: l.g, xp: l.xp || 0, bx: l.bx || 0, npc: l.npc, ex: l.ex, fr: l.fr, wrn: l.wrn || 0, kr: l.kr, mr: l.mr || 0 }, l.cu ? { cu: swapped ? 3 - l.cu : l.cu, co: CU_ORD[l.co] ? l.co : 'with', hx: l.hx, hz: l.hz, st: 'cu', inS: 0 } : {});
     }
     for (const L of worldState.lords) [L.x, L.z] = dryPt(L.x, L.z);
     if (!kv2) for (const L of worldState.lords) { const h = SETTLEMENTS.find(x => x.id === L.home); if (L.k > 0 && (!h || h.owner !== L.k)) { const n = nearestSeat(L.k, L.x, L.z); if (n) L.home = n.id; } }

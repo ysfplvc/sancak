@@ -124,7 +124,7 @@ const donGoldLeft = (slot, L) => 1 - (donDay(slot, L).g || 0), donTroopLeft = (s
 function donMark(slot, L, key, up) { // günlük sayaç ve ilişki (rakamlar kesindir; yoldaş çarpanı işlemez)
   const ps = PL(slot), q = donDay(slot, L), all = { ...(ps.dn || {}) }; for (const id in all) if (all[id].d !== q.d) delete all[id];
   all[L.id] = { ...q, [key]: (q[key] || 0) + 1 }; ps.dn = all;
-  ps.lr = ps.lr || {}; ps.lr[L.id] = clamp(lrel(slot, L.id) + up, -100, 100);
+  ps.lr = ps.lr || {}; ps.lr[L.id] = clamp(lrel(slot, L.id) + up, -100, 100); knAdd(slot, L.id, 1);
 }
 // Lordun teşekkürü: kişiliğine göre
 const THX_GOLD = {
@@ -144,7 +144,7 @@ function donateGold(slot, L, say) {
   if (donGoldLeft(slot, L) <= 0) return say(`${L.n}: "Bugün yeterince verdin; daha fazlasını kabul edemem."`);
   if (ps.gold < DON_GOLD) return say('Hazinede yeterli altın yok.');
   ps.gold -= DON_GOLD; lordEco(L).g += DON_GOLD; donMark(slot, L, 'g', DON_GOLD_REL);
-  say(`${L.n}: "${pickThx(THX_GOLD[perOf(L)] || THX_GOLD.onurlu)}"\n(${DON_GOLD}🪙 kesesine girdi, ${relTxt(DON_GOLD_REL)})`);
+  say(`${L.n}: "${pickThx(THX_GOLD[knLvl(slot, L.id) >= 2 ? perOf(L) : 'onurlu'])}"\n(${DON_GOLD}🪙 kesesine girdi, ${relTxt(DON_GOLD_REL)})`);
 }
 function moveTroop(a, ax, b, bx, k, n) { // n asker a'dan b'ye; talim deneyiminden payını da götürür
   const have = a[k] || 0; n = Math.min(n, have); if (n <= 0) return 0;
@@ -161,7 +161,7 @@ function donateTroops(slot, L, list, say) { // list: 'inf1=3,rng2=1'
   }
   if (!sum) return;
   const up = donTroopRel(sum); L.power = calcRosterPower(L.roster, 75); donMark(slot, L, 't', up);
-  say(`${L.n}: "${pickThx(up ? THX_TROOP[perOf(L)] || THX_TROOP.onurlu : THX_FEW)}"\n(${sum} asker ordusuna katıldı, ${relTxt(up)})`);
+  say(`${L.n}: "${pickThx(up ? THX_TROOP[knLvl(slot, L.id) >= 2 ? perOf(L) : 'onurlu'] : THX_FEW)}"\n(${sum} asker ordusuna katıldı, ${relTxt(up)})`);
 }
 // ---- Garnizon ekranının işlemleri (ev sahibinde) ----
 const nearSeat = (slot, s) => { const p = worldState.parties[slot]; return !!p && (p.inS === s.id + 1 || Math.hypot(p.x - s.x, p.z - s.z) < 14); };

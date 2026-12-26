@@ -62,7 +62,7 @@ function questItems() {
     items.push(['c' + ps.call.lid + '.' + ps.call.sid, '📯 Çağrı', `${L ? L.n : ''} seni ${s ? yerBag(s) : ''} kuşatmasına çağırıyor. Kalan süre: ${gunTxt(ps.call.t)}`]);
   }
   { const z = campQuest(mySlot()); if (z) items.push(z); } // 1.94.0
-  if (ps.task) items.push(['t' + ps.task.gn + taskText(ps.task).length, `📜 Görev (${ps.task.gn})`, `${cap1(taskText(ps.task, 1))}. Kalan süre: ${gunTxt(ps.task.t)}`]);
+  if (ps.task) items.push(['t' + ps.task.gn + taskText(ps.task).length, `📜 Görev (${ps.task.gn})`, `${cap1(taskText(ps.task, 1))}.${ps.task.dn ? ` Ödül: ${ps.task.gold}🪙` : ` Kalan süre: ${gunTxt(ps.task.t)}`}`]);
   if (ps.merc && KINGDOMS[ps.merc]) items.push(['p' + ps.merc, '🗡️ Paralı askerlik', `${KINGDOMS[ps.merc].n} için savaşıyorsun. Kalan süre: ${gunTxt(ps.mercT)} · Ücret ${mercWage(worldState.parties[mySlot()])}🪙 / gün`]);
   return items;
 }
@@ -202,10 +202,10 @@ function renderEncy() {
       const kin = KINGDOMS[L.k] ? KINGDOMS[L.k].n : '';
       const home = SETTLEMENTS.find(x => x.id === L.home), inS = L.inS && SETTLEMENTS.find(x => x.id === L.inS - 1);
       const prS = L.pr && L.pr.s >= 0 && SETTLEMENTS.find(x => x.id === L.pr.s);
-      const where = L.pr ? (prS ? `⛓️ ${prS.name} zindanında esir (${names[L.pr.o]})` : `⛓️ ${names[L.pr.o]} elinde esir`) : L.dead ? 'Yenik düştü, yeni ordu topluyor' : inS ? inS.name + ' içinde' : L.army ? names[L.army - 1] + ' ordusunda' : ({ army: 'Bir orduda', siege: 'Kuşatıyor', raid: 'Yağmalıyor', march: 'Seferde', flee: 'Çekiliyor', home: 'Evine dönüyor', chase: 'Takipte', rec: 'Köylerden asker topluyor' }[L.st] || 'Haritada');
+      const where = L.pr ? (prS ? `⛓️ ${prS.name} zindanında esir (${names[L.pr.o]})` : `⛓️ ${names[L.pr.o]} elinde esir`) : L.dead ? 'Yenik düştü, yeni ordu topluyor' : inS ? inS.name + ' içinde' : L.army ? names[L.army - 1] + ' ordusunda' : ({ army: 'Bir orduda', siege: 'Kuşatıyor', raid: 'Yağmalıyor', march: 'Seferde', flee: 'Çekiliyor', home: 'Evine dönüyor', chase: 'Takipte', rec: 'Köylerden asker topluyor', inv: 'Davete gidiyor' }[L.st] || 'Haritada');
       const rel = lrel(ms, L.id);
       h += row(`<span style="color:${txCol(ownerCol(L.k))}">🛡️ ${L.n}</span>`, `${kin} · ⚡${L.dead ? 0 : L.power}`,
-        `Krallık: ${kin}${L.k === 0 ? ' (senin lordun)' : ''}<br>Kişilik: ${perTag(L)} — ${PERS[perOf(L)].d}<br>Durum: ${where}<br>Asker: ${L.dead ? 0 : partyCount(L)} · Güç ⚡${L.dead ? 0 : L.power}<br>${estOf(L).length ? 'Toprakları: ' + estTxt(L) : L.k < 0 ? 'Bağımsız: ilişkin iyiyse krallığına çağırabilirsin' : 'Toprağı yok' + (home ? `; ${home.name} yerinde kalır` : '')}${L.k > 0 ? `<br>Kralına bağlılığı: ${krTxt(lordKr(L))} (${Math.round(lordKr(L)) > 0 ? '+' : ''}${Math.round(lordKr(L))})` : ''}<br>Sana bakışı: <b class="${rel < 0 ? 'neg' : 'pos'}">${rel > 0 ? '+' : ''}${rel}</b>${hostileToPlayer(L.k, ms) ? ' · <span class="neg">düşman</span>' : ''}`);
+        `Krallık: ${kin}${L.k === 0 ? ' (senin lordun)' : ''}<br>Kişilik: ${huyLine(ms, L.id)}<br>Durum: ${where}<br>Asker: ${L.dead ? 0 : partyCount(L)} · Güç ⚡${L.dead ? 0 : L.power}<br>${estOf(L).length ? 'Toprakları: ' + estTxt(L) : L.k < 0 ? 'Bağımsız: ilişkin iyiyse krallığına çağırabilirsin' : 'Toprağı yok' + (home ? `; ${home.name} yerinde kalır` : '')}${L.k > 0 ? `<br>Kralına bağlılığı: ${krTxt(lordKr(L))} (${Math.round(lordKr(L)) > 0 ? '+' : ''}${Math.round(lordKr(L))})` : ''}<br>Sana bakışı: <b class="${rel < 0 ? 'neg' : 'pos'}">${rel > 0 ? '+' : ''}${rel}</b>${hostileToPlayer(L.k, ms) ? ' · <span class="neg">düşman</span>' : ''}`);
     }
   } else if (encyTab === 'S') {
     for (const type of ['city', 'castle', 'village']) {
@@ -229,6 +229,7 @@ function renderEncy() {
           `Meslek: ${P.n} · ustalık ${d.lv}/3<br>${cmpEffTxt(d)}<br>Nerede: ${where}${by === undefined && !lord ? ' (10 günde bir başka hana geçer)' : ''}<br>Ücret: ${i === STORY_CMP ? 'istemez' : CMP_WAGE[d.lv] + '🪙/gün'}<br><i>“${d.bio}”</i>`);
       });
     }
+  } else if (encyTab === 'A') { h = knHtml(ms); // 1.95.0: tanınan karakterler
   } else if (encyTab === 'T') { h = treeHtml(ms);
   } else {
     for (let k = 0; k < KINGDOMS.length; k++) {
@@ -242,7 +243,7 @@ function renderEncy() {
         `Kale ve şehirler: ${seats.map(x => x.name).join(', ') || '—'}<br>Köyler: ${vil.length}<br>Lordlar: ${lords.map(l => l.n).join(', ') || '—'}<br>Savaşta: ${wars.join(', ') || 'kimseyle'}${k ? `<br>Sana bakışı: <b class="${fav < 0 ? 'neg' : 'pos'}">${fav > 0 ? '+' : ''}${fav}</b>` : ''}`);
     }
   }
-  $('encyBody').innerHTML = h;
+  $('encyBody').innerHTML = h; knBind($('encyBody'));
   $('encyBody').querySelectorAll('.list-row.click').forEach(r => {
     const go = r.querySelector('[data-go]');
     r.onclick = go ? () => { const S = SETTLEMENTS.find(q => q.id === +go.dataset.go); if (S) { lookAtMap(S.x, S.z); $('encyModal').classList.add('hidden'); } } : () => r.classList.toggle('open');

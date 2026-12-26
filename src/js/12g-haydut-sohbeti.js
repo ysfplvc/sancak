@@ -38,7 +38,7 @@ const BT_ME = { // oyuncunun sözleri: düğmede ve konuşmada aynı yazar
 const btL = pd => BT_LINES[pd.tpl] || BT_LINES[0];
 const btFill = (t, pd) => t.replace('{C}', pd.C);
 function banditOpen(pd, b) { // karşılaşma başlarken konuşmayı kurar
-  const ka = isKara(b), i = stIdx(), r = encRatio(pd), sc = scareAt(pd.dec || 0), L = BT_LINES[b.tplIdx] || BT_LINES[0];
+  const ka = isKara(b), i = stIdx(), kan = bloody(pd.dec || 0), r = encRatio(pd) * (kan ? 1.15 : 1), sc = scareAt(pd.dec || 0), L = BT_LINES[b.tplIdx] || BT_LINES[0];
   Object.assign(pd, { hunt: b.hunt ? 1 : 0, ka: ka ? 1 : 0, tpl: b.tplIdx, q: 0, me: '' });
   if (pd.hunt) { pd.ph = 'fight'; pd.say = 'Bizim seninle işimiz yoktu. Kılıcını indir, yoksa av sen olursun!'; return; }
   const broke = !!b.trP && b.trP > clock, firm = !!b.trN && b.trN > clock; // az önce haraç verdi · az önce reddetti
@@ -49,6 +49,7 @@ function banditOpen(pd, b) { // karşılaşma başlarken konuşmayı kurar
   pd.brk = broke ? 1 : 0; pd.ph = 'open';
   if (!pd.att && pd.dc === 100) { pd.ph = 'give'; pd.say = L.give; return; } // yetişti ama ordunu görünce vazgeçti
   pd.say = pd.att ? (ka ? (b.id === 5 && stStage() === 7 ? BT_KARA.camp : BT_KARA.att[i]) : L.att) : btFill(ka ? BT_KARA.dem[i] : L.dem, pd);
+  if (kan && !ka) pd.say = 'Üstündeki kan kimin?.. ' + pd.say; // 1.95.0: kanlı gelenden çekinirler
 }
 function banditTalk(pd, b, c, slots, goAway) { // oyuncunun sözü → çetenin cevabı
   const W = worldState, L = btL(pd), K = BT_KARA, i = stIdx(), ps = PL(pd.dec), ka = pd.ka;

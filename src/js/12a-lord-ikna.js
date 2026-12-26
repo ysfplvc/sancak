@@ -37,10 +37,10 @@ function winErr(slot, L, land) {
 function winBtns(slot, L) {
   if (!worldState.realm || L.k === 0 || L.id === KARA_BEY) return [];
   const h = lordLand(L), out = [], e1 = winErr(slot, L, false), e2 = h ? winErr(slot, L, true) : '';
-  const [g1, i1] = winCost(L, false);
+  const [g1, i1] = winCost(L, false), wt = ikWait(slot, L.id) ? 'Cevabımı verdim. Birkaç gün sonra yine konuşuruz.' : ''; // 1.95.0
   const bd = (g, i) => `${g} dinar ve senin ${i} nüfuzun`;
-  out.push(['🤝 Krallığıma katıl', 'win1', false, 'btn info', e1 ? { no: `“${dnr(e1)}”` } : { q: `“Sancağına gelirim, ama bedeli var: ${bd(g1, i1)}.${L.k < 0 ? '' : ' Yalnız ordumla gelirim; kralım da bundan hoşlanmaz.'}”`, y: '🤝 Anlaştık' }]);
-  if (h) { const [g2, i2] = winCost(L, true); out.push(['🏰 Toprağınla birlikte katıl', 'win2', false, 'btn info', e2 ? { no: `“${dnr(e2)}”` } : { q: `“${yerAd(h)} ile birlikte gelirim. Bedeli ${bd(g2, i2)}. ${KINGDOMS[L.k].n} bunu savaş sebebi sayabilir.”`, y: '🏰 Anlaştık' }]); }
+  out.push(['🤝 Krallığıma katıl', '@ik:win1', false, 'btn info', e1 || wt ? { no: `“${dnr(e1 || wt)}”` } : { q: `“Sancağına gelirim, ama bedeli var: ${bd(g1, i1)}.${L.k < 0 ? '' : ' Yalnız ordumla gelirim; kralım da bundan hoşlanmaz.'}”`, y: '🤝 Bedelini kabul et' }]);
+  if (h) { const [g2, i2] = winCost(L, true); out.push(['🏰 Toprağınla birlikte katıl', '@ik:win2', false, 'btn info', e2 || wt ? { no: `“${dnr(e2 || wt)}”` } : { q: `“${yerAd(h)} ile birlikte gelirim. Bedeli ${bd(g2, i2)}. ${KINGDOMS[L.k].n} bunu savaş sebebi sayabilir.”`, y: '🏰 Bedelini kabul et' }]); }
   return out;
 }
 // ev sahibinde uygulanır (handleTalk içinden)
@@ -56,7 +56,7 @@ function lordWin(slot, L, land, say) {
     for (const o of W.lords) if (o !== L && o.k === old && o.home === h.id) { const n = nearestSeat(old, o.x, o.z); o.home = n ? n.id : -1; }
     L.home = h.id;
   } else { const n = nearestSeat(0, L.x, L.z); L.home = n ? n.id : -1; }
-  addRel(slot, L.id, 15);
+  addRel(slot, L.id, 15); knAdd(slot, L.id, 4);
   if (old > 0) { addKRel(slot, old, h ? -30 : -10); addRel(slot, KING_ID(old), h ? -40 : -15); }
   wnews(h ? `🏰 ${L.n}, ${h.name} ile birlikte ${KINGDOMS[old].n} hükümdarını bıraktı ve ${KINGDOMS[0].n} sancağına geçti!`
     : `🤝 ${old < 0 ? `Bağımsız ${L.n}` : `${L.n}, ${KINGDOMS[old].n} hükümdarını bıraktı ve`} ${KINGDOMS[0].n} sancağına katıldı. Ona bir yer verebilirsin.`, 1);

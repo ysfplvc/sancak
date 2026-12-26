@@ -68,6 +68,7 @@ function stepLords(dt) {
       continue;
     }
     if (L.cu) { stepCu(L, dt); continue; } // 1.83.0: yoldaş birliği
+    if (L.inv && stepInv(L, dt)) continue; // 1.95.0: davete geliyor
     if (L.sfr) { L.power = calcRosterPower(L.roster, 75); L.calm = Math.max(0, (L.calm || 0) - dt); stepCampLord(L, dt); continue; } // 1.94.0: kral seferi
     if (L.k < 0) { stepIndep(L, dt); continue; } // 1.81.0: bağımsız lord
     let home = SETTLEMENTS.find(s => s.id === L.home && s.owner === L.k);
@@ -524,7 +525,7 @@ function stepWorld(dt) {
       }
     }
   }
-  stepVassal(dt);
+  stepVassal(dt); stepTani(dt); // 1.95.0
 
   // 1.82.0: tek kişilikte ikinci birlik yoktur (Kutay birliğinin içinde); kaydı oyuncunun yerinde durur
   if (mode === 'solo') Object.assign(p1, { x: p0.x, z: p0.z, tx: p0.x, tz: p0.z, inS: 0 });

@@ -26,7 +26,7 @@ function tryCapture(L, slot, pow) {
   if (!L || L.id === KARA_BEY || L.k === 0 || Math.random() > CAPTURE_CHANCE) return false;
   L.pr = { o: slot, s: -1, d: worldState.day || 0, v: Math.max(150, Math.round((150 + pow * 0.9) / 50) * 50) };
   L.respawn = 999999; // esirken yeni ordu kuramaz
-  const ps = PL(slot); ps.capQ = [...(ps.capQ || []).filter(id => id !== L.id), L.id]; ps.capN = (ps.capN || 0) + 1;
+  const ps = PL(slot); ps.capQ = [...(ps.capQ || []).filter(id => id !== L.id), L.id]; ps.capN = (ps.capN || 0) + 1; knAdd(slot, L.id, 1);
   wnews(`⛓️ ${L.n} (${KINGDOMS[L.k].n}) ${names[slot]} tarafından esir alındı!`, 1);
   return true;
 }
@@ -72,22 +72,24 @@ function talkPrisoner(slot, id, a, say) {
   if (a === 'chat' && inDun) {
     if (talkCd(slot, 'P' + L.id) > 0) return say(`${L.n} sırtını dönmüş, konuşmak istemiyor.`);
     setTalkCd(slot, 'P' + L.id, 120);
-    addRel(slot, L.id, 2);
+    addRel(slot, L.id, 2); knAdd(slot, L.id, 2);
     const t = ['"Taş duvarlar soğuk, ekmek kuru. Ama kılıcımı unutmadım."', '"Hükümdarım fidyemi er geç öder; sen yalnız fiyatı söyle."', '"Seni tanıdıkça düşman olmaktan sıkılıyorum, itiraf edeyim."', '"Bir gün bu kapı açılacak. O gün nerede duracağını iyi seç."'];
     return say(`${L.n}: ${t[(prisDays(L) + L.id) % t.length]} (ilişki +2)`);
   }
-  if (a === 'join' && inDun) { // kendi krallığına katılmaya ikna
+  if (String(a).startsWith('ik:join:') && inDun) { // kendi krallığına katılmaya ikna; 1.95.0: üç yoldan biriyle
     const e = joinErr(slot, L); if (e) return say(`${L.n}: "${e}"`);
-    if (Math.random() > joinChance(slot, L)) {
+    const way = a.slice(8); if (!wayOk(way)) return;
+    const [ok, r] = wayRoll(slot, L.id, way, joinChance(slot, L) + 0.1);
+    if (!ok) {
       setTalkCd(slot, 'J' + L.id, 300); addRel(slot, L.id, -3);
-      return say(`${L.n}: "Yeminimi zincirle kıramazsın. Hayır!" (ilişki −3; bir süre sonra yine sorabilirsin)`);
+      return say(`${L.n}: "${r} Yeminimi bozmam!" (ilişki −3; bir süre sonra yine sorabilirsin)`);
     }
     const old = L.k; L.ex = undefined; L.wrn = 0;
     freeLord(L, 0); L.dead = 0;
     Object.assign(L, spawnLord({ ...lordDef(L), k: 0 }, LORD_GUARD), { k: 0, home: S.id, x: S.x + 3, z: S.z + 3, dead: 0, respawn: 0, st: 'idle', pr: null });
     addRel(slot, L.id, 20); if (old > 0) { addRel(slot, KING_ID(old), -15); addKRel(slot, old, -5); spawnRepl(old); }
     wnews(`🤝 ${L.n}, ${S.name} zindanından çıkıp ${KINGDOMS[0].n} sancağına yemin etti!`, 1);
-    return say(`${L.n}: "Zincirlerim çözüldü, kılıcım senindir hükümdarım."`);
+    return say(`${L.n}: "${r} Zincirlerim çözüldü, kılıcım senindir hükümdarım."`);
   }
 }
 const joinChance = (slot, L) => Math.max(0.05, Math.min(0.9, 0.15 + prisDays(L) * 0.02 + lrel(slot, L.id) * 0.01 + cmpB(slot, 'soylu')));
@@ -116,7 +118,7 @@ function prisTalkView(ms, L) {
     btn.push(['💰 Fidyeyle bırak', 'ransom', false, 'btn primary']);
     btn.push(['🕊️ Serbest bırak', 'free', false]);
     const je = joinErr(ms, L);
-    btn.push(['🤝 Krallığıma katıl', 'join', false, 'btn info', je ? { no: `“${je}”` } : null]);
+    btn.push(['🤝 Krallığıma katıl', je ? 'join' : '@ik:join', false, 'btn info', je ? { no: `“${je}”` } : null]);
   }
   return { title: `⛓️ ${L.n}`, role: `Esir lord · ${kn}`, text, info, btn };
 }

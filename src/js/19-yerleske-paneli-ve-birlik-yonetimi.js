@@ -614,7 +614,7 @@ function handleSettlementAction(slot, settleId, action) {
   if (action === 'yagma') { if (nearEntrance(party, s) || party.inS === s.id + 1) doYagma(slot, s, notify); return; } // 1.94.0
   if (action === 'tok' || action === 'tno') { const e = answerTask(slot, action === 'tok'); if (e) notify(e); lastRenderedSettleKey = ''; return; }
   if (action === 'task_drop') {
-    if (ps.task) { taskRel(slot, ps.task, -5); ps.task = null; notify('Görev bırakıldı.'); }
+    if (ps.task && !ps.task.dn) { taskRel(slot, ps.task, -5); ps.task = null; notify('Görev bırakıldı.'); }
     lastRenderedSettleKey = '';
     return;
   }
@@ -886,7 +886,7 @@ function renderCommander(slot) {
   const bar = (p, c) => `<div class="ko-b"><i style="width:${clamp(p, 0, 100)}%;background:${c}"></i></div>`;
   let h = `<div class="ko-2"><div class="list-row"><div class="rh"><b class="ko-ad">${names[slot]}</b><button class="btn xs" id="cmdAd">✏️ Adını değiştir</button></div>
     <div class="ko-s"><span>Seviye <b>${ps.lvl}</b></span><span>XP ${ps.xp} / ${need}</span></div>${bar(ps.xp / need * 100, 'var(--purple)')}
-    <div class="kv"><span>❤️ Sağlık</span><b>%${Math.round(hpfOf(slot) * 100)}</b><span>❤️ Savaşta can</span><b>${S.hp}</b><span>⚔️ Hasar</span><b>${S.dmg}</b><span>🛡️ Zırh</span><b>${S.armor}</b><span>🚩 Yanındaki askerlerin hasarı</span><b>+%${Math.round(cmdAuraPct(slot) * 100)}</b><span>🏃 Kaçma şansı</span><b>%${Math.round(escapeChance(slot) * 100)}</b><span>🏅 Ün</span><b>${ps.renown}</b></div></div>${stPathHtml(slot)}</div>`;
+    <div class="kv"><span>❤️ Sağlık</span><b>%${Math.round(hpfOf(slot) * 100)}</b><span>❤️ Savaşta can</span><b>${S.hp}</b><span>⚔️ Hasar</span><b>${S.dmg}</b><span>🛡️ Zırh</span><b>${S.armor}</b><span>🚩 Yanındaki askerlerin hasarı</span><b>+%${Math.round(cmdAuraPct(slot) * 100)}</b><span>🏃 Kaçma şansı</span><b>%${Math.round(escapeChance(slot) * 100)}</b><span>🏅 Ün</span><b>${ps.renown}</b><span>👤 Görünüş</span><b>${lookTxt(slot)}${bloody(slot) ? ` · 🩸 kan içinde` : ''}</b></div></div>${stPathHtml(slot)}</div>`;
   h += `<div class="sec-h">Özellikler · dağıtılacak puan: ${ps.pts}</div><div class="ko-2">`;
   for (const t of TRAITS) {
     const v = ps.tr[t.k];

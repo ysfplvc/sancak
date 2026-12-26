@@ -389,7 +389,7 @@ function stMark(kind, o) {
   const q = worldState.quest, n = q && !q.skip ? q.step : 0;
   if (kind === 'cv') return n === 6 && !(o.owner >= 0) && stCvs().includes(o.id);
   const t = (PL(mySlot()) || {}).task;
-  return (n === 4 && q.tr && ST_B4.includes(o.id)) || (n === 7 && o.id === 5) || (n === 8 && !!o.hunt) || (!!t && t.ty === 'bandit' && t.tgt === o.id);
+  return (n === 4 && q.tr && ST_B4.includes(o.id)) || (n === 7 && o.id === 5) || (n === 8 && !!o.hunt) || (!!t && !t.dn && t.ty === 'bandit' && t.tgt === o.id);
 }
 function stNear() { // hikâye hedefi olan en yakın birlik
   const n = worldState.quest.step, L = n === 6 ? (worldState.caravans || []).filter(c => !c.dead && stMark('cv', c))
