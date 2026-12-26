@@ -317,3 +317,6 @@ html.aydinlik .yk-g .es-k:not(.bos):not(.sec){background:radial-gradient(circle 
 .tbar{display:inline-block;width:56px;height:7px;border-radius:3px;background:var(--cukur);border:1px solid var(--pir);overflow:hidden;vertical-align:middle}.tbar>i{display:block;height:100%}
 /* 1.95.0: Tanınan Karakterler: haberci satırı ve düğmeleri */
 .kn-h{margin-top:7px;font-weight:600}.kn-h.g,.kn-r .g,.det .g{opacity:.75}.kn-b{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.kn-b .btn{margin:0;flex:1 1 150px;min-height:38px}.kn-b .btn[data-no]{opacity:.6}
+
+/* 1.96.0: dik telefonda yerleşke başlığı iki satır; düğmeler ekrandan taşmaz */
+@media (max-width:560px){.settlement-header{flex-wrap:wrap}.settlement-header>div:first-child{flex:1 1 100%}.settle-right{flex:1 1 100%;justify-content:space-between}}

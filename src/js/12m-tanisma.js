@@ -114,6 +114,13 @@ function tReport(slot, id, say, hb) {
   const g = t.gold; completeTask(slot, 1); knAdd(slot, id, 3); say(`${whoAd(id)}: “${hb ? 'Haberin bana ulaştı.' : 'Haberi senden duymak güzel.'} İyi iş çıkardın; bu senin hakkın.”\n(+${g}🪙, +4 ün, ilişki +12)`);
 }
 
+// Görevler ekranında biten görev: ödülün nasıl alınacağı ve haberci düğmesi (1.96.0)
+function tdQuest(ms, t) {
+  const id = tGiver(t), h = (PL(ms).hb || []).find(q => q.to === id), q = knOf(ms, id), S = q && SETTLEMENTS.find(s => s.id === q[2]), e = h ? '' : hbErr(ms, id, 'gor'), w = hbWay(ms, id);
+  return ['td' + id + (h ? 'h' : ''), `✅ Görev bitti (${t.gn})`, `<b>Ödülü almak için yanına git veya haberci gönder.</b><br>${cap1(taskText({ ...t, dn: 0 }, 1))}: tamamlandı. Ödül: ${t.gold}🪙${S ? `<br>Son görüldüğü yer: ${yerBag(S)}` : ''}<br>`
+    + (h ? `✉️ Habercin yolda (${Math.max(1, h.d - (worldState.day || 0))} gün)` : `<button class="btn xs primary" style="margin-top:6px" data-tdhb="${id}"${e ? ` data-no="${e}"` : ''}>✉️ Haberci gönder (${w.c}🪙 · ${w.d} gün)</button>`)];
+}
+
 // ---- Haberci ----
 const hbPos = id => { if (isKingId(id)) return kingSeat(id - 100); const L = lordById(id); return L && !L.dead && !L.pr ? L : null; };
 function hbWay(slot, id) { const t = hbPos(id), p = worldState.parties[slot], d = t && p ? Math.hypot(t.x - p.x, t.z - p.z) : 0; return { d: clamp(Math.ceil(d / 500), 1, 4), c: clamp(Math.round((8 + d / 55) / 5) * 5, 10, 40) }; }

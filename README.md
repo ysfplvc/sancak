@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.95.0**
+**Version: 1.96.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -56,6 +56,13 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.96.0
+- **Buildings.** Every place you run has three buildings with three levels: villages get a watchtower, mill and school; castles a granary, drill yard and strong walls; cities a grand market, craft quarter and bathhouse. One project at a time per place. Raids and sieges delay the work, and a place taken in war loses one level of its best building. Lords and kings develop their own places too. For now buildings only give effects; their models come later.
+- **Captain (subaşı).** Hire one from the inn, or appoint a companion with the soldier trade, in a castle or city you run. They gather volunteers from nearby villages, bring them to the garrison and train them. You set the target number and the daily spending limit; the wage is 5–12 gold a day.
+- **Village cases.** Every 15–25 days people bring you one of 14 disputes with three possible rulings: honourable, harsh or cunning. Rulings change gold, relations, morale and more, and count towards your path. Ignore a case for 10 days and the people turn away from you.
+- The quest screen now says when a finished task's reward is waiting: go to the giver or send a messenger, with a button for it.
+- On upright phones the settlement header no longer runs off the screen.
 
 ### 1.95.0
 - **Getting to know people.** The character of lords and kings is hidden at first. Talking, fighting side by side and doing their tasks reveals it in three steps: met, known (a hint), well known (character and how to win them over). A new "Known characters" tab in the encyclopedia lists lords, kings and companions with relation, character and where they were last seen. In old saves everyone you have a relation with counts as met.

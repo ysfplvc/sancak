@@ -485,7 +485,7 @@ function openTalk(kd, id) {
   if (kd === 'K' || kd === 'P' || kd === 'L' && !(lordById(id) || {}).cu) talkSend(kd, id, 'hi'); // 1.95.0: tanışma
   // 1.52.0: konuşulan kişinin portresi
   const L = (kd === 'L' || kd === 'P') && worldState.lords.find(l => l.id === id), cv = kd === 'C' && (worldState.caravans || []).find(c => c.id === id);
-  talkPortrait('talkPic', kd === 'H' ? { k: 'st9', t: 'inf4', team: 1, seed: 5 } : kd === 'S' ? { k: 'casus', t: 'civ', seed: 23 } : kd === 'M' ? (SETTLEMENTS.find(s => s.id === id) || {}).type === 'village' ? { k: 'muhtar', t: 'civm', seed: 21 } : { k: 'gkom', t: 'inf4', seed: 9 } : kd === 'E' ? { k: 'ulak', t: 'civ', seed: 11 } : L ? lordSpec(L) : cv ? { k: 'cv' + (cv.k || 0), t: 'civ', seed: 7 + (cv.k || 0) * 4 } : kingSpec(id));
+  talkPortrait('talkPic', kd === 'H' ? { k: 'st9', t: 'inf4', team: 1, seed: 5 } : kd === 'S' ? { k: 'casus', t: 'civ', seed: 23 } : kd === 'M' ? (SETTLEMENTS.find(s => s.id === id) || {}).type === 'village' ? { k: 'muhtar', t: 'civm', seed: 21 } : { k: 'gkom', t: 'inf4', seed: 9 } : kd === 'E' && ((PL(mySlot()).evQ || []).find(x => x.id === id) || {}).ty === 'dav' ? { k: 'muhtar', t: 'civm', seed: 21 } : kd === 'E' ? { k: 'ulak', t: 'civ', seed: 11 } : L ? lordSpec(L) : cv ? { k: 'cv' + (cv.k || 0), t: 'civ', seed: 7 + (cv.k || 0) * 4 } : kingSpec(id));
 }
 function closeTalk() { talkUI = null; $('talkModal').classList.add('hidden'); }
 function sendTalk(a) {
@@ -509,8 +509,8 @@ function renderTalk() {
     const v = elderView(ms, s); ({ title, role, text, info } = v); btn.push(...v.btn);
   } else if (talkUI.kd === 'E') { // 1.54.0: olay ulağı
     const o = (ps.evQ || []).find(x => x.id === talkUI.id);
-    if (!o) { if (!tm) return closeTalk(); title = '📜 Ulak'; role = 'Haber'; text = ''; }
-    else { const v = evTalkView(ms, o); ({ title, role, text } = v); btn.push(...v.btn); noBye = true; }
+    if (!o) { if (!tm) return closeTalk(); [title, role] = talkUI.dv || ['📜 Ulak', 'Haber']; text = ''; }
+    else { const v = evTalkView(ms, o); ({ title, role, text } = v); btn.push(...v.btn); noBye = true; if (o.ty === 'dav') talkUI.dv = [title, role]; }
   } else if (talkUI.kd === 'P') { // 1.53.0: esir lord
     const L = worldState.lords.find(l => l.id === talkUI.id);
     if (!L) return closeTalk();
@@ -630,6 +630,7 @@ function renderTalk() {
       if (a.startsWith('ik:')) talkUI.ik = '';
       if (a.startsWith('ik:yield')) talkUI.yl = 1;
       const tk = a !== 'attack' || isNemesis(lordById(talkUI.kd === 'L' ? talkUI.id : -1)) ? 0 : talkUI.kd === 'L' ? (worldState.lords.find(l => l.id === talkUI.id) || {}).k : talkUI.kd === 'C' ? ((worldState.caravans || []).find(c => c.id === talkUI.id) || {}).k : 0;
+      if (a === 'later' && talkUI.kd === 'E') { evLater[talkUI.id] = (worldState.day || 0) + 3; sendTalk(a); closeTalk(); return showToast('⚖️ Görevler ekranından davaya dönebilirsin.'); } // 1.96.0
       if (a === '@cu' || a === '@cg' || a.startsWith('@co:')) return cuTalkDo(a); // 1.83.0
       if (a === '@bag' || a === '@back') { talkUI.don = a === '@bag'; talkUI.no = ''; eski(); return renderTalk(); }
       if (a === 'dg') talkUI.don = false; // teşekkürü ana menüde okunur

@@ -20,12 +20,12 @@ function newSiegeState(active, opt, s) {
   const def = opt.def ? 1 : 0, city = !!(s && s.type === 'city');
   let meth = opt.meth || '';
   if (!meth) { const m = ['ram', 'lad', 'tow', 'cat']; meth = def ? m[Math.floor(Math.random() * m.length)] : 'ram'; }
-  sgDims(city);
+  sgDims(city); const sm = s ? surMul(s) : 1, gh = Math.round(1500 * sm), bh = Math.round(420 * sm), ih = Math.round(900 * sm); // 1.96.0: sağlam sur
   return {
-    active, def, sw: def ? -1 : 1, at: def ? 1 : 0, meth, gateHp: 1500, gateMax: 1500, gateBroken: false, ramZ: -4, ramHitCd: 0,
-    lb: [0, 0, 0, 0], towX: -14, towZ: -8, towOn: 0, brX: 21, brHp: 420, brMax: 420, brOpen: 0, catCd: 6,
+    active, def, sw: def ? -1 : 1, at: def ? 1 : 0, meth, gateHp: gh, gateMax: gh, gateBroken: false, ramZ: -4, ramHitCd: 0,
+    lb: [0, 0, 0, 0], towX: -14, towZ: -8, towOn: 0, brX: 21, brHp: bh, brMax: bh, brOpen: 0, catCd: 6,
     inner: city ? 1 : SG.isegs.length ? 2 : 0, // 1.92.0: 1 şehir, 2 iç surlu kale (iki aşamalı kuşatma)
-    igHp: 900, igMax: 900, igOpen: 0, kule: s && s.type === 'castle' && s.id % 2 === 0 ? 1 : 0, dmT: 0,
+    igHp: ih, igMax: ih, igOpen: 0, kule: s && s.type === 'castle' && s.id % 2 === 0 ? 1 : 0, dmT: 0,
     bal: [{ yaw: Math.PI, pitch: -0.1, cd: 2, user: 0, crew: 0 }, { yaw: Math.PI, pitch: -0.1, cd: 3.5, user: 0, crew: 0 }], oil: { cd: 4, pour: 0, burn: 0, tick: 0 }, stones: [{ n: 5, cd: 0 }, { n: 5, cd: 0 }, { n: 5, cd: 0 }] // 1.36.9
   };
 }

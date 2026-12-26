@@ -22,7 +22,7 @@ const LAWS = {
 const LAW_INF = 25, LAW_CD = 20;
 const law = () => worldState.law || { tax: 1, rec: 0, cd: 0 };
 const taxMul = () => worldState.realm ? [0.7, 1, 1.35][law().tax] : 1;
-const regenMul = s => s.owner === 0 && worldState.realm ? [1, 0.6, 1.3][law().rec] : 1;
+const regenMul = s => (s.owner === 0 && worldState.realm ? [1, 0.6, 1.3][law().rec] : 1) * (1 - 0.12 * yapiLv(s, 'okul')); // 1.96.0: okul
 function setLaw(slot, kind, v) {
   const W = worldState, ps = PL(slot), d = W.day || 0, cur = law();
   if (!W.realm || ps.sworn || !LAWS[kind] || !LAWS[kind].o[v] || cur[kind] === v) return;
@@ -141,7 +141,7 @@ function realmDay() {
     if (ps.spouse) ps.inf = r2((ps.inf || 0) + 0.2); // eş hanedana nüfuz kazandırır
     spyDay(sl); // 1.89.0: casus raporları (12j)
   }
-  hbDay(); // 1.95.0: haberciler (12m)
+  hbDay(); davaDay(); // 1.95.0: haberciler (12m); 1.96.0: köy davaları (12n)
   if (W.realm && d % 10 === 0) { // yasaların lordlara ve halka etkisi
     const L0 = law(), dl = [2, 0, -2][L0.tax] + [0, -1, 1][L0.rec], ds = [1, 0, -1][L0.tax];
     for (const sl of activeSlots()) if (!PL(sl).sworn && dl) for (const L of realmLords()) addRel(sl, L.id, dl);

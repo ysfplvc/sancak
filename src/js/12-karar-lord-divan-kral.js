@@ -207,7 +207,7 @@ function fiefTick() {
     const sl = s.fief - 1;
     if (s.owner !== liegeOf(sl)) { s.fief = 0; wnews(`🏚️ ${names[sl]} tımarını kaybetti: ${s.name}.`, 1); continue; }
     if (s.type === 'village' && s.raid > 0) continue; // yağmalanmış köy vergi vermez
-    inc[sl] += FIEF_INC[s.type];
+    inc[sl] += fiefInc(s);
   }
   for (const sl of [0, 1]) if (inc[sl] && !(mode === 'solo' && sl === 1)) PL(sl).gold += inc[sl];
 }
@@ -234,7 +234,7 @@ function answerCall(slot, L) {
 }
 // 1.87.0: yerin türü yazılır ("Korint Kalesi'ne malları götür"); bag açıkken yer adı dokunulabilir
 const taskText = (t, bag) => {
-  if (t.dn) return `işi bitirdin; ${t.gn} haberini bekliyor. Yanına git ya da Ansiklopedi → Tanınanlar sayfasından haberci yolla`; // 1.95.0
+  if (t.dn) return `iş bitti (${t.gn}). Ödülü almak için yanına git veya haberci gönder`; // 1.96.0
   if (t.ty === 'bandit') return `eşkıyaları dağıt: ${t.nm}`;
   if (t.ty === 'lord') return `${t.nm} ordusunu sahada yen`;
   const s = SETTLEMENTS.find(x => x.id === t.tgt), y = s ? (bag ? yerBag(s, yerE(s)) : yerE(s)) : t.nm;
@@ -249,12 +249,12 @@ function takeTask(slot, s) {
 }
 function completeTask(slot, rep) {
   const ps = PL(slot), t = ps.task; if (!t || t.dn && !rep) return;
-  if (!rep && tRep(t) && tRepOk(slot, t)) { t.dn = 1; ev(['k', `✅ ${names[slot]}: işi bitirdin. ${t.gn} haberini bekliyor; yanına git ya da haberci yolla.`]); return; } // 1.95.0
+  if (!rep && tRep(t) && tRepOk(slot, t)) { t.dn = 1; ev(['k', `✅ ${names[slot]}: ${t.gn} için işi bitirdin. Ödülü almak için yanına git veya haberci gönder.`]); return; } // 1.95.0
   if (t.gk === 'L' || t.gk === 'K') knAdd(slot, tGiver(t), rep ? 0 : 3);
   ps.task = null;
   ps.gold += t.gold; ps.renown += 4; gainCmdXp(slot, 40); taskRel(slot, t, 12);
   if (t.gk === 'v') addSRel(SETTLEMENTS.find(x => x.id === t.giver), 12);
-  ps.ql = (ps.ql || []).concat([`${dateText(worldState.day)} · Görev (${t.gn}): ${taskText(t)}`]).slice(-25);
+  ps.ql = (ps.ql || []).concat([`${dateText(worldState.day)} · Görev (${t.gn}): ${taskText({ ...t, dn: 0 })}`]).slice(-25);
   wnews(`✅ ${names[slot]}, ${t.gn} için görevi tamamladı: +${t.gold}🪙, +4 ün, ilişki +12.`, 1);
 }
 function stepVassal(dt) {
@@ -652,7 +652,7 @@ function captureSettlement(settle, slots, joinLord) {
   // 0.9: vasal kendi başına bir yer alırsa yer hükümdarına geçer ve vasalın tımarı olur
   const vs = settle ? slots.find(x => liegeOf(x) && atWar(liegeOf(x), settle.owner)) : undefined;
   if (settle && JL && settle.owner !== JL.k && lordCanAttack(JL.k, settle)) {
-    const prev = setOwner(settle, JL.k);
+    const prev = setOwner(settle, JL.k); ypHasar(settle);
     JL.st = 'idle'; JL.cd = 180; leaveGar(JL, settle); awardSeat(settle, JL); // 1.81.0
     wnews(`🏰 ${settle.name} düştü: ${KINGDOMS[JL.k].n} aldı (${JL.n}, Sancak'ın yardımıyla). ${KINGDOMS[prev].n} kaybetti.`, 1);
     mercWin(prev, slots);
@@ -662,14 +662,14 @@ function captureSettlement(settle, slots, joinLord) {
     if (fv !== undefined && !fiefsOf(fv).some(f => f.type !== 'village')) { settle.fief = fv + 1; wnews(`👑 ${KINGDOMS[JL.k].n} hükümdarı ${settle.name} yerini ${names[fv]} adlı vasalına tımar verdi.`, 1); }
   } else if (settle && vs !== undefined) {
     const lg = liegeOf(vs);
-    const prev = setOwner(settle, lg);
+    const prev = setOwner(settle, lg); ypHasar(settle);
     settle.fief = vs + 1; worldState.cb[settle.id] = [1000 + vs, worldState.day || 0]; PL(vs).vm = r2((PL(vs).vm || 0) + 10); // 1.91.0: köylerini kral ayrıca dağıtır
     settle.stock = settle.maxStock; settle.pool = []; refillSettlementPool(settle);
     wnews(`🏰 ${settle.name} düştü! ${names[vs]}, ${KINGDOMS[lg].n} adına aldı; artık onun tımarı. (${KINGDOMS[prev].n} kaybetti)`, 1);
     mercWin(prev, slots);
     addKRel(vs, lg, 8);
   } else if (settle) {
-    const prev = setOwner(settle, 0);
+    const prev = setOwner(settle, 0); ypHasar(settle);
     settle.stock = settle.maxStock; settle.pool = []; refillSettlementPool(settle);
     wnews(`🏰 ${settle.name} artık Sancak'ın! (${KINGDOMS[prev].n} kaybetti)`, 1);
     mercWin(prev, slots);

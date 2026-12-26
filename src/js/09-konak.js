@@ -132,9 +132,9 @@ function stepLords(dt) {
       if (s && mayAtk(L, s) && !(s.type === 'village' && s.raid > 0) && !(s.bs && s.bs !== L.id) && !(s.type !== 'village' && playerBesieging(s))) {
         if (s.type === 'village') { L.st = 'raid'; L.t = 12; }
         else {
-          L.st = 'siege'; L.t = 40; s.bs = L.id;
+          L.st = 'siege'; L.t = 40 + 10 * yapiLv(s, 'ambar'); s.bs = L.id;
           // 1.4: içeride konaklayan oyuncu savunmaya çıkabilsin diye kuşatma uzar
-          for (const p of W.parties) if (p.inS === s.id + 1) { L.t = 60; wnews(`⚠️ ${names[p.slot]}: kaldığın ${s.name} kuşatılıyor! Garnizonla kapı önünde savunmaya çıkabilirsin.`, 1); }
+          for (const p of W.parties) if (p.inS === s.id + 1) { L.t = Math.max(L.t, 60); wnews(`⚠️ ${names[p.slot]}: kaldığın ${s.name} kuşatılıyor! Garnizonla kapı önünde savunmaya çıkabilirsin.`, 1); }
           wnews(`⚔️ ${s.name} kuşatılıyor: ${L.n} (${KINGDOMS[L.k].n})`, s.owner === 0 || s.fief ? 1 : 0);
           if (s.fief) wnews(`⚠️ ${names[s.fief - 1]}: tımarın ${s.name} kuşatılıyor! Yetiş ya da kaybet.`, 1);
           summonVassals(L, s);
@@ -212,7 +212,7 @@ function lordDecide(L, home) {
 }
 function finishLordAction(L, s) {
   if (L.st === 'raid') {
-    s.raid = 120; s.stock = 0; s.pool = []; L.mr = (L.mr || 0) + 3;
+    s.raid = raidT(s, 120); s.stock = 0; s.pool = []; L.mr = (L.mr || 0) + 3;
     if (s.owner === 0 || s.fief) addSRel(s, -50);
     if (atWar(L.k, s.owner)) { if (s.owner === 0) warNote(L.k, 'rr'); else warWear(s.owner, L.k, 4); } // 1.94.0
     if (L.akn === s.id) akinDone(L, s);
@@ -231,7 +231,7 @@ function finishLordAction(L, s) {
     stormFall(s); // içerideki oyuncu ve lordlar çıkar (12l)
     const gN = rosterTotal(s.gar || {}); lordEco(L);
     shrinkRoster(L.roster, beyLoss(L, res.winLoss));
-    const prev = setOwner(s, L.k);
+    const prev = setOwner(s, L.k); ypHasar(s);
     L.g += s.type === 'city' ? 360 : 240; L.bx += 12 * gN + 4 * partyCount(L);
     leaveGar(L, s); awardSeat(s, L); // 1.81.0: garnizon yalnız fethedenin bıraktığı askerlerdir
     wnews(`🏰 ${s.name} el değiştirdi: ${KINGDOMS[prev].n} kaybetti, ${KINGDOMS[L.k].n} aldı (${L.n}).`, prev === 0 || L.k === 0 ? 1 : 0);
@@ -319,7 +319,7 @@ function resetWorldCampaign() {
   Object.assign(worldState, { wev: [], nextEv: undefined, nextTour: undefined, tour: 0, evN: 0, law: null }); // 1.54.0; 1.55.0: law
   KINGDOMS[0].n = 'Sancak Hanesi';
   for (const s of SETTLEMENTS) {
-    s.owner = s.k; s.bld = null; s.stvO = undefined;
+    s.owner = s.k; s.bld = null; s.stvO = undefined; ypLoad(s);
     s.stock = s.maxStock;
     s.regenCd = 0;
     s.pool = [];
@@ -394,7 +394,7 @@ function stepWorld(dt) {
     if (!w) continue;
     const ks = ALL_TROOP_KEYS.filter(k => w[k] > 0);
     if (!ks.length) continue;
-    ps.wndT = (ps.wndT || 0) + dt * (worldState.parties[sl].inS ? 2 : 1);
+    ps.wndT = (ps.wndT || 0) + dt * (worldState.parties[sl].inS ? 2 : 1) * inHeal(sl);
     if (ps.wndT >= 8) { ps.wndT = 0; const k = ks[0]; w[k]--; worldState.parties[sl].roster[k] = (worldState.parties[sl].roster[k] || 0) + 1; }
   }
   const p0 = worldState.parties[0];
@@ -412,7 +412,7 @@ function stepWorld(dt) {
   // Varış anında zaman durmuş olsa da yerleşkeye girilir
   for (const p of worldState.parties) if (!p.inS && !p.fol && PL(p.slot).captive <= 0 && Math.hypot(p.tx - p.x, p.tz - p.z) <= 0.35) tryEnterSettlement(p);
   if (!worldState.flow) return;
-  stepStarve(dt); stepBuild(dt);
+  stepStarve(dt); stepBuild(dt); stepGozcu(dt);
 
   // Yerleşkelerin 1. seviye asker havuzu yenilenmesi ve yağma (1.81.0: garnizonlar kendiliğinden dolmaz)
   for (const s of SETTLEMENTS) {
@@ -476,7 +476,7 @@ function stepWorld(dt) {
       const ps = PL(p.slot);
       if (soloBot && p.slot === 1) continue;
       if (ps.captive <= 0) {
-        ps.wacc = (ps.wacc || 0) + wageOf(p) + cmpWage(p.slot) + (ps.led ? ps.led.gar : 0); // 1.81.0: garnizonların yarım maaşı
+        ps.wacc = (ps.wacc || 0) + wageOf(p) + cmpWage(p.slot) + (ps.led ? ps.led.gar : 0) + sbWage(p.slot); // 1.81.0: garnizonların yarım maaşı
         // 1.48.0: yoldaş ücreti
         const pay = Math.floor(ps.wacc) + (ps.debt || 0); ps.wacc -= Math.floor(ps.wacc);
         if (ps.gold >= pay) { ps.gold -= pay; if (ps.owe) ev(['k', `💰 ${names[p.slot]}: birikmiş maaşlar ödendi.`]); ps.debt = 0; ps.owe = 0; }
@@ -673,7 +673,7 @@ function stepWorld(dt) {
       else {
         gx = s.x; gz = s.z; sp = 5.2;
         if (Math.hypot(s.x - b.x, s.z - b.z) < 4) {
-          s.raid = 60; s.stock = 0; s.pool = [];
+          s.raid = raidT(s, 60); s.stock = 0; s.pool = [];
           if (s.owner === 0 || s.fief) addSRel(s, -50);
           if (s.owner === 0 || nearAnyPlayer(s.x, s.z)) wnews(`🔥 ${s.name} yağmalandı (${b.name}).`);
           b.aiState = 'HOME';

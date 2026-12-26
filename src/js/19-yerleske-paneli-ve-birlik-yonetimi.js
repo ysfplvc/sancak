@@ -102,7 +102,7 @@ function stepStarve(dt) {
       p.stv = 0; continue;
     }
     const before = s.hun || 0;
-    s.hun = Math.min(100, before + dt * 100 / (s.type === 'city' ? 150 : 100));
+    s.hun = Math.min(100, before + dt * 100 / (s.type === 'city' ? 150 : 100) / (1 + 0.35 * yapiLv(s, 'ambar')));
     if (Math.floor(s.hun / 20) > Math.floor(before / 20) && s.hun < 100) { shrinkRoster(s.gar, 0.15); wnews(`🍞 ${s.name}: erzak azalıyor, garnizondan kaçanlar var (açlık %${Math.round(s.hun)}).`, 1); }
     if (s.hun >= 100) {
       s.hun = 0; p.stv = 0;
@@ -207,6 +207,7 @@ function updateSettlementPanel(s) {
   const mktOk = enterOk && !s.bs && !(s.raid > 0); // 1.75.0: pazar köyde ve kalede de var (ticaret malları yalnız şehirde)
   if ((spPage === 'trade' && !mktOk) || (spPage === 'cv' && !tradeOk)) spPage = 'main';
   if (spPage === 'biz' && !bizOk) spPage = 'main';
+  if (spPage === 'yapi' && (!ownPlace(ms, s) || s.raid > 0 || s.bs) || spPage === 'sub' && (!sbOwn(ms, s) || s.bs)) spPage = 'main'; // 1.96.0
   panel.classList.toggle('min', spMin);
   panel.classList.toggle('trade', spPage !== 'main');
   $('settleMin').textContent = spMin ? '+' : '−';
@@ -219,7 +220,7 @@ function updateSettlementPanel(s) {
   const cvSig = myCvs.map(c => `${c.id}_${c.cap}_${c.toId}_${c.cargo ? c.cargo.qty : 0}_${c.atk ? 1 : 0}_${c.wait ? 1 : 0}`).join('|');
   const bizSig = `${bizsAt(s.id).map(b => `${b.ty}${b.own}_${b.last || 0}`).join(',')}_${bizCountOf(ms)}_${worldState.day || 0}_${spGarOpen}_${Object.entries(s.gar || {}).map(e => e.join('')).join('')}_${lordTag(s)}`;
   const g0 = plGoods(ps), mSig = s.type === 'city' ? TRADE_GOODS.map(t => `${g0[t.k] || 0}:${goodShift(s.id, t.k)}`).join(',') : '';
-  const key = `${JSON.stringify(foodsOf(ps))}_${JSON.stringify(spyOf(ms, s))}_${worldState.day}_${evNoteAt(s).join()}_${prisIn(s.id).map(l => l.id + ':' + prisDays(l)).join('.')}_${enterOk}_${srel}_${mSig}_${cvSig}_${bizSig}_${worldState.parties[ms].inS}_${lordsIn.map(l => l.id).join('.')}_${worldState.realm}_${worldState.lords.length}_${s.id}_${s.owner}_${s.stock}_${ps.gold}_${ps.tr.tic}_${poolSig}_${ps.merc}_${Math.ceil((ps.mercT || 0) / 30)}_${(worldState.kw || []).join('')}_${(worldState.war || []).join('')}_${ps.renown}_${s.bs}_${s.raid > 0}_${ps.sworn}_${s.fief}_${ps.task ? ps.task.tgt : 0}_${ps.food >= 20}_${Math.round(garPowShown(s) / 20)}_${partyCount(worldState.parties[ms])}_${(b => b ? b.o + b.m + Math.round(b.t) + (b.j || []).join('') : '')(s.bld)}_${worldState.parties.map(p => p.stv).join('')}_${spPage}_${spMin}`;
+  const key = `${JSON.stringify([foodsOf(ps), s.yp, s.yi, s.sb, sbCmps(ms).map(d => d.i)])}_${JSON.stringify(spyOf(ms, s))}_${worldState.day}_${evNoteAt(s).join()}_${prisIn(s.id).map(l => l.id + ':' + prisDays(l)).join('.')}_${enterOk}_${srel}_${mSig}_${cvSig}_${bizSig}_${worldState.parties[ms].inS}_${lordsIn.map(l => l.id).join('.')}_${worldState.realm}_${worldState.lords.length}_${s.id}_${s.owner}_${s.stock}_${ps.gold}_${ps.tr.tic}_${poolSig}_${ps.merc}_${Math.ceil((ps.mercT || 0) / 30)}_${(worldState.kw || []).join('')}_${(worldState.war || []).join('')}_${ps.renown}_${s.bs}_${s.raid > 0}_${ps.sworn}_${s.fief}_${ps.task ? ps.task.tgt : 0}_${ps.food >= 20}_${Math.round(garPowShown(s) / 20)}_${partyCount(worldState.parties[ms])}_${(b => b ? b.o + b.m + Math.round(b.t) + (b.j || []).join('') : '')(s.bld)}_${worldState.parties.map(p => p.stv).join('')}_${spPage}_${spMin}`;
   if (key === lastRenderedSettleKey) return;
   lastRenderedSettleKey = key;
   requestAnimationFrame(fitPanel);
@@ -227,7 +228,7 @@ function updateSettlementPanel(s) {
   $('settleTitle').textContent = s.name;
   if (s.owner !== 0) $('settleTitle').insertAdjacentHTML('beforeend', `<img class="sp-flag" src="${flagURL(s.owner)}" alt="">`);
   const actions = $('settleActions');
-  actions.innerHTML = ''; $('spColL').innerHTML = ''; $('spColM').innerHTML = ''; $('spTrade').innerHTML = ''; $('spTrade').classList.remove('tp', 'one');
+  actions.innerHTML = ''; $('spColL').innerHTML = ''; $('spColM').innerHTML = ''; $('spTrade').innerHTML = ''; $('spTrade').classList.remove('tp', 'one', 'tp3');
   settleShot(s);
   settleCards(s, ms);
   $('settleRecruit').innerHTML = ''; $('settleRecruit').classList.add('hidden');
@@ -331,9 +332,11 @@ function updateSettlementPanel(s) {
 
   if (spPage !== 'main') { // 1.51.0: ticaret, kervan ve işletme ayrı sayfalar
     const tn = s.type === 'city' ? 'ŞEHİR' : s.type === 'castle' ? 'KALE' : 'KÖY';
-    $('settleType').textContent = `${tn} · ${kn}${lt} · ${{ trade: '⚖️ PAZAR', cv: '🐫 KERVANLAR', biz: '🏭 İŞLETMELER' }[spPage]}`; $('settleSub').textContent = '';
+    $('settleType').textContent = `${tn} · ${kn}${lt} · ${{ trade: '⚖️ PAZAR', cv: '🐫 KERVANLAR', biz: '🏭 İŞLETMELER', yapi: '🧱 YAPILAR', sub: '🎖️ SUBAŞI' }[spPage]}`; $('settleSub').textContent = '';
     if (spPage === 'trade') renderMarketPage(s, ms, ps, addAct);
     else if (spPage === 'cv') renderCvPage(s, ms, myCvs, addAct);
+    else if (spPage === 'yapi') renderYapiPage(s, ms, addAct);
+    else if (spPage === 'sub') renderSubPage(s, ms, addAct);
     else renderBizPage(s, ms, addAct);
     return;
   }
@@ -448,6 +451,12 @@ function updateSettlementPanel(s) {
   // 1.51.0: ticaret, kervan ve işletme düğmeleri yalnız kendi sayfasını açar
   const go = pg => () => { spPage = pg; lastRenderedSettleKey = ''; };
   // 1.75.0: Pazar yiyecek ve ticaret mallarını tek ekranda toplar; Han doğrudan han içine götürür (köyde gezinti yok, ziyafet kalır)
+  // 1.96.0: yönettiğin yerde yapılar ve subaşı
+  if (ownPlace(ms, s) && !s.bs) {
+    const yi = s.yi, y = yi && YAPI[s.type][yi[0]];
+    addAct(`🧱 Yapılar (${y ? `${y.n}: ${Math.max(1, yi[1] - (worldState.day || 0))} gün` : ypTxt(s) || 'henüz yok'})`, 0, false, go('yapi'), 'btn primary sm');
+    if (seat) addAct(`🎖️ Subaşı (${s.sb ? s.sb.n : 'garnizona asker toplar'})`, 0, false, go('sub'), 'btn primary sm');
+  }
   if (mktOk) addAct('⚖️ Pazar', 0, false, go('trade'), 'btn primary sm');
   if (enterOk && seat) addAct('🍺 Han', 0, false, () => innGoFrom(s), 'btn primary sm');
   else if (enterOk) addAct(`🍗 Köy ziyafeti (${pr(40)}🪙)`, pr(40), false, () => sendSettleAction(s.id, 'feast'));
@@ -645,6 +654,8 @@ function handleSettlementAction(slot, settleId, action) {
     lastRenderedSettleKey = '';
     return;
   }
+  if (/^yp:[0-2]$/.test(action)) return yapiAct(slot, s, +action[3], notify); // 1.96.0
+  if (action.startsWith('sb:')) return sbAct(slot, s, action, notify);
   if (/^g[mua]:/.test(action)) return garAct(slot, s, action, notify); // 1.81.0: garnizon ekranı
   if (action === 'merc' && ps.sworn) return;
 

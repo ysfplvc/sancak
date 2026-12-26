@@ -4,7 +4,7 @@
 const NOBLE_DROP = 10, EXPEL_REL = 50, EXPEL_REST = 5, LEAVE_REL = -40, INDEP_MIN = 15, KING_LORDS = 13;
 const cmpRel = (slot, i) => { const r = (PL(slot).cr || {})[i]; return r === undefined ? 60 : r; }; // yoldaşın sana bağlılığı (atanınca lord ilişkisi olur)
 // aday listesi: [{ L }] katılmış lordlar, [{ c, d }] yoldaşlar
-const beyCands = (slot, s) => ({ lords: realmLords().filter(L => !L.pr && beyOf(s) !== L), cmps: cmpAll(slot).filter(c => !c.u || cmpReach(slot, c.i)).map(c => npcDef(c.i)).filter(Boolean) });
+const beyCands = (slot, s) => ({ lords: realmLords().filter(L => !L.pr && beyOf(s) !== L), cmps: cmpAll(slot).filter(c => !c.s && (!c.u || cmpReach(slot, c.i))).map(c => npcDef(c.i)).filter(Boolean) });
 function appointErr(slot, s) {
   if (!isSeat(s) || s.owner !== 0 || s.fief) return 'Burası senin yerin değil.';
   if (!worldState.realm) return 'Bey atamak için önce krallığını kurmalısın.';
@@ -18,7 +18,7 @@ function appointBey(slot, s, L) { // krallığına katılmış lorda yer ver
   const t = grantRel(slot, s, L, had); wnews(`👑 ${L.n}, ${s.name} yerinin beyi oldu.${t}`, 1); lastRenderedSettleKey = ''; return '';
 }
 function appointCmp(slot, s, i) { // yoldaşı bey yap
-  const e = appointErr(slot, s), d = npcDef(i); if (e) return e; const U = cmpUnit(i); if (!d || !cmpAll(slot).some(c => c.i === i) || (U && U.dead)) return 'Bu yoldaş yanında değil.';
+  const e = appointErr(slot, s), d = npcDef(i); if (e) return e; const U = cmpUnit(i); if (!d || !cmpAll(slot).some(c => c.i === i && !c.s) || (U && U.dead)) return 'Bu yoldaş yanında değil.';
   let id = 110; while (worldState.lords.some(l => l.id === id)) id++; // 101-105 kral kimlikleri
   if (U) worldState.lords = worldState.lords.filter(o => o !== U); // 1.83.0: kendi birliğiyle gider
   const L = spawnLord({ id, k: 0, n: d.n }, LORD_GUARD), ps = PL(slot);

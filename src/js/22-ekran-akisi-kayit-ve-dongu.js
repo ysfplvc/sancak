@@ -111,7 +111,7 @@ function buildSave() {
       wev: W.wev || [], nextEv: W.nextEv ?? 10, nextTour: W.nextTour ?? 20, tour: W.tour || 0, evN: W.evN || 0, law: W.law || 0, ktr: W.ktr || 0, est: 1, cb: W.cb || {}, // 1.91.0: köylerin de lordu var; 1.54.0; 1.55.0: law
       biz: (W.biz || []).map(b => ({ sid: b.sid, ty: b.ty, own: b.own, last: b.last || 0, loss: b.loss || 0 }))
     },
-    st: SETTLEMENTS.map(s => [s.id, s.owner, s.stock, Math.ceil(s.regenCd), s.pool, s.gar || {}, Math.ceil(s.raid || 0), s.fief || 0, s.rel || 0, s.bld ? [s.bld.o, s.bld.m, r2(s.bld.t), s.bld.j || []] : 0, s.bey ?? -1, s.gtx || 0, s.ced || 0]) // 1.81.0: bey, garnizon talimi
+    st: SETTLEMENTS.map(s => [s.id, s.owner, s.stock, Math.ceil(s.regenCd), s.pool, s.gar || {}, Math.ceil(s.raid || 0), s.fief || 0, s.rel || 0, s.bld ? [s.bld.o, s.bld.m, r2(s.bld.t), s.bld.j || []] : 0, s.bey ?? -1, s.gtx || 0, s.ced || 0, s.yp || s.yi ? [s.yp || 0, s.yi || 0] : 0, s.sb || 0]) // 1.96.0: yapılar, subaşı · 1.81.0: bey, garnizon talimi
   }));
 }
 function applySave(sv) {
@@ -173,6 +173,7 @@ function applySave(sv) {
     // 0.7'de yalnızca "bizim / düşman" vardı: bizim olanlar Sancak'ta kalır, düşmanlar krallıklara döner
     const keep = !old && (kv2 || a[1] === 0 || a[7]);
     s.owner = old ? (a[1] === 0 ? 0 : s.k) : keep ? a[1] : s.k;
+    ypLoad(s, keep && !relayout ? a[13] : 0, keep && !relayout ? a[14] : 0, swapped); // 1.96.0
     s.stock = Math.min(a[2], s.maxStock); s.regenCd = a[3]; s.pool = a[4] || [];
     s.gar = old || !keep ? { ...gdefOf(s) } : (a[5] || { ...gdefOf(s) });
     s.bey = !old && keep && !relayout && (W.est || s.type !== 'village') ? a[10] : undefined; s.gtx = { ...(a[11] || {}) }; // 1.81.0: eski kayıtta beyler lordların evlerinden kurulur

@@ -412,10 +412,10 @@ function stTarget() { // görev ekranındaki "haritada göster"
 }
 // --- Komutan sayfası: seçilen yol ---
 function stPathHtml(slot) {
-  const q = worldState.quest || {}, T = Object.values(q.tones || {}).filter(Boolean), ps = PL(slot), c = t => T.filter(x => x === t).length;
+  const q = worldState.quest || {}, T = Object.values(q.tones || {}).filter(Boolean), ps = PL(slot), Y = ps.yol || {}, c = t => T.filter(x => x === t).length + (Y[t] || 0), top0 = Object.keys(TONES).some(c);
   const top = Object.keys(TONES).sort((a, b) => c(b) - c(a))[0];
   const fear = ps.fear || 0, cv = ps.relCaravan || 0, hu = ps.relHunters || 0;
-  return `<div class="troop-row" style="display:block"><b>📜 Hikâyedeki yolun: ${T.length ? TONES[top][0] + ' ' + TONES[top][1] : 'henüz seçim yapmadın'}</b>
+  return `<div class="troop-row" style="display:block"><b>📜 Yolun: ${top0 ? TONES[top][0] + ' ' + TONES[top][1] : 'henüz seçim yapmadın'}</b>
     <div style="font-size:12px;margin-top:4px">${Object.keys(TONES).map(t => `${TONES[t][0]} ${TONES[t][1]} ${c(t)}`).join(' · ')}</div>
     <div style="font-size:11px;opacity:.8;margin-top:4px">😨 Korku ${fear}${fear ? `: çeteler, gücün onlarınkinin ${scareAt(slot).toFixed(1).replace('.', ',')} katıyken haraç verir (normali 2)` : ''}<br>🐫 Kervan dostluğu ${cv}${cv ? `: kervandan erzak %${Math.round(cvDisc(slot) * 100)} ucuz` : ''}<br>🎯 Avcı dostluğu ${hu}${hu ? ': yakındaki ödül avcıları çetelere karşı yanında savaşır' : ''}</div></div>`;
 }

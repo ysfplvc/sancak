@@ -62,7 +62,9 @@ function questItems() {
     items.push(['c' + ps.call.lid + '.' + ps.call.sid, '📯 Çağrı', `${L ? L.n : ''} seni ${s ? yerBag(s) : ''} kuşatmasına çağırıyor. Kalan süre: ${gunTxt(ps.call.t)}`]);
   }
   { const z = campQuest(mySlot()); if (z) items.push(z); } // 1.94.0
-  if (ps.task) items.push(['t' + ps.task.gn + taskText(ps.task).length, `📜 Görev (${ps.task.gn})`, `${cap1(taskText(ps.task, 1))}.${ps.task.dn ? ` Ödül: ${ps.task.gold}🪙` : ` Kalan süre: ${gunTxt(ps.task.t)}`}`]);
+  if (ps.task && ps.task.dn) items.push(tdQuest(mySlot(), ps.task)); // 1.96.0: ödül bekliyor
+  else if (ps.task) items.push(['t' + ps.task.gn + taskText(ps.task).length, `📜 Görev (${ps.task.gn})`, `${cap1(taskText(ps.task, 1))}. Kalan süre: ${gunTxt(ps.task.t)}`]);
+  items.push(...davaQuests(mySlot()));
   if (ps.merc && KINGDOMS[ps.merc]) items.push(['p' + ps.merc, '🗡️ Paralı askerlik', `${KINGDOMS[ps.merc].n} için savaşıyorsun. Kalan süre: ${gunTxt(ps.mercT)} · Ücret ${mercWage(worldState.parties[mySlot()])}🪙 / gün`]);
   return items;
 }
@@ -88,6 +90,8 @@ function renderQuests() {
   $('questBody').innerHTML = h;
   if ($('btnStQuit')) $('btnStQuit').onclick = stQuit;
   const mb = $('questBody').querySelector('[data-stmap]'); if (mb) mb.onclick = () => { const t = stTarget(); if (t) { lookAtMap(t.x, t.z); $('questModal').classList.add('hidden'); } };
+  const dv = $('questBody').querySelectorAll('[data-dava]'); dv.forEach(b => b.onclick = () => { $('questModal').classList.add('hidden'); openTalk('E', +b.dataset.dava); }); // 1.96.0
+  const hb = $('questBody').querySelector('[data-tdhb]'); if (hb) hb.onclick = () => { if (hb.dataset.no) return showToast('✉️ ' + hb.dataset.no); talkSend('B', +hb.dataset.tdhb, 'gor'); setTimeout(renderQuests, mode === 'client' ? 900 : 80); };
 }
 const openModal = id => { $(id).classList.remove('hidden'); };
 $('btnQuest').onclick = () => { renderQuests(); openModal('questModal'); questSeenKey = questKey; };
@@ -135,16 +139,16 @@ function renderClan() {
   // Tımarlar ve yerler
   h += '<div class="sec-h">Tımarlar</div>';
   const own = SETTLEMENTS.filter(x => x.fief || x.owner === 0), sr = x => { const S = isSeat(x) ? x : vilSeat(x); return (S ? S.id : 0) * 2 + (isSeat(x) ? 0 : 1); }; own.sort((a, b) => sr(a) - sr(b)); // 1.91.0: köyler kalesinin altında, kendi lorduyla
-  h += own.length ? own.map(x => `<div class="list-row"><div class="rh"><b>${x.type === 'city' ? '🏙️' : x.type === 'castle' ? '🏰' : '🏘️'} ${x.name}</b><span style="font-size:11px">${x.fief ? names[x.fief - 1] + ' tımarı' : plcLord(x) ? '👑 ' + plcLord(x).n : isSeat(x) ? 'beyi yok' : 'senin'} · ${x.fief ? FIEF_INC[x.type] : Math.round(plcGross(x))}🪙/gün${plcLord(x) ? ` (sana ${Math.round(plcGross(x) * BEY_TAX)})` : ''}${x.raid > 0 ? ' · 🔥 yağmalı' : ''}</span></div></div>`).join('') : '<div class="list-row" style="opacity:.7">Henüz tımarın ya da yerin yok. Yemin edince köy tımarı alırsın.</div>';
+  h += own.length ? own.map(x => `<div class="list-row"><div class="rh"><b>${x.type === 'city' ? '🏙️' : x.type === 'castle' ? '🏰' : '🏘️'} ${x.name}</b><span style="font-size:11px">${x.fief ? names[x.fief - 1] + ' tımarı' : plcLord(x) ? '👑 ' + plcLord(x).n : isSeat(x) ? 'beyi yok' : 'senin'} · ${x.fief ? fiefInc(x) : Math.round(plcGross(x))}🪙/gün${plcLord(x) ? ` (sana ${Math.round(plcGross(x) * BEY_TAX)})` : ''}${x.raid > 0 ? ' · 🔥 yağmalı' : ''}</span></div>${ypTxt(x) || x.sb ? `<div style="font-size:11.5px;opacity:.85">${[ypTxt(x) && '🧱 ' + ypTxt(x), x.sb && `🎖️ Subaşı ${x.sb.n}`].filter(Boolean).join(' · ')}</div>` : ''}</div>`).join('') : '<div class="list-row" style="opacity:.7">Henüz tımarın ya da yerin yok. Yemin edince köy tımarı alırsın.</div>';
   // Gelir-gider (senin birliğin)
   const ps = PL(ms), p = worldState.parties[ms];
   const led = mode === 'client' && ps.led ? ps.led : playerLedger(ms); // 1.81.0: gelir ve gider kalem kalem
-  const merc = ps.merc ? mercWage(p) : 0, wage = wageOf(p), cw = cmpWage(ms);
+  const merc = ps.merc ? mercWage(p) : 0, wage = wageOf(p), cw = cmpWage(ms), sw = sbWage(ms);
   const fiefs = SETTLEMENTS.filter(x => x.fief === ms + 1).length, seats0 = SETTLEMENTS.filter(x => x.type !== 'village' && x.owner === 0).length;
   const infDay = (ps.sworn ? 0.3 + 0.4 * fiefs : 0) + (worldState.realm ? 0.3 + 0.3 * seats0 : 0);
   h += '<div class="sec-h">Gelirler ve giderler (günlük)</div><div class="list-row"><div class="kv">';
-  h += `${led.fief ? `<span>🏘️ Tımar geliri</span><b class="pos">+${led.fief}</b>` : ''}<span>🏰 Kale ve şehirlerin</span><b class="pos">+${led.seat}</b><span>🌾 Köylerin</span><b class="pos">+${led.vil}</b><span>👑 Beylerden gelen pay (%${BEY_TAX * 100})</span><b class="pos">+${led.tax}</b><span>🗡️ Paralı asker ücreti</span><b class="pos">+${merc}</b><span>👥 Asker maaşı (${partyCount(p)} asker)</span><b class="neg">-${wage.toFixed(1)}</b><span>🛡️ Garnizon maaşı, yarım (${led.gn} asker)</span><b class="neg">-${led.gar.toFixed(1)}</b><span>🧭 Yoldaş ücreti (${cmpCnt(ms)} kişi)</span><b class="neg">-${cw}</b><span>🍖 Erzak tüketimi</span><b>${foodNeed(p)} erzak</b>` + (ps.debt ? `<span>💸 Maaş borcu (${ps.owe} gün)</span><b class="neg">-${ps.debt}</b>` : '');
-  const est = led.fief + led.seat + led.vil + led.tax + merc - wage - led.gar - cw;
+  h += `${led.fief ? `<span>🏘️ Tımar geliri</span><b class="pos">+${led.fief}</b>` : ''}<span>🏰 Kale ve şehirlerin</span><b class="pos">+${led.seat}</b><span>🌾 Köylerin</span><b class="pos">+${led.vil}</b><span>👑 Beylerden gelen pay (%${BEY_TAX * 100})</span><b class="pos">+${led.tax}</b><span>🗡️ Paralı asker ücreti</span><b class="pos">+${merc}</b><span>👥 Asker maaşı (${partyCount(p)} asker)</span><b class="neg">-${wage.toFixed(1)}</b><span>🛡️ Garnizon maaşı, yarım (${led.gn} asker)</span><b class="neg">-${led.gar.toFixed(1)}</b><span>🧭 Yoldaş ücreti (${cmpCnt(ms)} kişi)</span><b class="neg">-${cw}</b>${sw ? `<span>🎖️ Subaşı maaşı</span><b class="neg">-${sw}</b>` : ''}<span>🍖 Erzak tüketimi</span><b>${foodNeed(p)} erzak</b>` + (ps.debt ? `<span>💸 Maaş borcu (${ps.owe} gün)</span><b class="neg">-${ps.debt}</b>` : '');
+  const est = led.fief + led.seat + led.vil + led.tax + merc - wage - led.gar - cw - sw;
   h += `<span><b>Tahmini net</b></span><b class="${est < 0 ? 'neg' : 'pos'}">${est >= 0 ? '+' : ''}${est.toFixed(1)}</b><span>Son gün gerçekleşen</span><b>${(ps.net || 0) >= 0 ? '+' : ''}${ps.net || 0}</b>`;
   h += `<span>🔷 Nüfuz</span><b>${(ps.inf || 0).toFixed(1)} (+${infDay.toFixed(1)}/gün)</b></div></div>`;
   h += achHtml(ms); // 1.57.0: başarımlar
@@ -214,7 +218,7 @@ function renderEncy() {
         const kin = KINGDOMS[x.owner] ? KINGDOMS[x.owner].n : '';
         const lin = W.lords.filter(l => !l.dead && l.inS === x.id + 1).map(l => l.n);
         h += row(`<span style="color:${txCol(ownerCol(x.owner))}" data-go="${x.id}">🗺️ ${x.name}</span>`, `${kin}${x.bs ? ' · 🔥 kuşatmada' : ''}${x.raid > 0 ? ' · 🔥 yağmalı' : ''}`,
-          `Krallık: ${kin}<br>Lordu: ${x.fief ? names[x.fief - 1] + ' (tımar)' : lordWho(x)}<br>${type !== 'village' ? `Garnizon gücü: ⚡${Math.round(typeof garPowShown === 'function' ? garPowShown(x) : garPow(x))}<br>` : ''}Gönüllü: ${x.stock}/${x.maxStock}${lin.length ? '<br>İçeride: ' + lin.join(', ') : ''}`);
+          `Krallık: ${kin}<br>Lordu: ${x.fief ? names[x.fief - 1] + ' (tımar)' : lordWho(x)}<br>${type !== 'village' ? `Garnizon gücü: ⚡${Math.round(typeof garPowShown === 'function' ? garPowShown(x) : garPow(x))}<br>` : ''}Gönüllü: ${x.stock}/${x.maxStock}${lin.length ? '<br>İçeride: ' + lin.join(', ') : ''}${ypTxt(x) ? '<br>Yapılar: ' + ypTxt(x) : ''}`);
       }
     }
   } else if (encyTab === 'C') { // 1.52.0: hanlarda dolaşan meslekli karakterler

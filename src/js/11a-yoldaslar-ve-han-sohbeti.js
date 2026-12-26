@@ -48,7 +48,7 @@ function cmpOrder(u, commander) {
   return { c: 'follow', s: 1 };
 }
 const npcDef = i => { const d = NPC_DEFS[i]; return d && { i, n: d[0], pr: d[1], lv: d[2], g: d[3], hi: d[4], bio: d[5], join: d[6], P: i === STORY_CMP ? CMP_SAV : CMP_PROF[d[1]] }; };
-const cmpList = slot => cmpAll(slot).filter(c => !c.u); // yanında olanlar; 1.83.0: kendi birliğini yöneten (c.u) burada sayılmaz
+const cmpList = slot => cmpAll(slot).filter(c => !c.u && !c.s); // 1.96.0: subaşı olan (c.s) da · yanında olanlar; 1.83.0: kendi birliğini yöneten (c.u) burada sayılmaz
 const cmpCnt = slot => cmpAll(slot).filter(c => c.i !== STORY_CMP).length;
 const cmpHiredBy = i => [0, 1].find(sl => cmpAll(sl).some(c => c.i === i));
 // meslekteki en usta yoldaşın etkisi (aynı meslekten ikinci yoldaş etkiyi büyütmez)
@@ -88,7 +88,7 @@ function cmpAct(slot, act, arg, say, pay, s) {
     say(`${d.P.ic} ${d.n} sancağına katıldı!`);
     wnews(`${d.P.ic} ${d.n} (${d.P.n}), ${names[slot]} komutanın yanına katıldı.`);
   } else if (act === 'fire' && i !== STORY_CMP) {
-    const k = ps.cmp.findIndex(c => c.i === i); if (k < 0) return; if (ps.cmp[k].u) return say(`${d.n} birliğinin başında. Önce birliğini dağıt.`);
+    const k = ps.cmp.findIndex(c => c.i === i); if (k < 0) return; if (ps.cmp[k].u) return say(`${d.n} birliğinin başında. Önce birliğini dağıt.`); if (ps.cmp[k].s) return say(`${d.n} subaşı olarak çalışıyor. Önce onu görevden al.`);
     ps.cmp.splice(k, 1); const g = cmpReturnGear(slot, i); say(`👋 ${d.n} yanından ayrıldı.${g ? ` Verdiğin ${g} eşya çantana döndü.` : ''}`);
   }
 }

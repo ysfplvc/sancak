@@ -45,7 +45,7 @@ function foodsOf(ps) {
 }
 const foodVar = ps => { const f = foodsOf(ps); return FOODS.filter(F => f[F.k] > 0).length; };
 const foodCapOf = ps => FOOD_CAP[foodVar(ps)];
-const foodPrice = (slot, s, F, n) => priceOf(slot, F.p * n * foodMulAt(s) * (s.type === 'village' ? F.v : F.t));
+const foodPrice = (slot, s, F, n) => priceOf(slot, F.p * n * foodMulAt(s) * (s.type === 'village' ? F.v : F.t) * (1 - 0.08 * yapiLv(s, 'degirmen'))); // 1.96.0: değirmen
 const foodSell = (s, F, n) => Math.max(1, Math.floor(F.p * n * foodMulAt(s) * (s.type === 'village' ? F.v : F.t) * 0.5));
 // Pazardan yiyecek al ya da sat (yerleşke ekranı ve gezintideki pazar ortak)
 function tradeFood(slot, s, k, n, buy, say) {

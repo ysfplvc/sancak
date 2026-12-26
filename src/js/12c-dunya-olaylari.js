@@ -38,14 +38,14 @@ const activeSlots = () => mode === 'solo' ? [0] : [0, 1];
 function worldEventsDay() {
   const W = worldState, d = W.day || 0;
   W.wev = (W.wev || []).filter(e => e.end > d);
-  for (const sl of [0, 1]) { const ps = PL(sl); if (ps && ps.evQ) ps.evQ = ps.evQ.filter(o => o.exp > d); }
+  for (const sl of [0, 1]) { const ps = PL(sl); if (ps && ps.evQ) { for (const o of ps.evQ) if (o.ty === 'dav' && o.exp <= d) davaKus(sl, o); ps.evQ = ps.evQ.filter(o => o.exp > d); } }
   // salgın: yakınında kalan oyuncunun askerleri hastalanır
   for (const e of W.wev) if (e.ty === 'sal') {
     const s = SETTLEMENTS.find(x => x.id === e.sid); if (!s) continue;
     for (const sl of activeSlots()) {
       const p = W.parties[sl]; if (!p || PL(sl).captive > 0 || Math.hypot(p.x - s.x, p.z - s.z) > 50) continue;
       const n = partyCount(p); if (n < 2) continue;
-      const lose = Math.max(1, Math.round(n * 0.04)); shrinkRoster(p.roster, lose / n);
+      const lose = Math.max(1, Math.round(n * 0.04 * (1 - 0.25 * yapiLv(s, 'hamam')))); shrinkRoster(p.roster, lose / n);
       ev(['k', `🤒 ${names[sl]}: ${s.name} salgınında ${lose} asker hastalandı ve öldü. Uzaklaş!`]);
     }
   }
@@ -69,9 +69,9 @@ function startWorldEvent(force) {
       for (const sl of activeSlots()) if (!hostileToPlayer(k, sl)) offerEv(sl, { ty: 'has', k });
     }
   } else if (ty === 'sal') {
-    const s = evPick(SETTLEMENTS.filter(x => x.type === 'city')); if (!s) return;
+    const s = evPick(SETTLEMENTS.filter(x => x.type === 'city' && Math.random() >= 0.25 * yapiLv(x, 'hamam'))); if (!s) return; // 1.96.0: hamam salgını önler
     W.wev.push({ ty, sid: s.id, end: d + 20 });
-    s.stock = 0; if (s.gar) for (const t in s.gar) s.gar[t] = Math.floor(s.gar[t] * 0.75);
+    s.stock = 0; if (s.gar) for (const t in s.gar) s.gar[t] = Math.floor(s.gar[t] * (0.75 + 0.06 * yapiLv(s, 'hamam')));
     wnews(`🤒 ${s.name} şehrinde salgın! Garnizon eridi; 20 gün yakınında kalan ordular hastalanır.`, 1);
   } else if (ty === 'goc') {
     for (const sl of activeSlots()) offerEv(sl, { ty: 'goc', n: 5 + Math.floor(Math.random() * 4) });
@@ -91,6 +91,7 @@ function startWorldEvent(force) {
 function evTalkView(ms, o) {
   if (o.ty === 'sef' || o.ty === 'sefk' || o.ty === 'ozur') return sefTalkView(ms, o); // 1.94.0
   if (o.ty === 'brs') return brsView(ms, o); // 1.95.0: haberciyle barış
+  if (o.ty === 'dav') return davaView(ms, o); // 1.96.0
   const ps = PL(ms), btn = [], YOK = { no: '“Hazinende o kadar altın yok, efendim.”' };
   let text = '', title = '📜 Ulak', role = EV_NAMES[o.ty] || 'Haber';
   if (o.ty === 'kit') {
@@ -114,7 +115,8 @@ function evTalkView(ms, o) {
 // ev sahibinde: olay seçimi
 function talkEvent(slot, id, a, say) {
   const ps = PL(slot), o = (ps.evQ || []).find(x => x.id === id); if (!o) return;
-  ps.evQ = ps.evQ.filter(x => x !== o);
+  if (o.ty === 'dav' && davaTalk(slot, o, a, say)) return; // 1.96.0: dava sırada kalır
+  ps.evQ = ps.evQ.filter(x => x !== o); if (o.ty === 'dav') return;
   if (o.ty === 'sef' || o.ty === 'sefk' || o.ty === 'ozur') return sefTalk(slot, o, a, say); // 1.94.0
   if (o.ty === 'dvt') return; if (o.ty === 'brs') return brsTalk(slot, o, a, say); // 1.95.0
   if (a === 'no') return say('Ulak eğilip ayrıldı.');
@@ -145,8 +147,9 @@ function talkEvent(slot, id, a, say) {
   }
 }
 // bekleyen olay sorusunu açar (her istemci kendi yuvası için)
+const evLater = {}; // 1.96.0: "sonra karar ver" denen davalar
 function evPrompt() {
-  const ps = PL(mySlot()), q = ps && ps.evQ;
+  const ps = PL(mySlot()), q = ps && (ps.evQ || []).filter(o => !(Math.max(o.hd || 0, evLater[o.id] || 0) > (worldState.day || 0)));
   if (!q || !q.length || talkUI || gameState !== 'world' || worldState.pending || encResult) return;
   if (q[0].ty === 'dvt') return dvtPrompt(q[0]); // 1.95.0: davet edilen lord geldi
   openTalk('E', q[0].id);

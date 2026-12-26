@@ -188,13 +188,14 @@ function nearestCityOf(s) {
   }
   return best;
 }
+const zanMul = s => 1 + 0.15 * yapiLv(s, 'zanaat'); // 1.96.0
 function estimateBizNet(s, ty) {
   const bt = BIZ_TYPES[ty];
   if (!bt || !s) return 0;
   if (ty === 'inn') {
     const relB = Math.max(0, s.rel || 0);
     const cvB = Math.min(10, (worldState.cvVis && worldState.cvVis[s.id]) || 0) * 8;
-    return 40 + relB + cvB - bt.upkeep;
+    return Math.round((40 + relB + cvB) * zanMul(s)) - bt.upkeep;
   }
   const city = nearestCityOf(s);
   if (!city) return -bt.upkeep;
@@ -253,7 +254,7 @@ function bizTick() {
         }
       }
     }
-    const net = rev - bt.upkeep;
+    const net = Math.round(rev * zanMul(s)) - bt.upkeep;
     const ps = PL(b.own);
     ps.gold = Math.max(0, ps.gold + net);
     b.last = net;
@@ -620,7 +621,7 @@ function spawnLord(def, n = 16) {
   };
 }
 const rosterTotal = r => { let n = 0; for (const k in r) n += r[k] || 0; return n; };
-const garPow = s => Math.round(calcRosterPower(s.gar || {}, 70) * (1 + beyFx(beyOf(s)).def)); // 1.81.0: mühendis bey surları sağlamlaştırır
+const garPow = s => Math.round(calcRosterPower(s.gar || {}, 70) * (1 + beyFx(beyOf(s)).def) * (1 + 0.1 * yapiLv(s, 'sur'))); // 1.96.0: sağlam sur · 1.81.0: mühendis bey surları sağlamlaştırır
 function gdefOf(s) {
   if (s.owner === 0) return s.type === 'city' ? { inf3: 8, rng2: 6, cav2: 3 } : { inf2: 6, rng2: 4, inf3: 2 };
   return s.garrison || { inf2: 8, rng2: 4 };

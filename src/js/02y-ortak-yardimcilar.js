@@ -35,7 +35,7 @@ function woundIn() { for (const u of units) if (u.player >= 0) u.hp = Math.round
 function woundOut(sl) { const u = units.find(x => x.player === sl); if (u) PL(sl).hpf = u.dead ? 0.1 : clamp(Math.round(u.hp / u.max * 1000) / 1000, 0.1, 1); }
 function healDay(sl, dt) {
   const ps = PL(sl), h = ps.hpf ?? 1; if (h >= 1) { ps.hpf = 1; return; }
-  ps.hpf = Math.min(1, h + dt / DAY_SEC * (worldState.parties[sl].inS ? 0.2 : 0.08) * (1 + cmpB(sl, 'hekim')));
+  ps.hpf = Math.min(1, h + dt / DAY_SEC * (worldState.parties[sl].inS ? 0.2 : 0.08) * (1 + cmpB(sl, 'hekim')) * inHeal(sl));
 }
 
 // ---------- 1.88.0: PENCERELERİN SAĞ ÜSTÜNDEKİ SABİT X ----------

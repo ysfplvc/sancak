@@ -351,7 +351,7 @@ function campStorm(k, C, B, s, here) {
     stormFall(s); const gN = rosterTotal(s.gar || {});
     for (const L of here) { const n = partyCount(L); shrinkRoster(L.roster, beyLoss(L, res.winLoss)); warWear(k, prev, (n - partyCount(L)) * 0.2); lordEco(L).g += L === B ? 200 : 90; L.bx += 8 * gN / here.length + 4 * partyCount(L); }
     for (const sl of pls) shrinkRoster(W.parties[sl].roster, res.winLoss * 0.6);
-    setOwner(s, k); for (const L of here) leaveGar(L, s, L === B ? 6 : 4); awardSeat(s, B);
+    setOwner(s, k); ypHasar(s); for (const L of here) leaveGar(L, s, L === B ? 6 : 4); awardSeat(s, B);
     wnews(`🏰 ${s.name} kral seferiyle düştü: ${KINGDOMS[prev].n} kaybetti, ${KINGDOMS[k].n} aldı (${B.n} komutasında ${here.length} lord).`, prev === 0 || pls.length ? 1 : 0);
   } else {
     for (const L of here) { const n = partyCount(L); shrinkRoster(L.roster, beyLoss(L, res.loseLoss * 0.6)); warWear(k, prev, 2 + (n - partyCount(L)) * 0.25); }
@@ -413,7 +413,7 @@ const yagAsk = s => `Köyün parası ve erzağı senin olur. Buna karşılık k�
 function doYagma(slot, s, notify) {
   const e = yagErr(slot, s); if (e) return notify('🚫 ' + e);
   const ps = PL(slot), p = worldState.parties[slot], k = s.owner, hos = hostileToPlayer(k, slot), n0 = partyCount(p), g = 70 + Math.round(Math.random() * 60), B = plcLord(s);
-  s.raid = 100; s.stock = 0; s.pool = []; ps.yag = (worldState.day || 0) + YAG_DAYS;
+  s.raid = raidT(s, 100); s.stock = 0; s.pool = []; ps.yag = (worldState.day || 0) + YAG_DAYS;
   shrinkRoster(p.roster, Math.random() * 0.06); pruneTxp(p);
   ps.gold += g; const f = addFood(slot, 15, 'th'); ps.renown = Math.max(0, ps.renown - 3);
   addSRel(s, -60); addKRel(slot, k, hos ? -3 : -8); addRel(slot, KING_ID(k), hos ? -2 : -10); if (B) addRel(slot, B.id, -12);

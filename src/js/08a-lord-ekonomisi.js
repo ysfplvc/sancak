@@ -66,12 +66,12 @@ function beyFxTxt(d) { // [artı, eksi]
 // ---- Gelir ----
 const vilsOf = s => s._vils || (s._vils = SETTLEMENTS.filter(v => v.type === 'village' && vilSeat(v) === s));
 // 1.91.0: her yerin geliri ayrıdır; köyünki kaleye değil köyün kendi lorduna (yoksa hükümdara) gider
-const plcGross = s => s.raid > 0 && !isSeat(s) ? 0 : plcVal(s) * (1 + beyFx(plcLord(s)).inc) * (s.owner === 0 ? taxMul() : 1);
+const plcGross = s => s.raid > 0 && !isSeat(s) ? 0 : plcVal(s) * incMul(s) * (1 + beyFx(plcLord(s)).inc) * (s.owner === 0 ? taxMul() : 1);
 // Oyuncunun günlük hesabı: beyi olmayan yerlerin geliri ve garnizon maaşı, beylerden gelen pay, tımarlar
 function playerLedger(slot) {
   const o = { seat: 0, vil: 0, tax: 0, fief: 0, gar: 0, gn: 0 }, sh = mode === 'solo' ? (slot ? 0 : 1) : 0.5;
   for (const s of SETTLEMENTS) {
-    if (s.fief === slot + 1) { if (!(s.type === 'village' && s.raid > 0)) o.fief += FIEF_INC[s.type]; if (isSeat(s)) { o.gar += garWage(s); o.gn += rosterTotal(s.gar || {}); } continue; }
+    if (s.fief === slot + 1) { if (!(s.type === 'village' && s.raid > 0)) o.fief += fiefInc(s); if (isSeat(s)) { o.gar += garWage(s); o.gn += rosterTotal(s.gar || {}); } continue; }
     if (s.owner !== 0) continue;
     if (plcLord(s)) { o.tax += plcGross(s) * BEY_TAX * sh; continue; }
     if (!isSeat(s)) { o.vil += plcGross(s) * sh; continue; }
@@ -128,7 +128,7 @@ function awardSeat(s, L) {
 // ---- Gün sonu (ev sahibinde, 09'daki günlük döngüden) ----
 const drop1 = r => { const k = ALL_TROOP_KEYS.filter(q => r[q] > 0).sort((a, b) => TROOP_TYPES[a].tier - TROOP_TYPES[b].tier)[0]; if (k) r[k]--; };
 function drillGar(s, B) {
-  const g = s.gar || (s.gar = {}), T = s.gtx || (s.gtx = {}), mul = beyFx(B).xp;
+  const g = s.gar || (s.gar = {}), T = s.gtx || (s.gtx = {}), mul = beyFx(B).xp * (1 + 0.4 * yapiLv(s, 'talim')) * sbMul(s); // 1.96.0: talim alanı ve subaşı
   for (const k of Object.keys(T)) if (!g[k] || !drillable(k)) delete T[k];
   for (const k in g) if (g[k] > 0 && drillable(k)) T[k] = r2(Math.min(TROOP_TYPES[k].upgXp * g[k], (T[k] || 0) + g[k] * DRILL_XP * mul));
   const W = worldState, get = () => B ? B.g : W.ktr[s.owner], pay = c => { if (B) B.g -= c; else W.ktr[s.owner] -= c; };
@@ -194,6 +194,7 @@ function economyDay() {
   }
   for (const L of W.lords) if (!L.dead && !L.pr) (L.cu ? cuDay : lordDay)(L);
   for (const k of AI_KS) crownDay(k);
+  yapiDay(); sbDay(); // 1.96.0
   for (const sl of [0, 1]) {
     const ps = PL(sl); if (mode === 'solo' && sl) continue;
     const o = ps.led = playerLedger(sl); // tımar geliri fiefTick'te, garnizon maaşı maaş hesabında ödenir

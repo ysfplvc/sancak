@@ -24,7 +24,7 @@ function cuFxTxt(d) {
 const cuSay = (L, t, imp = 1) => wnews(`${npcDef(L.npc).P.ic} ${L.n}: ${t}`, imp);
 function cuFormErr(slot, i) {
   const c = cmpAll(slot).find(x => x.i === i); if (!c) return 'Bu yoldaş yanında değil.';
-  if (c.u) return 'Bu yoldaşın zaten birliği var.';
+  if (c.u) return 'Bu yoldaşın zaten birliği var.'; if (c.s) return 'Subaşı olarak çalışıyor.';
   if (clanTier() < 2) return `Yoldaşına birlik vermek için klanın 2. kademeye (${TIER_N[2]}, ün ${TIER_REN[2]}) ulaşmalı.`;
   if (cuOf(slot).length >= cuMax()) return clanTier() < 5 ? `Bu kademede en çok ${cuMax()} yoldaş birlik kurar. Klan kademen yükselince bir yoldaş daha kurabilir.` : `En çok ${cuMax()} yoldaş birlik kurabilir.`;
   return PL(slot).captive > 0 ? 'Esirken birlik kurulamaz.' : '';
@@ -222,8 +222,8 @@ function cmpClanHtml(ms) {
   let h = `<div class="sec-h">🧭 Yoldaşlar (${cmpCnt(ms)}/${CMP_MAX}) · birlikler ${cuOf(ms).length}/${cuMax()}</div>`;
   if (!l.length) return h + '<div class="list-row"><small style="opacity:.85">Yanında yoldaş yok. Hanlarda bulabilirsin.</small></div>';
   for (const c of l) {
-    const d = npcDef(c.i); if (!d) continue; const L = cmpUnit(c.i), e = cuFormErr(ms, c.i);
-    const st = L ? L.dead ? '⚕️ birliği dağıldı, yanına dönüyor' : `🚩 ${partyCount(L) || L.count || 0} asker · ⚡${L.power} · ${CU_ORD[L.co] ? CU_ORD[L.co][2] : ''}` : `${cmpEffTxt(d)} ${c.i === STORY_CMP ? 'Çocukluk arkadaşın: ücret istemez.' : `Günlük ücret ${CMP_WAGE[d.lv]}🪙.`}`;
+    const d = npcDef(c.i); if (!d) continue; const sS = c.s && SETTLEMENTS.find(x => x.id === c.s - 1), L = cmpUnit(c.i), e = cuFormErr(ms, c.i);
+    const st = L ? L.dead ? '⚕️ birliği dağıldı, yanına dönüyor' : `🚩 ${partyCount(L) || L.count || 0} asker · ⚡${L.power} · ${CU_ORD[L.co] ? CU_ORD[L.co][2] : ''}` : sS ? `🎖️ ${yerAd(sS)} subaşısı · maaşı günde ${SB_WAGE[d.lv]}🪙` : `${cmpEffTxt(d)} ${c.i === STORY_CMP ? 'Çocukluk arkadaşın: ücret istemez.' : `Günlük ücret ${CMP_WAGE[d.lv]}🪙.`}`;
     h += `<div class="list-row"><div class="rh"><b>${d.P.ic} ${d.n} <small style="font-weight:400">· ${d.P.n} ${'★'.repeat(d.lv)}</small></b><span class="cu-b">${B(`npcTalk(${c.i})`, '💬 Konuş')}${B(`cgOpen(${c.i})`, '🎒 Teçhizat')}${L ? L.dead ? '' : B(`cuOpen(${c.i})`, '🚩 Birliği', ' primary') : B(`cuNew(${c.i})`, '🚩 Birlik kur', e ? '" style="opacity:.55' : ' primary')}</span></div><small style="opacity:.85">${st}</small></div>`;
   }
   return h;
