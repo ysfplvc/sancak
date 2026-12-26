@@ -11,6 +11,7 @@ function salVenHtml(id, sl, ps, row, bt) {
     const s = salS(sl), F = zyAt(s), k = kingAt(s), S = salDvn(s), B = k ? null : plcLord(s), L = W.lords.filter(q => q.inS === s.id + 1 && !q.dead && !q.pr && !q.cu && q !== B && !isNemesis(q));
     const own = k ? `👑 ${KINGS[k].n} burada.` : B ? `🛡️ ${B.n}, ${B.inS === s.id + 1 && !B.dead ? 'burada' : 'şu an şehir dışında'}.` : ownPlace(sl, s) ? 'Burası senin. Tahta oturabilirsin.' : 'Efendimiz şu an burada değil.';
     h += row('🏰 Ev sahibi', own, '') + row('👥 Konuk lordlar', L.length ? [...new Set(L.map(kn_))].map(a => `<b>${a}:</b> ${L.filter(q => kn_(q) === a).map(q => q.n).join(', ')}`).join('<br>') : 'Şu an konuk lord yok.', '');
+    h += tkKahya(s, row); // 2.1.0
     if (S) h += row('🏛️ Divan toplandı', 'Lordların arasına gir ve Eylem\'e bas. Oyunu burada verirsen bir oy fazla sayılır.', '');
     if (F && F.ph === 'var') {
       const T = W.tour, q = zyPs(sl, F), in_ = zyIn(F, sl);

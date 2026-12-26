@@ -65,7 +65,7 @@ function questItems() {
   if (ps.task && ps.task.dn) items.push(tdQuest(mySlot(), ps.task)); // 1.96.0: ödül bekliyor
   else if (isGv(ps.task)) items.push(gvQuest(mySlot(), ps.task)); // 1.97.0
   else if (ps.task) items.push(['t' + ps.task.gn + taskText(ps.task).length, `📜 Görev (${ps.task.gn})`, `${cap1(taskText(ps.task, 1))}. Kalan süre: ${gunTxt(ps.task.t)}`]);
-  items.push(...huyQuest(mySlot()), ...yoQuest(), ...davaQuests(mySlot()), ...dvnQuest(mySlot()), ...zyQuest(mySlot()));
+  items.push(...huyQuest(mySlot()), ...yoQuest(), ...davaQuests(mySlot()), ...dvnQuest(mySlot()), ...zyQuest(mySlot()), ...tkQuest(mySlot()));
   if (ps.merc && KINGDOMS[ps.merc]) items.push(['p' + ps.merc, '🗡️ Paralı askerlik', `${KINGDOMS[ps.merc].n} için savaşıyorsun. Kalan süre: ${gunTxt(ps.mercT)} · Ücret ${mercWage(worldState.parties[mySlot()])}🪙 / gün`]);
   return items;
 }
@@ -135,7 +135,7 @@ function renderClan() {
     const ps = PL(sl), p = worldState.parties[sl];
     h += `<div class="list-row"><div class="rh"><b>${names[sl]}</b><span>Sv${ps.lvl} · ün ${ps.renown} · 🔷${Math.floor(ps.inf || 0)}</span></div><div style="font-size:11.5px;opacity:.85">👥 ${partyCount(p)}/${p.cap || partyCap(sl)} asker · ⚡${calcRosterPower(p.roster, moraleOf(sl))}${ps.sworn ? ' · ' + KINGDOMS[ps.sworn].n + ' vasalı' : ''}${ps.merc ? ' · ' + KINGDOMS[ps.merc].n + ' paralı askeri' : ''}${ps.captive > 0 ? ' · ⛓️ esir' : ''}</div></div>`;
   }
-  { const sp = PL(ms).spouse; if (sp) h += `<div class="list-row"><div class="rh"><b>💍 ${sp.n}</b><span>eşin · ${sp.from} ailesinden</span></div><div style="font-size:11.5px;opacity:.85">Hanene nüfuz katar: günde +0.2🔷.</div></div>`; } // 1.55.0
+  { const sp = PL(ms).spouse; if (sp) h += `<div class="list-row"><div class="rh"><b>💍 ${sp.n}</b><span>eşin · ${sp.tk ? `${sp.from}, tahtı paylaşıyorsunuz` : `${sp.from} ailesinden`}</span></div><div style="font-size:11.5px;opacity:.85">Hanene nüfuz katar: günde +0.2🔷.</div></div>`; } // 1.55.0
   for (const L of realmLords()) h += `<div class="list-row"><div class="rh"><b>🛡️ ${L.n}</b><span>⚡${L.power}</span></div><div style="font-size:11.5px;opacity:.85">${estTxt(L) || 'Toprağı yok'}</div></div>`;
   h += cmpClanHtml(ms); // yoldaşlar (12i)
   // Tımarlar ve yerler
@@ -224,11 +224,12 @@ function renderEncy() {
       }
     }
   } else if (encyTab === 'C') { // 1.52.0: hanlarda dolaşan meslekli karakterler
+    h += tkEncy(ms, row); // 2.1.0
     for (const pr of Object.keys(CMP_PROF)) {
       const P = CMP_PROF[pr];
       h += `<div class="sec-h">${P.ic} ${P.n}</div>`;
       NPC_DEFS.forEach((_, i) => {
-        const d = npcDef(i); if (!d || d.pr !== pr || (i === STORY_CMP && mode !== 'solo')) return;
+        const d = npcDef(i); if (!d || isTk(i) || d.pr !== pr || (i === STORY_CMP && mode !== 'solo')) return;
         const by = cmpHiredBy(i), lord = cmpIsLord(i), inn = SETTLEMENTS.find(x => x.id === npcTavernOf(i));
         const where = lord ? 'Lord oldu (Sancak beyi)' : by !== undefined ? `${names[by]} yoldaşı${cmpUnit(i) ? ', kendi birliğinin başında' : ''}` : inn ? `${inn.name} hanında` : 'Yolda';
         h += row(`${P.ic} ${d.n}`, `${'★'.repeat(d.lv)}${'☆'.repeat(3 - d.lv)} · ${where}`,

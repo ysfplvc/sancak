@@ -37,7 +37,7 @@ function dvnSay(k, id, o, it) {
 // ---- Pencere ----
 let dvnUI = null, dvnSig = '', dvnT = 0;
 const dvnSes = k => (worldState.dvn && worldState.dvn.s && worldState.dvn.s[k]) || 0;
-const dvnMyK = ms => PL(ms).sworn || (worldState.realm ? 0 : -1);
+const dvnMyK = ms => PL(ms).sworn || (realmReal() ? 0 : -1);
 function openDivan(k, ask) {
   if (k < 0) return; const S = dvnSes(k); if (!ask && !S) return showToast('🏛️ Divan dağıldı.');
   for (const id of ['talkModal', 'questModal', 'realmModal', 'kingModal']) $(id).classList.add('hidden'); talkUI = null;

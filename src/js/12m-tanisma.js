@@ -137,7 +137,7 @@ function hbErr(slot, id, a) { // '' = yollanabilir
   if ((a === 'sel' || a === 'hed') && talkCd(slot, 'G' + id) > 0) return `Az önce haber yolladın; ${gunTxt(talkCd(slot, 'G' + id))} bekle.`;
   if (a === 'dav' && (k || L.inv)) return 'Zaten çağrıldı.';
   if (a === 'gor') return ps.task && ps.task.dn && tGiver(ps.task) === id ? '' : 'Bildirecek biten görevin yok.';
-  if (a === 'bar') return !k || !worldState.kw[k] ? 'Savaşta değilsiniz.' : ps.sworn ? 'Bir krala yeminlisin; barışa o karar verir.' : '';
+  if (a === 'bar') return !k || !worldState.kw[k] ? 'Savaşta değilsiniz.' : ps.sworn ? 'Bir krala yeminlisin; barışa o karar verir.' : tkOn(k) ? 'Tahtını istediğin kral barış konuşmaz.' : '';
   return '';
 }
 function hbActs(ms, id) { // Tanınan Karakterler sayfasındaki düğmeler
@@ -197,10 +197,8 @@ function hbArrive(slot, h) {
 }
 // Oyuncuyla bir krallık arasındaki savaşı bitirir (diplomasi ekranı ve haberci)
 function endWarPl(k, txt) {
-  const W = worldState; padKingdomArrays(W);
-  W.kw[k] = 0; W.wars[k] = 0; W.offer[k] = 0; W.truce[k] = TRUCE_DAYS * DAY_SEC; { const T = tenOf(0, k); T.v = 0; T.c = {}; T.q = 0; }
-  for (const L of W.lords) if (L.k === k && (L.st === 'siege' || L.st === 'march')) { const t = SETTLEMENTS.find(q => q.id === L.tgt); if (t && t.owner === 0) { L.st = 'idle'; L.cd = 30; } }
-  for (const q of SETTLEMENTS) if (q.owner === 0 && q.bs && (lordById(q.bs) || {}).k === k) q.bs = 0;
+  if (tkOn(k)) return; // 2.1.0: taht davası barışla bitmez (12t)
+  warStop(k); worldState.truce[k] = TRUCE_DAYS * DAY_SEC;
   wnews(`🕊️ ${KINGDOMS[0].n} ile ${KINGDOMS[k].n} barış imzaladı: ${txt}. ${TRUCE_DAYS} gün ateşkes var.`, 1);
 }
 function brsView(ms, o) {
@@ -209,7 +207,7 @@ function brsView(ms, o) {
 }
 function brsTalk(slot, o, a, say) {
   const ps = PL(slot); if (a !== 'yes') return say('Haberci: “Öyleyse savaş sürüyor.”');
-  if (!worldState.kw[o.k]) return say('Haberci: “Savaş zaten bitmiş.”');
+  if (!worldState.kw[o.k]) return say('Haberci: “Savaş zaten bitmiş.”'); if (tkOn(o.k)) return say('Haberci: “Taht için ayaklandın; artık barış konuşmuyorlar.”');
   if (ps.sworn) return say('Haberci: “Artık bir krala yeminlisin; barışa o karar verir.”'); if (ps.gold < o.g) return say('Haberci: “Kesen yetmiyor.”');
   ps.gold -= o.g; if (worldState.ktr) worldState.ktr[o.k] = (worldState.ktr[o.k] || 0) + o.g;
   endWarPl(o.k, `${o.g}🪙 ödendi`); say('Haberci: “Barış sağlandı. Yollar artık daha güvenli.”');
@@ -251,10 +249,11 @@ function knHtml(ms) {
   let h = '<div class="tp-note" style="margin:0 0 6px">Konuştukça, birlikte savaştıkça ve görevini yaptıkça onları daha iyi tanırsın. Görev alma, evlilik, yemin ve taraf değiştirme yalnız yüz yüze yapılır.</div>';
   const ks = AI_KS.filter(k => kn[KING_ID(k)]);
   if (ks.length) h += '<div class="sec-h">👑 Krallar</div>' + ks.map(k => row(KING_ID(k), `<span style="color:${txCol(ownerCol(k))}">👑 ${KINGS[k].n}</span>`, `${lv(KING_ID(k))} · ${rc(kingOpinion(ms, k))}`, `${KINGDOMS[k].n} hükümdarı${hostileToPlayer(k, ms) ? ' · <span class="neg">düşman</span>' : ''}<br>` + det(KING_ID(k)))).join('');
+  h += tkKnHtml(ms, row, rc); // 2.1.0
   const ls = W.lords.filter(L => !L.cu && knLvl(ms, L.id)).sort((a, b) => knLvl(ms, b.id) - knLvl(ms, a.id) || Math.abs(lrel(ms, b.id)) - Math.abs(lrel(ms, a.id)) || a.n.localeCompare(b.n, 'tr'));
   h += `<div class="sec-h">🛡️ Lordlar (${ls.length})</div>`;
   h += ls.length ? ls.map(L => row(L.id, `<span style="color:${txCol(ownerCol(L.k))}">🛡️ ${L.n}</span>`, `${lv(L.id)} · ${rc(lrel(ms, L.id))}`, `${L.k < 0 ? 'Bağımsız lord' : KINGDOMS[L.k].n}${hostileLord(L, ms) ? ' · <span class="neg">düşman</span>' : ''}<br>` + det(L.id))).join('') : '<div class="list-row" style="opacity:.75">Henüz hiçbir lordla tanışmadın. Haritada bir lorda dokun ya da içinde lord olan bir kaleye git ve konuş.</div>';
-  const mine = cmpAll(ms).map(c => c.i), cs = NPC_DEFS.map((_, i) => i).filter(i => mine.includes(i) || kn['c' + i]);
+  const mine = cmpAll(ms).map(c => c.i), cs = NPC_DEFS.map((_, i) => i).filter(i => !isTk(i) && (mine.includes(i) || kn['c' + i]));
   if (cs.length) h += '<div class="sec-h">🧭 Yoldaşlar</div>' + cs.map(i => {
     const D = npcDef(i), my = mine.includes(i), S = SETTLEMENTS.find(x => x.id === (kn['c' + i] || [])[2]);
     return row('c' + i, `${D.P.ic} ${D.n}`, `${D.P.n} · ${my ? 'yanında' : cmpIsLord(i) ? 'lord oldu' : 'tanıştın'}`, `${cmpEffTxt(D)}${huyKisa(i) ? '<br>' + huyKisa(i) : ''}<br><i>“${D.bio}”</i>${my || cmpIsLord(i) ? '' : `<br>Son görüldüğü yer: ${S ? yerBag(S) + ' hanı' : 'bilinmiyor'}`}`);

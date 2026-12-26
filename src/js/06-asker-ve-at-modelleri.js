@@ -38,8 +38,9 @@ function makeSoldier(team, isPlayer, ownerSlot = 0, troopKey = 'inf1', seed = 0,
   const ap = isPlayer && !cmpL ? plA[ownerSlot] || cleanAp() : null, FC = ap ? FACES[ap.f] : null;
   const fv = seed % 4, beard = fem ? 0 : ap ? (ap.b ? 2 : 0) : Math.floor(seed / 4) % 3, hat = civ && !fem && seed % 3 === 0;
   const VK = cmpL ? 'Q' + look.npc + 't' + tier + (LK.b ? 'q' : '') : isPlayer ? 'P' + (fem ? 'f' : 'm') + ap.f + ap.h + ap.b + 't' + tier + (LK.b ? 'q' : '') + (portraitBare ? 'x' : '') : troopKey + '_' + fv + beard + (hat ? 'h' : '');
-  const tm = civ ? CIV_TM[seed % CIV_TM.length] : kc ? clothOf(kc)[0] : team === 0 ? (ownerSlot === 1 ? mat.ally2 : mat.team[0]) : mat.team[1];
-  const td = civ ? CIV_TD[(seed >> 2) % CIV_TD.length] : kc ? clothOf(kc)[1] : team === 0 ? (ownerSlot === 1 ? mat.ally2Dark : mat.teamDark[0]) : mat.teamDark[1];
+  const tkc = civ && troopKey.startsWith('civn') && isTk(+troopKey.slice(4)) ? tkK(+troopKey.slice(4)) : 0; // 2.1.0: taht iddiacısı kendi krallığının renklerini giyer
+  const tm = tkc ? clothOf(tkc)[0] : civ ? CIV_TM[seed % CIV_TM.length] : kc ? clothOf(kc)[0] : team === 0 ? (ownerSlot === 1 ? mat.ally2 : mat.team[0]) : mat.team[1];
+  const td = tkc ? clothOf(tkc)[1] : civ ? CIV_TD[(seed >> 2) % CIV_TD.length] : kc ? clothOf(kc)[1] : team === 0 ? (ownerSlot === 1 ? mat.ally2Dark : mat.teamDark[0]) : mat.teamDark[1];
   const R = k => k === 'tm' ? tm : k === 'td' ? td : k === 'hair' ? (ap ? HAIR3[ap.h] : mat.hair[fv]) : k === 'skin' && FC ? SKIN5[FC.sk] : mat[k];
   const heavy = tier >= 4, mailT = tier >= 3;
   const hm = tier >= 5 ? 'gold' : tier >= 2 ? 'metal' : 'leather';

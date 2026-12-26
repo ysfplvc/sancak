@@ -33,6 +33,7 @@ function initBeys() {
     const L = worldState.lords.find(l => l.k === s.owner && l.home === s.id && !SETTLEMENTS.some(o => o !== s && o.bey === l.id));
     if (L) s.bey = L.id;
   }
+  syncKings(); // 2.1.0
   for (const L of worldState.lords) {
     lordEco(L);
     if (L.npc === undefined && L.k === 0 && L.id >= 100) { const i = NPC_DEFS.findIndex((d, q) => d[0] === L.n && cmpIsLord(q)); if (i >= 0) L.npc = i; } // eski kayıttaki yoldaş beyler

@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 2.0.0**
+**Version: 2.1.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -56,6 +56,16 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 2.1.0
+- **Claimants to the throne:** each of the five kingdoms has someone who says the throne is theirs (three women, two men). Each lives at the court of another kingdom and sits near the throne in its hall. The settlement note, tavern rumours, the steward and the encyclopedia tell you where.
+- **Supporting a claim:** talk to them, hear their story and win their trust. With 70 renown and 25 relation you can take up their cause. They join you as a companion who takes no wage and does not count towards the limit.
+- **The war for the throne:** it starts at once and cannot end in peace. Lords who dislike their king come over with their land and troops, and more follow as you gain ground. The rest are easier to persuade.
+- **When the throne is ready:** you need the capital and most of the kingdom's cities and castles. Progress is shown on the quest and realm screens.
+- **Ending 1, chief commander:** the claimant is crowned, you swear an oath, get a large fief and are always offered command of campaigns. If you already rule a kingdom, you become allies instead.
+- **Ending 2, marriage:** if you are of the opposite sex, unmarried and on good terms (50), you marry and share the throne; the kingdom's lands and lords become yours.
+- **Ending 3, walking away:** possible at any time. The claimant becomes your enemy, lords trust you less and the war goes on. The king may send a letter of pardon.
+- New files: `12t-taht-iddiacilari.js`, `17e-taht-ekrani.js`.
 
 ### 2.0.0
 - **The great hall:** every city and castle has a hall inside its keep. Walk to the keep door, or press the hall button on the settlement screen. The banners take the owner's colour.

@@ -21,8 +21,8 @@ function dvnInit(W = worldState) {
 const kingTax = k => k > 0 ? KING_TAX[dvnInit().tx[k]] ?? BEY_TAX : BEY_TAX; // lordların krala verdiği pay
 const fiefTax = s => s.owner > 0 ? FIEF_TAX[dvnInit().tx[s.owner]] ?? 1 : 1;
 // ---- Kimler var ----
-const dvnKing = k => k ? -1 : worldState.realm ? activeSlots().find(sl => !PL(sl).sworn) ?? -1 : -1; // kral olan oyuncu
-const dvnMem = k => activeSlots().filter(sl => !(PL(sl).captive > 0) && (k ? PL(sl).sworn === k : worldState.realm && !PL(sl).sworn && sl !== dvnKing(k))); // oy kullanan oyuncular
+const dvnKing = k => k ? -1 : realmReal() ? activeSlots().find(sl => !PL(sl).sworn) ?? -1 : -1; // kral olan oyuncu
+const dvnMem = k => activeSlots().filter(sl => !(PL(sl).captive > 0) && (k ? PL(sl).sworn === k : realmReal() && !PL(sl).sworn && sl !== dvnKing(k))); // oy kullanan oyuncular
 const dvnLords = k => (k ? worldState.lords.filter(L => L.k === k && !L.cu && L.id !== KARA_BEY) : realmLords()).filter(L => !L.pr);
 const dvnW = L => 1 + (estOf(L).length ? 1 : 0) + (landsOf(L).length ? 1 : 0); // toprağı olanın sözü ağırdır
 const dvnPW = (k, sl) => { const f = fiefsOf(sl); return k ? 1 + (f.length ? 1 : 0) + (f.some(isSeat) ? 1 : 0) : 3; };

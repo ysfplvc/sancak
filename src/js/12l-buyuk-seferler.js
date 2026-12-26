@@ -238,7 +238,7 @@ function campDay(k) {
   if (W.cmpA[k]) { if (d >= W.cmpA[k]) { W.cmpA[k] = 0; campLaunch(k); } return; } // komutanlık teklifine cevap bekleniyor
   if (d < W.cmpN[k]) return;
   const ts = campTargets(k);
-  for (const sl of campSworn(k)) if (ts.length && clanRen() >= CAMP_REN && kingOpinion(sl, k) >= CAMP_OP && !PL(sl).army) {
+  for (const sl of campSworn(k)) if (ts.length && (bkOf(sl) === k || clanRen() >= CAMP_REN && kingOpinion(sl, k) >= CAMP_OP) && !PL(sl).army) {
     W.cmpA[k] = d + 5; offerEv(sl, { ty: 'sefk', k, ts: ts.slice(0, 3).map(o => o.s.id) }); return;
   }
   campLaunch(k);

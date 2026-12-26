@@ -27,7 +27,7 @@ function evNoteAt(s) {
   }
   const T = worldState.tour;
   if (T && T.sid === s.id && T.end > d) out.push(`🏆 Turnuva sürüyor (${T.end - d} gün): şehirde gez → Arena`);
-  out.push(...zyNote(s)); // 2.0.0
+  out.push(...zyNote(s), ...tkNote(s)); // 2.0.0, 2.1.0
   return out;
 }
 const kingdomsAlive = () => KINGDOMS.map((_, k) => k).filter(k => SETTLEMENTS.some(s => s.owner === k && s.type !== 'village') && (k > 0 || worldState.realm));
@@ -94,6 +94,7 @@ function evTalkView(ms, o) {
   if (o.ty === 'brs') return brsView(ms, o); // 1.95.0: haberciyle barış
   if (o.ty === 'dav') return davaView(ms, o); // 1.96.0
   if (o.ty === 'zy') return zyView(ms, o); // 2.0.0: ziyafet daveti
+  if (o.ty === 'aff') return affView(ms, o); // 2.1.0: kralın affı
   if (o.ty === 'dvn') return dvnView(ms, o); // 1.99.0: divan çağrısı
   const ps = PL(ms), btn = [], YOK = { no: '“Hazinende o kadar altın yok, efendim.”' };
   let text = '', title = '📜 Ulak', role = EV_NAMES[o.ty] || 'Haber';
@@ -123,6 +124,7 @@ function talkEvent(slot, id, a, say) {
   if (o.ty === 'sef' || o.ty === 'sefk' || o.ty === 'ozur') return sefTalk(slot, o, a, say); // 1.94.0
   if (o.ty === 'dvt' || o.ty === 'dvn') return; if (o.ty === 'brs') return brsTalk(slot, o, a, say); // 1.95.0
   if (o.ty === 'zy') return zyEv(slot, o, a, say); // 2.0.0
+  if (o.ty === 'aff') return affTalk(slot, o, a, say); // 2.1.0
   if (a === 'no') return say('Ulak eğilip ayrıldı.');
   if (o.ty === 'kit' && a === 'yes') {
     const c = priceOf(slot, 200); if (ps.gold < c) return say('Hazinede yeterli altın yok.');

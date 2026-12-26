@@ -56,7 +56,7 @@ const AS_KOMUTAN = [1, 7, 8, 6, 4], AS_KSAC = ['kisa', 'geri', 'dagin', 'kisa', 
 const asSacAd = (yuz, sac) => 'H' + (yuz > 8 ? 'K' : yuz > 5 ? 'ABCD'[yuz - 5] : 'A') + '_' + sac;
 // kimin nasıl göründüğü: parça adları ve renkler. T: { key, seed, tier, civ, fem, hat, ap, quiver, noble, smith, bare, tm, td }
 function asLook(T) {
-  const pl = !!T.ap, h = Math.abs(Math.imul((T.seed | 0) + 1, 2654435761) >>> 0) % (isTouch ? 14 : 30), rn = k => Math.abs(Math.imul(h * 31 + k * 977 + 7, 2246822519) >>> 8) / 16777216, pick = (L, k) => L[Math.min(L.length - 1, Math.floor(rn(k) * L.length))]; // telefonda daha az çeşit: bellek
+  const pl = !!T.ap, h = T.seed >= 9000 ? T.seed - 9000 : Math.abs(Math.imul((T.seed | 0) + 1, 2654435761) >>> 0) % (isTouch ? 14 : 30), rn = k => Math.abs(Math.imul(h * 31 + k * 977 + 7, 2246822519) >>> 8) / 16777216, pick = (L, k) => L[Math.min(L.length - 1, Math.floor(rn(k) * L.length))]; // telefonda daha az çeşit: bellek; 2.1.0: 9000 üstü seçilmiş yüz, her cihazda aynı
   const rng = !pl && T.key.startsWith('rng') || T.key === 'hxb', N = [];
   let yuz = pl ? (T.fem ? 9 + T.ap.f % 3 : AS_KOMUTAN[T.ap.f]) : T.fem ? 9 + Math.floor(rn(1) * 3) : Math.floor(rn(1) * 9), sac = '', kulak = 'k', sakal = '', sc;
   if (pl) { sc = HAIR3[T.ap.h].color; sac = T.fem ? (T.ap.b ? 'uzun' : 'geri') : AS_KSAC[T.ap.f]; sakal = !T.fem && T.ap.b ? (T.ap.f === 2 ? 'orta' : 'kisa') : ''; }

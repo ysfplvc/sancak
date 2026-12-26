@@ -291,7 +291,7 @@ const TIER_N = ['Serseri bölük', 'Bölük', 'Hane', 'Soylu hane', 'Büyük han
 const TIER_UNLOCK = ['', 'Paralı askerlik', 'Yemin ve köy tımarı · 1 yoldaş birliği', 'Kale tımarı ve krallık ilanı · 2 yoldaş birliği', '3 yoldaş birliği', '4 yoldaş birliği'];
 const clanRen = () => mode === 'solo' ? PL(0).renown : Math.max(PL(0).renown, PL(1).renown);
 const clanTier = () => { const r = clanRen(); let t = 0; while (t < 5 && r >= TIER_REN[t + 1]) t++; return t; };
-const clanName = () => dynName() + (worldState.realm ? ' Hanedanı' : ' Hanesi');
+const clanName = () => dynName() + (realmReal() ? ' Hanedanı' : ' Hanesi');
 // Asker başına günlük maaş (seviyeye göre). Bir sefer günü DAY_SEC (15) sn.
 const WAGE = [0, 0.25, 0.4, 0.6, 0.9, 1.3];
 function wageOf(p) { let w = 0; for (const k of ALL_TROOP_KEYS) w += (p.roster[k] || 0) * WAGE[TROOP_TYPES[k].tier]; return pk(p.slot, 'comert') ? w * 0.9 : w; }
@@ -741,7 +741,7 @@ const warAge = k => { const w = warRec(k); return w ? w.t : 0; };
 // Barış şartları: savaşın gidişatına ve hedefe göre
 function peaceTerms(k) {
   const sc = warScore(k), w = warRec(k), age = warAge(k), out = [];
-  if (!w) return out;
+  if (!w || tkOn(k)) return out; // 2.1.0: taht davasında barış yok
   const p = KINGS[k] && KINGS[k].p;
   const thr = (p === 'savasci' ? 15 : p === 'tuccar' ? -10 : 0) - ((w.y || 0) >= WORN ? 30 : (w.y || 0) >= TIRED ? 15 : 0); // 1.38.7: kişilik barış eşiklerini kaydırır
   const tg = w.g === 'land' && w.tg ? SETTLEMENTS.find(x => x.id === w.tg) : null;

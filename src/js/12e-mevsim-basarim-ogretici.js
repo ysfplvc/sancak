@@ -71,7 +71,7 @@ const ACHS = [
   ['fitne', '🕵️', 'Fitne', 'Bir casusla isyan çıkar', (ps) => (ps.riotN || 0) >= 1, { r: 5 }],
   ['hazine', '💰', 'Hazine', 'Kesende 5000 altın biriksin', (ps) => ps.gold >= 5000, { r: 10 }],
   ['unlu', '⭐', 'Dillere destan', 'Ününü 500\'e çıkar', (ps) => (ps.renown || 0) >= 500, { i: 30 }],
-  ['taht', '👑', 'Taht', 'Kendi krallığını kur', () => !!worldState.realm, { r: 25 }]
+  ['taht', '👑', 'Taht', 'Kendi krallığını kur', () => realmReal(), { r: 25 }]
 ];
 const achRewardTxt = w => [w.g ? `+${w.g}🪙` : '', w.r ? `+${w.r} ün` : '', w.i ? `+${w.i}🔷` : ''].filter(Boolean).join(', ');
 function achCheck() {

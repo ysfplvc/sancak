@@ -93,7 +93,7 @@ const BARD_WHEN = {
   1: q => q.step >= 1 || q.skip,
   // 1.74.0: 2 (ilk yerleşke), 3 (ilk karşılaşma), 6 (ilk gezinti), 4 (ilk demirci), 5 (ilk kuşatma), 7 (ilk lord, kral ya da casus) eylemden hemen önce bardNow ile açılır
   5: () => ownSeat(),
-  8: q => q.step >= 16 || !!worldState.realm
+  8: q => q.step >= 16 || realmReal()
 };
 let bardT = 6;
 function bardNow(id) { // eylemin hemen öncesinde; misafir ev sahibinden ister
@@ -145,12 +145,12 @@ function stTick() {
       q.spy = 1; wnews('🕵️ Casusun Arion\'dan döndü: Dük Palas\'ın mührünü taşıyan ikinci mektup elinde. Şimdi Dük Niketas\'ı bul.', 1);
     }
   }
-  else if (q.step === 13 && W.realm) q.step = 14; // kendi tacını önce giyen oyuncu yemini ve sefer çağrısını atlar
+  else if (q.step === 13 && realmReal()) q.step = 14; // kendi tacını önce giyen oyuncu yemini ve sefer çağrısını atlar
   else if (q.step === 14 && ownSeat()) stReady(15);
-  else if (q.step === 15 && W.realm) q.step = 16;
+  else if (q.step === 15 && realmReal()) q.step = 16;
   else if (q.step === 15 && q.called && gameState === 'world') stReady(16);
-  else if (q.step === 16 && W.realm) stReady(17);
-  else if (q.step === 17 && realmLords().length) { const L = realmLords().slice(-1)[0]; stReady(18, { lid: L.id, nm: mode === 'solo' ? L.n : stFriend() }); }
+  else if (q.step === 16 && realmReal()) stReady(17);
+  else if (q.step === 17 && realmReal() && realmLords().length) { const L = realmLords().slice(-1)[0]; stReady(18, { lid: L.id, nm: mode === 'solo' ? L.n : stFriend() }); }
 }
 // Kayıbalık düşman eline geçerse ya da kapıları sana kapanırsa 2, 4 ve 6. adımlar başka bir şehirde de sürer
 const stShut = () => { const k = SETTLEMENTS.find(s => s.id === 0); return !k.bs && stSlots().every(s => !(PL(s).captive > 0) && !canEnter(s, k)); };

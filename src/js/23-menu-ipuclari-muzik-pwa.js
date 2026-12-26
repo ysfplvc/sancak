@@ -163,7 +163,7 @@ function kgHtml() { // { me: kendi satırın, k: { krallık: satırı } }
 }
 function renderKingdoms() { const O = kgHtml(); $('kingBody').innerHTML = AI_KS.map(k => O.k[k]).join(''); }
 function renderRealm() {
-  const W = worldState, ms = mySlot(), ps = PL(ms), O = kgHtml(); let h = O.me;
+  const W = worldState, ms = mySlot(), ps = PL(ms), O = kgHtml(); let h = tkHtml(ms) + O.me;
   h += dvnHtml(ms); // 1.99.0: divan ve topraksız lordlar
   if (W.realm) h += lawHtml(ms);
   else {
@@ -209,7 +209,8 @@ function renderDip() {
       + `<div style="font-size:12px;margin-top:4px">🗡️ Kazanılan meydan savaşı ${w.won} · kaybedilen ${w.lost} · 🏰 alınan yer puanı ${w.tk} · kaybedilen ${w.ls} · 🔥 yağmalanan köyümüz ${w.rr}</div></div>`;
     const o = (W.offer || [])[k];
     if (canDip && o) h += `<div class="troop-row" style="display:block;border-left:4px solid var(--sari);margin-top:6px"><div style="font-size:13px">✉️ Elçileri bekliyor: ${o.g ? `<b>${o.g}🪙</b> haraç ödeyip` : 'savaştan yoruldular,'} barış istiyorlar (${Math.ceil(o.t)} sn).</div><button class="btn xs" style="margin-top:4px" data-dipa="offer">✔ Teklifi kabul et</button></div>`;
-    if (canDip) {
+    if (tkOn(k)) h += dLine('👑 Taht davası sürerken barış konuşulmaz.');
+    else if (canDip) {
       h += '<div style="font-family:var(--hf);font-weight:800;margin-top:8px">🕊️ BARIŞ ŞARTLARI</div><div style="display:flex;flex-direction:column;gap:5px;margin-top:4px">';
       for (const t of peaceTerms(k)) h += `<button class="btn xs" style="text-align:left;${t.ok ? '' : 'opacity:.78'}" data-dipa="peace" data-dipx="${t.id}">${t.txt} · ${t.ok ? '<span style="color:var(--green)">kabul ederler</span>' : '<span style="color:var(--kir)">reddederler</span>'}</button>`;
       h += '</div>';

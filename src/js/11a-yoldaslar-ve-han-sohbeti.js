@@ -65,7 +65,7 @@ function cmpOrder(u, commander) {
 }
 const npcDef = i => { const d = NPC_DEFS[i]; return d && { i, n: d[0], pr: d[1], lv: d[2], g: d[3], hi: d[4], bio: d[5], join: d[6], P: i === STORY_CMP ? CMP_SAV : CMP_PROF[d[1]] }; };
 const cmpList = slot => cmpAll(slot).filter(c => !c.u && !c.s); // 1.96.0: subaşı olan (c.s) da · yanında olanlar; 1.83.0: kendi birliğini yöneten (c.u) burada sayılmaz
-const cmpCnt = slot => cmpAll(slot).filter(c => c.i !== STORY_CMP).length;
+const cmpCnt = slot => cmpAll(slot).filter(c => c.i !== STORY_CMP && !isTk(c.i)).length; // 2.1.0: taht iddiacısı (12t) sınıra girmez
 const cmpHiredBy = i => [0, 1].find(sl => cmpAll(sl).some(c => c.i === i));
 // meslekteki en usta yoldaşın etkisi (aynı meslekten ikinci yoldaş etkiyi büyütmez)
 function cmpB(slot, pr) {
@@ -73,7 +73,7 @@ function cmpB(slot, pr) {
   let v = 0; for (const c of cmpList(slot)) { const d = npcDef(c.i); if (d && d.pr === pr) v = Math.max(v, CMP_PROF[pr].v[d.lv - 1] * (cmpHos(c) ? HOS_MUL : 1)); } // 1.98.0: hoşnut yoldaş işini daha iyi yapar
   return v;
 }
-const cmpWage = slot => cmpList(slot).reduce((a, c) => { const d = npcDef(c.i); return a + (d && c.i !== STORY_CMP ? CMP_WAGE[d.lv] : 0); }, 0);
+const cmpWage = slot => cmpList(slot).reduce((a, c) => { const d = npcDef(c.i); return a + (d && c.i !== STORY_CMP && !isTk(c.i) ? CMP_WAGE[d.lv] : 0); }, 0);
 const cmpHireCost = (slot, d) => Math.round(CMP_HIRE[d.lv] * (1 - 0.03 * PL(slot).tr.tic));
 const cmpEffTxt = d => d.P.d(Math.round(d.P.v[d.lv - 1] * 100));
 // Han listesi (şehir ve kaleler, sırası sabit) ve NPC'nin şu anki hanı
@@ -84,12 +84,13 @@ function npcTavernOf(i, day = worldState.day || 0) {
   return T[(h >>> 0) % T.length];
 }
 // bu handa oturan (kimsenin yanında olmayan) NPC'ler
-const npcsAt = sid => NPC_DEFS.map((_, i) => i).filter(i => i !== STORY_CMP && cmpHiredBy(i) === undefined && !cmpIsLord(i) && npcTavernOf(i) === sid);
+const npcsAt = sid => NPC_DEFS.map((_, i) => i).filter(i => i !== STORY_CMP && !isTk(i) && cmpHiredBy(i) === undefined && !cmpIsLord(i) && npcTavernOf(i) === sid);
 // hancının söylentisi: başka hanlardaki iki NPC
 function npcRumor(sid) {
-  const free = NPC_DEFS.map((_, i) => i).filter(i => i !== STORY_CMP && cmpHiredBy(i) === undefined && !cmpIsLord(i) && npcTavernOf(i) !== sid);
+  const free = NPC_DEFS.map((_, i) => i).filter(i => i !== STORY_CMP && !isTk(i) && cmpHiredBy(i) === undefined && !cmpIsLord(i) && npcTavernOf(i) !== sid);
   const r = rng(sid * 131 + Math.floor((worldState.day || 0) / 10)), out = [];
   for (let k = 0; k < 2 && free.length; k++) { const i = free.splice(Math.floor(r() * free.length), 1)[0], d = npcDef(i), s = SETTLEMENTS.find(x => x.id === npcTavernOf(i)); if (s) out.push(`${d.P.ic} ${d.n} (${d.P.n.toLocaleLowerCase('tr-TR')}) ${s.name} hanında görülmüş.`); }
+  const T = AI_KS.filter(k => { const q = tkSeat(k); return q && q.id !== sid; }), k = T[Math.floor(r() * T.length)]; if (k) out.push(`👑 ${TK[k].n}, ${tkSeat(k).name} sarayında yaşıyormuş. ${KINGDOMS[k].n} tahtının kendi hakkı olduğunu söylüyormuş.`); // 2.1.0
   return out;
 }
 // Ev sahibinde uygulanır (venueAct'ten): kirala / yollarını ayır
@@ -104,7 +105,7 @@ function cmpAct(slot, act, arg, say, pay, s) {
     ps.cmp.push({ i, d: worldState.day || 0 });
     say(`${d.P.ic} ${d.n} sancağına katıldı!`);
     wnews(`${d.P.ic} ${d.n} (${d.P.n}), ${names[slot]} komutanın yanına katıldı.`);
-  } else if (act === 'fire' && i !== STORY_CMP) {
+  } else if (act === 'fire' && i !== STORY_CMP && !isTk(i)) {
     const k = ps.cmp.findIndex(c => c.i === i); if (k < 0) return; if (ps.cmp[k].u) return say(`${d.n} birliğinin başında. Önce birliğini dağıt.`); if (ps.cmp[k].s) return say(`${d.n} subaşı olarak çalışıyor. Önce onu görevden al.`);
     ps.cmp.splice(k, 1); const g = cmpReturnGear(slot, i); say(`👋 ${d.n} yanından ayrıldı.${g ? ` Verdiğin ${g} eşya çantana döndü.` : ''}`);
   }
@@ -129,7 +130,7 @@ let npcOpenI = -1, npcPage = 'hi';
 // Tek bir küçük çizici vardır; tuval hangi pencere açıksa onun kutusuna taşınır. spec: { k: önbellek adı, t: birlik türü, kc: krallık rengi, team, seed }
 let npR = null, npScene = null, npCam = null, npModel = null, npFor = '', npRaf = 0, npLast = 0, npBox = null;
 const lordSpec = L => L.npc !== undefined ? cmpSpec(L.npc) : ({ k: 'L' + L.id + '_' + L.k, t: L.id === KARA_BEY ? 'cav4' : 'cav3', kc: L.k > 0 ? L.k : 0, team: L.k > 0 ? 1 : 0, seed: L.id * 5 + 1, mrc: L.k < 0 ? 1 : 0 }); // 1.81.0: bağımsız lord koyu deri giyer
-const kingSpec = k => ({ k: 'K' + k, t: 'cav3', kc: k, team: 1, seed: k * 11, crown: 1 }); // yüzü görünsün diye açık miğfer + altın taç
+const kingSpec = k => tkCr(k) ? { ...tkSpec(k), k: 'KT' + k, crown: 1 } : ({ k: 'K' + k, t: 'cav3', kc: k, team: 1, seed: k * 11, crown: 1 }); // yüzü görünsün diye açık miğfer + altın taç
 // 1.81.0: portrede kollar gövdenin yanında, dirsekler hafif bükük durur (yeni dar gövdede eski açı kolları gövdenin içine sokuyordu)
 function kolSarkit(v) {
   if (!v.armR || !v.armL) return;
@@ -193,6 +194,7 @@ function talkPortrait(boxId, spec) {
 }
 const npcPortrait = i => talkPortrait('npcPic', cmpOwner(i) !== undefined ? cmpSpec(i) : { k: 'n' + i, t: 'civn' + i, seed: i * 7 + 3 });
 function npcTalk(i) {
+  if (isTk(i)) return openTalk('T', tkK(i)); // 2.1.0: taht iddiacısı
   if (!cmpAll(mySlot()).some(c => c.i === i)) venueDo('tani', String(i)); // 1.95.0: tanışma
   let m = $('npcModal');
   if (!m) {

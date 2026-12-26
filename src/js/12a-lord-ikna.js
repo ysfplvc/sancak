@@ -17,8 +17,8 @@ function lordLand(L) {
 // lord kralına küs mü: toprağı yok ya da krallığı senin krallığından belirgin zayıf
 // 1.91.0: hiç toprağı yok, hakkı yendiği için kralına küsmüş
 const lordSulky = L => L.k > 0 && (!estOf(L).length || lordKr(L) <= SULK_KR) || L.k > 0 && kingdomPower(L.k) < realmPower() * 0.8;
-const winNeed = (slot, L) => L.k < 0 ? (L.ex === 0 ? 20 : 5) - Math.round(cmpB(slot, 'soylu') * 25) : (lordSulky(L) ? 30 : lordLand(L) ? 50 : 40) - (L.k > 0 && lordKr(L) <= -50 ? 10 : 0) - Math.round(cmpB(slot, 'soylu') * 50) + perNeed(slot, L); // 1.55.0: kişilik
-const winCost = (L, land) => { const h = land && lordLand(L), c = WIN_COST[L.k < 0 ? 'free' : !land ? 'solo' : h && h.type === 'city' ? 'city' : 'castle']; return [Math.round(c[0] * perCostMul(L) / 10) * 10, c[1]]; };
+const winNeed = (slot, L) => L.k < 0 ? (L.ex === 0 ? 20 : 5) - Math.round(cmpB(slot, 'soylu') * 25) : (lordSulky(L) ? 30 : lordLand(L) ? 50 : 40) - (L.k > 0 && lordKr(L) <= -50 ? 10 : 0) - Math.round(cmpB(slot, 'soylu') * 50) + perNeed(slot, L) - (tkOn(L.k) ? 20 : 0); // 2.1.0: taht davası sürerken kolay ikna olur · 1.55.0: kişilik
+const winCost = (L, land) => { const h = land && lordLand(L), c = WIN_COST[L.k < 0 ? 'free' : !land ? 'solo' : h && h.type === 'city' ? 'city' : 'castle']; const m = tkOn(L.k) ? 0.5 : 1; return [Math.round(c[0] * perCostMul(L) * m / 10) * 10, Math.round(c[1] * m)]; };
 function winErr(slot, L, land) {
   const ps = PL(slot);
   if (!worldState.realm) return 'Önce kendi krallığını kurmalısın.';
@@ -64,7 +64,7 @@ function lordWin(slot, L, land, say) {
     warTrust(old, false); W.kw[old] = 1; if (W.truce) W.truce[old] = 0; W.wars[old] = 0; warRec(old).g = 'def';
     wnews(`📯 ${KINGDOMS[old].n}, ${h.name} kaybını kabul etmedi ve ${KINGDOMS[0].n} krallığına savaş açtı!`, 1);
   }
-  if (old > 0) spawnRepl(old);
+  if (old > 0 && !tkRb(old, L)) spawnRepl(old); // 2.1.0: davada yerine yeni lord atanmaz
   if (h) checkVictory();
   lastRenderedSettleKey = '';
   say(`${L.n}: "${h ? `${h.name} artık senin sancağının altında.` : 'Kılıcım artık senin krallığına hizmet edecek.'} Beni pişman etme, hükümdarım."`);

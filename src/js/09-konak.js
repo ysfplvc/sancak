@@ -285,7 +285,7 @@ function stepDiplomacy(dt) {
     if (W.offer[k]) { W.offer[k].t -= dt; if (W.offer[k].t <= 0) W.offer[k] = 0; }
     // Yenilen krallık elçi gönderir (en çok 90 sn'de bir değerlendirir)
     w.oc = (w.oc || 0) + dt;
-    if (w.oc > 90 && !W.offer[k]) {
+    if (w.oc > 90 && !W.offer[k] && !tkOn(k)) {
       w.oc = 0;
       const sc = warScore(k);
       if ((sc >= 45 && Math.random() < 0.5) || ((w.y || 0) >= WORN && sc > -30 && Math.random() < 0.4)) { // 1.94.0: çok yorulan da ister
@@ -330,7 +330,7 @@ function resetWorldCampaign() {
   }
   { const v = SETTLEMENTS.find(x => x.id === 7); v.raid = 60; v.stock = 0; v.pool = []; } // 1.74.0: Yeşilova yandı
   linkVillages();
-  updateCastleColors();
+  updateCastleColors(); worldState.tk = null; // 2.1.0: yeni seferde eski krallar yerinde
 
   // 1.68.0: hikâye iki gençle başlar; ilk askerler handaki yaralılar ve köylerdeki gönüllülerdir
   const r0 = createEmptyRoster();

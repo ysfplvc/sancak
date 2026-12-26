@@ -32,16 +32,16 @@ function salVenue(city) {
 const salS = slot => { const p = worldState.parties[slot]; return p && p.inS ? setlOf(p.inS - 1) : setlOf((worldState.activeEncounter || {}).targetId); };
 const salHas = slot => gameState === 'battle' && !!siegeState.walk && (mode === 'client' ? slot === mySlot() && salIn(myUnitNow()) : units.some(u => u.player === slot && !u.dead && salIn(u)));
 const SAL_NO = /^(attack|march|tribute|threat|@don)$/; // salonda kılıç çekilmez, ordu işi konuşulmaz
-const salTalkOk = (slot, kd, a) => (kd === 'K' || kd === 'L' || kd === 'E') && !SAL_NO.test(a) && salHas(slot);
+const salTalkOk = (slot, kd, a) => (kd === 'K' || kd === 'L' || kd === 'E' || kd === 'T') && !SAL_NO.test(a) && salHas(slot);
 const salSeatOk = (slot, k) => k < SAL_TAHT || (s => !!s && ownPlace(slot, s))(salS(slot)); // tahta yalnız yerin sahibi oturur
 
 // ---- Divan burada toplanır ----
-const salDvnK = s => !s || !isSeat(s) ? -1 : s.owner > 0 ? kingSeat(s.owner) === s ? s.owner : -1 : worldState.realm ? 0 : -1; // -1: burada divan olmaz
+const salDvnK = s => !s || !isSeat(s) ? -1 : s.owner > 0 ? kingSeat(s.owner) === s ? s.owner : -1 : realmReal() ? 0 : -1; // -1: burada divan olmaz
 const salDvn = s => { const k = salDvnK(s), S = k >= 0 && worldState.dvn && worldState.dvn.s ? worldState.dvn.s[k] : 0; return S && S.ph !== 'son' ? S : 0; };
 const dvnHere = (slot, k) => salHas(slot) && salDvnK(salS(slot)) === k; // oyunu salonda kullanan bir oy fazla sayılır
 
 // ---- Salondakiler ----
-// Yer değiştirmez liste: { sk: kişi, key: birim türü, p: [x, z, yön], sit: oturduğu yer + 1, iw: gezen }. key: krl<krallık>, lrd<lord>, vkl<lord> (vekil), slk (kâhya)
+// Yer değiştirmez liste: { sk: kişi, key: birim türü, p: [x, z, yön], sit: oturduğu yer + 1, iw: gezen }. key: krl<krallık>, lrd<lord>, vkl<lord> (vekil), idd<krallık> (taht iddiacısı), slk (kâhya)
 function salWho(s) {
   const W = worldState, out = [], F = zyAt(s), feast = F && F.ph === 'var', S = salDvn(s), bos = SAL_ORD.slice(), r = rng(s.id * 13 + (W.day || 0) * 7 + 3);
   const at = (sk, key, x, z, yaw, o = {}) => out.push({ sk, key, p: [x, z, yaw], ...o });
@@ -50,6 +50,7 @@ function salWho(s) {
   const k = kingAt(s), B = k ? null : plcLord(s), here = W.lords.filter(L => L.inS === s.id + 1 && !L.dead && !L.pr && !L.cu && !isNemesis(L)).sort((a, b) => a.id - b.id);
   if (k) otur('krl' + k, 'krl' + k, SAL_TAHT);
   else if (B && here.includes(B)) { otur('lrd' + B.id, 'lrd' + B.id, SAL_TAHT); here.splice(here.indexOf(B), 1); }
+  for (const q of tksAt(s)) otur('idd' + q, 'idd' + q); // 2.1.0: taht iddiacısı tahta yakın masada oturur
   if (S) { // divan: krallığın lordları iki sıra durur; uzaktaki lordun yerine vekili gelir
     const L = dvnLords(S.k).filter(q => q !== B || !here.includes(q)).sort((a, b) => dvnW(b) - dvnW(a) || a.id - b.id).filter(q => !out.some(o => o.sk === 'lrd' + q.id)).slice(0, 10);
     L.forEach((q, i) => { const sg = i % 2 ? 1 : -1, z = -5.65 + Math.floor(i / 2) * 0.7, in_ = here.includes(q); if (in_) here.splice(here.indexOf(q), 1); at((in_ ? 'lrd' : 'vkl') + q.id, (in_ ? 'lrd' : 'vkl') + q.id, sg * 2.2, z, -sg * Math.PI / 2); });
@@ -76,6 +77,7 @@ const salLordOf = k => k.startsWith('lrd') || k.startsWith('vkl') ? lordById(+k.
 function salSpec(u) { // makeSoldier'a verilecek görünüş; başka birimde null
   const k = u.troopKey || '';
   if (k.startsWith('krl')) return kingSpec(+k.slice(3));
+  if (k.startsWith('idd')) return tkSpec(+k.slice(3));
   if (k === 'slk') return { t: 'civ', seed: 17 };
   const L = salLordOf(k); return !L ? null : k.startsWith('vkl') ? { t: 'civ', seed: L.id * 3 + 1 } : lordSpec(L);
 }
@@ -85,7 +87,7 @@ function salSoldier(sp) {
   AS.kara = 0; const v = r.userData; if (sp.t !== 'civ') { v.sal = 1; v.hasSh = false; } // kılıç belde, kalkan kapıda
   if (sp.crown) tacTak(v); return r;
 }
-const salTag = u => { const k = u.troopKey || '', L = salLordOf(k); return k === 'slk' ? '🗝️ Kâhya' : k.startsWith('krl') ? `👑 ${(KINGS[+k.slice(3)] || {}).n || ''}` : L ? k.startsWith('vkl') ? `${L.n} vekili` : `🛡️ ${L.n}` : ''; };
+const salTag = u => { const k = u.troopKey || '', L = salLordOf(k); return k === 'slk' ? '🗝️ Kâhya' : k.startsWith('idd') ? `👑 ${TK[+k.slice(3)].n}` : k.startsWith('krl') ? `👑 ${(KINGS[+k.slice(3)] || {}).n || ''}` : L ? k.startsWith('vkl') ? `${L.n} vekili` : `🛡️ ${L.n}` : ''; };
 const salTagOn = u => { const k = u.troopKey || '', m = myUnitNow(); return k.startsWith('krl') || !!m && Math.hypot(u.x - m.x, u.z - m.z) < (k.startsWith('vkl') ? 2.35 : 6); };
 const salMug = u => { const F = zyAt(salS(mySlot())), [, z] = innLoc(u); return !!F && F.ph === 'var' && z > -6.4; }; // kupalar yalnız ziyafette, masada
 
@@ -93,6 +95,7 @@ const salMug = u => { const F = zyAt(salS(mySlot())), [, z] = innLoc(u); return 
 function salTalkC(k) {
   if (k === 'slk') return { k, lab: '💬 Kâhya ile konuş', r: 2.1 };
   if (k.startsWith('krl')) { const i = +k.slice(3); return KINGS[i] ? { k: 'krl', i, lab: `👑 ${KINGS[i].n} ile görüş`, r: 3.8 } : null; }
+  if (k.startsWith('idd')) { const i = +k.slice(3); return { k: 'idd', i, r: 2.6, lab: `💬 ${TK[i].n} ile konuş` }; }
   const L = k.startsWith('lrd') ? salLordOf(k) : null; return L ? { k: 'lrd', i: L.id, lab: `💬 ${L.n} ile konuş` } : null;
 }
 function salDvnC(u, x, z) { // lordların arasında (kral oyuncu tahttan da) divan açılır
@@ -100,7 +103,7 @@ function salDvnC(u, x, z) { // lordların arasında (kral oyuncu tahttan da) div
   const th = Math.hypot(x, z + 8.62) < 0.4; return { k: 'dvn', i: S.k, dx: -x, dz: th ? 0 : -4.2 - z, r: 2, lab: dvnKing(S.k) === ms ? '🏛️ Divanı başlat' : '🏛️ Divana katıl' };
 }
 function salDo(c) {
-  if (c.k === 'krl') openTalk('K', c.i); else if (c.k === 'lrd') openTalk('L', c.i); else if (c.k === 'slk') openVenue('kahya'); else if (c.k === 'dvn') openDivan(c.i); else return false;
+  if (c.k === 'krl') openTalk('K', c.i); else if (c.k === 'lrd') openTalk('L', c.i); else if (c.k === 'idd') openTalk('T', c.i); else if (c.k === 'slk') openVenue('kahya'); else if (c.k === 'dvn') openDivan(c.i); else return false;
   return true;
 }
 function salHint() {

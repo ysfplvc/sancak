@@ -21,7 +21,7 @@ function cmpEq(i, slot = cmpOwner(i)) { // üstündekiler: verilen eşya varsa o
   return o;
 }
 const cmpLook = i => { const e = cmpEq(i); return { w: e.w, k: e.k, a: e.a, b: e.b, wk: 'w1', npc: i }; };
-const cmpSeed = i => i * 7 + 3; // yüzü handaki yüzüyle aynı kalsın
+const cmpSeed = i => isTk(i) ? [9003, 9026, 9000, 9022, 9002][i - TK0] : i * 7 + 3; // yüzü handaki yüzüyle aynı kalsın
 // Savaş değerleri: kişinin kendi gücü (ustalık, meslek) + üstündekiler. foot: kuşatma (at yok)
 const CMP_FIT = { asker: [1.3, 1.15], soylu: [1.1, 1.05] };
 function cmpStats(i, foot, e = cmpEq(i)) { // e: denenen teçhizat (1.85.0: takmadan önce karşılaştırma)
