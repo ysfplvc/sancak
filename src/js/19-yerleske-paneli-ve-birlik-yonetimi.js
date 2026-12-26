@@ -133,11 +133,14 @@ function beginSiege(slot, s, j, meth = '') {
   if (!L && !(b && b.o === slot && b.m === meth && b.t >= BUILD_T[meth])) { startBuild(slot, s, meth); return; }
   const joined = b ? b.j.slice() : [];
   s.bld = null;
-  if (L) shrinkRoster(s.gar, clamp(L.power / (L.power + garPow(s)) * 0.6, 0.15, 0.6)); // lordun ordusu surları zayıflatmış
+  const cm = L && L.sfr ? campMates(L) : []; // 1.94.0: kral seferindeki lordlar hücuma birlikte girer
+  if (cm.length > 1) shrinkRoster(s.gar, 0.2);
+  else if (L) shrinkRoster(s.gar, clamp(L.power / (L.power + garPow(s)) * 0.6, 0.15, 0.6)); // lordun ordusu surları zayıflatmış
   // Kuşatmaya katılan (ya da 20 birim yakındaki) ortak hücumda birlikte savaşır
   const allyJoined = mode !== 'solo' && PL(1 - slot).captive <= 0 && (joined.includes(1 - slot) || coDist() <= CO_NEAR);
   for (const sl of allyJoined ? [0, 1] : [slot]) if (worldState.parties[sl].stv === s.id + 1) worldState.parties[sl].stv = 0;
-  const allyLords = callAllyLords(s.x, s.z, slot, s.owner);
+  const allyLords = callAllyLords(s.x, s.z, slot, s.owner).concat(cm.length > 1 ? cm.slice(0, 4) : []);
+  if (cm.length) for (const sl of allyJoined ? [0, 1] : [slot]) { const C = campOf(L); if (C) C.ok[sl] = 1; }
   beginCombatEncounter('siege', s, allyJoined, { meth, allyLords, lead: slot });
   if (L) {
     worldState.activeEncounter.joinLord = L.id;
@@ -402,6 +405,8 @@ function updateSettlementPanel(s) {
     if (!B) addAct('👑 Köyü bir lorda ver', 0, !!vilGiveErr(ms, s), () => gwOpen({ m: 'bey', s }), 'btn sm');
     else if (B.npc !== undefined) addAct(`🔁 Köyü ${B.n} elinden al`, 0, !!ps.sworn, () => onay(`${yerAd(s)} yeniden senin olacak; geliri sana gelecek. Emin misin?`, () => sendSettleAction(s.id, 'vtake'), { y: 'Geri al' }), 'btn sm');
   }
+  // 1.94.0: köy yağması (düşman köyünde ya da bilerek savaş çıkarmak için)
+  if (!seat && s.owner !== 0 && !s.fief && s.id !== 7 && tenSide(ms) !== s.owner && nearEntrance(worldState.parties[ms], s) && !(s.raid > 0)) addAct('🔥 Köyü yağmala', 0, !!yagErr(ms, s), () => onay(yagAsk(s), () => sendSettleAction(s.id, 'yagma'), { t: '🔥 Köyü yağmala', y: 'Yağmala', d: 1 }), 'btn danger sm');
   // 1.34: gezinti — 1.38.1: girilebilen her kale ve şehirde
   if (seat && canEnter(ms, s)) addAct(s.type === 'city' ? '🚶 Şehri gez' : '🚶 Kaleyi gez', 0, false, () => sendSettleAction(s.id, 'walk'), 'btn primary sm');
   // 0.9: kendi kalende (Sancak ya da tımar) garnizonu yönet
@@ -606,6 +611,7 @@ function handleSettlementAction(slot, settleId, action) {
     lastRenderedSettleKey = '';
     return;
   }
+  if (action === 'yagma') { if (nearEntrance(party, s) || party.inS === s.id + 1) doYagma(slot, s, notify); return; } // 1.94.0
   if (action === 'tok' || action === 'tno') { const e = answerTask(slot, action === 'tok'); if (e) notify(e); lastRenderedSettleKey = ''; return; }
   if (action === 'task_drop') {
     if (ps.task) { taskRel(slot, ps.task, -5); ps.task = null; notify('Görev bırakıldı.'); }

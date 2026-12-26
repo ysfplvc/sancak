@@ -89,6 +89,7 @@ function startWorldEvent(force) {
 }
 // ulak penceresi (renderTalk'tan): seçim soran olaylar
 function evTalkView(ms, o) {
+  if (o.ty === 'sef' || o.ty === 'sefk' || o.ty === 'ozur') return sefTalkView(ms, o); // 1.94.0
   const ps = PL(ms), btn = [], YOK = { no: '“Hazinende o kadar altın yok, efendim.”' };
   let text = '', title = '📜 Ulak', role = EV_NAMES[o.ty] || 'Haber';
   if (o.ty === 'kit') {
@@ -113,6 +114,7 @@ function evTalkView(ms, o) {
 function talkEvent(slot, id, a, say) {
   const ps = PL(slot), o = (ps.evQ || []).find(x => x.id === id); if (!o) return;
   ps.evQ = ps.evQ.filter(x => x !== o);
+  if (o.ty === 'sef' || o.ty === 'sefk' || o.ty === 'ozur') return sefTalk(slot, o, a, say); // 1.94.0
   if (a === 'no') return say('Ulak eğilip ayrıldı.');
   if (o.ty === 'kit' && a === 'yes') {
     const c = priceOf(slot, 200); if (ps.gold < c) return say('Hazinede yeterli altın yok.');

@@ -306,7 +306,7 @@ function callCost(slot, L) { const p = worldState.parties[slot]; return Math.rou
 function callableLords(slot) {
   const k = armyK(slot), p = worldState.parties[slot];
   if (k < 0) return [];
-  return worldState.lords.filter(L => !L.dead && L.k === k && !L.cu && !isNemesis(L) && !inAnyArmy(L.id) && L.st !== 'siege' && L.st !== 'raid' && Math.hypot(L.x - p.x, L.z - p.z) < 630)
+  return worldState.lords.filter(L => !L.dead && L.k === k && !L.cu && !isNemesis(L) && !inAnyArmy(L.id) && !L.sfr && L.st !== 'siege' && L.st !== 'raid' && Math.hypot(L.x - p.x, L.z - p.z) < 630)
     .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
 }
 const COH_COST = 10, COH_GAIN = 25;
@@ -443,7 +443,7 @@ let worldState = {
 // 1.37: 6 x 6 savaş tablosu — başlangıçta Kayra↔Safarid, Safarid↔Arion, Severia↔Arion ve Valen↔Kayra savaşta
 function initWarMatrix() {
   const w = Array.from({ length: K_MAX + 1 }, () => kArr());
-  for (const [a, b] of [[1, 2], [2, 3], [4, 5], [3, 5]]) w[a][b] = w[b][a] = 1;
+  for (const [a, b] of [[1, 2], [4, 5]]) w[a][b] = w[b][a] = 1;
   return w;
 }
 // 1.37: eski kayıtlarda (3 krallık) eksik dizileri güvenli varsayılanlarla tamamla
@@ -491,7 +491,7 @@ function warTrust(k, broke) {
 function callAllyLords(x, z, slot = 0, excludeK = 0) {
   const W = worldState;
   if (!W.realm || !W.ally) return [];
-  const cand = W.lords.filter(L => !L.dead && L.k > 0 && L.k !== excludeK && hasAlly(L.k) && !L.army && L.st !== 'siege' && L.st !== 'raid' && Math.hypot(L.x - x, L.z - z) <= 300)
+  const cand = W.lords.filter(L => !L.dead && L.k > 0 && L.k !== excludeK && hasAlly(L.k) && !L.army && !L.sfr && L.st !== 'siege' && L.st !== 'raid' && Math.hypot(L.x - x, L.z - z) <= 300)
     .sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
   const joined = [], declined = [];
   for (const L of cand) {
@@ -673,6 +673,7 @@ function linkVillages() {
   for (const v of SETTLEMENTS) {
     if (v.type !== 'village') continue;
     const par = vilSeat(v);
+    if (v.ced) { if (par && par.owner === v.ced.p && kingdomSeats(v.ced.k).length) { v.owner = v.ced.k; continue; } v.ced = 0; } // 1.94.0: barışta verilen köy, bağlı olduğu kale el değiştirene dek yeni sahibinde kalır
     if (par && v.owner !== par.owner) { v.owner = par.owner; if (v.bey !== undefined) v.bey = -1; } // 1.91.0: yeni kral köyün lordunu yeniden seçer
   }
 }
@@ -690,7 +691,9 @@ function setOwner(s, owner) {
   const wv = s.type === 'city' ? 30 : s.type === 'castle' ? 20 : 4;
   if (owner === 0 && prev > 0) warNote(prev, 'tk', wv);
   if (prev === 0 && owner > 0) warNote(owner, 'ls', wv);
-  s.owner = owner;
+  s.owner = owner; s.ced = 0;
+  if (prev > 0 && owner !== prev) warWear(prev, owner, s.type === 'city' ? 22 : 15); // 1.94.0: savaş yorgunluğu
+  if (owner > 0 && prev > 0) warWear(owner, prev, -6);
   if (worldState.cb) delete worldState.cb[s.id];
   s.gar = {}; s.gtx = {}; s.bey = -1; // 1.81.0: ele geçirilen yer boş gelir; garnizonu alan kurar
   s.bs = 0; s.bld = null; // 1.45: el değiştiren yerde kuşatma biter
@@ -724,6 +727,7 @@ function warNote(k, f, n = 1) { const w = warRec(k); if (w) w[f] += n; }
 function warScore(k) {
   const w = warRec(k); if (!w) return 0;
   let v = w.won * (w.g === 'brk' ? 12 : 7) - w.lost * 7 + w.tk - w.ls - w.rr * 3;
+  v += (w.y || 0) * 0.15; // 1.94.0: yorulan düşman geri adım atar
   if (w.g === 'land' && w.tg) { const t = SETTLEMENTS.find(x => x.id === w.tg); if (t && t.owner === 0) v += 25; }
   const r = realmPower() / Math.max(1, kingdomPower(k));
   v += clamp((r - 1) * 18, -25, 25);
@@ -735,7 +739,7 @@ function peaceTerms(k) {
   const sc = warScore(k), w = warRec(k), age = warAge(k), out = [];
   if (!w) return out;
   const p = KINGS[k] && KINGS[k].p;
-  const thr = p === 'savasci' ? 15 : p === 'tuccar' ? -10 : 0; // 1.38.7: kişilik barış eşiklerini kaydırır
+  const thr = (p === 'savasci' ? 15 : p === 'tuccar' ? -10 : 0) - ((w.y || 0) >= WORN ? 30 : (w.y || 0) >= TIRED ? 15 : 0); // 1.38.7: kişilik barış eşiklerini kaydırır
   const tg = w.g === 'land' && w.tg ? SETTLEMENTS.find(x => x.id === w.tg) : null;
   if (tg && tg.owner === k && sc >= 55 + thr) out.push({ id: 'cede', txt: `🏰 Zafer barışı: ${tg.name} bize bırakılır`, ok: true });
   const pay = Math.round((sc - 15) * (w.g === 'gold' ? 14 : 8) / 50) * 50;

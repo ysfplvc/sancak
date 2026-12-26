@@ -24,7 +24,7 @@ function winErr(slot, L, land) {
   if (!worldState.realm) return 'Önce kendi krallığını kurmalısın.';
   if (ps.sworn) return 'Bir krala yeminlisin; önce yemininden dön.';
   if (!L || L.dead || L.k === 0 || L.id === KARA_BEY) return 'Bu lord ikna edilemez.';
-  if (L.army || L.st === 'siege' || L.st === 'march' || L.st === 'raid') return 'Lord şu an seferde; sonra konuşun.';
+  if (L.army || L.sfr || L.st === 'siege' || L.st === 'march' || L.st === 'raid') return 'Lord şu an seferde; sonra konuşun.';
   const need = winNeed(slot, L);
   if (lrel(slot, L.id) < need) return `İlişki en az +${need} olmalı.`;
   if (land && !lordLand(L)) return 'Bu lordun kendi toprağı yok.';

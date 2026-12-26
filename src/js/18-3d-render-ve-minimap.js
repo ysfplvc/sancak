@@ -774,7 +774,7 @@ function renderWorldMap(elapsed) {
     pawn.rotation.y = L.yaw || 0;
     if (!near(L.x, L.z)) continue;
     const hostile = hostileLord(L, ms);
-    const st = L.st === 'chase' ? (hostile ? '<span style="color:var(--kir)">⚔️ Kovalıyor</span>' : '⚔️ Takipte') : (LST[L.st] || '');
+    const st = L.st === 'chase' ? (hostile ? '<span style="color:var(--kir)">⚔️ Kovalıyor</span>' : '⚔️ Takipte') : (L.st === 'army' && campOf(L) ? '🚩 Kral seferinde' : LST[L.st] || '');
     const cnt = L.count !== undefined ? L.count : partyCount(L);
     seen.add(k + 'L');
     if (L.cu) { projectWorldLabel(k + 'L', L.x, y + 4.2, L.z, `<b class="wn">${npcDef(L.npc).P.ic} ${L.n}</b> <span class="wi">👥 ${cnt} ⚡ ${L.power}</span>${mode === 'solo' && L.co === 'with' ? '' : `<br><small>${mode === 'solo' ? '' : names[L.cu - 1] + ' yoldaşı · '}${CU_ORD[L.co] ? CU_ORD[L.co][0] + ' ' + CU_ORD[L.co][2] : ''}</small>`}`, L.cu === 2 ? allyCol : KINGDOMS[0].c); continue; } // 1.83.0

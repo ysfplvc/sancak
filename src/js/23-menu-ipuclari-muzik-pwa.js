@@ -135,12 +135,10 @@ function kgHtml() { // { me: kendi satırın, k: { krallık: satırı } }
     const rel = (ps.sworn === k ? '<span style="color:var(--green)">👑 Hükümdarın</span>' : ps.merc === k ? '<span style="color:var(--green)">📜 İşverenin</span>' : (hostileToPlayer(k, ms) ? '<span style="color:var(--kir)">⚔️ Sana düşman</span>' : '<span style="opacity:.85">🤝 Tarafsız</span>'))
       + ` · ilişkin <b style="color:${fav > 0 ? 'var(--green)' : (fav < 0 ? 'var(--kir)' : 'inherit')}">${fav > 0 ? '+' : ''}${fav}</b>`;
     const others = AI_KS.filter(o => o !== k);
-    const wars = others.filter(o => atWar(k, o)).map(o => KINGDOMS[o].n);
-    const peace = others.filter(o => !atWar(k, o)).map(o => KINGDOMS[o].n);
     const lords = W.lords.filter(l => l.k === k && !l.cu).map(l => {
       if (l.dead) return `<div style="font-size:12px;opacity:.6">🛡️ ${l.n} (${estShort(l)}): ordusu dağıldı, toparlanıyor</div>`;
       const t = SETTLEMENTS.find(s => s.id === l.tgt);
-      const st = (l.st === 'siege' || l.st === 'raid' || l.st === 'march') && t ? `${ST[l.st]} → ${t.name}` : (ST[l.st] || '');
+      const cp = campOf(l), st = cp && l.st === 'army' ? '🚩 kral seferinde' : (l.st === 'siege' || l.st === 'raid' || l.st === 'march') && t ? `${ST[l.st]} → ${t.name}` : (ST[l.st] || '');
       const r = lrel(ms, l.id);
       return `<div style="font-size:12px">🛡️ <b>${l.n}</b> <span style="opacity:.75">(${estShort(l)})</span>: ${l.count !== undefined ? l.count : partyCount(l)} asker · ⚡${l.power} · ${st} · <span style="color:${r > 0 ? 'var(--green)' : (r < 0 ? 'var(--kir)' : 'inherit')}">❤️ ${r > 0 ? '+' : ''}${r}</span>${r >= 30 && hostileToPlayer(l.k, ms) ? ' (seni kovalamaz)' : ''}</div>`;
     }).join('');
@@ -152,7 +150,7 @@ function kgHtml() { // { me: kendi satırın, k: { krallık: satırı } }
     O.k[k] = row(flagImg(k) + KINGDOMS[k].n + (fallen ? ' (yıkıldı)' : ''), ownerCol(k),
       `<div style="font-size:12px">${rel} · ${sum(k)}${W.kw[k] ? ` · <span style="color:var(--kir)">${KINGDOMS[0].n} ile savaşta</span>` : ''}${truce}</div>` + dip
       + `<div style="font-size:12px;margin-top:3px">👑 ${KINGS[k].n}${KING_PERS[KINGS[k].p] ? ` (${KING_PERS[KINGS[k].p].n}: ${KING_PERS[KINGS[k].p].d})` : ''} · ${kingSeat(k) ? kingSeat(k).name : 'tahtı yok'} · sana bakışı ${kingOpinion(ms, k)} · 🤝 güven ${(W.trust && W.trust[k] !== undefined) ? W.trust[k] : 50}/100${hasAlly(k) ? ' · 🤝 ittifak' : ''}${hasPact(k) ? ` · 📜 pakt ${Math.ceil(W.pact[k] - (W.day || 0))} gün` : ''}</div>`
-      + `<div style="font-size:12px;margin-top:3px">⚔️ Savaşta: ${wars.join(', ') || 'kimseyle'} · 🕊️ Barış: ${peace.join(', ') || '—'}</div>`
+      + (fallen ? '' : dipLines(k)) // 1.94.0: sebep, yorgunluk, ateşkes, gerginlik
       + `<div style="font-size:12px;margin-top:3px">${seatList(k)}</div><div style="margin-top:4px">${lords}</div>`);
   }
   return O;
@@ -199,10 +197,11 @@ function renderDip() {
     const tg = w.tg ? SETTLEMENTS.find(q => q.id === w.tg) : null;
     h += `<div class="troop-row" style="display:block;border-left:4px solid var(--kir);margin-top:8px"><div style="font-family:var(--hf);font-weight:800;color:var(--kir)">⚔️ SAVAŞTAYIZ · ${T} dk</div>`
       + `<div style="font-size:12px">Hedef: <b>${WAR_GOALS[w.g][0]}</b>${tg ? ` — ${tg.name} (${tg.owner === 0 ? '<span style="color:var(--green)">alındı ✔</span>' : 'henüz onlarda'})` : ''} · <span style="opacity:.75">${WAR_GOALS[w.g][1]}</span></div>`
+      + (w.why ? dLine(`Sebep: ${w.why}`) : '') + dLine(`Düşmanın yorgunluğu: ${tBar(w.y || 0, tireCol(w.y || 0))} ${tireTxt(w.y || 0)}`)
       + `<div style="font-size:12px;margin-top:4px">Savaş durumu: <b style="color:${sc > 0 ? 'var(--green)' : sc < 0 ? 'var(--kir)' : 'inherit'}">${sc > 0 ? '+' : ''}${sc}</b></div>` + bar(sc, -100, 100, 'kaybediyoruz', 'kazanıyoruz')
       + `<div style="font-size:12px;margin-top:4px">🗡️ Kazanılan meydan savaşı ${w.won} · kaybedilen ${w.lost} · 🏰 alınan yer puanı ${w.tk} · kaybedilen ${w.ls} · 🔥 yağmalanan köyümüz ${w.rr}</div></div>`;
     const o = (W.offer || [])[k];
-    if (canDip && o) h += `<div class="troop-row" style="display:block;border-left:4px solid var(--sari);margin-top:6px"><div style="font-size:13px">✉️ Elçileri bekliyor: <b>${o.g}🪙</b> haraç ödeyip barış istiyorlar (${Math.ceil(o.t)} sn).</div><button class="btn xs" style="margin-top:4px" data-dipa="offer">✔ Teklifi kabul et</button></div>`;
+    if (canDip && o) h += `<div class="troop-row" style="display:block;border-left:4px solid var(--sari);margin-top:6px"><div style="font-size:13px">✉️ Elçileri bekliyor: ${o.g ? `<b>${o.g}🪙</b> haraç ödeyip` : 'savaştan yoruldular,'} barış istiyorlar (${Math.ceil(o.t)} sn).</div><button class="btn xs" style="margin-top:4px" data-dipa="offer">✔ Teklifi kabul et</button></div>`;
     if (canDip) {
       h += '<div style="font-family:var(--hf);font-weight:800;margin-top:8px">🕊️ BARIŞ ŞARTLARI</div><div style="display:flex;flex-direction:column;gap:5px;margin-top:4px">';
       for (const t of peaceTerms(k)) h += `<button class="btn xs" style="text-align:left;${t.ok ? '' : 'opacity:.78'}" data-dipa="peace" data-dipx="${t.id}">${t.txt} · ${t.ok ? '<span style="color:var(--green)">kabul ederler</span>' : '<span style="color:var(--kir)">reddederler</span>'}</button>`;
@@ -210,6 +209,7 @@ function renderDip() {
       if (W.dipCd[k] > 0) h += `<div style="font-size:11px;opacity:.7;margin-top:3px">Elçin yeni döndü: ${gunTxt(W.dipCd[k])} sonra yeniden teklif edebilirsin.</div>`;
     }
   } else {
+    { const T = (W.ten || {})[pkOf(0, k)], y = tenWhy(T); if (T && T.v >= TEN_SHOW) h += dLine(`😠 Gerginlik ${tBar(T.v, T.v >= 70 ? 'var(--kir)' : 'var(--sari)')}${y ? ' · ' + y[0] : ''}`); } // 1.94.0
     h += `<div style="font-size:12px;margin-top:8px">🕊️ Barıştayız.${isAlly ? ' <span style="color:var(--green)">🤝 İttifak</span>' : ''}${pactLeft > 0 ? ` <span style="color:var(--green)">📜 Saldırmazlık paktı (${pactLeft} gün kaldı)</span>` : ''}</div>`;
     if (canDip) {
       h += `<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn xs" data-dipa="gift">🎁 Hediye gönder (200🪙)</button>`;

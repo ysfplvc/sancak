@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="1.93.0">
-<title>Sancak v1.93.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="1.94.0">
+<title>Sancak v1.94.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1039,6 +1039,8 @@ html.aydinlik .yk-g .es-k:not(.bos):not(.sec){background:radial-gradient(circle 
 @media (min-width:600px){#talkBtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:stretch}#talkBtns .btn{margin:0;width:100%}#talkBtns .btn:last-child:nth-child(odd){grid-column:1/-1}}
 /* 1.90.0: yavaşlatan arazi uyarısı (orman, sığ geçit): tarih panelinin üstünde küçük etiket, yalnız oradayken görünür */
 #terTxt{position:absolute;left:50%;bottom:calc(100% + 11px);transform:translateX(-50%);white-space:nowrap;font-size:12.5px;line-height:1;padding:5px 10px;border-radius:9px;background:rgba(28,20,13,.78);color:#e9dcb8;pointer-events:none}
+/* 1.94.0: gerginlik ve yorgunluk çubuğu */
+.tbar{display:inline-block;width:56px;height:7px;border-radius:3px;background:var(--cukur);border:1px solid var(--pir);overflow:hidden;vertical-align:middle}.tbar>i{display:block;height:100%}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -1576,7 +1578,7 @@ setTimeout(function () {
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '1.93.0';
+const VERSION = '1.94.0';
 // 1.63.0: geliştirici kilidi. Harita ve avlu düzenleyicileri ile test modu yalnız geliştiricinin tarayıcısında açılır.
 // Gizli bağlantıyla (?gelistirici=...) bir kez açılır (25); kodda anahtarın kendisi yok, yalnız SHA-256 özeti var.
 const DEV_HASH = '2b4587c5f232e9c3be3f4f4c3f1646b17037aec2f8cbb04b737731d64b2840d3';
@@ -7560,7 +7562,7 @@ function callCost(slot, L) { const p = worldState.parties[slot]; return Math.rou
 function callableLords(slot) {
   const k = armyK(slot), p = worldState.parties[slot];
   if (k < 0) return [];
-  return worldState.lords.filter(L => !L.dead && L.k === k && !L.cu && !isNemesis(L) && !inAnyArmy(L.id) && L.st !== 'siege' && L.st !== 'raid' && Math.hypot(L.x - p.x, L.z - p.z) < 630)
+  return worldState.lords.filter(L => !L.dead && L.k === k && !L.cu && !isNemesis(L) && !inAnyArmy(L.id) && !L.sfr && L.st !== 'siege' && L.st !== 'raid' && Math.hypot(L.x - p.x, L.z - p.z) < 630)
     .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
 }
 const COH_COST = 10, COH_GAIN = 25;
@@ -7697,7 +7699,7 @@ let worldState = {
 // 1.37: 6 x 6 savaş tablosu — başlangıçta Kayra↔Safarid, Safarid↔Arion, Severia↔Arion ve Valen↔Kayra savaşta
 function initWarMatrix() {
   const w = Array.from({ length: K_MAX + 1 }, () => kArr());
-  for (const [a, b] of [[1, 2], [2, 3], [4, 5], [3, 5]]) w[a][b] = w[b][a] = 1;
+  for (const [a, b] of [[1, 2], [4, 5]]) w[a][b] = w[b][a] = 1;
   return w;
 }
 // 1.37: eski kayıtlarda (3 krallık) eksik dizileri güvenli varsayılanlarla tamamla
@@ -7745,7 +7747,7 @@ function warTrust(k, broke) {
 function callAllyLords(x, z, slot = 0, excludeK = 0) {
   const W = worldState;
   if (!W.realm || !W.ally) return [];
-  const cand = W.lords.filter(L => !L.dead && L.k > 0 && L.k !== excludeK && hasAlly(L.k) && !L.army && L.st !== 'siege' && L.st !== 'raid' && Math.hypot(L.x - x, L.z - z) <= 300)
+  const cand = W.lords.filter(L => !L.dead && L.k > 0 && L.k !== excludeK && hasAlly(L.k) && !L.army && !L.sfr && L.st !== 'siege' && L.st !== 'raid' && Math.hypot(L.x - x, L.z - z) <= 300)
     .sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
   const joined = [], declined = [];
   for (const L of cand) {
@@ -7927,6 +7929,7 @@ function linkVillages() {
   for (const v of SETTLEMENTS) {
     if (v.type !== 'village') continue;
     const par = vilSeat(v);
+    if (v.ced) { if (par && par.owner === v.ced.p && kingdomSeats(v.ced.k).length) { v.owner = v.ced.k; continue; } v.ced = 0; } // 1.94.0: barışta verilen köy, bağlı olduğu kale el değiştirene dek yeni sahibinde kalır
     if (par && v.owner !== par.owner) { v.owner = par.owner; if (v.bey !== undefined) v.bey = -1; } // 1.91.0: yeni kral köyün lordunu yeniden seçer
   }
 }
@@ -7944,7 +7947,9 @@ function setOwner(s, owner) {
   const wv = s.type === 'city' ? 30 : s.type === 'castle' ? 20 : 4;
   if (owner === 0 && prev > 0) warNote(prev, 'tk', wv);
   if (prev === 0 && owner > 0) warNote(owner, 'ls', wv);
-  s.owner = owner;
+  s.owner = owner; s.ced = 0;
+  if (prev > 0 && owner !== prev) warWear(prev, owner, s.type === 'city' ? 22 : 15); // 1.94.0: savaş yorgunluğu
+  if (owner > 0 && prev > 0) warWear(owner, prev, -6);
   if (worldState.cb) delete worldState.cb[s.id];
   s.gar = {}; s.gtx = {}; s.bey = -1; // 1.81.0: ele geçirilen yer boş gelir; garnizonu alan kurar
   s.bs = 0; s.bld = null; // 1.45: el değiştiren yerde kuşatma biter
@@ -7978,6 +7983,7 @@ function warNote(k, f, n = 1) { const w = warRec(k); if (w) w[f] += n; }
 function warScore(k) {
   const w = warRec(k); if (!w) return 0;
   let v = w.won * (w.g === 'brk' ? 12 : 7) - w.lost * 7 + w.tk - w.ls - w.rr * 3;
+  v += (w.y || 0) * 0.15; // 1.94.0: yorulan düşman geri adım atar
   if (w.g === 'land' && w.tg) { const t = SETTLEMENTS.find(x => x.id === w.tg); if (t && t.owner === 0) v += 25; }
   const r = realmPower() / Math.max(1, kingdomPower(k));
   v += clamp((r - 1) * 18, -25, 25);
@@ -7989,7 +7995,7 @@ function peaceTerms(k) {
   const sc = warScore(k), w = warRec(k), age = warAge(k), out = [];
   if (!w) return out;
   const p = KINGS[k] && KINGS[k].p;
-  const thr = p === 'savasci' ? 15 : p === 'tuccar' ? -10 : 0; // 1.38.7: kişilik barış eşiklerini kaydırır
+  const thr = (p === 'savasci' ? 15 : p === 'tuccar' ? -10 : 0) - ((w.y || 0) >= WORN ? 30 : (w.y || 0) >= TIRED ? 15 : 0); // 1.38.7: kişilik barış eşiklerini kaydırır
   const tg = w.g === 'land' && w.tg ? SETTLEMENTS.find(x => x.id === w.tg) : null;
   if (tg && tg.owner === k && sc >= 55 + thr) out.push({ id: 'cede', txt: `🏰 Zafer barışı: ${tg.name} bize bırakılır`, ok: true });
   const pay = Math.round((sc - 15) * (w.g === 'gold' ? 14 : 8) / 50) * 50;
@@ -8393,6 +8399,7 @@ function stepLords(dt) {
       continue;
     }
     if (L.cu) { stepCu(L, dt); continue; } // 1.83.0: yoldaş birliği
+    if (L.sfr) { L.power = calcRosterPower(L.roster, 75); L.calm = Math.max(0, (L.calm || 0) - dt); stepCampLord(L, dt); continue; } // 1.94.0: kral seferi
     if (L.k < 0) { stepIndep(L, dt); continue; } // 1.81.0: bağımsız lord
     let home = SETTLEMENTS.find(s => s.id === L.home && s.owner === L.k);
     if (!home) { home = homeOf(L) || nearestSeat(L.k, L.x, L.z); L.home = home ? home.id : -1; }
@@ -8452,7 +8459,7 @@ function stepLords(dt) {
     // Varış: köye yağma, kale ve şehre kuşatma
     if (L.st === 'march' && d < 5) {
       const s = SETTLEMENTS.find(x => x.id === L.tgt);
-      if (s && lordCanAttack(L.k, s) && !(s.type === 'village' && s.raid > 0) && !(s.bs && s.bs !== L.id) && !(s.type !== 'village' && playerBesieging(s))) {
+      if (s && mayAtk(L, s) && !(s.type === 'village' && s.raid > 0) && !(s.bs && s.bs !== L.id) && !(s.type !== 'village' && playerBesieging(s))) {
         if (s.type === 'village') { L.st = 'raid'; L.t = 12; }
         else {
           L.st = 'siege'; L.t = 40; s.bs = L.id;
@@ -8468,7 +8475,7 @@ function stepLords(dt) {
     if (L.st === 'siege' || L.st === 'raid') {
       L.t -= dt;
       const s = SETTLEMENTS.find(x => x.id === L.tgt);
-      if (!s || !lordCanAttack(L.k, s)) { L.st = 'idle'; if (s && s.bs === L.id) s.bs = 0; }
+      if (!s || !mayAtk(L, s)) { L.st = 'idle'; if (s && s.bs === L.id) s.bs = 0; }
       else if (L.t <= 0) finishLordAction(L, s);
     }
   }
@@ -8506,9 +8513,10 @@ function lordDecide(L, home) {
   // 2) Yakındaki zayıf düşman lordunu avla
   for (const o of W.lords) {
     if (o.dead || o.army || o.inS || !lordFoe(L, o) || cuShield(o)) continue;
-    if (Math.hypot(o.x - L.x, o.z - L.z) < 40 && L.power > o.power * 1.25) { L.st = 'chase'; L.tgt = o.id; L.tgtL = 1; return; }
+    if (Math.hypot(o.x - L.x, o.z - L.z) < 40 && L.power > campPow(o) * 1.25) { L.st = 'chase'; L.tgt = o.id; L.tgtL = 1; return; }
   }
   if (L.st === 'chase') L.st = 'idle';
+  L.akn = 0;
   // 1.81.0: ordusu eksikse ve parası varsa köylere gidip gönüllü toplar
   if (wantRec(L) && (partyCount(L) < 26 || Math.random() < 0.15)) { const r = recTarget(L); if (r) { L.st = 'rec'; L.tgt = r.id; return; } }
   // 3) Hedef seçimi: güç hesabı yetmiyorsa saldırmaz, evinde takviye bekler
@@ -8525,7 +8533,7 @@ function lordDecide(L, home) {
       if (s.raid > 0 || L.power < 150 || d > 330) continue;
       if (d + 180 < bs) { bs = d + 180; best = s; }
     } else {
-      if (s.bs || groupPow < garPow(s) * 2.0) continue;
+      if (s.bs || groupPow < garPow(s) * 2.6) continue; // 1.94.0: büyük yerler kral seferine kalır
       if (d < bs) { bs = d; best = s; }
     }
   }
@@ -8536,7 +8544,8 @@ function finishLordAction(L, s) {
   if (L.st === 'raid') {
     s.raid = 120; s.stock = 0; s.pool = []; L.mr = (L.mr || 0) + 3;
     if (s.owner === 0 || s.fief) addSRel(s, -50);
-    if (s.owner === 0) warNote(L.k, 'rr');
+    if (atWar(L.k, s.owner)) { if (s.owner === 0) warNote(L.k, 'rr'); else warWear(s.owner, L.k, 4); } // 1.94.0
+    if (L.akn === s.id) akinDone(L, s);
     lordEco(L).g += 90 + Math.round(Math.random() * 60); // 1.81.0: yağma ganimeti lordun kesesine
     if (s.owner === 0 || nearAnyPlayer(s.x, s.z)) wnews(`🔥 ${s.name} yağmalandı (${L.n}, ${KINGDOMS[L.k].n}).`, s.owner === 0 ? 1 : 0);
     L.st = 'idle'; L.cd = 90;
@@ -8549,13 +8558,7 @@ function finishLordAction(L, s) {
   const res = autoResolve(L.power, garPow(s) * 1.2 + inPow + allyPow);
   s.bs = 0;
   if (res.aWins) {
-    // Kale düşerken içerideki oyuncu kayıp vererek dışarı çıkar
-    for (const p of worldState.parties) if (p.inS === s.id + 1) {
-      p.inS = 0; p.noEnter = s.id + 1; [p.x, p.z] = entryPoint(s); p.tx = p.x; p.tz = p.z; p.boost = 15;
-      shrinkRoster(p.roster, 0.4);
-      wnews(`🏚 ${names[p.slot]}: ${s.name} düştü, birliğin kayıp vererek surlardan çıktı.`, 1);
-    }
-    for (const o of worldState.lords) if (o.inS === s.id + 1) { o.inS = 0; o.st = 'flee'; const h = nearestSeat(o.k, o.x, o.z); o.tgt = h ? h.id : -1; if (!h) o.st = 'idle'; }
+    stormFall(s); // içerideki oyuncu ve lordlar çıkar (12l)
     const gN = rosterTotal(s.gar || {}); lordEco(L);
     shrinkRoster(L.roster, beyLoss(L, res.winLoss));
     const prev = setOwner(s, L.k);
@@ -8564,7 +8567,7 @@ function finishLordAction(L, s) {
     wnews(`🏰 ${s.name} el değiştirdi: ${KINGDOMS[prev].n} kaybetti, ${KINGDOMS[L.k].n} aldı (${L.n}).`, prev === 0 || L.k === 0 ? 1 : 0);
     if (L.k === 0) checkVictory();
   } else {
-    shrinkRoster(L.roster, beyLoss(L, res.loseLoss * 0.7));
+    { const n0 = partyCount(L); shrinkRoster(L.roster, beyLoss(L, res.loseLoss * 0.7)); warWear(L.k, s.owner, 4 + (n0 - partyCount(L)) * 0.25); }
     shrinkRoster(s.gar, beyLoss(beyOf(s), res.winLoss));
     wnews(`🛡 ${s.name} kuşatmayı püskürttü (${L.n}).`, s.owner === 0 ? 1 : 0);
   }
@@ -8573,19 +8576,21 @@ function finishLordAction(L, s) {
   if (partyCount(L) < 3) killLord(L);
 }
 function lordBattle(A, B) {
-  const res = autoResolve(A.power, B.power);
+  const res = autoResolve(campPow(A), campPow(B)); // 1.94.0: seferdeki lordlar birlikte savaşır
   const [w, l] = res.aWins ? [A, B] : [B, A];
   if (w.k === 0) warNote(l.k, 'won'); else if (l.k === 0) warNote(w.k, 'lost');
   const nw = partyCount(w), nl = partyCount(l);
-  shrinkRoster(w.roster, beyLoss(w, res.winLoss));
-  shrinkRoster(l.roster, beyLoss(l, res.loseLoss));
+  for (const o of campMates(w)) { shrinkRoster(o.roster, beyLoss(o, res.winLoss)); o.power = calcRosterPower(o.roster, 75); }
+  for (const o of campMates(l)) { shrinkRoster(o.roster, beyLoss(o, res.loseLoss * (o === l ? 1 : 0.6))); o.power = calcRosterPower(o.roster, 75); }
+  warWear(l.k, w.k, 3 + (nl - partyCount(l)) * 0.2); warWear(w.k, l.k, 1 + (nw - partyCount(w)) * 0.2);
   w.mr = (w.mr || 0) + 6; lordSpoils(w, l, nl - partyCount(l), nw - partyCount(w)); // 1.81.0: ganimet ve deneyim
   if (nearAnyPlayer(w.x, w.z) || w.cu || l.cu) wnews(`⚔ ${w.n} (${KINGDOMS[w.k].n}) sahada ${l.n} (${KINGDOMS[l.k].n}) ordusunu bozguna uğrattı.`);
+  if (l.sfr && campOf(l)) { const o = l.k; campEnd(o, 'back'); wnews(`⚔ ${KINGDOMS[w.k].n}, ${KINGDOMS[o].n} seferini yolda bozguna uğrattı.`); }
   if (partyCount(l) < 4 || l.cu) killLord(l);
   else { const h = nearestSeat(l.k, l.x, l.z); if (h) { l.st = 'flee'; l.tgt = h.id; } }
   w.st = 'idle';
 }
-// Krallıklar arası barış ve savaş, birkaç dakikada bir değişir (en az bir savaş hep sürer)
+// Oyuncunun krallığıyla barış, ateşkes ve elçiler (1.94.0: krallıkların kendi savaş ve barışı günde bir, 12l'de)
 function stepDiplomacy(dt) {
   const W = worldState;
   W.truce = W.truce || kArr(); W.dipCd = W.dipCd || kArr(); W.trust = W.trust || kArr(50); W.pact = W.pact || kArr(); W.ally = W.ally || kArr();
@@ -8612,47 +8617,12 @@ function stepDiplomacy(dt) {
     if (w.oc > 90 && !W.offer[k]) {
       w.oc = 0;
       const sc = warScore(k);
-      if (sc >= 45 && Math.random() < 0.5) {
-        const g = Math.round((sc * 6) / 50) * 50;
+      if ((sc >= 45 && Math.random() < 0.5) || ((w.y || 0) >= WORN && sc > -30 && Math.random() < 0.4)) { // 1.94.0: çok yorulan da ister
+        const g = Math.max(0, Math.round((sc * 6) / 50) * 50);
         W.offer[k] = { g, t: 120 };
-        wnews(`✉ ${KINGDOMS[k].n} elçi gönderdi: ${g}🪙 haraç karşılığında barış istiyor. (👑 Krallıklar → Diplomasi)`, 1);
+        wnews(`✉ ${KINGDOMS[k].n} elçi gönderdi: ${g ? g + '🪙 haraç karşılığında' : 'savaştan yoruldu,'} barış istiyor. (👑 Krallıklar → Diplomasi)`, 1);
       }
     }
-  }
-  W.warT = (W.warT || 0) + dt;
-  if (W.warT < 240) return;
-  W.warT = 0;
-  // 1.0: krallık kurulduysa, sevmeyen krallıklar ateşkes bitince savaş ilan edebilir
-  if (W.realm) {
-    for (const k of AI_KS) {
-      if (W.kw[k] || W.truce[k] > 0 || hasPact(k) || hasAlly(k) || !kingdomSeats(k).length || [0, 1].some(s => PL(s).sworn === k || PL(s).merc === k)) continue;
-      // 1.38.7: kral kişiliği ve güven savaş ilanını etkiler
-      const p = KINGS[k] && KINGS[k].p;
-      if (p === 'temkinli' && realmPower() > kingdomPower(k)) continue;
-      let prob = p === 'savasci' ? 0.40 : p === 'tuccar' ? 0.15 : p === 'temkinli' ? 0.20 : 0.25;
-      if ((W.trust[k] ?? 50) < 30) prob += 0.10;
-      if (kFavor(0, k) < 10 && Math.random() < prob) { W.kw[k] = 1; warRec(k).g = 'def'; wnews(`📯 ${KINGDOMS[k].n} savaş ilan etti! Hedef: ${KINGDOMS[0].n}`, 1); break; }
-    }
-  }
-  // 1.37: 5 krallık → 10 ikili; en az iki savaş hep sürer, bir krallık aynı anda en çok üç cephede savaşır
-  const pairs = [];
-  for (const x of AI_KS) for (const y of AI_KS) if (x < y) pairs.push([x, y]);
-  const [a, b] = pairs[Math.floor(Math.random() * pairs.length)];
-  const wars = pairs.filter(([x, y]) => W.war[x][y]).length;
-  const fronts = k => AI_KS.filter(o => o !== k && W.war[k][o]).length;
-  if (W.war[a][b]) {
-    if (wars <= 2) return;
-    W.war[a][b] = W.war[b][a] = 0;
-    wnews(`🕊 ${KINGDOMS[a].n} ile ${KINGDOMS[b].n} barış imzaladı.`, 1);
-    for (const L of W.lords) {
-      if (L.st !== 'siege' && L.st !== 'march') continue;
-      const s = SETTLEMENTS.find(x => x.id === L.tgt);
-      if (s && !lordCanAttack(L.k, s)) { if (s.bs === L.id) s.bs = 0; L.st = 'idle'; }
-    }
-  } else {
-    if (fronts(a) >= 3 || fronts(b) >= 3) return;
-    W.war[a][b] = W.war[b][a] = 1;
-    wnews(`📯 ${KINGDOMS[a].n} ile ${KINGDOMS[b].n} arasında savaş başladı!`, 1);
   }
 }
 
@@ -8801,6 +8771,7 @@ function stepWorld(dt) {
     prisonDay(); // 1.53.0: zindandan kaçış
     esrDay(); // 1.93.0
     worldEventsDay(); // 1.54.0: rastgele olaylar ve turnuva
+    warsDay(); // 1.94.0: gerginlik, savaş yorgunluğu, kral seferleri (12l)
     realmDay(); // 1.55.0: yasalar, eş, casuslar
     seasonDay(); applySeasonLook(); achCheck(); // 1.57.0: mevsim haberi ve görünümü, başarımlar
     if (worldState.day % 10 === 0 && worldState.mkt) {
@@ -8916,6 +8887,7 @@ function stepWorld(dt) {
 
   // Krallıklar ve lord orduları
   stepDiplomacy(dt);
+  stepCamps(dt); // 1.94.0
   stepLords(dt);
   // 1.37: ticaret kervanları ve haydut sığınakları (oyuncu bir kervana/sığınağa varınca pencere açılır)
   if (stepCaravans(dt) || stepHideouts(dt)) return;
@@ -9434,7 +9406,7 @@ function stepCaravans(dt) {
         const res = autoResolve(L.power, cv.power);
         if (res.aWins) {
           shrinkRoster(L.roster, res.winLoss * 0.6); L.power = calcRosterPower(L.roster, 75);
-          cv.dead = 1; cv.respawn = 90;
+          cv.dead = 1; cv.respawn = 90; warWear(cv.k, L.k, 2);
           if (nearAnyPlayer(cv.x, cv.z) || cv.k === 0) wnews(`💰 ${L.n} (${KINGDOMS[L.k].n}), ${cv.name} mallarını yağmaladı!`, cv.k === 0 ? 1 : 0);
         } else {
           shrinkRoster(cv.roster, res.winLoss); cv.power = calcRosterPower(cv.roster, 75);
@@ -9507,11 +9479,10 @@ function talkCaravan(slot, id, a, say) {
   if (a === 'attack') {
     if (cv.k === 0) return say('Kendi sancağının kervanını yağmalayamazsın.');
     if (ps.sworn === cv.k || ps.merc === cv.k) return say('Bağlı olduğun krallığın kervanına saldıramazsın.');
-    if (!hostile) {
-      warTrust(cv.k, (worldState.truce || [])[cv.k] > 0);
-      worldState.kw[cv.k] = 1; if (worldState.truce) worldState.truce[cv.k] = 0;
-      addKRel(slot, cv.k, -20);
-      wnews(`⚔ ${names[slot]}, ${cv.name} kervanına pusu kurdu: ${KINGDOMS[cv.k].n} artık Sancak'a düşman!`, 1);
+    if (!hostile) { // 1.94.0: hemen savaş çıkmaz; bağlı olduğun krallıkla (yoksa hanenle) aralarında gerginlik büyür
+      addTenPl(slot, cv.k, 45, 'krv', 'yağmalanan ticaret kervanı'); addKRel(slot, cv.k, -15);
+      if (!tenSide(slot)) warTrust(cv.k, (worldState.truce || [])[cv.k] > 0);
+      wnews(`💰 ${names[slot]}, ${cv.name}'na pusu kurdu: ${KINGDOMS[cv.k].n} ile gerginlik arttı.`, 1);
     }
     return startCaravanFight(slot, cv);
   }
@@ -10288,8 +10259,6 @@ function renderVenue() {
     }
   } else if (v.id === 'tavern') {
     sub += ` · Moral: %${Math.round(ps.morale)} · Ün: ${Math.round(ps.renown || 0)}`;
-    const wars = [];
-    for (let a = 1; a < KINGDOMS.length; a++) for (let b = a + 1; b < KINGDOMS.length; b++) if (atWar(a, b)) wars.push(`${KINGDOMS[a].n} ↔ ${KINGDOMS[b].n}`);
     h += stTavernRow(row, bt);
     { const st = SETTLEMENTS.find(x => x.id === (worldState.activeEncounter || {}).targetId), dn = ps.drk === (worldState.day || 0) + 1; // 1.75.0
       if (st) h += row('🍻 Handakilere içki ısmarla', `Günde bir: ${st.name} ile ilişki +2 (şimdi ${st.rel || 0}), moral +3.`, dn ? bt('Bugün ısmarladın', '', '', '', true) : bt(`Ismarla (${priceOf(sl, DRINK_COST)}🪙)`, 'drink', 1)); }
@@ -10297,7 +10266,7 @@ function renderVenue() {
     if (esrN(ps)) h += row('⛓ Esirlerini sat', `Yanında ${esrN(ps)} esir var. Hancı işçi arayan birini tanıyor.`, `<button class="btn xs primary" onclick="openEsr()">Esirler</button>`); // 1.93.0
     h += row('🗡 Kıdemli paralı askerler (2 Kıdemli Piyade)', 'Handa iş bekleyen deneyimli savaşçılar.', bt(`Kirala (${priceOf(sl, 190)}🪙)`, 'merc', 1, 'btn xs'));
     h += cmpTavernHtml(sl, (worldState.activeEncounter || {}).targetId ?? -1); // 1.48.0: handaki NPC'ler ve yoldaşlar
-    h += `<div class="list-row"><b>🗣 Hancıdan söylentiler</b><div style="font-size:11.5px;margin-top:4px;opacity:.9">${wars.length ? 'Diyarda süren savaşlar: ' + wars.join(' · ') : 'Krallıklar arasında şimdilik sessizlik var.'}</div></div>`;
+    h += `<div class="list-row"><b>🗣 Hancıdan söylentiler</b><div style="font-size:11.5px;margin-top:4px;opacity:.9">${rumorTxt()}</div></div>`;
   } else if (v.id === 'innmerc') { // 1.50.0: han içinde askerin yanına gelince
     sub += ` · Birlik: ${partyCount(p)}/${partyCap(sl)}`;
     h += row('🗡 2 Kıdemli Piyade', 'Deneyimli savaşçılar; hemen birliğine katılır.', bt(`Kirala (${priceOf(sl, 190)}🪙)`, 'merc', 1, 'btn xs primary', partyCount(p) + 2 > partyCap(sl)));
@@ -11976,6 +11945,7 @@ function fleeChance(slots, target) {
   return clamp(0.25 + 0.05 * PL(slots[0]).tr.tak + 0.25 * (n ? cav / n : 0) + 0.2 * clamp((eN - n) / eN, -0.5, 1), 0.1, 0.9);
 }
 function offerEncounter(kind, target, together, d0, d1) {
+  if (kind === 'lord') campJoin(target); // 1.94.0: seferdeki lordlar birlikte savaşır
   const W = worldState;
   const dec = mode === 'solo' ? 0 : (d1 < d0 ? 1 : 0);
   const chasing = kind === 'lord' ? (target.st === 'chase' && !target.tgtL) : target.aiState === 'CHASE';
@@ -12116,7 +12086,9 @@ function autoBattle(pd, target, slots) {
 function mercWin(k, slots) {
   for (const s of slots) {
     const m = PL(s).merc;
+    if (PL(s).sworn && atWar(PL(s).sworn, k)) warWear(k, PL(s).sworn, 6); // 1.94.0
     if (!m || !atWar(m, k)) continue;
+    warWear(k, m, 6);
     PL(s).renown += 2;
   }
 }
@@ -12214,7 +12186,8 @@ function stepVassal(dt) {
       ps.call.t -= dt;
       const L = lordById(ps.call.lid);
       const live = L && !L.dead && L.st === 'siege' && L.tgt === ps.call.sid;
-      if (!live || ps.call.t <= 0) {
+      if ((!live || ps.call.t <= 0) && ps.call.c) ps.call = null; // 1.94.0: kral seferinin hesabı sefer bitince görülür (12l)
+      else if (!live || ps.call.t <= 0) {
         addRel(sl, ps.call.lid, -8); ps.renown = Math.max(0, ps.renown - 2);
         wnews(`📯 ${names[sl]} çağrıya uymadı; ${L ? L.n : 'lord'} bunu unutmayacak (ilişki −8).`, 1);
         ps.call = null;
@@ -12353,7 +12326,7 @@ function handleTalk(slot, kd, id, a) {
     const d = own || liege ? 4 : 3;
     addRel(slot, L.id, d);
     const t = SETTLEMENTS.find(s => s.id === L.tgt);
-    const doing = L.st === 'siege' && t ? `${t.name} kuşatmasındayım.` : L.st === 'march' && t ? `${t.name} üstüne yürüyorum.` : L.st === 'raid' && t ? `${t.name} köyüne akın edeceğim.` : L.st === 'chase' ? 'Bir düşmanın peşindeyim.' : L.st === 'rec' ? 'Köylerden orduma gönüllü topluyorum.' : L.k < 0 ? 'Kimsenin adamı değilim; kesem dolana kadar dolaşıyorum.' : L.army ? 'Ordunda, emrindeyim.' : 'Topraklarımı dolaşıyorum.';
+    const cp = campOf(L), doing = cp ? (cp.c === L.id ? `Kral seferine komuta ediyorum; hedefimiz ${setlOf(cp.sid).name}.` : 'Kral seferindeyim, komutanın ardından yürüyoruz.') : L.st === 'siege' && t ? `${t.name} kuşatmasındayım.` : L.st === 'march' && t ? `${t.name} üstüne yürüyorum.` : L.st === 'raid' && t ? `${t.name} köyüne akın edeceğim.` : L.st === 'chase' ? 'Bir düşmanın peşindeyim.' : L.st === 'rec' ? 'Köylerden orduma gönüllü topluyorum.' : L.k < 0 ? 'Kimsenin adamı değilim; kesem dolana kadar dolaşıyorum.' : L.army ? 'Ordunda, emrindeyim.' : 'Topraklarımı dolaşıyorum.';
     // 1.33: kendi lordun kendi krallığının (senin) savaşlarını bilir
     const wars = AI_KS.filter(o => atWar(L.k, o)).map(o => KINGDOMS[o].n);
     let news = '';
@@ -12454,8 +12427,8 @@ function talkKing(slot, k, a, say) {
   if (a === 'chat') {
     if (talkCd(slot, 'K' + k) > 0) return say(`${K.n}: "Bugünlük yeter."`);
     setTalkCd(slot, 'K' + k, 180); addRel(slot, KING_ID(k), 3);
-    const wars = AI_KS.filter(o => atWar(k, o)).map(o => KINGDOMS[o].n);
-    return say(`${K.n}: "${wars.length ? wars.join(' ve ') + ' ile savaştayız; kılıç tutan herkese ihtiyacım var.' : 'Diyar şimdilik sakin.'} ${clanRen() >= VASSAL_RENOWN ? 'Adını duydum.' : 'Adını henüz duymadım.'}" (bakış +3)`);
+    const wk = AI_KS.filter(o => atWar(k, o)), wars = wk.map(o => KINGDOMS[o].n), tk = AI_KS.filter(o => o !== k && !atWar(k, o)).map(o => [o, tenOf(k, o)]).sort((x, y) => y[1].v - x[1].v)[0], tw = tk && tk[1].v >= 45 && tenWhy(tk[1]); // 1.94.0
+    return say(`${K.n}: "${wars.length ? `${wars.join(' ve ')} ile savaştayız; sebebi ${wrOf(k, wk[0]).why}. ${wrOf(k, wk[0]).y[k] >= TIRED ? 'Askerim de halkım da yoruldu.' : 'Kılıç tutan herkese ihtiyacım var.'}` : tw ? `Barıştayız, ama ${tw[0]} yüzünden ${KINGDOMS[tk[0]].n} ile aramız gergin.` : 'Diyar şimdilik sakin.'} ${clanRen() >= VASSAL_RENOWN ? 'Adını duydum.' : 'Adını henüz duymadım.'}" (bakış +3)`);
   }
   if (a === 'swear') {
     if (ps.sworn) return;
@@ -12507,7 +12480,7 @@ function rebel(slot) {
     setOwner(s, 0); s.gar = gar; // garnizon isyana katılır
   }
   ps.sworn = 0; ps.call = null;
-  worldState.kw[k] = 1;
+  worldState.kw[k] = 1; { const w = warRec(k); if (w) w.why = 'isyanın'; }
   addKRel(slot, k, -40);
   if (!worldState.realm) foundRealm(slot, 'rebel', k);
   else wnews(`🚩 ${names[slot]}, ${KINGDOMS[k].n} hükümdarına isyan etti; toprakları artık ${KINGDOMS[0].n} sancağı altında!`, 1);
@@ -12524,10 +12497,10 @@ function handleDip(slot, a, k, x) {
   if (!W.realm || ps.sworn || !(k >= 1 && k <= K_MAX)) return;
   padKingdomArrays(W);
   const endWar = txt => {
-    W.kw[k] = 0; W.wars[k] = 0; W.offer[k] = 0; W.truce[k] = 300;
+    W.kw[k] = 0; W.wars[k] = 0; W.offer[k] = 0; W.truce[k] = TRUCE_DAYS * DAY_SEC; { const T = tenOf(0, k); T.v = 0; T.c = {}; }
     for (const L of W.lords) if (L.k === k && (L.st === 'siege' || L.st === 'march')) { const t = SETTLEMENTS.find(q => q.id === L.tgt); if (t && t.owner === 0) { L.st = 'idle'; L.cd = 30; } }
     for (const q of SETTLEMENTS) if (q.owner === 0 && q.bs && (lordById(q.bs) || {}).k === k) q.bs = 0;
-    wnews(`🕊 ${KINGDOMS[0].n} ile ${KINGDOMS[k].n} barış imzaladı: ${txt}. 5 dakika ateşkes.`, 1);
+    wnews(`🕊 ${KINGDOMS[0].n} ile ${KINGDOMS[k].n} barış imzaladı: ${txt}. ${TRUCE_DAYS} gün ateşkes var.`, 1);
   };
   if (a === 'war') {
     if (W.kw[k]) return;
@@ -12538,7 +12511,7 @@ function handleDip(slot, a, k, x) {
     if (g === 'land' && !t) return notify('Hedef seçilmedi.');
     const broke = W.truce[k] > 0, brokePact = hasPact(k), brokeAlly = hasAlly(k);
     W.kw[k] = 1; W.truce[k] = 0; W.offer[k] = 0; W.wars[k] = 0;
-    const w = warRec(k); w.g = g; w.tg = t ? t.id : 0;
+    const w = warRec(k), cw = tenWhy(tenOf(0, k)); w.why = cw && cw[1] === 0 ? cw[0] : 'senin savaş ilanın'; w.g = g; w.tg = t ? t.id : 0;
     addKRel(slot, k, broke || brokePact || brokeAlly ? -30 : -10); warTrust(k, broke);
     if (broke || brokePact || brokeAlly) for (const o of AI_KS) if (o !== k) addKRel(slot, o, -5); // ateşkesi, paktı ya da ittifakı bozmak herkesin gözünde ayıp
     wnews(`⚔ ${KINGDOMS[0].n}, ${KINGDOMS[k].n} krallığına savaş ilan etti! Hedef: ${WAR_GOALS[g][0]}${t ? ' — ' + t.name : ''}${brokeAlly ? ' (ittifak bozuldu!)' : brokePact ? ' (saldırmazlık paktı bozuldu!)' : broke ? ' (ateşkes bozuldu!)' : ''}`, 1);
@@ -12569,7 +12542,7 @@ function handleDip(slot, a, k, x) {
     notify(`🎁 ${KINGS[k].n} hediyeni kabul etti. İlişki ve güven arttı.`);
   } else if (a === 'offer') { // düşmanın teklifini kabul et
     const o = W.offer[k]; if (!W.kw[k] || !o) return;
-    ps.gold += o.g; endWar(`${KINGDOMS[k].n} ${o.g}🪙 haraç ödedi`);
+    ps.gold += o.g; endWar(o.g ? `${KINGDOMS[k].n} ${o.g}🪙 haraç ödedi` : 'savaştan yorulan taraf onlardı');
   } else if (a === 'peace') {
     if (!W.kw[k]) return;
     if (W.dipCd[k] > 0) return notify(`${KINGDOMS[k].n} elçini yeni geri çevirdi; ${gunTxt(W.dipCd[k])} bekle.`);
@@ -12861,7 +12834,7 @@ function winErr(slot, L, land) {
   if (!worldState.realm) return 'Önce kendi krallığını kurmalısın.';
   if (ps.sworn) return 'Bir krala yeminlisin; önce yemininden dön.';
   if (!L || L.dead || L.k === 0 || L.id === KARA_BEY) return 'Bu lord ikna edilemez.';
-  if (L.army || L.st === 'siege' || L.st === 'march' || L.st === 'raid') return 'Lord şu an seferde; sonra konuşun.';
+  if (L.army || L.sfr || L.st === 'siege' || L.st === 'march' || L.st === 'raid') return 'Lord şu an seferde; sonra konuşun.';
   const need = winNeed(slot, L);
   if (lrel(slot, L.id) < need) return `İlişki en az +${need} olmalı.`;
   if (land && !lordLand(L)) return 'Bu lordun kendi toprağı yok.';
@@ -13146,6 +13119,7 @@ function startWorldEvent(force) {
 }
 // ulak penceresi (renderTalk'tan): seçim soran olaylar
 function evTalkView(ms, o) {
+  if (o.ty === 'sef' || o.ty === 'sefk' || o.ty === 'ozur') return sefTalkView(ms, o); // 1.94.0
   const ps = PL(ms), btn = [], YOK = { no: '“Hazinende o kadar altın yok, efendim.”' };
   let text = '', title = '📜 Ulak', role = EV_NAMES[o.ty] || 'Haber';
   if (o.ty === 'kit') {
@@ -13170,6 +13144,7 @@ function evTalkView(ms, o) {
 function talkEvent(slot, id, a, say) {
   const ps = PL(slot), o = (ps.evQ || []).find(x => x.id === id); if (!o) return;
   ps.evQ = ps.evQ.filter(x => x !== o);
+  if (o.ty === 'sef' || o.ty === 'sefk' || o.ty === 'ozur') return sefTalk(slot, o, a, say); // 1.94.0
   if (a === 'no') return say('Ulak eğilip ayrıldı.');
   if (o.ty === 'kit' && a === 'yes') {
     const c = priceOf(slot, 200); if (ps.gold < c) return say('Hazinede yeterli altın yok.');
@@ -14318,6 +14293,514 @@ $('esrList').addEventListener('click', e => {
   if (!a.endsWith('hep')) return go();
   onay(a[0] === 's' ? 'Bütün esirler satılsın mı?' : a[0] === 'k' ? 'Bütün esirler saflarına katılsın mı? Moral düşer.' : 'Bütün esirler serbest bırakılsın mı?', go, { t: 'Esirler', y: a[0] === 's' ? 'Sat' : a[0] === 'k' ? 'Kat' : 'Bırak' });
 });
+// ---------- 1.94.0: BÜYÜK SEFERLER — SAVAŞ SEBEBİ, SAVAŞ YORGUNLUĞU, KRAL SEFERİ ----------
+// Krallıklar arasında gerginlik birikir; dolunca kral kişiliğine göre savaş açar ya da özür parası ister.
+// Süren savaş iki tarafı da yorar; yorulan kral barış ister, çok yorulan para ya da köy verir. Barıştan sonra 40 gün ateşkes olur.
+// Savaştaki kral 30–40 günde bir sefer açar: 3–6 lord toplanır, komutanın ardından tek hedefe yürür.
+//   W.ten  : gerginlik    { 'a-b': { v: 0..100, c: { sebep: [puan, metin, kırgın krallık] } } }  (a < b; 0 oyuncunun hanesi)
+//   W.wr   : süren savaş  { 'a-b': { by, why, d: başladığı gün, y: { krallık: yorgunluk } } }   (oyuncunun savaşları W.wars'ta: w.why, w.y)
+//   W.tr2  : ateşkes      { 'a-b': bittiği gün }
+//   W.cmp  : kral seferi  [krallık → { k, c: komutan (lord kimliği ya da 1000 + oyuncu), l: [lordlar], sid, gs, ph, t, pl, ok }]
+//   v.ced  : barışta verilen köy { k: yeni sahibi, p: bağlı olduğu kalenin o günkü sahibi }
+const TRUCE_DAYS = 40, TEN_SHOW = 25, TIRED = 60, WORN = 85;
+const CAMP_MIN = 3, CAMP_MAX = 6, CAMP_REN = 100, CAMP_OP = 30;
+const pkOf = (a, b) => a < b ? a + '-' + b : b + '-' + a;
+const setlOf = id => SETTLEMENTS.find(s => s.id === id);
+const kAlive = k => kingdomSeats(k).length > 0;
+const kPers = k => (KINGS[k] || {}).p || 'temkinli';
+function sefInit(W = worldState) {
+  W.ten = W.ten || {}; W.wr = W.wr || {}; W.tr2 = W.tr2 || {};
+  if (!Array.isArray(W.cmp)) W.cmp = kArr(0); if (!Array.isArray(W.cmpN)) W.cmpN = kArr(0); if (!Array.isArray(W.cmpA)) W.cmpA = kArr(0);
+  return W;
+}
+// ---- Gerginlik ----
+function tenOf(a, b) { const T = sefInit().ten, k = pkOf(a, b); return T[k] || (T[k] = { v: 0, c: {} }); }
+const truceLeft = (a, b) => Math.max(0, ((worldState.tr2 || {})[pkOf(a, b)] || 0) - (worldState.day || 0));
+function addTen(a, b, n, code, txt, by) { // by: kırgın taraf
+  if (a === b || !(a >= 0) || !(b >= 0) || atWar(a, b)) return;
+  const T = tenOf(a, b); if (truceLeft(a, b) > 0) n *= 0.4;
+  T.v = clamp(T.v + n, 0, 100);
+  const o = T.c[code]; T.c[code] = [(o ? o[0] : 0) + n, txt, by];
+}
+const tenWhy = T => { if (!T) return null; if (T.w) return T.w; const c = Object.values(T.c || {}).sort((x, y) => y[0] - x[0])[0]; return c ? [c[1], c[2]] : null; };
+// Oyuncunun yaptıkları: yeminli ya da paralı askerse krallığının, değilse kendi hanesinin hesabına yazılır
+const tenSide = slot => PL(slot).sworn || PL(slot).merc || 0;
+const addTenPl = (slot, k, n, code, txt) => addTen(tenSide(slot), k, n, code, txt, k);
+const whyKoy = s => `${s.name.replace(/ Köyü$/, '')} köyüne yapılan yağma`;
+// İki krallığın birbirine en yakın yerleri (günde bir kez hesaplanır)
+let bordDay = -1, bordC = {};
+function bordOf(a, b) {
+  if (bordDay !== worldState.day) { bordDay = worldState.day; bordC = {}; }
+  const key = pkOf(a, b); if (bordC[key]) return bordC[key];
+  let bd = 1e9, A = null, B = null;
+  for (const x of SETTLEMENTS) if (x.owner === a) for (const y of SETTLEMENTS) if (y.owner === b) { const d = Math.hypot(x.x - y.x, x.z - y.z); if (d < bd) { bd = d; A = x; B = y; } }
+  return bordC[key] = { d: bd, A, B, near: A ? clamp((520 - bd) / 260, 0, 1) : 0 };
+}
+// Barışta akın: hırslı ya da kralını dinlemeyen bir lord komşunun köyünü yağmalar (haritada gerçekten gider)
+const mayAtk = (L, s) => lordCanAttack(L.k, s) || (L.akn === s.id && s.type === 'village' && s.owner !== L.k);
+function sendAkin(k, o) {
+  let best = null, bd = 1e9;
+  for (const L of worldState.lords) {
+    if (L.k !== k || L.dead || L.pr || L.cu || L.sfr || L.army || L.id === KARA_BEY || L.st !== 'idle' || partyCount(L) < 10) continue;
+    for (const v of SETTLEMENTS) {
+      if (v.type !== 'village' || v.owner !== o || v.raid > 0 || v.id === 7) continue;
+      const d = Math.hypot(v.x - L.x, v.z - L.z) - (perOf(L) === 'hirsli' ? 80 : perOf(L) === 'onurlu' ? -120 : 0) + lordKr(L);
+      if (d < bd && d < 420) { bd = d; best = [L, v]; }
+    }
+  }
+  if (!best) return 0;
+  const [L, v] = best; L.st = 'march'; L.tgt = v.id; L.akn = v.id; L.inS = 0; return 1;
+}
+function akinDone(L, s) {
+  L.akn = 0; if (atWar(L.k, s.owner)) return;
+  addTen(L.k, s.owner, 24 + Math.random() * 10, 'koy', whyKoy(s), s.owner);
+  if (tenNews(L.k, s.owner)) wnews(`🔥 ${L.n}, barışa aldırmadan ${yerAd(s)} üstüne akın etti. ${KINGDOMS[s.owner].n} çok öfkeli.`, s.owner === 0 ? 1 : 0);
+}
+// Haberler yalnız ilgini çekecek olayları yazar: bağlı olduğun krallık, kendi hanen ya da yakınındaki yerler
+const tenNews = (a, b) => activeSlots().some(sl => { const m = PL(sl).sworn || PL(sl).merc; return !a || !b || m === a || m === b || (worldState.quest && worldState.quest.step === 9); });
+function tenDay() {
+  const W = sefInit(), pw = AI_KS.map(k => 0); for (const k of AI_KS) pw[k] = kingdomPower(k);
+  for (const a of AI_KS) for (const b of AI_KS) {
+    if (a >= b) continue;
+    const T = tenOf(a, b);
+    if (!kAlive(a) || !kAlive(b)) { T.v = 0; T.c = {}; continue; }
+    if (atWar(a, b)) continue;
+    const B = bordOf(a, b), n = B.near;
+    if (Math.random() < 0.11 * n) {
+      const v = B.A.type === 'village' ? B.A : B.B, by = v.owner; addTen(a, b, 8 + Math.random() * 10, 'sin', `${v.name.replace(/ (Köyü|Kalesi|Şehri)$/, '')} sınırındaki anlaşmazlık`, by);
+      if (tenNews(a, b)) wnews(`😠 ${KINGDOMS[a].n} ile ${KINGDOMS[b].n} arasında ${yerAd(v)} çevresinde sınır anlaşmazlığı çıktı.`);
+    }
+    if (Math.random() < 0.028 * n && !(truceLeft(a, b) > 10)) Math.random() < 0.5 ? sendAkin(a, b) : sendAkin(b, a);
+    if (Math.random() < 0.03 * Math.max(0.4, n) && !(truceLeft(a, b) > 10)) {
+      const [x, y] = Math.random() < 0.5 ? [a, b] : [b, a], cv = (W.caravans || []).find(c => !c.dead && !(c.owner >= 0) && c.k === y && !(c.calm > 0));
+      if (cv) {
+        const L = W.lords.filter(l => l.k === x && !l.dead && !l.pr && !l.cu && l.id !== KARA_BEY)[0]; if (L) lordEco(L).g += Math.round((cv.goods || 150) * 0.6);
+        cv.dead = 1; cv.respawn = 90; addTen(a, b, 12 + Math.random() * 8, 'krv', 'yağmalanan ticaret kervanı', y);
+        if (tenNews(a, b)) wnews(`💰 ${KINGDOMS[x].n} adamları ${cv.name} mallarına el koydu.`);
+      }
+    }
+    if (n > 0) { if (pw[a] > pw[b] * 1.7) addTen(a, b, 0.6 * n, 'guc', 'komşusunun büyüyen gücü', b); else if (pw[b] > pw[a] * 1.7) addTen(a, b, 0.6 * n, 'guc', 'komşusunun büyüyen gücü', a); }
+    if (T.v < 100) { T.v = Math.max(0, T.v - 0.3); if (T.v < 1) T.c = {}; }
+    else kingDecide(a, b, T, pw);
+  }
+}
+const frontsOf = k => AI_KS.filter(o => o !== k && atWar(k, o)).length + (worldState.kw && worldState.kw[k] ? 1 : 0);
+function kingDecide(a, b, T, pw) {
+  const W = worldState; if (truceLeft(a, b) > 0) { T.v = 95; return; }
+  const w = tenWhy(T) || ['eski bir sınır anlaşmazlığı', a], x = w[1] === b ? b : a, y = x === a ? b : a, p = kPers(x);
+  if (frontsOf(x) >= 2 || (p !== 'savasci' && frontsOf(x) >= 1)) { T.v = 92; return; } // başka cephede: bekler
+  const weak = pw[x] < pw[y] * 0.9;
+  if (Math.random() < (p === 'savasci' ? 0.1 : p === 'tuccar' ? 0.75 : weak ? 1 : 0.45)) { // özür parası ister
+    const c = 200 + Math.round(Math.random() * 6) * 50;
+    if ((W.ktr[y] || 0) >= c && Math.random() < (kPers(y) === 'savasci' && pw[y] > pw[x] * 0.8 ? 0.35 : 0.75)) {
+      W.ktr[y] -= c; W.ktr[x] += c; T.v = 25; T.c = {};
+      wnews(`🪙 ${KINGDOMS[x].n}, ${w[0]} için özür parası istedi; ${KINGDOMS[y].n} ${c}🪙 ödedi. Savaşın eşiğinden dönüldü.`); return;
+    }
+    if (p === 'temkinli' && weak) { T.v = 80; return; }
+  }
+  startWar(x, y, w[0]);
+}
+// ---- Savaş ----
+function startWar(x, y, why) {
+  const W = sefInit(), d = W.day || 0, T = tenOf(x, y);
+  W.war[x][y] = W.war[y][x] = 1; delete W.tr2[pkOf(x, y)]; T.v = 0; T.c = {};
+  W.wr[pkOf(x, y)] = { by: x, why, d, y: { [x]: 0, [y]: 0 } };
+  W.cmpN[x] = d + 3 + Math.floor(Math.random() * 6); if (!((W.cmpN[y] || 0) > d + 8)) W.cmpN[y] = d + 8 + Math.floor(Math.random() * 9);
+  wnews(`📯 ${KINGDOMS[x].n}, ${why} yüzünden savaş açtı! Hedef: ${KINGDOMS[y].n}.`, 1);
+}
+function wrOf(a, b) { // süren savaşın kaydı; eski kayıtlarda yoksa kurulur
+  if (!a || !b || !atWar(a, b)) return null;
+  const W = sefInit(), k = pkOf(a, b);
+  return W.wr[k] || (W.wr[k] = { by: Math.min(a, b), why: 'eski bir sınır anlaşmazlığı', d: (W.day || 0) - 10, y: { [a]: 10 + Math.round(Math.random() * 25), [b]: 10 + Math.round(Math.random() * 25) } });
+}
+// k krallığının o ile savaşındaki yorgunluğu artar (oyuncunun hanesiyle savaşta yalnız karşı tarafın yorgunluğu tutulur)
+function warWear(k, o, n) {
+  if (!k) return;
+  const mul = kPers(k) === 'savasci' ? 0.75 : kPers(k) === 'tuccar' ? 1.25 : 1; if (n > 0) n *= mul;
+  if (!o) { const w = warRec(k); if (w) w.y = clamp((w.y || 0) + n, 0, 100); return; }
+  const R = wrOf(k, o); if (R) R.y[k] = clamp(r2((R.y[k] || 0) + n), 0, 100);
+}
+const warTired = k => { const w = warRec(k); return w ? w.y || 0 : 0; };
+const storyWar = k => { const q = worldState.quest || {}; return !q.skip && (q.step === 9 || q.step === 15) && !worldState.realm && activeSlots().some(sl => tenSide(sl) === k); };
+function wearDay() {
+  const W = sefInit(), d = W.day || 0;
+  for (const k of AI_KS) if (W.kw[k]) warWear(k, 0, 0.8);
+  for (const a of AI_KS) for (const b of AI_KS) {
+    if (a >= b || !atWar(a, b)) continue;
+    if (!kAlive(a) || !kAlive(b)) { W.war[a][b] = W.war[b][a] = 0; delete W.wr[pkOf(a, b)]; continue; }
+    const R = wrOf(a, b); warWear(a, b, 0.7); warWear(b, a, 0.7);
+    if (d - R.d < 15 || [a, b].some(k => storyWar(k) && AI_KS.filter(o => atWar(k, o)).length < 2)) continue; // hikâyede işverenin savaşı bitmez
+    const lo = R.y[a] >= R.y[b] ? a : b, hi = lo === a ? b : a, yl = R.y[lo], yh = R.y[hi], lim = kPers(lo) === 'savasci' ? TIRED + 12 : kPers(lo) === 'tuccar' ? TIRED - 10 : TIRED;
+    if (yl < lim) continue;
+    if (yh >= 40 && Math.random() < 0.3) { makePeace(lo, hi, null); continue; } // iki taraf da yorgun
+    if (yl < WORN || Math.random() > 0.35) continue;
+    const v = cedeVil(lo, hi), g = Math.min(900, Math.round((W.ktr[lo] || 0) * 0.5 / 50) * 50);
+    if (v && (g < 250 || (yh < 25 && Math.random() < 0.5))) makePeace(lo, hi, { v });
+    else if (g >= 100) makePeace(lo, hi, { g });
+    else if (yl >= 98) makePeace(lo, hi, null);
+  }
+}
+// Verilecek köy: kazananın yerlerine en yakın olanı (kaybedene en az üç köy kalır, oyuncunun tımarına dokunulmaz)
+function cedeVil(lo, hi) {
+  const vs = SETTLEMENTS.filter(v => v.type === 'village' && v.owner === lo && !v.fief && v.id !== 7); if (vs.length < 4) return null;
+  const hs = kingdomSeats(hi), dd = v => Math.min(...hs.map(s => Math.hypot(s.x - v.x, s.z - v.z)));
+  return vs.sort((a, b) => dd(a) - dd(b))[0];
+}
+function makePeace(lo, hi, o) { // lo: barışı isteyen
+  const W = sefInit(), d = W.day || 0, key = pkOf(lo, hi), T = tenOf(lo, hi);
+  W.war[lo][hi] = W.war[hi][lo] = 0; delete W.wr[key]; W.tr2[key] = d + TRUCE_DAYS; T.v = 8; T.c = {};
+  let txt = `${KINGDOMS[lo].n} savaştan yoruldu, ${KINGDOMS[hi].n} ile barış imzaladı`;
+  if (o && o.g) { W.ktr[lo] = Math.max(0, (W.ktr[lo] || 0) - o.g); W.ktr[hi] = (W.ktr[hi] || 0) + o.g; txt += ` ve ${o.g}🪙 ödedi`; }
+  if (o && o.v) { const p = vilSeat(o.v); o.v.owner = hi; o.v.bey = -1; o.v.ced = { k: hi, p: p ? p.owner : lo }; txt += ` ve ${yerAd(o.v)} toprağını bıraktı`; updateCastleColors(); }
+  wnews(`🕊 ${txt}. ${TRUCE_DAYS} gün ateşkes var.`, 1);
+  for (const L of W.lords) {
+    if ((L.st !== 'siege' && L.st !== 'march' && L.st !== 'raid') || L.sfr) continue;
+    const s = setlOf(L.tgt); if (s && s.owner !== L.k && !mayAtk(L, s)) { if (s.bs === L.id) s.bs = 0; L.st = 'idle'; }
+  }
+}
+// ---- Oyuncunun hanesiyle gerginlik ----
+function tenPlDay() {
+  const W = sefInit(), d = W.day || 0;
+  for (const L of W.lords) if (L.pr && L.k > 0) { const m = tenSide(L.pr.o); if (m || !(hasPact(L.k) || hasAlly(L.k))) addTen(m, L.k, 1.4, 'esr', `esir tutulan ${L.n}`, L.k); } // zindandaki lord
+  for (const k of AI_KS) {
+    const T = tenOf(0, k), free = !W.kw[k] && kAlive(k) && !activeSlots().some(sl => tenSide(sl) === k);
+    if (!free || W.truce[k] > 0 || hasPact(k) || hasAlly(k)) { if (W.kw[k]) { T.v = 0; T.c = {}; } else T.v = Math.max(0, T.v - 1); T.q = 0; continue; }
+    const p = kPers(k), kn = KINGDOMS[k].n;
+    if (W.realm && kingdomSeats(0).length) {
+      const B = bordOf(0, k), fav = kFavor(0, k), rp = realmPower(), kp = kingdomPower(k);
+      if (fav < 10) addTen(0, k, (p === 'savasci' ? 1.5 : p === 'tuccar' ? 0.5 : 0.8) + ((W.trust[k] ?? 50) < 30 ? 0.5 : 0), 'esk', 'aranızdaki soğukluk', k);
+      if (rp > kp * 1.2 && B.near) addTen(0, k, 0.5, 'guc', 'krallığının büyüyen gücü', k);
+      if (B.near && Math.random() < 0.05 * B.near) {
+        const v = B.B.type === 'village' ? B.B : B.A, by = v.owner; addTen(0, k, 8 + Math.random() * 8, 'sin', `${v.name.replace(/ (Köyü|Kalesi|Şehri)$/, '')} sınırındaki anlaşmazlık`, by);
+        wnews(`😠 ${kn} ile ${yerAd(v)} çevresinde sınır anlaşmazlığı çıktı.`, 1);
+      }
+      if (B.near && fav < 25 && Math.random() < 0.012 * B.near) sendAkin(k, 0);
+    }
+    if (T.v < 100) { if (!T.q) { T.v = Math.max(0, T.v - (W.realm ? 0.3 : 0.6)); if (T.v < 1) T.c = {}; } }
+    if (T.q) { if (d >= T.q) { T.q = 0; warOnPl(k, T); } continue; }
+    if (T.v < 100) continue;
+    if (p === 'temkinli' && realmPower() > kingdomPower(k)) { T.v = 80; continue; } // kendinden güçlüye savaş açmaz
+    if (frontsOf(k) >= 2) { T.v = 92; continue; }
+    if (p === 'savasci' && Math.random() < 0.5) { warOnPl(k, T); continue; }
+    T.q = d + 8; offerEv(0, { ty: 'ozur', k, g: Math.round(priceOf(0, W.realm ? 350 : 220) / 10) * 10, why: (tenWhy(T) || ['eski bir anlaşmazlık'])[0] });
+  }
+}
+function warOnPl(k, T) {
+  const W = worldState, why = (tenWhy(T) || ['eski bir anlaşmazlık'])[0]; W.kw[k] = 1; W.wars[k] = 0;
+  const w = warRec(k); if (w) { w.g = 'def'; w.why = why; } T.v = 0; T.c = {}; T.q = 0;
+  W.cmpN[k] = (W.day || 0) + 8 + Math.floor(Math.random() * 8);
+  wnews(`📯 ${KINGDOMS[k].n}, ${why} yüzünden sana savaş açtı!`, 1);
+}
+// Hikâye: işvereninin (9. adım) ya da kralının (15. adım) mutlaka süren bir savaşı olur
+function storyWarDay() {
+  const W = worldState, d = W.day || 0;
+  for (const sl of activeSlots()) {
+    const m = tenSide(sl); if (!m || !storyWar(m) || !kAlive(m)) continue;
+    if (!AI_KS.some(o => atWar(m, o) && kAlive(o))) {
+      const o = AI_KS.filter(x => x !== m && kAlive(x)).sort((x, y) => (tenOf(m, y).v + bordOf(m, y).near * 60 - truceLeft(m, y)) - (tenOf(m, x).v + bordOf(m, x).near * 60 - truceLeft(m, x)))[0];
+      if (o) { const B = bordOf(m, o); startWar(o, m, (tenWhy(tenOf(m, o)) || [`${(B.A || { name: 'ortak' }).name.replace(/ (Köyü|Kalesi|Şehri)$/, '')} sınırındaki anlaşmazlık`])[0]); }
+    }
+    if (W.quest.step === 15 && !W.cmp[m] && !W.cmpA[m] && (W.cmpN[m] || 0) > d + 2) W.cmpN[m] = d + 2;
+  }
+}
+function warsDay() { sefInit(); storyWarDay(); tenDay(); tenPlDay(); wearDay(); for (const k of AI_KS) campDay(k); }
+
+// ---------- KRAL SEFERİ ----------
+const campOf = L => { const C = L && L.k > 0 && (worldState.cmp || [])[L.k]; return C && C.l.includes(L.id) ? C : null; };
+const campCmd = C => C.c >= 1000 ? { n: names[C.c - 1000], pl: C.c - 1000 } : lordById(C.c);
+const campMates = (L, r = 40) => { const C = campOf(L); return !C || C.c >= 1000 ? [L] : C.l.map(lordById).filter(o => o && !o.dead && Math.hypot(o.x - L.x, o.z - L.z) < r); };
+const campPow = L => L.sfr ? campMates(L).reduce((a, o) => a + (o.power || 0), 0) : L.power;
+const seatDef = s => garPow(s) * 1.2 + worldState.lords.reduce((a, o) => a + (o.inS === s.id + 1 && !o.dead ? o.power : 0), 0);
+const campFree = L => !L.dead && !L.pr && !L.cu && !L.army && !L.sfr && !L.akn && L.id !== KARA_BEY && !['siege', 'raid', 'flee', 'chase'].includes(L.st) && partyCount(L) >= 9;
+// Hedef adayları: yakın, zayıf savunulan ve değerli yerler öne geçer
+function campTargets(k) {
+  const own = kingdomSeats(k); if (!own.length) return [];
+  return SETTLEMENTS.filter(s => s.type !== 'village' && lordCanAttack(k, s) && !s.bs && !playerBesieging(s)).map(s => {
+    const gs = own.reduce((a, o) => Math.hypot(o.x - s.x, o.z - s.z) < Math.hypot(a.x - s.x, a.z - s.z) ? o : a), d = Math.hypot(gs.x - s.x, gs.z - s.z), def = seatDef(s);
+    return { s, gs, d, def, v: d + def * 0.35 - (s.type === 'city' ? 70 : 0) };
+  }).filter(o => o.d < 900).sort((a, b) => a.v - b.v).slice(0, 6);
+}
+function campPick(k, o, want = CAMP_MIN + Math.floor(Math.random() * 3)) { // hedef için yeterli lord: önce toplanma yerine yakın ve güçlü olanlar
+  const c = worldState.lords.filter(L => L.k === k && campFree(L)).sort((a, b) => (Math.hypot(a.x - o.gs.x, a.z - o.gs.z) - a.power * 0.8) - (Math.hypot(b.x - o.gs.x, b.z - o.gs.z) - b.power * 0.8)), out = []; let p = 0;
+  for (const L of c) { if (out.length >= CAMP_MAX || (out.length >= want && p >= o.def * 1.7)) break; out.push(L); p += L.power; }
+  return { l: out, p };
+}
+const campSworn = k => activeSlots().filter(sl => PL(sl).sworn === k && !(PL(sl).captive > 0));
+function campDay(k) {
+  const W = worldState, d = W.day || 0;
+  if (W.cmp[k] || !kAlive(k) || !SETTLEMENTS.some(s => s.type !== 'village' && lordCanAttack(k, s))) { W.cmpA[k] = 0; return; }
+  if (!W.cmpN[k]) W.cmpN[k] = d + 5 + Math.floor(Math.random() * 12);
+  if (W.cmpA[k]) { if (d >= W.cmpA[k]) { W.cmpA[k] = 0; campLaunch(k); } return; } // komutanlık teklifine cevap bekleniyor
+  if (d < W.cmpN[k]) return;
+  const ts = campTargets(k);
+  for (const sl of campSworn(k)) if (ts.length && clanRen() >= CAMP_REN && kingOpinion(sl, k) >= CAMP_OP && !PL(sl).army) {
+    W.cmpA[k] = d + 5; offerEv(sl, { ty: 'sefk', k, ts: ts.slice(0, 3).map(o => o.s.id) }); return;
+  }
+  campLaunch(k);
+}
+function campLaunch(k) {
+  const W = worldState, d = W.day || 0; let best = null;
+  for (const o of campTargets(k)) { const c = campPick(k, o); if (c.l.length >= CAMP_MIN && c.p >= o.def * 1.35) { best = { o, c }; break; } }
+  if (!best) { W.cmpN[k] = d + 5; return 0; } // yeterli lord yok: birkaç gün sonra yeniden dener
+  const { o, c } = best, B = c.l.slice().sort((a, b) => (b.power + lordKr(b) * 1.5 + (b.mr || 0) * 3) - (a.power + lordKr(a) * 1.5 + (a.mr || 0) * 3))[0];
+  const C = W.cmp[k] = { k, c: B.id, l: c.l.map(L => L.id), sid: o.s.id, gs: o.gs.id, ph: 'g', t: 0, d, pl: [0, 0], ok: [0, 0] };
+  for (const L of c.l) { L.sfr = k; L.st = 'army'; L.inS = 0; L.tgt = o.s.id; L.tgtL = 0; }
+  for (const sl of campSworn(k)) { C.pl[sl] = 1; offerEv(sl, { ty: 'sef', k, sid: o.s.id, gs: o.gs.id, cn: B.n, n: c.l.length }); }
+  const own = campSworn(k).length, hit = o.s.owner === 0 || o.s.fief;
+  if (own || hit || tenNews(k, o.s.owner)) wnews(hit ? `⚠ ${KINGDOMS[k].n} büyük bir sefer topluyor: ${c.l.length} lord ${yerAd(o.gs)} önünde buluşuyor. Hedefleri ${yerAd(o.s)} olabilir!` : `📯 ${KINGS[k].n} sefer açtı: ${c.l.length} lord ${B.n} komutasında toplanıyor.`, own || hit ? 1 : 0);
+  return 1;
+}
+// Komutan oyuncu: lordlar bedelsiz onun ordusuna katılır, hedefi o seçer
+function campLead(slot, k, sid) {
+  const W = worldState, d = W.day || 0, s = setlOf(sid), p = W.parties[slot], ps = PL(slot);
+  if (ps.sworn !== k || ps.captive > 0 || W.cmp[k] || !s || !lordCanAttack(k, s) || !armyOk(slot)) return 0;
+  const ls = W.lords.filter(L => L.k === k && campFree(L)).sort((a, b) => (Math.hypot(a.x - p.x, a.z - p.z) - a.power) - (Math.hypot(b.x - p.x, b.z - p.z) - b.power)).slice(0, 5);
+  if (ls.length < 2) return 0;
+  ps.army = ps.army || { l: [], coh: 100 }; ps.army.coh = 100; ps.army.ks = 1;
+  for (const L of ls) { ps.army.l.push(L.id); L.army = slot + 1; L.st = 'army'; L.inS = 0; }
+  W.cmp[k] = { k, c: 1000 + slot, l: ls.map(L => L.id), sid, gs: -1, ph: 'p', t: 0, d, end: d + 25, pl: [0, 0], ok: [0, 0] }; W.cmpA[k] = 0;
+  wnews(`📯 ${KINGS[k].n}, sefer komutanlığını ${names[slot]} adlı lorduna verdi! ${ls.length} lord ordusuna katılıyor. Hedef: ${yerAd(s)}.`, 1);
+  return ls.length;
+}
+// res: 'win' | 'lose' | 'back' (gücü yetmedi) | 'off' (barış ya da hedef kalmadı) | 'fail' (oyuncu başaramadı)
+function campEnd(k, res) {
+  const W = worldState, C = W.cmp[k]; if (!C) return;
+  const s = setlOf(C.sid), d = W.day || 0, K = KINGS[k]; W.cmp[k] = 0; W.cmpN[k] = d + (res === 'off' || res === 'back' ? 10 : 30) + Math.floor(Math.random() * 11);
+  if (s && C.l.includes(s.bs)) s.bs = 0;
+  for (const id of C.l) { const L = lordById(id); if (!L || L.sfr !== k) continue; L.sfr = 0; L.st = 'idle'; L.think = 1 + Math.random() * 2; L.cd = Math.max(L.cd || 0, 90); if (res === 'win') L.mr = (L.mr || 0) + 4; }
+  if (C.c >= 1000) {
+    const sl = C.c - 1000, ps = PL(sl);
+    if (ps.army && ps.army.ks) disbandArmy(sl, res === 'win' ? 'sefer zaferle bitti' : 'kral seferi bitti');
+    if (res === 'win') { ps.inf = r2((ps.inf || 0) + 30); ps.renown += 10; addRel(sl, KING_ID(k), 12); for (const id of C.l) addRel(sl, id, 4); worldState.quest.called = 1; campLog(sl, `Kral seferi: ${yerAd(s)} alındı (komutan sendin)`); wnews(`👑 ${K.n}: “${names[sl]} seferi zaferle bitirdi!” (+30 nüfuz, +10 ün, kralın bakışı +12)`, 1); }
+    else if (res === 'fail') { ps.inf = Math.max(0, r2((ps.inf || 0) - 10)); addRel(sl, KING_ID(k), -10); wnews(`👑 ${K.n}: “Sana ordu verdim, eli boş döndün.” (−10 nüfuz, kralın bakışı −10)`, 1); }
+    return;
+  }
+  const fought = res === 'win' || res === 'lose';
+  for (const sl of [0, 1]) {
+    const st = C.pl[sl], ps = PL(sl); if (!st || ps.sworn !== k) continue; ps.evQ = (ps.evQ || []).filter(o => !(o.ty === 'sef' && o.k === k));
+    if (!fought) { if (st === 2) wnews(`📯 ${yerAd(s)} seferi hücumdan önce dağıldı; kimse sana kırılmadı.`, 1); continue; }
+    if (C.ok[sl]) {
+      const w = res === 'win'; ps.inf = r2((ps.inf || 0) + (w ? 15 : 8)); ps.renown += w ? 6 : 3; ps.gold += w ? 150 : 60; addRel(sl, KING_ID(k), w ? 10 : 5); for (const id of C.l) addRel(sl, id, 3); W.quest.called = 1;
+      campLog(sl, `Kral seferi: ${yerAd(s)} ${w ? 'alındı' : 'alınamadı'}`);
+      wnews(`👑 ${K.n} seferdeki hizmetini gördü (+${w ? 15 : 8} nüfuz, +${w ? 150 : 60}🪙, kralın bakışı +${w ? 10 : 5}).`, 1);
+    } else if (st === 2) { addRel(sl, KING_ID(k), -12); ps.inf = Math.max(0, r2((ps.inf || 0) - 5)); wnews(`👑 ${K.n}: “Geleceğim dedin, gelmedin.” (kralın bakışı −12, −5 nüfuz)`, 1); }
+    else if (st === 1) { addRel(sl, KING_ID(k), -8); wnews(`👑 ${K.n} çağrısına cevap vermedin diye sana küstü (kralın bakışı −8).`, 1); }
+  }
+}
+const campLog = (sl, t) => { const ps = PL(sl); ps.ql = (ps.ql || []).concat([`${dateText(worldState.day)} · ${t}`]).slice(-25); };
+function stepCamps(dt) {
+  const W = sefInit();
+  for (const L of W.lords) if (L.bor) campSplit(L);
+  for (const k of AI_KS) {
+    const C = W.cmp[k]; if (!C) continue;
+    const S = setlOf(C.sid); C.t += dt;
+    if (C.c >= 1000) {
+      const sl = C.c - 1000, ps = PL(sl);
+      if (S.owner === k) campEnd(k, 'win');
+      else if (ps.sworn !== k) { if (ps.army && ps.army.ks) disbandArmy(sl, ''); W.cmp[k] = 0; W.cmpN[k] = (W.day || 0) + 15; }
+      else if (!ps.army || ps.captive > 0 || (W.day || 0) >= C.end) campEnd(k, 'fail');
+      else if (!lordCanAttack(k, S)) campEnd(k, 'off');
+      continue;
+    }
+    for (const id of C.l.slice()) { const L = lordById(id); if (!L || L.dead || L.pr || L.k !== k || L.sfr !== k) { C.l = C.l.filter(x => x !== id); if (L && L.sfr === k) L.sfr = 0; } }
+    if (S.owner === k) { campEnd(k, 'win'); continue; }
+    if (C.l.length < 2) { const f = C.ph !== 'g'; if (f && tenNews(k, S.owner)) wnews(`📯 ${KINGDOMS[k].n} seferi bozguna uğrayıp dağıldı.`); campEnd(k, C.ph === 's' ? 'lose' : 'back'); continue; }
+    if (!C.l.includes(C.c)) C.c = C.l.map(lordById).sort((a, b) => b.power - a.power)[0].id;
+    if (!lordCanAttack(k, S) || !kAlive(k)) { // barış oldu ya da yer el değiştirdi: yakında başka hedef varsa oraya döner
+      const o = campTargets(k)[0], p = C.l.reduce((a, id) => a + lordById(id).power, 0); if (S.bs && C.l.includes(S.bs)) S.bs = 0;
+      if (o && o.d < 450 && p >= o.def * 1.3) { C.sid = o.s.id; if (C.ph === 's') C.ph = 'm'; C.t = 0; for (const id of C.l) lordById(id).tgt = o.s.id; } else campEnd(k, 'off');
+      continue;
+    }
+    const B = lordById(C.c), G = setlOf(C.gs), here = C.l.map(lordById).filter(L => Math.hypot(L.x - (C.ph === 'g' ? G.x : B.x), L.z - (C.ph === 'g' ? G.z : B.z)) < 16), pow = here.reduce((a, L) => a + L.power, 0);
+    if (C.ph === 'g') {
+      if (here.length < C.l.length && C.t < 135) continue;
+      if (here.length < 2 || pow < seatDef(S) * 1.15) { if (C.t >= 135) campEnd(k, 'back'); continue; }
+      for (const id of C.l) { const L = lordById(id); if (!here.includes(L)) { L.sfr = 0; L.st = 'idle'; } } C.l = here.map(L => L.id); if (!C.l.includes(C.c)) C.c = C.l[0];
+      C.ph = 'm'; C.t = 0;
+      for (const sl of [0, 1]) if (C.pl[sl] === 2 && PL(sl).sworn === k) wnews(`📯 Sefer ordusu yola çıktı: hedef ${yerAd(S)}. Oraya yetiş!`, 1);
+    } else if (C.ph === 'm') {
+      if (C.t > 420) { campEnd(k, 'back'); continue; }
+      if (Math.hypot(B.x - S.x, B.z - S.z) > 5.5) continue;
+      if ((S.bs && !C.l.includes(S.bs)) || playerBesieging(S)) continue; // sırasını bekler
+      if (pow < seatDef(S) * 1.05) { if (tenNews(k, S.owner)) wnews(`📯 ${B.n}, ${yerAd(S)} surlarını güçlü bulup seferi geri çevirdi.`); campEnd(k, 'back'); continue; }
+      C.ph = 's'; C.t = 0; C.end = 60; S.bs = B.id;
+      for (const p of W.parties) if (p.inS === S.id + 1) wnews(`⚠ ${names[p.slot]}: kaldığın ${S.name} kuşatılıyor! Garnizonla kapı önünde savunmaya çıkabilirsin.`, 1);
+      wnews(`⚔ ${S.name} kuşatılıyor: ${here.length} lord, ${B.n} komutasında (${KINGDOMS[k].n}).`, S.owner === 0 || S.fief ? 1 : 0);
+      if (S.fief) wnews(`⚠ ${names[S.fief - 1]}: tımarın ${S.name} kuşatılıyor! Yetiş ya da kaybet.`, 1);
+      for (const sl of [0, 1]) if (C.pl[sl] && C.pl[sl] !== 3 && PL(sl).sworn === k && !(PL(sl).captive > 0)) { C.end = 130; PL(sl).call = { lid: B.id, sid: S.id, t: CALL_TIME, c: 1 }; }
+    } else {
+      if (S.bs !== C.c) S.bs = C.c;
+      B.t = Math.max(0.5, C.end - C.t);
+      for (const sl of [0, 1]) { const p = W.parties[sl]; if (C.pl[sl] && C.pl[sl] !== 3 && PL(sl).sworn === k && !(PL(sl).captive > 0) && Math.hypot(p.x - S.x, p.z - S.z) < 24) { if (!C.ok[sl]) { C.ok[sl] = 1; wnews(`📯 ${names[sl]} sefere yetişti. Kuşatmaya kendin de katılabilirsin; beklersen askerlerin ordunla birlikte hücum eder.`, 1); } } }
+      if (C.t >= C.end) campStorm(k, C, B, S, here);
+    }
+  }
+}
+// Hücum: bütün lordların (ve yanlarında duran yeminli oyuncunun) gücü birlikte hesaplanır
+function campStorm(k, C, B, s, here) {
+  const W = worldState, pls = [0, 1].filter(sl => C.ok[sl] && PL(sl).sworn === k && Math.hypot(W.parties[sl].x - s.x, W.parties[sl].z - s.z) < 24 && !(PL(sl).captive > 0));
+  const pw = here.reduce((a, L) => a + L.power, 0) + pls.reduce((a, sl) => a + calcRosterPower(W.parties[sl].roster, moraleOf(sl)), 0);
+  const allyPow = s.owner === 0 ? callAllyLords(s.x, s.z, 0, k).reduce((a, o) => a + (o.power || 0), 0) : 0, res = autoResolve(pw, seatDef(s) + allyPow), prev = s.owner;
+  s.bs = 0;
+  if (res.aWins) {
+    stormFall(s); const gN = rosterTotal(s.gar || {});
+    for (const L of here) { const n = partyCount(L); shrinkRoster(L.roster, beyLoss(L, res.winLoss)); warWear(k, prev, (n - partyCount(L)) * 0.2); lordEco(L).g += L === B ? 200 : 90; L.bx += 8 * gN / here.length + 4 * partyCount(L); }
+    for (const sl of pls) shrinkRoster(W.parties[sl].roster, res.winLoss * 0.6);
+    setOwner(s, k); for (const L of here) leaveGar(L, s, L === B ? 6 : 4); awardSeat(s, B);
+    wnews(`🏰 ${s.name} kral seferiyle düştü: ${KINGDOMS[prev].n} kaybetti, ${KINGDOMS[k].n} aldı (${B.n} komutasında ${here.length} lord).`, prev === 0 || pls.length ? 1 : 0);
+  } else {
+    for (const L of here) { const n = partyCount(L); shrinkRoster(L.roster, beyLoss(L, res.loseLoss * 0.6)); warWear(k, prev, 2 + (n - partyCount(L)) * 0.25); }
+    for (const sl of pls) shrinkRoster(W.parties[sl].roster, res.loseLoss * 0.3);
+    shrinkRoster(s.gar, beyLoss(beyOf(s), res.winLoss));
+    wnews(`🛡 ${s.name}, ${B.n} komutasındaki kral seferini püskürttü.`, s.owner === 0 || pls.length ? 1 : 0);
+  }
+  campEnd(k, res.aWins ? 'win' : 'lose');
+  for (const L of here) { L.power = calcRosterPower(L.roster, 75); if (partyCount(L) < 3) killLord(L); }
+}
+// Yer düşerken içerideki oyuncu ve lordlar dışarı çıkar (09'daki tek lord kuşatması da kullanır)
+function stormFall(s) {
+  for (const p of worldState.parties) if (p.inS === s.id + 1) {
+    p.inS = 0; p.noEnter = s.id + 1; [p.x, p.z] = entryPoint(s); p.tx = p.x; p.tz = p.z; p.boost = 15; shrinkRoster(p.roster, 0.4);
+    wnews(`🏚 ${names[p.slot]}: ${s.name} düştü, birliğin kayıp vererek surlardan çıktı.`, 1);
+  }
+  for (const o of worldState.lords) if (o.inS === s.id + 1) { o.inS = 0; o.st = 'flee'; const h = nearestSeat(o.k, o.x, o.z); o.tgt = h ? h.id : -1; if (!h) o.st = 'idle'; }
+}
+// Seferdeki lordun yürüyüşü: toplanma yerine gider, sonra komutanın ardından gelir
+function stepCampLord(L, dt) {
+  const C = campOf(L); if (!C || C.c >= 1000) { L.sfr = 0; L.st = 'idle'; return; }
+  const S = setlOf(C.sid), G = setlOf(C.gs), B = lordById(C.c), i = C.l.indexOf(L.id), lead = L.id === C.c; let gx, gz, sp = 9.6;
+  L.inS = 0; L.tgt = C.sid; L.tgtL = 0; L.st = lead && C.ph === 's' ? 'siege' : lead && C.ph === 'm' ? 'march' : 'army';
+  if (C.ph === 'g' || !B) { const a = i / C.l.length * TAU; gx = G.x + Math.sin(a) * 7; gz = G.z + Math.cos(a) * 7; }
+  else if (lead) { gx = S.x; gz = S.z; sp = 8.6; }
+  else { const a = C.ph === 's' ? Math.atan2(B.x - S.x, B.z - S.z) + (i - C.l.length / 2) * 0.5 : (B.yaw || 0) + Math.PI + (i - C.l.length / 2) * 0.6, R = C.ph === 's' ? S : B, rr = C.ph === 's' ? 8 : 5 + 0.7 * i; gx = R.x + Math.sin(a) * rr; gz = R.z + Math.cos(a) * rr; sp = 11.5; }
+  const d = Math.hypot(gx - L.x, gz - L.z); if (d < (lead && C.ph !== 'g' ? 4.5 : 0.8)) return;
+  const [wx, wz] = navTarget(L, gx, gz, dt); navStep(L, wx, wz, sp * terrainSpeed(L.x, L.z, 0.9) * dt); if (d > 1) L.yaw = Math.atan2(wx - L.x, wz - L.z);
+}
+// Oyuncu seferdeki bir lordla karşılaşırsa yanındakiler de savaşa girer: askerler geçici olarak tek orduda birleşir, savaştan sonra paylaşılır
+function campJoin(L) {
+  if (!L || !L.sfr || L.bor) return;
+  const ms = campMates(L, 18); if (ms.length < 2) return;
+  L.bor = {}; const all = createEmptyRoster();
+  for (const o of ms) { L.bor[o.id] = { ...o.roster }; for (const t in o.roster) all[t] = (all[t] || 0) + (o.roster[t] || 0); if (o !== L) { o.roster = createEmptyRoster(); o.power = 0; } }
+  L.roster = all; L.power = calcRosterPower(all, 75);
+}
+function campSplit(L) {
+  const b = L.bor; L.bor = 0; const ids = Object.keys(b).map(Number), tot = {}, left = { ...L.roster };
+  for (const id of ids) for (const t in b[id]) tot[t] = (tot[t] || 0) + (b[id][t] || 0);
+  for (const id of ids) {
+    const o = lordById(id); if (!o) continue;
+    if (L.dead) { if (o !== L && !o.dead) { o.roster = createEmptyRoster(); killLord(o); } continue; } // ordu dağıldı
+    const r = createEmptyRoster(); for (const t in b[id]) r[t] = Math.min(b[id][t] || 0, Math.round((left[t] || 0) * (b[id][t] || 0) / Math.max(1, tot[t])));
+    o.roster = r; o.power = calcRosterPower(r, 75); if (partyCount(o) < 3) killLord(o);
+  }
+}
+// ---- Oyuncunun köy yağması ----
+const YAG_DAYS = 5, YAG_MIN = 10;
+function yagErr(slot, s) {
+  const ps = PL(slot), d = worldState.day || 0;
+  if (!s || s.type !== 'village' || s.owner === 0 || s.fief || s.id === 7) return 'Bu köy yağmalanamaz.';
+  if (tenSide(slot) === s.owner) return 'Bağlı olduğun krallığın köyüne dokunamazsın.';
+  if (s.raid > 0) return 'Köyde alınacak bir şey kalmamış.';
+  if (partyCount(worldState.parties[slot]) < YAG_MIN) return `En az ${YAG_MIN} asker gerekir.`;
+  return (ps.yag || 0) > d ? `Askerlerin yorgun; ${ps.yag - d} gün bekle.` : '';
+}
+const yagAsk = s => `Köyün parası ve erzağı senin olur. Buna karşılık köy ve ${KINGDOMS[s.owner].n} lordları sana kızar, ünün 3 düşer. ${hostileToPlayer(s.owner, mySlot()) ? 'Düşmanın savaştan biraz daha yorulur.' : 'İki taraf arasında gerginlik artar; bu yüzden savaş çıkabilir.'} Emin misin?`;
+function doYagma(slot, s, notify) {
+  const e = yagErr(slot, s); if (e) return notify('🚫 ' + e);
+  const ps = PL(slot), p = worldState.parties[slot], k = s.owner, hos = hostileToPlayer(k, slot), n0 = partyCount(p), g = 70 + Math.round(Math.random() * 60), B = plcLord(s);
+  s.raid = 100; s.stock = 0; s.pool = []; ps.yag = (worldState.day || 0) + YAG_DAYS;
+  shrinkRoster(p.roster, Math.random() * 0.06); pruneTxp(p);
+  ps.gold += g; const f = addFood(slot, 15, 'th'); ps.renown = Math.max(0, ps.renown - 3);
+  addSRel(s, -60); addKRel(slot, k, hos ? -3 : -8); addRel(slot, KING_ID(k), hos ? -2 : -10); if (B) addRel(slot, B.id, -12);
+  if (hos) { warWear(k, worldState.kw[k] ? 0 : tenSide(slot), 4); if (worldState.kw[k]) warNote(k, 'won', 0.5); } else addTenPl(slot, k, 40, 'koy', whyKoy(s));
+  const n = n0 - partyCount(p); wnews(`🔥 ${names[slot]}, ${yerAd(s)} köyünü yağmaladı: +${g}🪙${f ? `, +${f} erzak` : ''}${n ? `, ${n} asker öldü` : ''}.${hos ? '' : ` ${KINGDOMS[k].n} ile gerginlik arttı.`}`.replace('Köyü köyünü', 'Köyü\'nü'), 1);
+  lastRenderedSettleKey = '';
+}
+// ---- Ulak pencereleri: sefer çağrısı, komutanlık, özür parası ----
+const defTxt = s => { const p = garPow(s); return p < 260 ? 'savunması zayıf' : p < 520 ? 'savunması orta' : 'savunması güçlü'; };
+function sefTalkView(ms, o) {
+  const ps = PL(ms), btn = [], K = KINGS[o.k]; let text = '', role = 'Kral seferi', title = '📯 Kralın ulağı';
+  if (o.ty === 'sef') {
+    const s = setlOf(o.sid), g = setlOf(o.gs);
+    text = `“${K.n} sefer açtı! ${o.cn} komutasında ${o.n} lord ${yerAd(g)} önünde toplanıyor; hedef ${yerAd(s)}. Hükümdarın seni de bekliyor. Kuşatma başlayınca surların önünde olmalısın.”`;
+    btn.push(['⚔ Katılacağım', 'yes', false, 'btn primary'], ['🙇 Gelemem', 'no', false, '', { q: '“Kral buna gücenir, efendim. Yine de gelmeyecek misin?”' }]);
+  } else if (o.ty === 'sefk') {
+    text = `“${K.n} yeni bir sefer açıyor ve komutayı sana veriyor! Lordlar senin sancağının altında yürüyecek. Yirmi beş günün var. Hangi surlara gidelim?”`;
+    for (const id of o.ts) { const s = setlOf(id); if (s && lordCanAttack(o.k, s)) btn.push([`${s.type === 'city' ? '🏛' : '🏰'} ${yerAd(s)} (${defTxt(s)})`, 't' + id, false, 'btn primary']); }
+    btn.push(['✖ Başkası komuta etsin', 'no', false]);
+  } else {
+    title = `✉ ${KINGDOMS[o.k].n} elçisi`; role = 'Özür parası';
+    text = `“${K.n} adına geldim. ${cap1(o.why)} yüzünden sabrımız tükendi. ${o.g} dinar özür parası öde, bu işi unutalım. Yoksa kılıçlar konuşur.”`;
+    btn.push([`🪙 Öde (${o.g})`, 'yes', false, 'btn primary', ps.gold < o.g ? { no: '“Kesende o kadar altın yok.”' } : null], ['✊ Ödemem', 'no', false, 'btn danger', { q: '“Bu, savaş demektir. Son sözün bu mu?”' }]);
+  }
+  return { title, role, text, btn };
+}
+function sefTalk(slot, o, a, say) {
+  const W = sefInit(), ps = PL(slot), C = W.cmp[o.k], K = KINGS[o.k];
+  if (o.ty === 'sef') {
+    if (!C || C.sid !== o.sid || ps.sworn !== o.k) return say('Ulak: “Haber geç ulaşmış; o sefer artık yok.”');
+    if (a === 'yes') { C.pl[slot] = 2; return say(`Ulak: “Seni aralarında görmek orduyu sevindirecek.” (${yerAd(setlOf(C.gs))} önünde buluş ya da doğrudan ${yerAd(setlOf(C.sid))} önüne git)`); }
+    C.pl[slot] = 3; addRel(slot, KING_ID(o.k), -6); return say(`Ulak: “Kralıma iletirim.” (kralın bakışı −6)`);
+  }
+  if (o.ty === 'sefk') {
+    W.cmpA[o.k] = 0; const id = a[0] === 't' ? +a.slice(1) : -1;
+    if (id >= 0 && o.ts.includes(id)) { const n = campLead(slot, o.k, id); if (n) return say(`Ulak: “Emrin olur, komutan! ${n} lord yola çıktı, ${yerAd(setlOf(id))} için seni bulacaklar.”`); campLaunch(o.k); return say('Ulak: “Lordlar şu an toplanamıyor; kral başka bir yol bulacak.”'); }
+    campLaunch(o.k); return say(`Ulak: “${K.n} başka bir komutan seçecek.”`);
+  }
+  const T = tenOf(0, o.k); T.q = 0;
+  if (W.kw[o.k]) return say('Elçi: “Artık çok geç; savaş başladı.”');
+  if (a === 'yes') { if (ps.gold < o.g) { T.q = (W.day || 0) + 2; return say('Elçi: “Kesen boş. İki gün daha beklerim.”'); } ps.gold -= o.g; T.v = 20; T.c = {}; addRel(slot, KING_ID(o.k), 4); return say('Elçi: “Mesele kapanmıştır.” (gerginlik düştü)'); }
+  warOnPl(o.k, T); return say('Elçi atını çevirip uzaklaştı: “O hâlde savaş meydanında görüşürüz!”');
+}
+// ---- Ekran metinleri ----
+const tireTxt = v => v >= WORN ? 'bitkin' : v >= TIRED ? 'yorgun' : v >= 30 ? 'yoruluyor' : 'dinç';
+const tireCol = v => v >= TIRED ? 'var(--kir)' : v >= 30 ? 'var(--sari)' : 'var(--green)';
+const dLine = t => `<div style="font-size:12px;margin-top:3px">${t}</div>`;
+const tBar = (v, c) => `<span class="tbar"><i style="width:${Math.round(v)}%;background:${c}"></i></span>`;
+// Krallık sayfası: süren savaşlar (sebep, gün, yorgunluk), ateşkesler, gerginlikler ve sefer
+function dipLines(k) {
+  const W = sefInit(), d = W.day || 0, ms = mySlot(), out = [];
+  for (const o of AI_KS) if (o !== k && atWar(k, o)) {
+    const R = wrOf(k, o); out.push(dLine(`⚔ <b>${KINGDOMS[o].n}</b> ile savaşta (${Math.max(1, d - R.d)} gündür). Sebep: ${R.why}.<br>Yorgunluk: ${tBar(R.y[k], tireCol(R.y[k]))} <span style="color:${tireCol(R.y[k])}">${tireTxt(R.y[k])}</span> · karşı taraf ${tBar(R.y[o], tireCol(R.y[o]))} <span style="color:${tireCol(R.y[o])}">${tireTxt(R.y[o])}</span>`));
+  }
+  if (!out.length) out.push(dLine('🕊 Şu an başka bir krallıkla savaşta değil.'));
+  const tr = AI_KS.filter(o => o !== k && !atWar(k, o) && truceLeft(k, o) > 0).map(o => `${KINGDOMS[o].n} (${truceLeft(k, o)} gün)`); if (tr.length) out.push(dLine('🤝 Ateşkes: ' + tr.join(', ')));
+  for (const o of [0, ...AI_KS]) { const T = o !== k && !atWar(k, o) && W.ten[pkOf(k, o)]; if (!T || T.v < TEN_SHOW) continue; const w = tenWhy(T); out.push(dLine(`😠 <b>${KINGDOMS[o].n}</b> ile gerginlik ${tBar(T.v, T.v >= 70 ? 'var(--kir)' : 'var(--sari)')}${T.v >= 70 ? ' <span style="color:var(--kir)">savaşın eşiğinde</span>' : ''}${w ? ` · ${w[0]}` : ''}`)); }
+  const C = W.cmp[k]; if (C && PL(ms).sworn === k) { const B = campCmd(C), s = setlOf(C.sid); out.push(dLine(`📯 Kral seferi: komutan <b>${B ? B.n : '?'}</b>, ${C.l.length} lord, hedef ${yerBag(s)} (${campPh(C)})`)); }
+  return out.join('');
+}
+const campPh = C => C.ph === 'g' ? 'toplanıyor' : C.ph === 'm' ? 'yolda' : C.ph === 's' ? 'kuşatıyor' : `${Math.max(0, C.end - (worldState.day || 0))} gün kaldı`;
+// Görev listesi satırı
+function campQuest(ms) {
+  const k = PL(ms).sworn, C = k && (worldState.cmp || [])[k]; if (!C) return null; const s = setlOf(C.sid);
+  if (C.c === 1000 + ms) return ['z' + C.d, '📯 Sefer komutanı sensin', `${yerBag(s)} alınmalı. ${C.l.length} lord ordunla yürüyor. Kalan süre: ${Math.max(0, C.end - (worldState.day || 0))} gün`];
+  if (C.c >= 1000 || C.pl[ms] !== 2) return null;
+  const B = campCmd(C), g = setlOf(C.gs); return ['z' + C.d + C.ph, '📯 Kral seferi', C.ph === 'g' ? `${B ? B.n : 'Komutan'} orduyu ${yerBag(g)} önünde topluyor. Hedef: ${yerBag(s)}` : C.ph === 'm' ? `Ordu ${yerBag(s)} üstüne yürüyor. Kuşatmaya yetiş.` : `${yerBag(s)} kuşatmada! Surların önünde ol ya da hücuma katıl.${C.ok[ms] ? ' ✅ Yetiştin.' : ''}`];
+}
+// Hancının ağzından: süren savaşlar, sebepleri ve kopmak üzere olanlar
+function rumorTxt() {
+  const W = sefInit(), a = [], t = [];
+  for (const x of AI_KS) for (const y of AI_KS) if (x < y) { if (atWar(x, y)) { const R = wrOf(x, y); a.push(`${KINGDOMS[x].n} ile ${KINGDOMS[y].n} savaşıyor; sebebi ${R.why}${Math.max(R.y[x], R.y[y]) >= TIRED ? '. İkisi de savaştan bıkmış' : ''}`.replace('İkisi de savaştan', Math.min(R.y[x], R.y[y]) >= TIRED - 20 ? 'İkisi de savaştan' : `${KINGDOMS[R.y[x] > R.y[y] ? x : y].n} savaştan`)); } else { const T = W.ten[pkOf(x, y)], w = tenWhy(T); if (T && T.v >= 60 && w) t.push(`${KINGDOMS[x].n} ile ${KINGDOMS[y].n} arasında kılıçlar çekilmek üzere: ${w[0]}`); } }
+  return [...(a.length ? a : ['Krallıklar arasında şimdilik barış var']), ...t].map(q => `“${q}.”`).join('<br>');
+}
+// ---- Misafire giden özet ve kayıt ----
+function sefSnap() {
+  const W = sefInit(), t = {}, w = {};
+  for (const k in W.ten) if (W.ten[k].v >= TEN_SHOW) t[k] = { v: Math.round(W.ten[k].v), w: tenWhy(W.ten[k]) };
+  for (const k in W.wr) { const R = W.wr[k], y = {}; for (const q in R.y) y[q] = Math.round(R.y[q]); w[k] = { ...R, y }; }
+  return { t, w, r: W.tr2, c: W.cmp.map(C => C ? { ...C, t: Math.round(C.t) } : 0) };
+}
+function sefApply(q) { if (q) Object.assign(worldState, { ten: q.t, wr: q.w, tr2: q.r, cmp: q.c }); }
+const sefSave = W => { sefInit(W); return { ten: W.ten, wr: W.wr, tr2: W.tr2, cmp: W.cmp, cmpN: W.cmpN, cmpA: W.cmpA }; };
+function sefLoad(q, swapped) {
+  const W = worldState; q = q || {}; Object.assign(W, { ten: q.ten || {}, wr: q.wr || {}, tr2: q.tr2 || {}, cmp: q.cmp || 0, cmpN: q.cmpN || 0, cmpA: q.cmpA || 0 }); sefInit(W);
+  for (const L of W.lords) L.sfr = 0;
+  for (const k of AI_KS) {
+    const C = W.cmp[k]; if (!C) continue; if (swapped) { C.pl.reverse(); C.ok.reverse(); if (C.c >= 1000) C.c = 2001 - C.c; }
+    C.l = C.l.filter(id => { const L = lordById(id); return L && L.k === k; }); if (!setlOf(C.sid)) { W.cmp[k] = 0; continue; }
+    if (C.c < 1000) { if (C.ph === 's') { C.ph = 'm'; C.t = 0; } for (const id of C.l) lordById(id).sfr = k; }
+  }
+}
 // ---------- OKÇU / ARBALETÇİ FİZİĞİ ----------
 // ---------- 1.1 "KILIÇ": SİLAH SINIFLARI, KALKAN, YAN/ARKA VURUŞ, AT CANI, DAYANIKLILIK ----------
 const ARROWS_AI = 20, ARROWS_PLAYER = 30;
@@ -16820,6 +17303,7 @@ function worldSnap() {
     li: W.lords.map(l => l.id), // 1.81.0: görevden alınan bey misafirde de silinir
     // 1.37: kervanlar ve haydut sığınakları (oyuncu kervanları her zaman gider)
     cv: (W.caravans || []).filter(c => c.owner >= 0 || full || nearAnyPlayer(c.x, c.z)).map(c => [c.id, c.name, c.k, r2(c.x), r2(c.z), r2(c.yaw || 0), c.power, c.dead ? 1 : 0, partyCount(c), c.toId, c.goods || 0, c.food || 0, c.owner >= 0 ? c.owner : -1, c.cap || 0, c.cargo || 0, c.atk ? 1 : 0, c.wait ? 1 : 0]),
+    sf: full ? sefSnap() : 0, // 1.94.0: savaş sebepleri, yorgunluk, kral seferleri
     ho: (W.hideouts || []).map(h => [h.id, h.regId, h.name, h.x, h.z, h.power, h.cleared ? 1 : 0, partyCount(h), h.discovered ? 1 : 0]) // 1.38: 5 küçük kayıt, her mesajda
   };
 }
@@ -16888,6 +17372,7 @@ function applySnapshot(s) {
     worldState.lost = s.w.lost || 0;
     worldState.allyReinforced = s.w.reinforce;
     if (s.w.kd) { worldState.war = s.w.kd[0]; worldState.kw = s.w.kd[1]; worldState.realm = s.w.kd[2] || 0; if (s.w.kd[3]) { worldState.wars = s.w.kd[3]; worldState.truce = s.w.kd[4]; worldState.offer = s.w.kd[5]; worldState.dipCd = s.w.kd[6]; } if (s.w.kd[7]) worldState.trust = s.w.kd[7]; if (s.w.kd[8]) worldState.pact = s.w.kd[8]; if (s.w.kd[9]) worldState.ally = s.w.kd[9]; if (s.w.kd[10]) worldState.mkt = s.w.kd[10]; syncRealmName(); }
+    sefApply(s.w.sf);
     worldState.pending = s.w.pend || null;
     if (s.w.ts) timeScale = s.w.ts;
     if (s.w.dy !== undefined) worldState.day = s.w.dy;
@@ -17219,6 +17704,7 @@ function questItems() {
     const L = lordById(ps.call.lid), s = SETTLEMENTS.find(x => x.id === ps.call.sid);
     items.push(['c' + ps.call.lid + '.' + ps.call.sid, '📯 Çağrı', `${L ? L.n : ''} seni ${s ? yerBag(s) : ''} kuşatmasına çağırıyor. Kalan süre: ${gunTxt(ps.call.t)}`]);
   }
+  { const z = campQuest(mySlot()); if (z) items.push(z); } // 1.94.0
   if (ps.task) items.push(['t' + ps.task.gn + taskText(ps.task).length, `📜 Görev (${ps.task.gn})`, `${cap1(taskText(ps.task, 1))}. Kalan süre: ${gunTxt(ps.task.t)}`]);
   if (ps.merc && KINGDOMS[ps.merc]) items.push(['p' + ps.merc, '🗡 Paralı askerlik', `${KINGDOMS[ps.merc].n} için savaşıyorsun. Kalan süre: ${gunTxt(ps.mercT)} · Ücret ${mercWage(worldState.parties[mySlot()])}🪙 / gün`]);
   return items;
@@ -17316,6 +17802,7 @@ function renderArmy() {
     h += '<div class="list-row" style="opacity:.85">Ordu kurmak için bir krallığa yemin etmiş ya da kendi krallığını kurmuş olmalısın. Krallığının lordlarını nüfuz harcayarak ordunu çağırırsın; seni haritada izler ve savaşlarına askerleriyle katılırlar.</div>';
     $('armyBody').innerHTML = h; return;
   }
+  { const z = campQuest(ms); if (z) h += `<div class="list-row"><b>${z[1]}</b><div style="margin-top:3px">${z[2]}</div></div>`; } // 1.94.0
   if (a) {
     h += `<div class="sec-h">Ordun · birlik %${Math.round(a.coh)}</div><div class="pbar"><i style="width:${clamp(a.coh, 0, 100)}%"></i></div>
       <div style="font-size:11px;opacity:.75;margin-bottom:6px">Birlik her gün ${(1 + 0.5 * a.l.length).toFixed(1)} azalır. Sıfırlanınca ordu dağılır.</div>`;
@@ -17392,7 +17879,7 @@ function renderEncy() {
       const seats = SETTLEMENTS.filter(x => x.type !== 'village' && x.owner === k), vil = SETTLEMENTS.filter(x => x.type === 'village' && x.owner === k);
       const lords = W.lords.filter(l => l.k === k && !l.dead && !l.cu);
       const pow = lords.reduce((a, l) => a + l.power, 0);
-      const wars = KINGDOMS.map((o, j) => j !== k && atWar(k, j) ? o.n : '').filter(Boolean);
+      const wars = KINGDOMS.map((o, j) => j !== k && atWar(k, j) ? o.n + (k && j ? ` (${wrOf(k, j).why})` : '') : '').filter(Boolean);
       const fav = k ? kFavor(ms, k) : 0;
       h += row(`<span style="color:${txCol(K.c)}">👑 ${K.n}</span>`, `${seats.length} kale/şehir · ⚡${pow}`,
         `Kale ve şehirler: ${seats.map(x => x.name).join(', ') || '—'}<br>Köyler: ${vil.length}<br>Lordlar: ${lords.map(l => l.n).join(', ') || '—'}<br>Savaşta: ${wars.join(', ') || 'kimseyle'}${k ? `<br>Sana bakışı: <b class="${fav < 0 ? 'neg' : 'pos'}">${fav > 0 ? '+' : ''}${fav}</b>` : ''}`);
@@ -17880,6 +18367,7 @@ const GUIDE = [
   ['💡 Düğmeler ne yapar?', () => `<b>Yerleşkede</b><br>• <b>Konakla:</b> içeride dinlenirsin; yaraların daha hızlı iyileşir ve orası kuşatılırsa savunursun.<br>• <b>Şehri / kaleyi / köyü gez:</b> sokaklarda yürürsün, konaklaman gerekmez.<br>• <b>Pazar:</b> yiyecek, şehirde ticaret malı da alıp satarsın.<br>• <b>Han:</b> yoldaş, haber ve ziyafet.<br>• <b>Köy ziyafeti:</b> askerlerin morali +20.<br>• <b>Kervanlar:</b> şehirler arasında senin için ticaret yapan kervan kurarsın.<br>• <b>İşletmeler:</b> dönem sonunda kazanç getirir; bazen zarar eder.<br>• <b>Garnizonu yönet:</b> asker bırakır ya da alırsın.<br>• <b>Bey ata:</b> yerin gelirini ve savunmasını bir lorda ya da yoldaşa verirsin.<br>• <b>Muhtar / Komutan ile görüş:</b> yapılacak işi ve ödülünü anlatır; kabul edip etmemek sana kalır. Aldığın görevi bırakırsan ilişkin 5 düşer.<br>• <b>Casus gönder:</b> garnizonu, lordları ve seferleri öğrenir; raporu kendiliğinden gelir.<br>• <b>Yeminden dön:</b> tımarların krala döner.<br><br><b>Kuşatma yöntemleri</b><br>• <b>Koçbaşı:</b> kapıya itilir ve kapıyı kırar; dengeli.<br>• <b>Merdiven:</b> en hızlısı; sura tek tek tırmanırsınız, nöbetçiler yukarıda karşılar.<br>• <b>Kuşatma kulesi:</b> yapımı uzun; askerler sura topluca çıkar.<br>• <b>Mancınık:</b> surda gedik açar, sonra hücum edilir.<br>• <b>Aç bırak:</b> savaşmadan beklersin; açlık %100 olunca teslim olurlar. Uzaklaşırsan kuşatma kalkar.<br><br><b>Krallık yasaları</b><br>${Object.values(LAWS).map(l => l.o.map(o => `• <b>${o[0]}:</b> ${o[1]}`).join('<br>')).join('<br>')}<br>Yeni yasa ${LAW_CD} gün yürürlükte kalır.`],
   ['🌸 Mevsimler', () => SEASON_FX.map((t, i) => `${SEASON_IC[i]} ${['İlkbahar', 'Yaz', 'Sonbahar', 'Kış'][i]}: ${t}`).join('<br>')],
   ['🤝 Diplomasi ve casusluk', () => `Her lordun kişiliği ve sana bakışı vardır. Sohbet, bağış ve görev ilişkiyi yükseltir; saldırı ve bozulan sözler düşürür. İlişki çok düşerse kapılar kapanır.<br><br>Yabancı bir kale ya da şehre casus gönderirsin (${SPY_COST}🪙). İlk raporu 2 gün sonra, sonrakiler ${SPY_EVERY} günde bir kendiliğinden sana gelir; ${SPY_DAYS} gün kalır. Raporu okurken isyan çıkarmasını da isteyebilirsin.<br><br><b>Konuşurken</b> düğmelerde yalnız ne diyeceğin yazar. Şartı, bedeli ya da fiyatı karşındaki söyler; sonra kabul eder ya da vazgeçersin.<br><br><b>Kaleyi teslim isteme:</b> kuşattığın yerde bir lord varsa ondan kapıları açmasını isteyebilirsin. Ordun savunanlardan çok güçlüyse ya da içeride açlık varsa kabul edebilir; açgözlü lord kolay, onurlu lord zor teslim olur. Kabul ederse garnizon çekilir ve yer savaşsız senin olur.`],
+  ['📯 Savaş sebebi ve kral seferi', () => `<b>Gerginlik:</b> sınır anlaşmazlığı, yağmalanan köy ya da kervan, esir tutulan lord ve güçlenen komşu krallıkların arasını bozar. Gerginlik dolunca kral ya savaş açar ya da özür parası ister. Senin yaptığın yağmalar da sayılır: bağlı olduğun krallığı bilerek savaşa sokabilirsin. Kimin kiminle neden savaştığı 👑 Krallıklar ekranında yazar.<br><br><b>Yorgunluk:</b> kayıplar, düşen kaleler, yağmalar ve geçen günler iki tarafı da yorar. Yorulan kral barış ister; çok yorulan para ya da köy verir. Barıştan sonra ${TRUCE_DAYS} gün ateşkes olur.<br><br><b>Kral seferi:</b> savaştaki kral 30–40 günde bir ${CAMP_MIN}–${CAMP_MAX} lordu toplar; hepsi bir komutanın ardından tek hedefe yürür. Krala yeminliysen sana da ulak gelir. Kuşatma başlayınca surların önünde olursan nüfuz, altın ve kralın sevgisini kazanırsın; hücuma kendin de katılabilirsin. Söz verip gelmezsen kral küser. ${CAMP_REN} ünün varsa ve kralın sana bakışı en az +${CAMP_OP} ise komutan sen olursun, hedefi sen seçersin.`],
   ['👑 Krallık ve beyler', () => `Krallığını kurunca savaş ve barış kararını 👑 Krallıklar ekranından verirsin; yasaları aynı ekrandaki <b>Krallığım</b> düğmesinden değiştirirsin. Kale ve şehirlerine bedava bey atarsın: krallığına katılan lordlar ya da yoldaşların. Gelirin %80'i beyin, %20'si senin olur; bey ordusunu ve garnizonunu bu parayla kurar. Köyler kaleyle birlikte verilmez: köyün panelindeki <b>Köyü bir lorda ver</b> düğmesiyle ayrıca bağışlarsın ya da kendinde tutarsın. Soylu yoldaşlar yönetimde iyidir, ötekilerin bir artısı bir eksisi vardır.<br><br>Garnizonlar kendiliğinden dolmaz: içinde yalnız bırakılan askerler olur, yarım maaş alır ve yavaşça tecrübe kazanırlar. Yoldaş bey görevden alınabilir; yerleşik lordun toprağını geri almak için onu krallıktan atman gerekir. Lordlara 🎁 Bağış yap ile günde bir kez 100🪙 (ilişki +2) ve iki kez asker (sayısına göre ilişki en çok +3) verebilirsin.<br><br>Bütün kale ve şehirler senin olunca diyar birleşir.`],
   ['🏘 Lordlar ve toprak', () => `Her krallıkta bir kral ve 11 lord vardır. Şehirleri, kaleleri ve köyleri kral <b>tek tek</b> bağışlar; dilediğini kendinde tutar. Fethedilen bir yer alınınca kral kalenin ve köylerin sahibini sonraki günlerde ayrı ayrı seçer.<br><br>Kral şunlara bakar: kimin toprağı az, yeri kim aldı, son savaşlarda kim çalıştı, kim kendisine bağlı. Kralın huyu da etkiler: savaşçı kral emeğe, tüccar kral dostluğa, temkinli kral eşitliğe daha çok önem verir.<br><br>Hakkı yenen ya da toprağı olmayan lord kralına küser. Küskün lordu krallığına çekmek daha kolaydır (ilişki 50 yerine 30 yeter; yalnız köyü olan lordda 40). Lordun topraklarını ve kralına bağlılığını bu ansiklopedinin Lordlar bölümünde görürsün.<br><br><b>Bir krala yeminliysen</b> sen de adaysın: savaşta çalışır ve kralla iyi geçinirsen yeni köyler ve kaleler sana da düşer. <b>Kendi krallığında</b> dağıtan sensin; toprağı olan lorda verip hiç toprağı olmayanı atlarsan o lord gücenir.`],
   ['⚜ Hikâyedeki seçimler', () => `Bazı konuşmalarda üç yoldan birini seçersin.<br>• <b>⚜ Onurlu:</b> ün, moral ve iyi ilişki.<br>• <b>🔥 Sert:</b> ilişkin bozulabilir ama <b>korku</b> kazanırsın; korkan çeteler daha kolay haraç verir.<br>• <b>🦊 Kurnaz:</b> altınla ya da pazarlıkla ipucu ve çıkar elde edersin.<br><br><b>Kervan dostluğu</b> kervanlardaki erzağı ucuzlatır. <b>Avcı dostluğu</b> varsa yakındaki ödül avcıları çetelere karşı yanında savaşır. Yolunu Komutan ekranında görürsün.`],
@@ -18669,7 +19157,7 @@ function renderWorldMap(elapsed) {
     pawn.rotation.y = L.yaw || 0;
     if (!near(L.x, L.z)) continue;
     const hostile = hostileLord(L, ms);
-    const st = L.st === 'chase' ? (hostile ? '<span style="color:var(--kir)">⚔ Kovalıyor</span>' : '⚔ Takipte') : (LST[L.st] || '');
+    const st = L.st === 'chase' ? (hostile ? '<span style="color:var(--kir)">⚔ Kovalıyor</span>' : '⚔ Takipte') : (L.st === 'army' && campOf(L) ? '🚩 Kral seferinde' : LST[L.st] || '');
     const cnt = L.count !== undefined ? L.count : partyCount(L);
     seen.add(k + 'L');
     if (L.cu) { projectWorldLabel(k + 'L', L.x, y + 4.2, L.z, `<b class="wn">${npcDef(L.npc).P.ic} ${L.n}</b> <span class="wi">👥 ${cnt} ⚡ ${L.power}</span>${mode === 'solo' && L.co === 'with' ? '' : `<br><small>${mode === 'solo' ? '' : names[L.cu - 1] + ' yoldaşı · '}${CU_ORD[L.co] ? CU_ORD[L.co][0] + ' ' + CU_ORD[L.co][2] : ''}</small>`}`, L.cu === 2 ? allyCol : KINGDOMS[0].c); continue; } // 1.83.0
@@ -19054,11 +19542,14 @@ function beginSiege(slot, s, j, meth = '') {
   if (!L && !(b && b.o === slot && b.m === meth && b.t >= BUILD_T[meth])) { startBuild(slot, s, meth); return; }
   const joined = b ? b.j.slice() : [];
   s.bld = null;
-  if (L) shrinkRoster(s.gar, clamp(L.power / (L.power + garPow(s)) * 0.6, 0.15, 0.6)); // lordun ordusu surları zayıflatmış
+  const cm = L && L.sfr ? campMates(L) : []; // 1.94.0: kral seferindeki lordlar hücuma birlikte girer
+  if (cm.length > 1) shrinkRoster(s.gar, 0.2);
+  else if (L) shrinkRoster(s.gar, clamp(L.power / (L.power + garPow(s)) * 0.6, 0.15, 0.6)); // lordun ordusu surları zayıflatmış
   // Kuşatmaya katılan (ya da 20 birim yakındaki) ortak hücumda birlikte savaşır
   const allyJoined = mode !== 'solo' && PL(1 - slot).captive <= 0 && (joined.includes(1 - slot) || coDist() <= CO_NEAR);
   for (const sl of allyJoined ? [0, 1] : [slot]) if (worldState.parties[sl].stv === s.id + 1) worldState.parties[sl].stv = 0;
-  const allyLords = callAllyLords(s.x, s.z, slot, s.owner);
+  const allyLords = callAllyLords(s.x, s.z, slot, s.owner).concat(cm.length > 1 ? cm.slice(0, 4) : []);
+  if (cm.length) for (const sl of allyJoined ? [0, 1] : [slot]) { const C = campOf(L); if (C) C.ok[sl] = 1; }
   beginCombatEncounter('siege', s, allyJoined, { meth, allyLords, lead: slot });
   if (L) {
     worldState.activeEncounter.joinLord = L.id;
@@ -19323,6 +19814,8 @@ function updateSettlementPanel(s) {
     if (!B) addAct('👑 Köyü bir lorda ver', 0, !!vilGiveErr(ms, s), () => gwOpen({ m: 'bey', s }), 'btn sm');
     else if (B.npc !== undefined) addAct(`🔁 Köyü ${B.n} elinden al`, 0, !!ps.sworn, () => onay(`${yerAd(s)} yeniden senin olacak; geliri sana gelecek. Emin misin?`, () => sendSettleAction(s.id, 'vtake'), { y: 'Geri al' }), 'btn sm');
   }
+  // 1.94.0: köy yağması (düşman köyünde ya da bilerek savaş çıkarmak için)
+  if (!seat && s.owner !== 0 && !s.fief && s.id !== 7 && tenSide(ms) !== s.owner && nearEntrance(worldState.parties[ms], s) && !(s.raid > 0)) addAct('🔥 Köyü yağmala', 0, !!yagErr(ms, s), () => onay(yagAsk(s), () => sendSettleAction(s.id, 'yagma'), { t: '🔥 Köyü yağmala', y: 'Yağmala', d: 1 }), 'btn danger sm');
   // 1.34: gezinti — 1.38.1: girilebilen her kale ve şehirde
   if (seat && canEnter(ms, s)) addAct(s.type === 'city' ? '🚶 Şehri gez' : '🚶 Kaleyi gez', 0, false, () => sendSettleAction(s.id, 'walk'), 'btn primary sm');
   // 0.9: kendi kalende (Sancak ya da tımar) garnizonu yönet
@@ -19527,6 +20020,7 @@ function handleSettlementAction(slot, settleId, action) {
     lastRenderedSettleKey = '';
     return;
   }
+  if (action === 'yagma') { if (nearEntrance(party, s) || party.inS === s.id + 1) doYagma(slot, s, notify); return; } // 1.94.0
   if (action === 'tok' || action === 'tno') { const e = answerTask(slot, action === 'tok'); if (e) notify(e); lastRenderedSettleKey = ''; return; }
   if (action === 'task_drop') {
     if (ps.task) { taskRel(slot, ps.task, -5); ps.task = null; notify('Görev bırakıldı.'); }
@@ -21713,8 +22207,8 @@ function buildSave() {
       pl: W.pl, quest: W.quest, won: W.won, lost: W.lost || 0, day: W.day || 0, dyn: W.dyn || { n: 'Sancak', c: 'mavi' },
       parties: W.parties.map(p => ({ slot: p.slot, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), roster: p.roster, txp: p.txp || {} })),
       bandits: W.bandits.map(b => ({ id: b.id, tplIdx: b.tplIdx, x: r2(b.x), z: r2(b.z), ox: b.ox, oz: b.oz, roster: b.roster, dead: b.dead, respawn: r2(b.respawn || 0) })),
-      lords: W.lords.map(l => ({ id: l.id, x: r2(l.x), z: r2(l.z), roster: l.roster, dead: l.dead, respawn: r2(l.respawn || 0), home: l.home, k: l.k, pr: l.pr || 0, g: Math.round(l.g || 0), xp: Math.round(l.xp || 0), bx: Math.round(l.bx || 0), npc: l.npc, ex: l.ex, fr: l.fr, wrn: l.wrn || 0, kr: l.kr, mr: l.mr || undefined, cu: l.cu || undefined, co: l.cu ? l.co : undefined, hx: l.cu ? l.hx : undefined, hz: l.cu ? l.hz : undefined })), // 1.81.0: kese, deneyim, yoldaş, bağımsızlık // 1.49.0; 1.53.0: pr (esir): k (krallık değiştiren lord)
-      war: W.war, kw: W.kw, warT: r2(W.warT || 0), realm: W.realm || 0, truce: W.truce || kArr(), wars: W.wars || kArr(), trust: W.trust || kArr(50), pact: W.pact || kArr(), ally: W.ally || kArr(), mkt: W.mkt || {},
+      lords: W.lords.map(l => ({ id: l.id, x: r2(l.x), z: r2(l.z), roster: l.roster, bor: l.bor || 0, dead: l.dead, respawn: r2(l.respawn || 0), home: l.home, k: l.k, pr: l.pr || 0, g: Math.round(l.g || 0), xp: Math.round(l.xp || 0), bx: Math.round(l.bx || 0), npc: l.npc, ex: l.ex, fr: l.fr, wrn: l.wrn || 0, kr: l.kr, mr: l.mr || undefined, cu: l.cu || undefined, co: l.cu ? l.co : undefined, hx: l.cu ? l.hx : undefined, hz: l.cu ? l.hz : undefined })), // 1.81.0: kese, deneyim, yoldaş, bağımsızlık // 1.49.0; 1.53.0: pr (esir): k (krallık değiştiren lord)
+      war: W.war, kw: W.kw, sf: sefSave(W), realm: W.realm || 0, truce: W.truce || kArr(), wars: W.wars || kArr(), trust: W.trust || kArr(50), pact: W.pact || kArr(), ally: W.ally || kArr(), mkt: W.mkt || {},
       vl: W.lords.filter(l => l.id >= 100).map(l => ({ id: l.id, k: l.k, n: l.n })),
       // 1.37: sığınaklar (yeri, temizlendi mi, kalan çete); NPC kervanları kaydedilmez, oyuncu kervanları kaydedilir
       ho: (W.hideouts || []).map(h => ({ id: h.id, regId: h.regId, x: h.x, z: h.z, disc: h.discovered ? 1 : 0, cleared: h.cleared || 0, respawn: r2(h.respawn || 0), roster: h.roster })),
@@ -21722,7 +22216,7 @@ function buildSave() {
       wev: W.wev || [], nextEv: W.nextEv ?? 10, nextTour: W.nextTour ?? 20, tour: W.tour || 0, evN: W.evN || 0, law: W.law || 0, ktr: W.ktr || 0, est: 1, cb: W.cb || {}, // 1.91.0: köylerin de lordu var; 1.54.0; 1.55.0: law
       biz: (W.biz || []).map(b => ({ sid: b.sid, ty: b.ty, own: b.own, last: b.last || 0, loss: b.loss || 0 }))
     },
-    st: SETTLEMENTS.map(s => [s.id, s.owner, s.stock, Math.ceil(s.regenCd), s.pool, s.gar || {}, Math.ceil(s.raid || 0), s.fief || 0, s.rel || 0, s.bld ? [s.bld.o, s.bld.m, r2(s.bld.t), s.bld.j || []] : 0, s.bey ?? -1, s.gtx || 0]) // 1.81.0: bey, garnizon talimi
+    st: SETTLEMENTS.map(s => [s.id, s.owner, s.stock, Math.ceil(s.regenCd), s.pool, s.gar || {}, Math.ceil(s.raid || 0), s.fief || 0, s.rel || 0, s.bld ? [s.bld.o, s.bld.m, r2(s.bld.t), s.bld.j || []] : 0, s.bey ?? -1, s.gtx || 0, s.ced || 0]) // 1.81.0: bey, garnizon talimi
   }));
 }
 function applySave(sv) {
@@ -21774,7 +22268,6 @@ function applySave(sv) {
     worldState.war = W.war || worldState.war;
     worldState.kw = W.kw || worldState.kw;
     worldState.wars = W.wars || kArr();
-    worldState.warT = W.warT || 0;
   }
   for (const a of sv.st || []) {
     const s = SETTLEMENTS.find(x => x.id === a[0]);
@@ -21788,6 +22281,7 @@ function applySave(sv) {
     s.gar = old || !keep ? { ...gdefOf(s) } : (a[5] || { ...gdefOf(s) });
     s.bey = !old && keep && !relayout && (W.est || s.type !== 'village') ? a[10] : undefined; s.gtx = { ...(a[11] || {}) }; // 1.81.0: eski kayıtta beyler lordların evlerinden kurulur
     s.raid = old ? 0 : (a[6] || 0);
+    s.ced = !old && keep && !relayout ? a[12] || 0 : 0; // 1.94.0: barışta verilen köy
     s.fief = old ? 0 : (a[7] || 0);
     s.rel = old ? 0 : (a[8] || 0);
     { const b = a[9]; if (b && !old && keep && s.owner !== 0 && BUILD_T[b[1]]) s.bld = { o: swapped ? 1 - b[0] : b[0], m: b[1], t: Math.min(BUILD_T[b[1]], +b[2] || 0), j: (b[3] || []).map(x => swapped ? 1 - x : x) }; } // 1.45: kuşatma hazırlığı (kuran, yöntem, ilerleme, katılanlar) kayıttan sürer
@@ -21815,7 +22309,8 @@ function applySave(sv) {
   } else if (old) {
     worldState.lords = LORD_DEFS.map(d => spawnLord(d, 14 + Math.floor(Math.random() * 5)));
   } else for (const sl of [0, 1]) { const a = worldState.pl[sl] && worldState.pl[sl].army; if (a) for (const id of a.l) { const L = lordById(id); if (L) { L.army = sl + 1; L.st = 'army'; } } }
-  worldState.cb = W.cb || {};
+  worldState.cb = W.cb || {}; sefLoad(old || relayout ? null : W.sf, swapped); // 1.94.0
+  for (const l of W.lords || []) if (l.bor) { const L = lordById(l.id); if (L) L.bor = l.bor; }
   if (!old && !relayout && !W.est) { // 1.91.0: eski kayda 5'er yeni lord katılır; kimsenin yerini almazlar, köy bekleyen lord olarak başlarlar
     const fresh = L => L.id >= LORD_NEW && L.id < 100 && !W.lords.some(l => l.id === L.id);
     for (const sl of [0, 1]) { const ps = worldState.pl[sl]; if (ps && ps.lr) for (const k of AI_KS) { const o = worldState.lords.filter(l => l.k === k && !fresh(l)), m = o.length ? Math.round(o.reduce((a, l) => a + (ps.lr[l.id] || 0), 0) / o.length) : 0; if (m) for (const l of worldState.lords) if (l.k === k && fresh(l)) ps.lr[l.id] = m; } }
@@ -22295,12 +22790,10 @@ function kgHtml() { // { me: kendi satırın, k: { krallık: satırı } }
     const rel = (ps.sworn === k ? '<span style="color:var(--green)">👑 Hükümdarın</span>' : ps.merc === k ? '<span style="color:var(--green)">📜 İşverenin</span>' : (hostileToPlayer(k, ms) ? '<span style="color:var(--kir)">⚔ Sana düşman</span>' : '<span style="opacity:.85">🤝 Tarafsız</span>'))
       + ` · ilişkin <b style="color:${fav > 0 ? 'var(--green)' : (fav < 0 ? 'var(--kir)' : 'inherit')}">${fav > 0 ? '+' : ''}${fav}</b>`;
     const others = AI_KS.filter(o => o !== k);
-    const wars = others.filter(o => atWar(k, o)).map(o => KINGDOMS[o].n);
-    const peace = others.filter(o => !atWar(k, o)).map(o => KINGDOMS[o].n);
     const lords = W.lords.filter(l => l.k === k && !l.cu).map(l => {
       if (l.dead) return `<div style="font-size:12px;opacity:.6">🛡 ${l.n} (${estShort(l)}): ordusu dağıldı, toparlanıyor</div>`;
       const t = SETTLEMENTS.find(s => s.id === l.tgt);
-      const st = (l.st === 'siege' || l.st === 'raid' || l.st === 'march') && t ? `${ST[l.st]} → ${t.name}` : (ST[l.st] || '');
+      const cp = campOf(l), st = cp && l.st === 'army' ? '🚩 kral seferinde' : (l.st === 'siege' || l.st === 'raid' || l.st === 'march') && t ? `${ST[l.st]} → ${t.name}` : (ST[l.st] || '');
       const r = lrel(ms, l.id);
       return `<div style="font-size:12px">🛡 <b>${l.n}</b> <span style="opacity:.75">(${estShort(l)})</span>: ${l.count !== undefined ? l.count : partyCount(l)} asker · ⚡${l.power} · ${st} · <span style="color:${r > 0 ? 'var(--green)' : (r < 0 ? 'var(--kir)' : 'inherit')}">❤ ${r > 0 ? '+' : ''}${r}</span>${r >= 30 && hostileToPlayer(l.k, ms) ? ' (seni kovalamaz)' : ''}</div>`;
     }).join('');
@@ -22312,7 +22805,7 @@ function kgHtml() { // { me: kendi satırın, k: { krallık: satırı } }
     O.k[k] = row(flagImg(k) + KINGDOMS[k].n + (fallen ? ' (yıkıldı)' : ''), ownerCol(k),
       `<div style="font-size:12px">${rel} · ${sum(k)}${W.kw[k] ? ` · <span style="color:var(--kir)">${KINGDOMS[0].n} ile savaşta</span>` : ''}${truce}</div>` + dip
       + `<div style="font-size:12px;margin-top:3px">👑 ${KINGS[k].n}${KING_PERS[KINGS[k].p] ? ` (${KING_PERS[KINGS[k].p].n}: ${KING_PERS[KINGS[k].p].d})` : ''} · ${kingSeat(k) ? kingSeat(k).name : 'tahtı yok'} · sana bakışı ${kingOpinion(ms, k)} · 🤝 güven ${(W.trust && W.trust[k] !== undefined) ? W.trust[k] : 50}/100${hasAlly(k) ? ' · 🤝 ittifak' : ''}${hasPact(k) ? ` · 📜 pakt ${Math.ceil(W.pact[k] - (W.day || 0))} gün` : ''}</div>`
-      + `<div style="font-size:12px;margin-top:3px">⚔ Savaşta: ${wars.join(', ') || 'kimseyle'} · 🕊 Barış: ${peace.join(', ') || '—'}</div>`
+      + (fallen ? '' : dipLines(k)) // 1.94.0: sebep, yorgunluk, ateşkes, gerginlik
       + `<div style="font-size:12px;margin-top:3px">${seatList(k)}</div><div style="margin-top:4px">${lords}</div>`);
   }
   return O;
@@ -22359,10 +22852,11 @@ function renderDip() {
     const tg = w.tg ? SETTLEMENTS.find(q => q.id === w.tg) : null;
     h += `<div class="troop-row" style="display:block;border-left:4px solid var(--kir);margin-top:8px"><div style="font-family:var(--hf);font-weight:800;color:var(--kir)">⚔ SAVAŞTAYIZ · ${T} dk</div>`
       + `<div style="font-size:12px">Hedef: <b>${WAR_GOALS[w.g][0]}</b>${tg ? ` — ${tg.name} (${tg.owner === 0 ? '<span style="color:var(--green)">alındı ✔</span>' : 'henüz onlarda'})` : ''} · <span style="opacity:.75">${WAR_GOALS[w.g][1]}</span></div>`
+      + (w.why ? dLine(`Sebep: ${w.why}`) : '') + dLine(`Düşmanın yorgunluğu: ${tBar(w.y || 0, tireCol(w.y || 0))} ${tireTxt(w.y || 0)}`)
       + `<div style="font-size:12px;margin-top:4px">Savaş durumu: <b style="color:${sc > 0 ? 'var(--green)' : sc < 0 ? 'var(--kir)' : 'inherit'}">${sc > 0 ? '+' : ''}${sc}</b></div>` + bar(sc, -100, 100, 'kaybediyoruz', 'kazanıyoruz')
       + `<div style="font-size:12px;margin-top:4px">🗡 Kazanılan meydan savaşı ${w.won} · kaybedilen ${w.lost} · 🏰 alınan yer puanı ${w.tk} · kaybedilen ${w.ls} · 🔥 yağmalanan köyümüz ${w.rr}</div></div>`;
     const o = (W.offer || [])[k];
-    if (canDip && o) h += `<div class="troop-row" style="display:block;border-left:4px solid var(--sari);margin-top:6px"><div style="font-size:13px">✉ Elçileri bekliyor: <b>${o.g}🪙</b> haraç ödeyip barış istiyorlar (${Math.ceil(o.t)} sn).</div><button class="btn xs" style="margin-top:4px" data-dipa="offer">✔ Teklifi kabul et</button></div>`;
+    if (canDip && o) h += `<div class="troop-row" style="display:block;border-left:4px solid var(--sari);margin-top:6px"><div style="font-size:13px">✉ Elçileri bekliyor: ${o.g ? `<b>${o.g}🪙</b> haraç ödeyip` : 'savaştan yoruldular,'} barış istiyorlar (${Math.ceil(o.t)} sn).</div><button class="btn xs" style="margin-top:4px" data-dipa="offer">✔ Teklifi kabul et</button></div>`;
     if (canDip) {
       h += '<div style="font-family:var(--hf);font-weight:800;margin-top:8px">🕊 BARIŞ ŞARTLARI</div><div style="display:flex;flex-direction:column;gap:5px;margin-top:4px">';
       for (const t of peaceTerms(k)) h += `<button class="btn xs" style="text-align:left;${t.ok ? '' : 'opacity:.78'}" data-dipa="peace" data-dipx="${t.id}">${t.txt} · ${t.ok ? '<span style="color:var(--green)">kabul ederler</span>' : '<span style="color:var(--kir)">reddederler</span>'}</button>`;
@@ -22370,6 +22864,7 @@ function renderDip() {
       if (W.dipCd[k] > 0) h += `<div style="font-size:11px;opacity:.7;margin-top:3px">Elçin yeni döndü: ${gunTxt(W.dipCd[k])} sonra yeniden teklif edebilirsin.</div>`;
     }
   } else {
+    { const T = (W.ten || {})[pkOf(0, k)], y = tenWhy(T); if (T && T.v >= TEN_SHOW) h += dLine(`😠 Gerginlik ${tBar(T.v, T.v >= 70 ? 'var(--kir)' : 'var(--sari)')}${y ? ' · ' + y[0] : ''}`); } // 1.94.0
     h += `<div style="font-size:12px;margin-top:8px">🕊 Barıştayız.${isAlly ? ' <span style="color:var(--green)">🤝 İttifak</span>' : ''}${pactLeft > 0 ? ` <span style="color:var(--green)">📜 Saldırmazlık paktı (${pactLeft} gün kaldı)</span>` : ''}</div>`;
     if (canDip) {
       h += `<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn xs" data-dipa="gift">🎁 Hediye gönder (200🪙)</button>`;

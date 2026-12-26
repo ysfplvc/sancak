@@ -316,7 +316,7 @@ function stepCaravans(dt) {
         const res = autoResolve(L.power, cv.power);
         if (res.aWins) {
           shrinkRoster(L.roster, res.winLoss * 0.6); L.power = calcRosterPower(L.roster, 75);
-          cv.dead = 1; cv.respawn = 90;
+          cv.dead = 1; cv.respawn = 90; warWear(cv.k, L.k, 2);
           if (nearAnyPlayer(cv.x, cv.z) || cv.k === 0) wnews(`💰 ${L.n} (${KINGDOMS[L.k].n}), ${cv.name} mallarını yağmaladı!`, cv.k === 0 ? 1 : 0);
         } else {
           shrinkRoster(cv.roster, res.winLoss); cv.power = calcRosterPower(cv.roster, 75);
@@ -389,11 +389,10 @@ function talkCaravan(slot, id, a, say) {
   if (a === 'attack') {
     if (cv.k === 0) return say('Kendi sancağının kervanını yağmalayamazsın.');
     if (ps.sworn === cv.k || ps.merc === cv.k) return say('Bağlı olduğun krallığın kervanına saldıramazsın.');
-    if (!hostile) {
-      warTrust(cv.k, (worldState.truce || [])[cv.k] > 0);
-      worldState.kw[cv.k] = 1; if (worldState.truce) worldState.truce[cv.k] = 0;
-      addKRel(slot, cv.k, -20);
-      wnews(`⚔️ ${names[slot]}, ${cv.name} kervanına pusu kurdu: ${KINGDOMS[cv.k].n} artık Sancak'a düşman!`, 1);
+    if (!hostile) { // 1.94.0: hemen savaş çıkmaz; bağlı olduğun krallıkla (yoksa hanenle) aralarında gerginlik büyür
+      addTenPl(slot, cv.k, 45, 'krv', 'yağmalanan ticaret kervanı'); addKRel(slot, cv.k, -15);
+      if (!tenSide(slot)) warTrust(cv.k, (worldState.truce || [])[cv.k] > 0);
+      wnews(`💰 ${names[slot]}, ${cv.name}'na pusu kurdu: ${KINGDOMS[cv.k].n} ile gerginlik arttı.`, 1);
     }
     return startCaravanFight(slot, cv);
   }

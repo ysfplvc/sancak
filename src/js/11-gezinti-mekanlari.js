@@ -313,8 +313,6 @@ function renderVenue() {
     }
   } else if (v.id === 'tavern') {
     sub += ` · Moral: %${Math.round(ps.morale)} · Ün: ${Math.round(ps.renown || 0)}`;
-    const wars = [];
-    for (let a = 1; a < KINGDOMS.length; a++) for (let b = a + 1; b < KINGDOMS.length; b++) if (atWar(a, b)) wars.push(`${KINGDOMS[a].n} ↔ ${KINGDOMS[b].n}`);
     h += stTavernRow(row, bt);
     { const st = SETTLEMENTS.find(x => x.id === (worldState.activeEncounter || {}).targetId), dn = ps.drk === (worldState.day || 0) + 1; // 1.75.0
       if (st) h += row('🍻 Handakilere içki ısmarla', `Günde bir: ${st.name} ile ilişki +2 (şimdi ${st.rel || 0}), moral +3.`, dn ? bt('Bugün ısmarladın', '', '', '', true) : bt(`Ismarla (${priceOf(sl, DRINK_COST)}🪙)`, 'drink', 1)); }
@@ -322,7 +320,7 @@ function renderVenue() {
     if (esrN(ps)) h += row('⛓️ Esirlerini sat', `Yanında ${esrN(ps)} esir var. Hancı işçi arayan birini tanıyor.`, `<button class="btn xs primary" onclick="openEsr()">Esirler</button>`); // 1.93.0
     h += row('🗡️ Kıdemli paralı askerler (2 Kıdemli Piyade)', 'Handa iş bekleyen deneyimli savaşçılar.', bt(`Kirala (${priceOf(sl, 190)}🪙)`, 'merc', 1, 'btn xs'));
     h += cmpTavernHtml(sl, (worldState.activeEncounter || {}).targetId ?? -1); // 1.48.0: handaki NPC'ler ve yoldaşlar
-    h += `<div class="list-row"><b>🗣️ Hancıdan söylentiler</b><div style="font-size:11.5px;margin-top:4px;opacity:.9">${wars.length ? 'Diyarda süren savaşlar: ' + wars.join(' · ') : 'Krallıklar arasında şimdilik sessizlik var.'}</div></div>`;
+    h += `<div class="list-row"><b>🗣️ Hancıdan söylentiler</b><div style="font-size:11.5px;margin-top:4px;opacity:.9">${rumorTxt()}</div></div>`;
   } else if (v.id === 'innmerc') { // 1.50.0: han içinde askerin yanına gelince
     sub += ` · Birlik: ${partyCount(p)}/${partyCap(sl)}`;
     h += row('🗡️ 2 Kıdemli Piyade', 'Deneyimli savaşçılar; hemen birliğine katılır.', bt(`Kirala (${priceOf(sl, 190)}🪙)`, 'merc', 1, 'btn xs primary', partyCount(p) + 2 > partyCap(sl)));

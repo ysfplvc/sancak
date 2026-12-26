@@ -313,3 +313,5 @@ html.aydinlik .yk-g .es-k:not(.bos):not(.sec){background:radial-gradient(circle 
 @media (min-width:600px){#talkBtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:stretch}#talkBtns .btn{margin:0;width:100%}#talkBtns .btn:last-child:nth-child(odd){grid-column:1/-1}}
 /* 1.90.0: yavaşlatan arazi uyarısı (orman, sığ geçit): tarih panelinin üstünde küçük etiket, yalnız oradayken görünür */
 #terTxt{position:absolute;left:50%;bottom:calc(100% + 11px);transform:translateX(-50%);white-space:nowrap;font-size:12.5px;line-height:1;padding:5px 10px;border-radius:9px;background:rgba(28,20,13,.78);color:#e9dcb8;pointer-events:none}
+/* 1.94.0: gerginlik ve yorgunluk çubuğu */
+.tbar{display:inline-block;width:56px;height:7px;border-radius:3px;background:var(--cukur);border:1px solid var(--pir);overflow:hidden;vertical-align:middle}.tbar>i{display:block;height:100%}

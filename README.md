@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.93.0**
+**Version: 1.94.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -56,6 +56,13 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.94.0
+- **Reasons for war.** Tension builds up between kingdoms from border disputes, raided villages and caravans, captive lords and an overgrown neighbour. When it is full, the king goes to war or asks for blood money, depending on his character. The news and the kingdom page name the reason. The old rule that kept at least two wars running is gone; long peaceful spells happen.
+- **War weariness.** Losses, fallen castles, raids and time wear both sides down. A weary king asks for peace; an exhausted one pays gold or hands over a village. A 40-day truce follows.
+- **King's campaign.** A king at war calls a campaign every 30–40 days: 3–6 lords gather, march behind one commander and storm one target with their combined strength. Sworn players are summoned: turning up earns influence, gold and the king's favour; staying away offends him. With 100 renown and a king who likes you (+30), you are the commander and pick the target.
+- **Raiding.** You can raid foreign villages. Attacking a caravan or a village in peacetime no longer starts a war at once; it raises the tension.
+- Lords on campaign fight together when you meet them in the field.
 
 ### 1.93.0
 - **Hit zones.** Head ×1.5 (×1.25 through a helmet), body ×1, leg ×0.7. A leg hit slows the target for 3 seconds. Arrows count where they land; an overhead swing goes to the head, side swings to the body, a low thrust to the leg. Armour works fully on the body and half on the legs. The hit number names the zone.
