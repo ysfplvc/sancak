@@ -38,6 +38,7 @@ const BT_ME = { // oyuncunun sözleri: düğmede ve konuşmada aynı yazar
 const btL = pd => BT_LINES[pd.tpl] || BT_LINES[0];
 const btFill = (t, pd) => t.replace('{C}', pd.C);
 function banditOpen(pd, b) { // karşılaşma başlarken konuşmayı kurar
+  if (b.tmp) return gvOpen(pd, b); // 1.97.0
   const ka = isKara(b), i = stIdx(), kan = bloody(pd.dec || 0), r = encRatio(pd) * (kan ? 1.15 : 1), sc = scareAt(pd.dec || 0), L = BT_LINES[b.tplIdx] || BT_LINES[0];
   Object.assign(pd, { hunt: b.hunt ? 1 : 0, ka: ka ? 1 : 0, tpl: b.tplIdx, q: 0, me: '' });
   if (pd.hunt) { pd.ph = 'fight'; pd.say = 'Bizim seninle işimiz yoktu. Kılıcını indir, yoksa av sen olursun!'; return; }
@@ -52,6 +53,7 @@ function banditOpen(pd, b) { // karşılaşma başlarken konuşmayı kurar
   if (kan && !ka) pd.say = 'Üstündeki kan kimin?.. ' + pd.say; // 1.95.0: kanlı gelenden çekinirler
 }
 function banditTalk(pd, b, c, slots, goAway) { // oyuncunun sözü → çetenin cevabı
+  if (pd.gv) return gvBTalk(pd, b, c, slots); // 1.97.0
   const W = worldState, L = btL(pd), K = BT_KARA, i = stIdx(), ps = PL(pd.dec), ka = pd.ka;
   const go = (me, say, ph) => { pd.me = me; pd.say = say; if (ph) pd.ph = ph; pd.t = 0; W.pending = pd; };
   const freeCv = () => { const cv = (W.caravans || []).find(q => q.owner >= 0 && q.atk && q.atk.kind === 'field' && q.atk.id === pd.id); if (cv) { cv.atk = null; cv.calm = 15; } }; // çete çekilince kervan da kurtulur
@@ -86,6 +88,7 @@ function banditTalk(pd, b, c, slots, goAway) { // oyuncunun sözü → çetenin 
   W.pending = pd; // geçersiz ya da geç kalmış seçim: konuşma olduğu yerde durur
 }
 function banditView(pd, gold) { // pencere: [metin, konuşma düğmeleri]
+  if (pd.gv) return gvBView(pd, gold);
   const t = (pd.me ? `Sen: “${pd.me}”\n\n` : '') + `“${pd.say}”\n\n${pd.eCount} asker · ⚡${pd.ePow}  —  sizin gücünüz ⚡${pd.myPow}`, b = [], q = s => `🗣️ “${s}”`;
   if (pd.ph === 'open') {
     if (pd.att) b.push([pd.ka ? `⚔️ “${BT_ME.demK}”` : `🪙 “${BT_ME.dem}”`, 'bt_dem', 'btn primary']);

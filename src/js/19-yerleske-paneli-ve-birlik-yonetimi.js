@@ -220,7 +220,8 @@ function updateSettlementPanel(s) {
   const cvSig = myCvs.map(c => `${c.id}_${c.cap}_${c.toId}_${c.cargo ? c.cargo.qty : 0}_${c.atk ? 1 : 0}_${c.wait ? 1 : 0}`).join('|');
   const bizSig = `${bizsAt(s.id).map(b => `${b.ty}${b.own}_${b.last || 0}`).join(',')}_${bizCountOf(ms)}_${worldState.day || 0}_${spGarOpen}_${Object.entries(s.gar || {}).map(e => e.join('')).join('')}_${lordTag(s)}`;
   const g0 = plGoods(ps), mSig = s.type === 'city' ? TRADE_GOODS.map(t => `${g0[t.k] || 0}:${goodShift(s.id, t.k)}`).join(',') : '';
-  const key = `${JSON.stringify([foodsOf(ps), s.yp, s.yi, s.sb, sbCmps(ms).map(d => d.i)])}_${JSON.stringify(spyOf(ms, s))}_${worldState.day}_${evNoteAt(s).join()}_${prisIn(s.id).map(l => l.id + ':' + prisDays(l)).join('.')}_${enterOk}_${srel}_${mSig}_${cvSig}_${bizSig}_${worldState.parties[ms].inS}_${lordsIn.map(l => l.id).join('.')}_${worldState.realm}_${worldState.lords.length}_${s.id}_${s.owner}_${s.stock}_${ps.gold}_${ps.tr.tic}_${poolSig}_${ps.merc}_${Math.ceil((ps.mercT || 0) / 30)}_${(worldState.kw || []).join('')}_${(worldState.war || []).join('')}_${ps.renown}_${s.bs}_${s.raid > 0}_${ps.sworn}_${s.fief}_${ps.task ? ps.task.tgt : 0}_${ps.food >= 20}_${Math.round(garPowShown(s) / 20)}_${partyCount(worldState.parties[ms])}_${(b => b ? b.o + b.m + Math.round(b.t) + (b.j || []).join('') : '')(s.bld)}_${worldState.parties.map(p => p.stv).join('')}_${spPage}_${spMin}`;
+  const gvL = enterOk && !hostileToPlayer(s.owner, ms) ? gvActs(ms, s) : []; // 1.97.0
+  const key = `${JSON.stringify(gvL)}_${JSON.stringify([foodsOf(ps), s.yp, s.yi, s.sb, sbCmps(ms).map(d => d.i)])}_${JSON.stringify(spyOf(ms, s))}_${worldState.day}_${evNoteAt(s).join()}_${prisIn(s.id).map(l => l.id + ':' + prisDays(l)).join('.')}_${enterOk}_${srel}_${mSig}_${cvSig}_${bizSig}_${worldState.parties[ms].inS}_${lordsIn.map(l => l.id).join('.')}_${worldState.realm}_${worldState.lords.length}_${s.id}_${s.owner}_${s.stock}_${ps.gold}_${ps.tr.tic}_${poolSig}_${ps.merc}_${Math.ceil((ps.mercT || 0) / 30)}_${(worldState.kw || []).join('')}_${(worldState.war || []).join('')}_${ps.renown}_${s.bs}_${s.raid > 0}_${ps.sworn}_${s.fief}_${ps.task ? ps.task.tgt : 0}_${ps.food >= 20}_${Math.round(garPowShown(s) / 20)}_${partyCount(worldState.parties[ms])}_${(b => b ? b.o + b.m + Math.round(b.t) + (b.j || []).join('') : '')(s.bld)}_${worldState.parties.map(p => p.stv).join('')}_${spPage}_${spMin}`;
   if (key === lastRenderedSettleKey) return;
   lastRenderedSettleKey = key;
   requestAnimationFrame(fitPanel);
@@ -288,6 +289,7 @@ function updateSettlementPanel(s) {
   const myTask = ps.task && ps.task.ty === 'food' && ps.task.tgt === s.id;
   if (myTask) addAct(`📦 20 erzak teslim et (görev: ${ps.task.gn})`, 0, ps.food < 20 || !enterOk, () => sendSettleAction(s.id, 'deliver'), 'btn primary sm');
   if (ps.task && ps.task.ty === 'msg' && ps.task.tgt === s.id) addAct(`✉️ ${ps.task.carry === 'mal' ? 'Malları' : 'Mektubu'} teslim et (görev: ${ps.task.gn})`, 0, !enterOk, () => sendSettleAction(s.id, 'deliver'), 'btn primary sm');
+  for (const [l, a, off] of gvL) addAct(l, 0, off, () => sendSettleAction(s.id, a), 'btn primary sm'); // 1.97.0
 
   // Düşman kale ya da şehir: kapılar kapalı, yalnızca kuşatma
   if (seat && s.owner !== 0 && hostileToPlayer(s.owner, ms)) {
@@ -364,8 +366,9 @@ function updateSettlementPanel(s) {
   else if (s.owner !== 0 && !enterOk) $('settleSub').textContent += ` · 🚫 Kapılar kapalı: ${hostileToPlayer(s.owner, ms) ? `${kn} ile savaştasın` : kFavor(ms, s.owner) <= HOSTILE_FAVOR ? `${kn} ile ilişkin ${kFavor(ms, s.owner)} (düşmanca)` : `yerleşkeyle ilişkin ${srel} (düşmanca)`}.`;
   if (enterOk && recBlock) $('settleSub').textContent += ` · 🚫 ${recBlock}.`;
   { const en = evNoteAt(s); if (en.length) $('settleSub').textContent += ($('settleSub').textContent ? ' · ' : '') + en.join(' · '); } // 1.54.0
+  { const g = gvL.find(q => q[3] && !q[2]); if (g) $('settleSub').textContent += ($('settleSub').textContent ? ' · ' : '') + g[3]; } // 1.97.0
 
-  const pr = b => priceOf(ms, b);
+  const pr = b => volP(ms, s, b);
   // 1.28: gönüllü düğmeleri en altta hep durur; gönüllü kalmayınca soluklaşır
   const rb = $('settleRecruit');
   if (enterOk) {
@@ -573,6 +576,7 @@ function handleSettlementAction(slot, settleId, action) {
   const notify = msg => { if (isLocal) showToast(msg); };
   const ps = PL(slot);
   if (ps.captive > 0) return;
+  if (gvAct(slot, s, action, notify)) return; // 1.97.0: görev ve Yeşilova işleri
   // 0.9: görev teslimi ve bırakma
   // 1.4: gir, çık, kapı önünde savun
   if (action === 'enter') { if (canEnter(slot, s) && nearEntrance(party, s)) { party.inS = s.id + 1; party.fol = null; party.tx = party.x = s.x; party.tz = party.z = s.z; } else notify('🚫 Kapılar sana kapalı.'); lastRenderedSettleKey = ''; return; }
@@ -741,7 +745,7 @@ function handleSettlementAction(slot, settleId, action) {
   if (partyCount(party) >= cap) return notify(`⚠️ Birlik kapasitesi dolu (${cap}/${cap})!`);
 
   const prices = { inf1: 20, rng1: 30, cav1: 45 };
-  const cost = priceOf(slot, prices[unitKey] || 20);
+  const cost = volP(slot, s, prices[unitKey] || 20);
   if (ps.gold < cost) return notify('🪙 Yetersiz Dinar!');
 
   ps.gold -= cost;

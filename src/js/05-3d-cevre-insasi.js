@@ -605,16 +605,16 @@ let worldTargetRing = null;
 
 let terrainOrigC = null;
 function updateTerrainGeometry() {
-  if (!terrainMesh) return;
-  if (battleHills) battleHills.scale.set(isSiegeMode ? DG_DAG : 1, 1, isSiegeMode ? DG_DAG : 1); // 1.70.0: büyük şehrin arkası ufuk tepelerine girmesin
+  if (!terrainMesh) return; const cay = isSiegeMode || !!BF.koy; // 1.97.0: köy savaşında da kuşatmadaki doğal çayır
+  if (battleHills) battleHills.scale.set(cay ? DG_DAG : 1, 1, cay ? DG_DAG : 1); // 1.70.0: büyük şehrin arkası ufuk tepelerine girmesin
   const p = terrainMesh.geometry.attributes.position, col = terrainMesh.geometry.attributes.color;
-  DOGA_U.det.value = isSiegeMode ? 1 : 0; if (dogaHalka) dogaHalka.visible = !!isSiegeMode; // 1.73.0
+  DOGA_U.det.value = cay ? 1 : 0; if (dogaHalka) dogaHalka.visible = cay; // 1.73.0
   if (!terrainOrigC) terrainOrigC = Float32Array.from(col.array);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i);
     p.setY(i, H(x, z));
     let r = terrainOrigC[i * 3], g = terrainOrigC[i * 3 + 1], b = terrainOrigC[i * 3 + 2];
-    if (isSiegeMode) { const c = dogaZemin(x, z, !koyZemin && sgPolyIn(x, z * (siegeState.sw || 1))); r = c.r; g = c.g; b = c.b; } // 1.73.0: kuşatma ve gezintide doğal çayır (1.86.0: köyde avlu toprağı yok)
+    if (cay) { const c = dogaZemin(x, z, !koyZemin && sgPolyIn(x, z * (siegeState.sw || 1))); r = c.r; g = c.g; b = c.b; } // 1.73.0: kuşatma ve gezintide doğal çayır (1.86.0: köyde avlu toprağı yok)
     else {
       // 1.7: dere yatağı kum/çakıl, orman zemini koyu
       let w = 0, tr = 0, tg = 0, tb = 0;
@@ -630,7 +630,7 @@ function updateTerrainGeometry() {
   }
   p.needsUpdate = true; col.needsUpdate = true;
   terrainMesh.geometry.computeVertexNormals();
-  grassGroup.visible = !isSiegeMode && (BF.k === 'ova' || BF.k === 'orman') && SEASON_U.snow.value < 0.5; // 1.57.0: karda çimen yok
+  grassGroup.visible = !cay && (BF.k === 'ova' || BF.k === 'orman') && SEASON_U.snow.value < 0.5; // 1.57.0: karda çimen yok
   if (grassGroup.visible) for (const m of grassGroup.children) { // 1.56: çimen ve çiçekler yeni arazinin yüzüne oturur
     if (m.userData.off === undefined) continue;
     const a = m.instanceMatrix.array;

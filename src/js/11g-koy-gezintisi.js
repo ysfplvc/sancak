@@ -53,6 +53,7 @@ function koyPlan(s) {
     K.workers = J.k.map(([x, z, tx, tz]) => { const [wx, wz] = rel(x, z), [ax, az] = rel(tx, tz); return [wx, wz, Math.atan2(ax - wx, az - wz)]; });
     K.z0 = Math.min(K.z0, J.a[1] - 18);
   } else K.workers = [];
+  yoHarap(K, yoLv(s)); // 1.97.0: Yeşilova'nın yıkıntıları
   if (job === 'Livestock' && P.Agil) { const a = P.Agil[0], [x, z] = local(a, 1.6, 6.2); K.workers.push([x, z, Math.atan2(a.x - x, a.z - z)]); } // çoban ağılın önünde
   // konuşulan kişiler ve oturanlar (Blender'daki koy_halki ile aynı yerler)
   const bank = (P.Bank || []).slice().sort((a, b) => a.x - b.x);
@@ -175,13 +176,14 @@ function koyBuild() {
   const own = SETTLEMENTS.find(x => x.id === K.id), kc = own && KINGDOMS[own.owner] ? KINGDOMS[own.owner].c : '#9c3b2e';
   const accent = new THREE.MeshStandardMaterial({ color: kc, roughness: 0.85, side: THREE.DoubleSide }); accent.userData.koyOwn = 1;
   const g = new THREE.Group();
-  g.add(koyMerge(K.items, accent), koyZeminMesh(K), koyAgaclar(K));
+  const ru = K.items.filter(i => i.ru); if (ru.length) g.add(yoYikik(ru));
+  g.add(koyMerge(ru.length ? K.items.filter(i => !i.ru) : K.items, accent), koyZeminMesh(K), koyAgaclar(K));
   if (K.water) g.add(koyGolMesh(K.water));
   koyPv = null;
   if (K.pv && MODELS.Is_Degirmen_Pervane) { koyPv = worldModelInstance('Is_Degirmen_Pervane', accent); koyPv.position.set(K.pv.x, K.pv.y, K.pv.z); koyPv.rotation.set(0, K.pv.r, 0, 'YXZ'); g.add(koyPv); }
   g.userData.accent = accent;
   koyGroup = g; battleEnvGroup.add(g);
-  walkVenues = koyVenues(K);
+  walkVenues = BF.koy ? [] : koyVenues(K);
 }
 // köyü sahneden kaldırır; yalnız köye ait geometri ve dokular silinir (paylaşılan model parçaları önbellekte kalır)
 function koyDrop() {
@@ -190,6 +192,7 @@ function koyDrop() {
     koyGroup.traverse(o => {
       if (!o.isMesh) return;
       if (o.userData.koyGeo || o.userData.koyOwn) o.geometry.dispose();
+      if (o.userData.koyMat) o.material.dispose();
       if (o.userData.koyOwn) { if (o.material.map) o.material.map.dispose(); if (o.material.alphaMap) o.material.alphaMap.dispose(); o.material.dispose(); }
     });
     koyGroup.userData.accent.dispose();
@@ -200,12 +203,12 @@ function koyDrop() {
 }
 function koyClear() {
   koyDrop();
-  if (koyZemin) { koyZemin = false; if (isSiegeMode && gameState === 'battle') updateTerrainGeometry(); }
+  if (koyZemin) { koyZemin = false; if ((isSiegeMode || BF.koy) && gameState === 'battle') updateTerrainGeometry(); }
 }
 // renderBattlefield'den her karede (kuşatma ve gezinti dalında): köydeysek şehir sahnesi gizlenir, köy kurulur
 let koyCam = 0;
 function koySync(dt) {
-  const S = siegeState, id = S.active && S.koy ? S.koy - 1 : -1;
+  const S = siegeState, id = S.active ? (S.koy ? S.koy - 1 : -1) : BF.koy ? BF.koy - 1 : -1;
   if (id < 0) { if (koyGroup || KOY || koyZemin) koyClear(); return; }
   siegeDecorGroup.visible = false;
   if (!koyZemin) { koyZemin = true; updateTerrainGeometry(); }
@@ -215,6 +218,7 @@ function koySync(dt) {
     koyDrop(); KOY = koyPlan(s);
   }
   if (!koyGroup) { koyBuild(); koyCam = 1; }
+  if (BF.koy) koyCam = 0; // savaşta kamera ve ipucu değişmez
   if (koyCam) { koyCam = 0; camYaw = Math.PI; camPitch = 0.16; innFade(false); showToast('🏡 Muhtar, köy tüccarı ve gönüllülerin yanına gidip Eylem\'e bas. 📍 düğmesi yerlerini gösterir. Çıkış: 🏃 ÇEKİL.', 6000); }
   if (koyPv) koyPv.rotation.z -= dt * 0.55; // değirmenin kanatları döner
 }
@@ -306,7 +310,7 @@ function koyNpcStep(u, dt) {
   u.yaw = u.aim = turnTo(u.yaw, a, 5 * dt); u.vx = Math.sin(a) * 1.1; u.vz = Math.cos(a) * 1.1; u.x += u.vx * dt; u.z += u.vz * dt;
 }
 // Çarpışma (enforceSiegeCollision'dan): yapıların döndürülmüş kutuları, ağaç gövdeleri, göl ve köyün sınırı
-function koyCollide(u) {
+function koyCollide(u, dt = 0) {
   const K = KOY; u.yOffset = 0; u.onWall = 0; u.stair = 0;
   if (!K) return;
   if (u.koy && !u.kw && u.px0 !== undefined) { u.x = u.px0; u.z = u.pz0; }
@@ -318,6 +322,10 @@ function koyCollide(u) {
       if (a <= 0 || b <= 0 || c <= 0 || e <= 0) continue;
       const m = Math.min(a, b, c, e);
       if (m === a) lx -= a; else if (m === b) lx += b; else if (m === c) lz -= c; else lz += e;
+      if (dt && BF.koy && !(u.player >= 0)) { // 1.97.0: savaşan asker evin önünde takılmaz, yakın köşesinden dolanır
+        const yan = m === c || m === e, now = performance.now(); if (!(u.kyT > now)) { u.kyT = now + 1800; u.kyS = yan ? (lx > (o[4] + o[5]) / 2 ? 1 : -1) : (lz > (o[6] + o[7]) / 2 ? 1 : -1); }
+        if (yan) lx += u.kyS * 3.2 * dt; else lz += u.kyS * 3.2 * dt;
+      }
       x = o[0] + lx * o[2] + lz * o[3]; z = o[1] - lx * o[3] + lz * o[2];
     }
     for (const t of K.circ) { const dx = x - t[0], dz = z - t[1], d = Math.hypot(dx, dz), mn = t[2] + R; if (d < mn && d > 1e-4) { x = t[0] + dx / d * mn; z = t[1] + dz / d * mn; } }
@@ -361,6 +369,7 @@ function koyVenueHtml(id, sl, ps, row, bt) {
     sub += ` · ${s.name} ile ilişkin: ${s.rel || 0}`;
     const t = ps.task;
     if (t && t.tgt === s.id && (t.ty === 'food' || t.ty === 'msg')) h += row(t.ty === 'food' ? '🍖 Erzağı teslim et' : '✉️ Mektubu teslim et', taskText(t), kb('deliver', 'Teslim et', t.ty === 'food' && ps.food < 20));
+    for (const [l, a, off, n] of gvActs(sl, s)) h += row(a.startsWith('yo') ? '🏚 Yeşilova\'yı kurmak' : GV_AD[t.ty], n || '', kb(a, l, off || !ok)); // 1.97.0
     if (!t && openOffer(ps, 'v', s.id)) h += row('📜 Muhtarın isteği', offerText(ps.tOf), kb('tok', 'Kabul et', !ok) + kb('tno', 'Reddet', false, 'btn xs'));
     else if (!t) h += row('📜 Köyün derdini sor', 'Yapılacak bir iş varsa muhtar anlatır; sonra kararını verirsin.', kb('vtask', 'Görev var mı?', !ok || hostileToPlayer(s.owner, sl)));
     else if (t.gk === 'v' && t.giver === s.id) h += row('📜 Elindeki görev', taskText(t), kb('task_drop', 'Görevi bırak', false, 'btn xs'));
@@ -377,7 +386,7 @@ function koyVenueHtml(id, sl, ps, row, bt) {
     const pool = s.pool || [], cnt = k => pool.filter(x => x === k).length, rb = recruitBlock(s), cap = partyCap(sl), full = partyCount(p) >= cap;
     sub += ` · Birlik: ${partyCount(p)}/${cap}` + (rb ? ` · 🚫 ${rb}` : '');
     for (const [k, ic, c, note] of [['inf1', '🛡️', 20, 'Kalkanlı, kılıçlı köy delikanlısı.'], ['rng1', '🏹', 30, 'Avcılıktan gelme, yayı iyi kullanır.'], ['cav1', '🐎', 45, 'Kendi atıyla gelen gönüllü.']]) {
-      const pr = priceOf(sl, c), q = cnt(k);
+      const pr = volP(sl, s, c), q = cnt(k);
       h += row(`${ic} ${TROOP_TYPES[k].name} [${q}]`, note, kb('rec_' + k, q > 0 ? `Kat (${pr}🪙)` : 'Kalmadı', !ok || !!rb || q <= 0 || ps.gold < pr || full));
     }
     if (full) h += `<div class="tp-note">👥 Birliğin dolu (${partyCount(p)}/${cap}).</div>`;
@@ -388,6 +397,6 @@ function koyVenueHtml(id, sl, ps, row, bt) {
 const KOY_ACTS = ['vtask', 'tok', 'tno', 'task_drop', 'deliver', 'rec_inf1', 'rec_rng1', 'rec_cav1'];
 function koyVenueAct(slot, arg) {
   const s = SETTLEMENTS.find(x => x.id === (worldState.activeEncounter || {}).targetId);
-  if (!s || s.type !== 'village' || !KOY_ACTS.includes(arg)) return;
+  if (!s || s.type !== 'village' || !(KOY_ACTS.includes(arg) || /^(gv|yo):/.test(arg))) return;
   handleSettlementAction(slot, s.id, arg);
 }

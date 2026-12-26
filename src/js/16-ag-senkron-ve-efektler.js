@@ -7,7 +7,7 @@ function worldSnap() {
   const W = worldState;
   return {
     pl: full ? W.pl : W.pl.map(p => ({ ...p, kn: 0 })), nm: full ? names : 0, // 1.87.0: ad oyun içinde değişebilir
-    q: W.quest,
+    q: W.quest, yo: W.yo || 0,
     won: W.won,
     lost: W.lost || 0,
     pend: W.pending || null,
@@ -19,7 +19,7 @@ function worldSnap() {
     st: SETTLEMENTS.map(x => [x.id, x.owner, x.stock, Math.ceil(x.regenCd), x.pool, x.type === 'village' ? 0 : garPow(x), Math.ceil(x.raid || 0), x.bs || 0, x.fief || 0, x.rel || 0, bizSnap(x.id), x.bld ? [x.bld.o, x.bld.m, Math.round(x.bld.t), x.bld.j || []] : 0, x.type !== 'village' && (Math.hypot(W.parties[1].x - x.x, W.parties[1].z - x.z) < 60 || spyReady(1, x)) ? x.gar || {} : 0, x.bey ?? -1, x.owner === 0 || x.fief ? x.gtx || 0 : 0, x.yp || x.yi ? [x.yp || 0, x.yi || 0] : 0, x.sb || 0]), // 1.96.0: yapılar, subaşı · 1.81.0: bey, garnizon talimi // 1.55.0: casus raporu // 1.51.0: misafire yanındaki garnizonun dökümü
     p: W.parties.map(p => [p.slot, r2(p.x), r2(p.z), r2(p.tx), r2(p.tz), r2(p.yaw), p.roster, p.cap, p.txp || {}, p.inS || 0, p.stv || 0]),
     fl: [W.flow || 0, W.wait || 0].concat(W.parties.map(p => { const s = p.stv && SETTLEMENTS.find(x => x.id === p.stv - 1); return s ? Math.round(s.hun || 0) : 0; })),
-    b: W.bandits.filter(b => full || nearAnyPlayer(b.x, b.z)).map(b => [b.id, b.name, r2(b.x), r2(b.z), b.power, b.aiState, b.dead, partyCount(b), b.hid ? 1 : 0, b.hunt ? 1 : 0]),
+    b: W.bandits.filter(b => full || b.tmp || nearAnyPlayer(b.x, b.z)).map(b => [b.id, b.name, r2(b.x), r2(b.z), b.power, b.aiState, b.dead, partyCount(b), b.hid ? 1 : 0, b.hunt ? 1 : 0]),
     L: W.lords.filter(l => full || l.pr || l.cu || nearAnyPlayer(l.x, l.z)).map(l => [l.id, l.k, l.n, r2(l.x), r2(l.z), l.power, l.st, l.dead, partyCount(l), r2(l.yaw || 0), l.tgt, l.inS || 0, l.home ?? -1, l.pr ? [l.pr.o, l.pr.s, l.pr.d, l.pr.v] : 0, l.npc ?? -1, l.cu ? [l.cu, l.co, Math.floor(l.g || 0), l.roster] : 0, l.k > 0 ? Math.round(lordKr(l)) : 0]), // 1.91.0: krala bağlılık · 1.84.0: yoldaş birliği
     li: W.lords.map(l => l.id), // 1.81.0: görevden alınan bey misafirde de silinir
     // 1.37: kervanlar ve haydut sığınakları (oyuncu kervanları her zaman gider)
@@ -30,7 +30,7 @@ function worldSnap() {
 }
 function snapshot() {
   const s = {
-    t: 's', st: gameState, res: result, isSiege: isSiegeMode, bf: [BF.k, BF.sd, BF.w, BF.se], wv: waveInfo, jc: jointCmd, dp: deployT > 0 ? r2(deployT) : 0, mo: teamMor, ep: ePlan, bn: bossName, myId1: units.find(u => u.player === 1)?.id || 0, ak: inputs[1].seq || 0,
+    t: 's', st: gameState, res: result, isSiege: isSiegeMode, bf: [BF.k, BF.sd, BF.w, BF.se, BF.koy || 0], wv: waveInfo, jc: jointCmd, dp: deployT > 0 ? r2(deployT) : 0, mo: teamMor, ep: ePlan, bn: bossName, myId1: units.find(u => u.player === 1)?.id || 0, ak: inputs[1].seq || 0,
     // 1.44: savaşa / gezintiye kimin katıldığı ve türü (katılmayan misafir ya bekler ya izler)
     sl: gameState !== 'world' && worldState.activeEncounter ? (worldState.activeEncounter.slots || [0, 1]) : 0, ek: gameState !== 'world' && worldState.activeEncounter ? worldState.activeEncounter.kind : '',
     sg: siegeState.active ? [Math.round(siegeState.gateHp), siegeState.gateMax, siegeState.gateBroken ? 1 : 0, r2(siegeState.ramZ), siegeState.def, siegeState.meth, r2(siegeState.towZ), siegeState.towOn, Math.round(siegeState.brHp), siegeState.brOpen, siegeState.inner, Math.round(siegeState.igHp), siegeState.igOpen, siegeState.kule, siegeState.walk || 0, siegeState.bal ? [...siegeState.bal.flatMap(b => [r2(b.yaw), r2(b.pitch), r2(b.cd)]), r2(siegeState.oil.cd), r2(siegeState.oil.pour), r2(siegeState.oil.burn), ...(siegeState.stones ? siegeState.stones.flatMap(t => [t.n, r2(t.cd)]) : [])] : 0, siegeState.arena ? (/^tour|^coopTeam/.test(siegeState.arena.sub) ? 2 : 1) : 0, siegeState.grx || 0, siegeState.koy || 0] : null, // 1.86.0: sg[18] köy gezintisi (köyün kimliği + 1)
@@ -67,7 +67,7 @@ function applySnapshot(s) {
   if (s.jc !== undefined && s.jc !== jointCmd) { jointCmd = s.jc; refreshCmdUI(); }
   if (s.bf && st !== 'world' && s.bf.join() !== bfKey) {
     bfKey = s.bf.join();
-    BF = { k: s.bf[0], sd: s.bf[1], w: s.bf[2], se: s.bf[3] };
+    BF = { k: s.bf[0], sd: s.bf[1], w: s.bf[2], se: s.bf[3], koy: s.bf[4] || 0 }; if (BF.koy) koyZemin = true;
     isSiegeMode = !!s.isSiege;
     updateTerrainGeometry();
     applyWeatherLook(false);
@@ -88,7 +88,7 @@ function applySnapshot(s) {
   if (s.w) {
     if (s.w.pl) { s.w.pl.forEach((p, i) => { if (p.kn === 0) p.kn = (worldState.pl[i] || {}).kn || {}; }); worldState.pl = s.w.pl; } // 1.95.0: tanınanlar seyrek gelir
     if (Array.isArray(s.w.nm)) names = s.w.nm.map((x, i) => cleanName(x) || names[i]);
-    if (s.w.q) worldState.quest = s.w.q;
+    if (s.w.q) worldState.quest = s.w.q; if (s.w.yo !== undefined) worldState.yo = s.w.yo;
     worldState.won = s.w.won || 0;
     worldState.lost = s.w.lost || 0;
     worldState.allyReinforced = s.w.reinforce;
@@ -128,6 +128,7 @@ function applySnapshot(s) {
       if (p) Object.assign(p, { tx: pa[1], tz: pa[2], goalX: pa[3], goalZ: pa[4], yaw: pa[5], roster: pa[6], cap: pa[7], txp: pa[8] || {}, inS: pa[9] || 0, stv: pa[10] || 0 });
     }
     if (s.w.fl) { worldState.flow = s.w.fl[0]; worldState.wait = s.w.fl[1]; worldState.stvH = [s.w.fl[2] || 0, s.w.fl[3] || 0]; }
+    if (s.w.b) { const v = new Set(s.w.b.map(b => b[0])); worldState.bandits = worldState.bandits.filter(b => !isTmpB(b) || v.has(b.id)); } // 1.97.0: biten görevin çetesi
     for (const ba of (s.w.b || [])) {
       let b = worldState.bandits.find(x => x.id === ba[0]);
       if (!b) { b = { id: ba[0], x: ba[2], z: ba[3], roster: createEmptyRoster() }; worldState.bandits.push(b); }

@@ -106,7 +106,7 @@ const fiefSoft = (slot, k) => { const op = kingOpinion(slot, k); return PL(slot)
 const swearSoft = (slot, k) => { const op = kingOpinion(slot, k); return op < 0 && op >= -25 && clanRen() >= VASSAL_RENOWN; };
 
 // ---- Biten görevi bildirme (lord ve kral görevleri): yüz yüze ya da haberciyle ----
-const tRep = t => (t.gk === 'L' || t.gk === 'K') && (t.ty === 'bandit' || t.ty === 'lord');
+const tRep = t => (t.gk === 'L' || t.gk === 'K') && ['bandit', 'lord', 'ver', 'cas', 'kur'].includes(t.ty);
 const tRepOk = (slot, t) => { if (t.gk === 'K') return !!kingSeat(t.giver) && !hostileToPlayer(t.giver, slot); const L = lordById(t.giver); return !!L && !L.pr && !hostileLord(L, slot); };
 const tGiver = t => t.gk === 'K' ? KING_ID(t.giver) : t.giver;
 function tReport(slot, id, say, hb) {

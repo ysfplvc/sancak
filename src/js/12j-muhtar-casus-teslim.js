@@ -17,17 +17,20 @@ const nearBand = s => worldState.bandits.filter(b => !b.dead && !b.hunt && !b.hi
 function elderView(ms, s) {
   const v = s.type === 'village', ps = PL(ms), t = ps.task, r = v ? srelOf(s) : kFavor(ms, s.owner), btn = [];
   if (t && t.tgt === s.id && (t.ty === 'food' || t.ty === 'msg')) btn.push([t.ty === 'food' ? '📦 Erzağı teslim et' : t.carry === 'mal' ? '📦 Malları teslim et' : '✉️ Mektubu teslim et', 'deliver', false, 'btn primary', t.ty === 'food' && ps.food < 20 ? { no: '“Getirdiğin yetmez evlat; 20 erzak gerek.”' } : null]);
+  const gv = gvActs(ms, s).filter(q => !q[2]), rica = (gv.map(q => /“[^”]*”/.exec(q[3] || '')).find(Boolean) || [])[0]; // 1.97.0: görev ve Yeşilova işleri; muhtar derdini kendi söyler
+  for (const [l, a] of gv) btn.push([l, a, false, a === 'yo:no' ? 'btn' : 'btn primary']);
   btn.push(...taskBtns(ms, v ? 'v' : 's', s.id, '📜 Görev var mı?'), [v ? '🗣️ Köyün hâlini sor' : '🗣️ Bölgenin hâlini sor', 'chat', false]);
   return {
     title: v ? '👴 Köy muhtarı' : '🛡️ Garnizon komutanı', role: `${yerAd(s)} · ${KINGDOMS[s.owner].n}`, btn,
     info: [['Yer', s.name], ['İlişki', (r > 0 ? '+' : '') + r]],
-    text: v ? r >= 30 ? '“Hoş geldin evlat! Bu köyün kapısı sana hep açık.”' : r < 0 ? '“Yine mi sen… Söyle, ne istiyorsun?”' : '“Hoş geldin komutan. Köyümüz küçüktür ama derdi çoktur.”'
+    text: rica ? rica : v ? r >= 30 ? '“Hoş geldin evlat! Bu köyün kapısı sana hep açık.”' : r < 0 ? '“Yine mi sen… Söyle, ne istiyorsun?”' : '“Hoş geldin komutan. Köyümüz küçüktür ama derdi çoktur.”'
       : '“Buyur komutan. Surların ardında işimiz hiç bitmez.”'
   };
 }
 function talkElder(slot, id, a, say) {
   const s = SETTLEMENTS.find(x => x.id === id), p = worldState.parties[slot]; if (!elderOk(slot, s)) return;
   if (Math.hypot(p.x - s.x, p.z - s.z) > 45) return say(`${yerAd(s)} uzakta kaldı; kapısına git.`);
+  if (gvAct(slot, s, a, say)) return; // 1.97.0
   if (a === 'task') { const e = s.type === 'village' ? offerTask(slot, 'v', s.id, `${s.name} muhtarı`, s.owner, s) : takeTask(slot, s); if (e) say(`“${e}”`); return; }
   if (a === 'deliver') {
     const t = PL(slot).task; handleSettlementAction(slot, s.id, 'deliver');

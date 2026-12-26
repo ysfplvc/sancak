@@ -79,7 +79,7 @@ function startWorldEvent(force) {
     const v = evPick(SETTLEMENTS.filter(x => x.type === 'village')); if (!v) return;
     W.wev.push({ ty, sid: v.id, end: d + 20 });
     let n = 0;
-    for (const b of W.bandits) if (Math.hypot(b.x - v.x, b.z - v.z) < 320) {
+    for (const b of W.bandits) if (!b.tmp && Math.hypot(b.x - v.x, b.z - v.z) < 320) {
       n++; if (b.dead) b.respawn = Math.min(b.respawn || 0, 1);
       for (const t in b.roster) b.roster[t] = Math.ceil(b.roster[t] * 1.6);
     }

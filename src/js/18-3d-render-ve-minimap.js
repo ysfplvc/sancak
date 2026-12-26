@@ -648,6 +648,7 @@ function renderMinimap() {
     ctx.fillStyle = ownerCol(c.k); ctx.strokeStyle = isPl ? '#f6e05e' : '#fff';
     ctx.beginPath(); ctx.moveTo(mx, my - r); ctx.lineTo(mx + r, my); ctx.lineTo(mx, my + r); ctx.lineTo(mx - r, my); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
+  for (const [, t] of kesList()) { const [mx, my] = toM(t.x, t.z); mmMark(ctx, mx, my); ctx.fillStyle = '#40e0d0'; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.moveTo(mx, my - 4); ctx.lineTo(mx + 4, my); ctx.lineTo(mx, my + 4); ctx.lineTo(mx - 4, my); ctx.closePath(); ctx.fill(); ctx.stroke(); } // 1.97.0
   // Lord orduları (üçgen)
   for (const L of worldState.lords) {
     if (L.dead || L.inS || !seesMap(L.x, L.z)) continue;
@@ -795,7 +796,7 @@ function renderWorldMap(elapsed) {
     const total = b.count !== undefined ? b.count : partyCount(b);
     const stateTag = b.aiState === 'HUNT' ? '<span style="color:var(--sari)">🎯 Çete avında</span>' : b.aiState === 'CHASE'
       ? '<span style="color:var(--kir)">⚔️ KOVALIYOR!</span>'
-      : (b.aiState === 'FLEE' ? '<span style="color:var(--sari)">🏃 KAÇIYOR!</span>' : (b.aiState === 'RAID' ? '<span style="color:var(--tur)">🔥 Köy basacak</span>' : ''));
+      : (b.aiState === 'FLEE' ? '<span style="color:var(--sari)">🏃 KAÇIYOR!</span>' : (b.aiState === 'RAID' ? '<span style="color:var(--tur)">🔥 Köy basacak</span>' : b.aiState === 'KAMP' ? '<span style="color:var(--cyan)">⛓️ Kaçırılan burada</span>' : ''));
     seen.add(k + 'L');
     projectWorldLabel(
       k + 'L', b.x, y + 4.3, b.z,
@@ -803,6 +804,7 @@ function renderWorldMap(elapsed) {
       mk ? ST_COL : b.hunt ? '#f1efe8' : b.aiState === 'CHASE' ? '#fc8181' : (b.aiState === 'FLEE' ? '#f6e05e' : '#9a9a9a')
     );
   }
+  kesRender(seen, near); // 1.97.0: eşlik edilen kervan
   // 1.37: ticaret kervanları (yük arabası + atlı muhafız)
   for (const cv of worldState.caravans || []) {
     const isPl = cv.owner >= 0;
@@ -869,9 +871,10 @@ function renderWorldMap(elapsed) {
 
 function renderBattlefield(ulist, hmap, arlist, dt) {
   setWorldView(false);
-  battleDecorGroup.visible = !siegeState.active;
+  battleDecorGroup.visible = !siegeState.active && !BF.koy;
   siegeDecorGroup.visible = siegeState.active;
-  for (const m of fieldScatter) m.visible = !siegeState.active;
+  for (const m of fieldScatter) m.visible = !siegeState.active && !BF.koy;
+  if (!siegeState.active && (BF.koy || koyGroup)) koySync(dt); // 1.97.0: köyün içinde savaş
   worldDecorGroup.visible = false;
   $('worldLabels').innerHTML = '';
   labelEls.clear();

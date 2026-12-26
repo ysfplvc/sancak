@@ -919,6 +919,7 @@ function wallStep(u, g, dt) {
 }
 function enforceSiegeCollision(u, dt = 0.05) {
   const S = siegeState, W = SG;
+  if (!S.active && BF.koy) return koyCollide(u, dt); // 1.97.0: köyün içinde savaş
   if (!S.active || u.climb) return;
   if (S.koy) return koyCollide(u); // 1.86.0: köy gezintisi (sur yok)
   if (S.walk && innIn(u)) return innCollide(u); // 1.50.0: han içi

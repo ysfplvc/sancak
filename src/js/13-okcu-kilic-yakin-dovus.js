@@ -108,7 +108,7 @@ function stepProjectiles(dt) {
       break;
     }
     if (a.bolt && siegeState.active && boltVehicleHit(a)) { a.stuck = 1; a.life = 2.5; break; } // 1.36.9: cırit koçbaşına/kuleye saplanır, kıymıklar iticileri yaralar
-    if (siegeState.active && siegeArrowBlock(a)) {
+    if (siegeState.active ? siegeArrowBlock(a) : BF.koy && koyCamIn(a.x, a.y, a.z)) {
       a.stuck = 1; a.life = 2.5;
       ev(['c', r2(a.x), r2(a.z), r2(a.y)]);
       break;

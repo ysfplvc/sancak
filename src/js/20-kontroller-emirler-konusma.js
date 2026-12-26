@@ -20,6 +20,7 @@ function sgRoomAt(x, lz, y) {
 }
 const sgOnTowerTop = u => { const W = SG, lz = u.z * siegeState.sw, y = u.yOffset || 0; return (W.tt || []).some(T => Math.abs(y - T.ry) < 0.4 && twIn(T, u.x, lz)); };
 function siegeCamIn(x, y, z) {
+  if (BF.koy && !siegeState.active) return koyCamIn(x, y, z); // 1.97.0
   const S = siegeState, W = SG, lz = z * S.sw;
   if (S.koy) return koyCamIn(x, y, z); // 1.86.0
   const inB = (cx, cz, hx, hz, h) => y < h && Math.abs(x - cx) < hx && Math.abs(lz - cz) < hz;
@@ -225,7 +226,7 @@ function setSquadCommand(cmd) {
 // ---------- 1.2: SAVAŞ HARİTASI (dokun: seçili grup oraya gidip tutar) ----------
 // 1.70.0: gezintide harita bütün yerleşkeyi gösterir; kuşatmada oyuncu avlunun içine ilerledikçe harita onunla kayar
 const bmapWalk = () => siegeState.active && siegeState.walk && !siegeState.arena && !siegeState.koy && SG.poly; // 1.86.0: köyde şehrin haritası çizilmez
-const BMAP_R = () => bmapWalk() ? Math.max(SG.BZ + 16, ...SG.poly.map(p => Math.abs(p[0]) * 2)) / 2 + 6 : siegeState.active ? 44 : 76; // 1.56: meydan büyüdü
+const BMAP_R = () => bmapWalk() ? Math.max(SG.BZ + 16, ...SG.poly.map(p => Math.abs(p[0]) * 2)) / 2 + 6 : siegeState.active ? 44 : BF.koy ? 62 : 76; // 1.56: meydan büyüdü
 function BMAP_C() {
   if (bmapWalk()) return [0, (SG.BZ - 16) / 2 * (siegeState.sw || 1)];
   const u = siegeState.active && !siegeState.arena && myUnitNow(); if (!u) return [0, 0];
@@ -240,7 +241,7 @@ function bmapToWorld(px, py, W) {
 // 1.56: savaş haritasının arka planı: arazinin yüksekliği (her meydan için bir kez çizilir)
 let bmapRel = null, bmapRelK = '';
 function bmapRelief(W) {
-  const k = BF.k + BF.se + '_' + BF.sd + '_' + W;
+  const k = BF.k + BF.se + (BF.koy || '') + '_' + BF.sd + '_' + W;
   if (bmapRelK === k && bmapRel) return bmapRel;
   const N = 40, c = document.createElement('canvas'); c.width = c.height = N;
   const x2 = c.getContext('2d'), hs = []; let lo = 1e9, hi = -1e9;
@@ -264,7 +265,7 @@ function renderBattleMap() {
   // Diziliş alanı (kendi yarımız)
   if (!siegeState.active) ctx.drawImage(bmapRelief(W), 0, 0, W, W); // 1.56: tepeler açık, çukurlar koyu
   if (deployT > 0) { ctx.fillStyle = 'rgba(99,179,237,.12)'; const [, y0] = toM(0, DEP_Z); ctx.fillRect(0, y0, W, W - y0); }
-  if (siegeState.koy) { if (KOY) for (const o of KOY.obs) { // 1.86.0: köyün yapıları (döndürülmüş kutular), göl mavi
+  if (siegeState.koy || BF.koy && !siegeState.active) { if (KOY) for (const o of KOY.obs) { // 1.86.0: köyün yapıları (döndürülmüş kutular), göl mavi
     ctx.fillStyle = o[8] ? 'rgba(203,170,120,.32)' : 'rgba(79,134,168,.55)'; ctx.beginPath();
     [[o[4], o[6]], [o[5], o[6]], [o[5], o[7]], [o[4], o[7]]].forEach(([a, b], i) => { const p = toM(o[0] + a * o[2] + b * o[3], o[1] - a * o[3] + b * o[2]); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); });
     ctx.fill();
@@ -657,6 +658,7 @@ function pickWorldParty(cx, cy) {
   for (const L of worldState.lords) if (!L.dead && !L.inS && seesMap(L.x, L.z)) test(L.x, L.z, 'L', L.id, L.n);
   for (const b of worldState.bandits) if (!b.dead && !b.hid && (seesMap(b.x, b.z) || stMark('b', b))) test(b.x, b.z, 'b', b.id, b.name);
   for (const c of worldState.caravans || []) if (!c.dead && (seesMap(c.x, c.z) || stMark('cv', c))) test(c.x, c.z, 'cv', c.id, c.name); // 1.37
+  for (const [sl, t] of kesList()) test(t.x, t.z, 'ke', sl, 'Eşlik ettiğin kervan'); // 1.97.0
   for (const h of worldState.hideouts || []) if (h.discovered && !h.cleared) test(h.x, h.z, 'ho', h.id, h.name); // 1.38: yalnız keşfedilmiş kamp
   return best;
 }

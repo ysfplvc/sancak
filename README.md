@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 1.96.0**
+**Version: 1.97.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -56,6 +56,12 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 1.97.0
+- **Five new kinds of task.** Defend a village from raiders, escort a caravan, collect taxes, find the spy, rescue a kidnapped person. Each can be handled in more than one way: train the villagers first, pay part of the tax yourself, compare what three suspects say, or bargain with the kidnappers instead of fighting.
+- **Battles inside a village.** If you wait for the raiders in the village, the battle takes place among its houses and the villagers fight beside you.
+- **Rebuilding Yeşilova.** After the opening story the elder asks for help. It is optional and has three stages: timber and stone, a master builder, and the first raid. Ruined houses are restored stage by stage when you walk through the village. Finishing gives +50 relation, 10 renown and more, cheaper volunteers. If you say no, the village slowly recovers by itself; you can still accept later.
+- The quest screen shows the current step of each new task with a "show on map" button, and the guide has two new entries.
 
 ### 1.96.0
 - **Buildings.** Every place you run has three buildings with three levels: villages get a watchtower, mill and school; castles a granary, drill yard and strong walls; cities a grand market, craft quarter and bathhouse. One project at a time per place. Raids and sieges delay the work, and a place taken in war loses one level of its best building. Lords and kings develop their own places too. For now buildings only give effects; their models come later.

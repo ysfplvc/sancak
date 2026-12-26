@@ -37,6 +37,12 @@ function offerEncounter(kind, target, together, d0, d1) {
   for (const p of W.parties) { p.tx = p.x; p.tz = p.z; }
 }
 function pruneTxp(p) { p.txp = p.txp || {}; for (const k of Object.keys(p.txp)) if (!p.roster[k]) delete p.txp[k]; }
+// 1.68.0: dost ödül avcıları · 1.97.0: köylüler, kervan muhafızları
+function aidBattle(pd, target, lead, kac) {
+  const aid = kac && !target.tmp ? null : hunterAid(pd.kind, target, lead);
+  if (aid) ev(['k', `${aid.gv ? '🤝' : '🎯'} ${aid.name} ${aid.gv ? 'yanında dövüşüyor' : 'yardıma geldi'}!`]);
+  beginCombatEncounter(pd.kind, target, pd.together === 1, { lead, allyLords: aid ? [{ id: 900 + aid.id, n: aid.name, roster: { ...aid.roster } }] : undefined });
+}
 function resolveEncounter(choice) {
   const W = worldState, pd = W.pending;
   if (!pd) return;
@@ -61,9 +67,7 @@ function resolveEncounter(choice) {
   if (choice === 'battle' && canBattle) {
     const cry = ['"Sancak için! Saldırın!"', '"Kılıçlar çekilsin! Hücuma!"', '"Bugün geri dönmek yok! İleri!"'];
     ev(['k', `⚔️ ${names[lead]}: ${cry[Math.floor(Math.random() * cry.length)]}`]); // 1.60.0: saldırı narası
-    const aid = hunterAid(pd.kind, target, lead); // 1.68.0: dost ödül avcıları
-    if (aid) ev(['k', `🎯 ${aid.name} yardıma geldi!`]);
-    beginCombatEncounter(pd.kind, target, pd.together === 1, { lead, allyLords: aid ? [{ id: 900 + aid.id, n: aid.name, roster: { ...aid.roster } }] : undefined }); return;
+    aidBattle(pd, target, lead); return;
   }
   // 1.60.0: haraç ve müzakere
   const goAway = (sec, txt) => { calm(sec); pushAway(); ev(['encres', txt, slots]); };
@@ -104,7 +108,7 @@ function resolveEncounter(choice) {
     }
     for (const s of slots) PL(s).morale = Math.max(10, PL(s).morale - 10);
     ev(['k', `❌ ${who} kaçamadı! ${pd.name} yetişti. Moral −10.`]);
-    if (canBattle) beginCombatEncounter(pd.kind, target, pd.together === 1, { lead });
+    if (canBattle) aidBattle(pd, target, lead, 1);
     else autoBattle(pd, target, slots);
     return;
   }
@@ -235,6 +239,7 @@ function answerCall(slot, L) {
 // 1.87.0: yerin türü yazılır ("Korint Kalesi'ne malları götür"); bag açıkken yer adı dokunulabilir
 const taskText = (t, bag) => {
   if (t.dn) return `iş bitti (${t.gn}). Ödülü almak için yanına git veya haberci gönder`; // 1.96.0
+  if (isGv(t)) return gvText(t, bag); // 1.97.0
   if (t.ty === 'bandit') return `eşkıyaları dağıt: ${t.nm}`;
   if (t.ty === 'lord') return `${t.nm} ordusunu sahada yen`;
   const s = SETTLEMENTS.find(x => x.id === t.tgt), y = s ? (bag ? yerBag(s, yerE(s)) : yerE(s)) : t.nm;
@@ -322,7 +327,7 @@ function taskRel(slot, t, d) {
 }
 function taskOptions(slot, k, at, gk) {
   const dist = o => Math.hypot(o.x - at.x, o.z - at.z), opts = [];
-  const bs = worldState.bandits.filter(x => !x.dead && !x.hunt).sort((a, c) => dist(a) - dist(c));
+  const bs = worldState.bandits.filter(x => !x.dead && !x.hunt && !x.tmp).sort((a, c) => dist(a) - dist(c));
   const b = gk === 'K' ? bs.slice(0, 4).sort((a, c) => c.tplIdx - a.tplIdx)[0] : bs[0];
   if (b) opts.push({ ty: 'bandit', tgt: b.id, nm: b.name, gold: gk === 'v' ? 110 : gk === 'K' ? 240 : 150 });
   if (gk !== 'v' && k) {
@@ -337,7 +342,7 @@ function taskOptions(slot, k, at, gk) {
   const dests = SETTLEMENTS.filter(x => x.type !== 'village' && x !== at && (gk === 'v' ? !hostileToPlayer(x.owner, slot) : x.owner === k)).sort((a, c) => dist(a) - dist(c));
   const d = gk === 'v' ? dests[0] : dests[Math.min(dests.length - 1, 1 + Math.floor(Math.random() * 2))];
   if (d) opts.push({ ty: 'msg', tgt: d.id, nm: d.name, gold: Math.round(60 + dist(d) * 0.35), carry: gk === 'v' ? 'mal' : 'mektup' });
-  return opts;
+  return opts.concat(gvOptions(slot, k, at, gk)); // 1.97.0
 }
 // 1.89.0: görev önce anlatılır (ps.tOf), oyuncu kabul ederse ps.task olur. Aynı kişi aynı gün aynı işi anlatır.
 const openOffer = (ps, gk, giver) => !ps.task && !!ps.tOf && !!ps.tOf.o && ps.tOf.gk === gk && ps.tOf.giver === giver;
@@ -350,10 +355,10 @@ function offerTask(slot, gk, giver, gn, k, at) {
   ps.tOf = { ...opts[Math.floor(Math.random() * opts.length)], gk, giver, gn, k, d, o: 1 };
   return '';
 }
-const offerLive = t => t.ty === 'bandit' ? worldState.bandits.some(b => b.id === t.tgt && !b.dead) : t.ty === 'lord' ? worldState.lords.some(l => l.id === t.tgt && !l.dead) : true;
+const offerLive = t => isGv(t) ? gvLive(t) : t.ty === 'bandit' ? worldState.bandits.some(b => b.id === t.tgt && !b.dead) : t.ty === 'lord' ? worldState.lords.some(l => l.id === t.tgt && !l.dead) : true;
 function offerText(t) {
   const s = SETTLEMENTS.find(x => x.id === t.tgt), y = s ? yerAd(s) : t.nm;
-  const a = t.ty === 'bandit' ? `${t.nm} yolları kesiyor, kimse rahat yürüyemiyor. Dağıt onları.` : t.ty === 'lord' ? `${t.nm} topraklarımızı tehdit ediyor. Ordusunu sahada yen.`
+  const a = isGv(t) ? gvOffer(t) : t.ty === 'bandit' ? `${t.nm} yolları kesiyor, kimse rahat yürüyemiyor. Dağıt onları.` : t.ty === 'lord' ? `${t.nm} topraklarımızı tehdit ediyor. Ordusunu sahada yen.`
     : t.ty === 'food' ? `${y} halkı aç. Oraya 20 erzak götür.` : t.carry === 'mal' ? `Mallarımız satılmayı bekliyor. ${yerE(s)} götür.` : `Bu mektup ${yerE(s)} ulaşmalı; başkasına güvenemem.`;
   return `“${a} Karşılığında ${t.gold} dinar alırsın; ${gunTxt(TASK_TIME)} süren var.”`;
 }
@@ -363,6 +368,7 @@ function answerTask(slot, yes) {
   if (ps.task) return 'Elinde zaten bir görev var.';
   ps.tOf = null; if (!offerLive(t)) return 'Bu iş sen gelmeden görüldü.';
   const { d, o, ...r } = t; ps.task = { ...r, t: TASK_TIME };
+  if (isGv(r)) { gvStart(slot, ps.task); if (r.ty === 'kes' && gameState === 'world') setFollow(slot, 'ke', slot); } // 1.97.0
   ev(['k', `📜 ${t.gn} görev verdi (${names[slot]}): ${taskText(ps.task)}.`]);
   return '';
 }
@@ -497,7 +503,7 @@ function talkHunter(slot, id, a, say) {
   const b = worldState.bandits.find(x => x.id === id && x.hunt), p = worldState.parties[slot]; if (!b || b.dead) return;
   if (Math.hypot(p.x - b.x, p.z - b.z) > 18) return say(`${b.name} uzaklaştı; yanlarına git.`);
   if (a === 'chat') {
-    const T = worldState.bandits.filter(o => !o.dead && !o.hunt && !o.hid).sort((x, y) => Math.hypot(x.x - p.x, x.z - p.z) - Math.hypot(y.x - p.x, y.z - p.z))[0];
+    const T = worldState.bandits.filter(o => !o.dead && !o.hunt && !o.hid && !o.tmp).sort((x, y) => Math.hypot(x.x - p.x, x.z - p.z) - Math.hypot(y.x - p.x, y.z - p.z))[0];
     const s = T && SETTLEMENTS.slice().sort((x, y) => Math.hypot(x.x - T.x, x.z - T.z) - Math.hypot(y.x - T.x, y.z - T.z))[0];
     return say(`Avcı Başı: "${T ? `En yakın iz ${T.name}: ${s.name} yakınında, güçleri ${T.power}.` : 'Bugünlerde yollar sakin.'}${PL(slot).relHunters > 0 ? ' Yakınımızda bir çeteye dalarsan kılıcımız senindir.' : ''}"`);
   }
@@ -686,7 +692,7 @@ function allyReport(enc) {
     const rows = Object.keys(tot).map(k => [k, (ak[key] || {})[k] || 0, tot[k] - (left[k] || 0), left[k] || 0]);
     if (rows.length) out.push({ n, rows });
   };
-  if (enc && enc.al) for (const id of enc.al) { const L = lordById(id); grp('🛡️ ' + (L ? L.n : id >= 900 ? 'Ödül avcıları' : 'Müttefik lord'), 'L' + id, u => u.al === id, w => w.team === 0 && w.al === id); }
+  if (enc && enc.al) for (const id of enc.al) { const L = lordById(id); grp(L ? '🛡️ ' + L.n : aidAd(id), 'L' + id, u => u.al === id, w => w.team === 0 && w.al === id); }
   if (units.some(u => u.gar && u.team === 0 && !u.walkG)) { const S = enc && enc.defend ? SETTLEMENTS.find(x => x.id === enc.defend - 1) : null; grp('🏰 ' + (S ? S.name + ' garnizonu' : 'Garnizon'), 'G', u => u.gar && !u.walkG, () => false); }
   return out;
 }
@@ -795,6 +801,7 @@ function finalizeBattleRewards(win, retreat) {
         b.respawn = b.hunt ? 180 : 22;
         for (const s of slots) if (PL(s).task && PL(s).task.ty === 'bandit' && PL(s).task.tgt === b.id) completeTask(s);
         srelAround(slots, 150, 8);
+        if (b.tmp) { tmpDrop(b); gvDone(b); } // 1.97.0: görev çetesi dağıldı
       }
       moralDelta = 8;
     } else if (b) { b.roster = encSurvivors(enc); b.aiState = 'HOME'; }

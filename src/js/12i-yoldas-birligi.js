@@ -67,7 +67,7 @@ const cuPrice = (L, k) => Math.round((VOL_PRICE[k] || 20) * (1 - cuFx(npcDef(L.n
 function cuPrey(L) { // yenebileceği en yakın çete; hikâye ve görev çetelerine dokunmaz
   const p = worldState.parties[L.cu - 1], task = [0, 1].map(s => (PL(s).task || {}).tgt); let best = null, bd = 300;
   for (const b of worldState.bandits) {
-    if (b.dead || b.hid || b.hunt || b.tplIdx === 3 || isKara(b) || stMark('b', b) || task.includes(b.id) || b.power > L.power * 0.8 || Math.hypot(b.x - p.x, b.z - p.z) > 450) continue;
+    if (b.dead || b.hid || b.hunt || b.tmp || b.tplIdx === 3 || isKara(b) || stMark('b', b) || task.includes(b.id) || b.power > L.power * 0.8 || Math.hypot(b.x - p.x, b.z - p.z) > 450) continue;
     const d = Math.hypot(b.x - L.x, b.z - L.z); if (d < bd) { bd = d; best = b; }
   }
   return best;

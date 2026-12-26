@@ -356,7 +356,7 @@ function updateTopHud() {
     }
   }
   if (bfOn) {
-    const t = `${isSiegeMode ? (siegeState.walk ? (arenaUI ? '🤺 Arena Dövüşü' : siegeState.koy ? '🏡 Köy' : '🚶 Gezinti') : '🏰 Kuşatma') : BF_N[BF.k]} · ${WX_N[BF.w]}` + (waveInfo[0] || waveInfo[1] ? ` · Yedek 🟦${waveInfo[0]} 🟥${waveInfo[1]}` : '');
+    const t = `${isSiegeMode ? (siegeState.walk ? (arenaUI ? '🤺 Arena Dövüşü' : siegeState.koy ? '🏡 Köy' : '🚶 Gezinti') : '🏰 Kuşatma') : BF.koy ? '🏡 Köy savunması' : BF_N[BF.k]} · ${WX_N[BF.w]}` + (waveInfo[0] || waveInfo[1] ? ` · Yedek 🟦${waveInfo[0]} 🟥${waveInfo[1]}` : '');
     if (bfEl.textContent !== t) bfEl.textContent = t;
   }
   const me = PL(mySlot());
@@ -520,7 +520,7 @@ function frame(now) {
       py = clamp(py, fy + 0.5, H(tx, tz) + T.h - 0.3);
       cx = px; cy = py; cz = pz; dist = Math.hypot(cx - tx, cz - tz); camDistS = Math.max(0.6, dist);
     } else {
-      if (siegeState.active) { // 1.36.1: kamera sur, kule ya da evin içine girmez; önüne yaklaşır
+      if (siegeState.active || BF.koy) { // 1.36.1: kamera sur, kule ya da evin içine girmez; önüne yaklaşır
         const d2 = siegeCamDist(tx, ty, tz, pvx, pvy, pvz, -dirX, -dirY, -dirZ, dist);
         camDistS = d2 < camDistS ? d2 : Math.min(d2, camDistS + dt * 6); dist = Math.max(0.6, camDistS);
       }

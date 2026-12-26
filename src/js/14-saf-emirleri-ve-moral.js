@@ -168,7 +168,7 @@ function stepWaves(dt) {
     let got = 0;
     while (got < n) for (const k of keys) { if (got >= n) break; if (w.r[k] > 0) { w.r[k]--; part[k] = (part[k] || 0) + 1; got++; } }
     const before = units.length;
-    const z = siegeState.active ? (w.team === siegeState.at ? -40 : 31) * siegeState.sw : (w.team === 0 ? -46 : 46);
+    const z = siegeState.active ? (w.team === siegeState.at ? -40 : 31) * siegeState.sw : BF.koy ? (w.team === 0 ? 4 : 50) : (w.team === 0 ? -46 : 46);
     spawnRosterUnits(part, w.team, w.owner, w.team === 0 ? (w.owner === 1 ? 6 : -6) : 0, z, isSiegeMode);
     if (w.al) for (let i = before; i < units.length; i++) units[i].al = w.al;
     const kind = worldState.activeEncounter && worldState.activeEncounter.kind;
@@ -250,6 +250,7 @@ function bossHold(u, t) {
 function pickEnemyPlan(kind) {
   eOrd = null; ePlan = '';
   if (siegeState.active) return;
+  if (BF.koy) { ePlan = 'hat'; eOrd = { inf: { c: 'charge', s: 1 }, rng: { c: 'charge', s: 1 }, cav: { c: 'charge', s: 1 } }; return; } // 1.97.0: köyü basan çete dosdoğru girer
   const c = { inf: 0, rng: 0, cav: 0 }; let n = 0;
   for (const u of units) if (u.team === 1 && !u.boss) { c[groupOf(u)]++; n++; }
   if (!n) return;
@@ -361,7 +362,7 @@ function routUpdate(u, dt) {
     else { const l = towLad(u, -1); if (l) { u.brg = 0; u.lad = l; u.climb = 0.999; u.cdir = -1; } }
     return;
   }
-  const sgn = u.team === 0 ? -1 : 1, edge = siegeState.active ? 40.5 : BATTLE_BOUND - 3;
+  const sgn = u.team === 0 ? -1 : 1, edge = siegeState.active ? 40.5 : BF.koy ? (u.team ? 57 : 28) : BATTLE_BOUND - 3;
   let nearE = 99, ex = 0, ez = 0;
   for (const e of units) {
     if (e.dead || e.team === u.team) continue;

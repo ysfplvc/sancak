@@ -63,8 +63,9 @@ function questItems() {
   }
   { const z = campQuest(mySlot()); if (z) items.push(z); } // 1.94.0
   if (ps.task && ps.task.dn) items.push(tdQuest(mySlot(), ps.task)); // 1.96.0: ödül bekliyor
+  else if (isGv(ps.task)) items.push(gvQuest(mySlot(), ps.task)); // 1.97.0
   else if (ps.task) items.push(['t' + ps.task.gn + taskText(ps.task).length, `📜 Görev (${ps.task.gn})`, `${cap1(taskText(ps.task, 1))}. Kalan süre: ${gunTxt(ps.task.t)}`]);
-  items.push(...davaQuests(mySlot()));
+  items.push(...yoQuest(), ...davaQuests(mySlot()));
   if (ps.merc && KINGDOMS[ps.merc]) items.push(['p' + ps.merc, '🗡️ Paralı askerlik', `${KINGDOMS[ps.merc].n} için savaşıyorsun. Kalan süre: ${gunTxt(ps.mercT)} · Ücret ${mercWage(worldState.parties[mySlot()])}🪙 / gün`]);
   return items;
 }
@@ -90,6 +91,7 @@ function renderQuests() {
   $('questBody').innerHTML = h;
   if ($('btnStQuit')) $('btnStQuit').onclick = stQuit;
   const mb = $('questBody').querySelector('[data-stmap]'); if (mb) mb.onclick = () => { const t = stTarget(); if (t) { lookAtMap(t.x, t.z); $('questModal').classList.add('hidden'); } };
+  $('questBody').querySelectorAll('[data-gvmap]').forEach(b => b.onclick = () => { const t = b.dataset.gvmap === 'yo' ? yoYer() : gvYer(mySlot(), PL(mySlot()).task); if (t) { lookAtMap(t.x, t.z); $('questModal').classList.add('hidden'); } }); // 1.97.0
   const dv = $('questBody').querySelectorAll('[data-dava]'); dv.forEach(b => b.onclick = () => { $('questModal').classList.add('hidden'); openTalk('E', +b.dataset.dava); }); // 1.96.0
   const hb = $('questBody').querySelector('[data-tdhb]'); if (hb) hb.onclick = () => { if (hb.dataset.no) return showToast('✉️ ' + hb.dataset.no); talkSend('B', +hb.dataset.tdhb, 'gor'); setTimeout(renderQuests, mode === 'client' ? 900 : 80); };
 }

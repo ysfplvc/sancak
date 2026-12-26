@@ -58,11 +58,11 @@ const kArr = (v = 0) => Array(K_MAX + 1).fill(v);
 const WS = 1.35;
 const WORLD_HALF = 1440; // 1.38: kenar %50 uzadı (2880 x 2880)
 const BATTLE_BOUND = 110;
-const bfB = () => siegeState.active && SG.bnd || BATTLE_BOUND; // 1.70.0: büyük şehirde savaş alanı surların arkasına kadar uzanır
+const bfB = () => siegeState.active && SG.bnd || (BF.koy ? 62 : BATTLE_BOUND); // 1.70.0: büyük şehirde savaş alanı surların arkasına kadar uzanır
 let isSiegeMode = false;
 
 function H(x, z) {
-  if (isSiegeMode) return 0;
+  if (isSiegeMode || BF.koy) return 0; // BF.koy (1.97.0): köyün içinde savaş, düz zemin
   const d = Math.hypot(x, z);
   const f = clamp((d - 30) / 80, 0, 1);
   const base = Math.sin(x * 0.022) * 2.4 + Math.cos(z * 0.021) * 2.2 + Math.sin((x + z) * 0.045) * 0.9 + Math.cos((x - z) * 0.036) * 1.3;

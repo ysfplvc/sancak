@@ -339,6 +339,7 @@ function renderVenue() {
     h += row(`🤝 Co-op düello: ${names[0]} ↔ ${names[1] || 'Müttefik'}`, `İki oyuncu karşı karşıya. ${ARENA_PRIZE.coopPvp ? "Kazanana " + ARENA_PRIZE.coopPvp + "🪙" : "Kazanan silah ustalığı alır"}`, bt(coop ? 'Düelloyu başlat' : '2P co-op gerekir', 'arena', 'coopPvp', 'btn xs info', !coop));
     h += row('👑 Co-op turnuva (2 oyuncu, 4 şampiyona karşı)', `${ARENA_PRIZE.coopTeam ? "Kişi başı " + ARENA_PRIZE.coopTeam + "🪙 + " : ""}Silah ustalığı kazanılır`, bt(coop ? 'Turnuvaya gir' : '2P co-op gerekir', 'arena', 'coopTeam', 'btn xs info', !coop));
   } else if (v.koy) [sub, h] = koyVenueHtml(v.id, sl, ps, row, bt); // 1.86.0: muhtar, köy tüccarı, gönüllüler
+  if (!v.koy) h = casRow(v.id, sl, row, bt) + yoRow(v.id, sl, row, bt) + h; // 1.97.0
   renderNpc();
   const P = VENUE_PPL[v.id] || { n: v.n, say: [''] };
   $('venTitle').textContent = v.n; $('venFace').textContent = v.ic; $('venWho').textContent = P.n; $('venSayWho').textContent = P.n + ':';
@@ -364,6 +365,8 @@ function venueAct(slot, act, arg) {
   const say = m => { if (local) showToast(m); else ev(['k', m]); };
   const pay = c => { if (ps.gold < c) { say('🪙 Altın yetmiyor.'); return false; } ps.gold -= c; return true; };
   const me = units.find(u => u.player === slot), city = s.type === 'city';
+  if (act === 'gvc') return casAct(slot, s, String(arg), say); // 1.97.0: casus sorgusu
+  if (act === 'yoc') return yoCity(slot, s, arg, say, pay);
   if (act === 'hire' || act === 'fire') { if (s.type !== 'village') cmpAct(slot, act, arg, say, pay, s); return; } // 1.48.0: yoldaş
   if (act === 'tbuy' || act === 'tsell') {
     const [gk, q] = String(arg || '').split(':');

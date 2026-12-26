@@ -88,11 +88,11 @@ function newUnit(team, x, z, o = {}) {
 }
 
 function addPlayer(slot, isSiege) {
-  const startZ = isSiege ? -26 : -51; // 1.56: meydan büyüdü
+  const startZ = isSiege ? -26 : BF.koy ? 15 : -51; // 1.56: meydan büyüdü
   const tr = PL(slot).tr;
   // 0.9: komutanın seviyesi savaşta fark edilir (can, hasar, zırh)
   const lv = PL(slot).lvl - 1;
-  const u = newUnit(0, slot ? 4.5 : -4.5, startZ, {
+  const u = newUnit(0, (slot ? 4.5 : -4.5) * (BF.koy ? 0.4 : 1), startZ, {
     hp: 170 + lv * 10 + eqv(slot, 'a', 'hp'),
     dmg: Math.round(34 * (1 + 0.05 * tr.guc) * (1 + 0.03 * lv) * (1 + eqv(slot, 'w', 'v'))),
     armor: 6 + Math.floor(lv / 2) + eqv(slot, 'a', 'ar'), player: slot, owner: slot, troopKey: 'inf5', role: 'inf', tier: 5
@@ -138,6 +138,7 @@ function spawnRosterUnits(roster, team, ownerSlot, baseX, baseZ, isSiege) {
 function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
   const isAtk = kind === 'siege', isSiege = isAtk || !!opt.def; // 1.6: surlarda savunma da kuşatma sahnesidir
   pickBattlefield(kind, targetObj, isSiege);
+  { const s = targetObj.tmp && targetObj.kb && setlOf(targetObj.s); if (s && koyReady(s)) { BF.k = 'ova'; BF.sd = 1; BF.koy = s.id + 1; koyDrop(); KOY = koyPlan(s); koyZemin = true; } } // 1.97.0: savaş köyün içinde
   isSiegeMode = isSiege;
   updateTerrainGeometry();
   applyWeatherLook(false);
@@ -175,7 +176,7 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
   woundIn(); // 1.87.0: savaşa o anki sağlığıyla girer
   for (const sl of allyJoined ? [0, 1] : [lead]) spawnCompanions(sl); // 1.57.0: yoldaşlar komutanın yanında
 
-  const z0 = opt.def ? -30 : (isSiege ? -20 : -45); // 1.56: açık arazide ordular 90 m arayla başlar // savunmada (aynalı) avlunun içi
+  const z0 = opt.def ? -30 : (isSiege ? -20 : BF.koy ? 9 : -45); // 1.56: açık arazide ordular 90 m arayla başlar // savunmada (aynalı) avlunun içi
   // 1.7: her ordudan sahaya en çok 36 asker çıkar; kalanlar yedekte bekler, dalga dalga gelir
   waves = [];
   const restOf = (r, s) => { const o = {}; for (const k in r) { const n = (r[k] || 0) - (s[k] || 0); if (n > 0) o[k] = n; } return o; };
@@ -191,7 +192,7 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
     als.forEach(([sl, L], i) => {
       const sp = capRoster(L.roster, per), before = units.length;
       waves.push({ team: 0, owner: sl, r: restOf(L.roster, sp), cd: 0, al: L.id });
-      spawnRosterUnits(sp, 0, sl, (i % 2 ? 1 : -1) * (16 + 6 * Math.floor(i / 2)), z0 - 3, isSiege);
+      spawnRosterUnits(sp, 0, sl, (i % 2 ? 1 : -1) * ((BF.koy ? 7 : 16) + 6 * Math.floor(i / 2)), z0 - 3, isSiege);
       for (let j = before; j < units.length; j++) units[j].al = L.id;
     });
     worldState.activeEncounter.al = als.map(([, L]) => L.id);
@@ -206,14 +207,14 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
     spawnRosterUnits(spawnR, 1, 2, 0, 24, true); // saldıran lord ordusu surların dışında
     spawnBoss(kind, encName, eRoster);
   } else {
-    spawnRosterUnits(spawnR, 1, 2, 0, 45, false);
+    spawnRosterUnits(spawnR, 1, 2, 0, BF.koy ? 47 : 45, false);
     spawnBoss(kind, encName, eRoster); // 1.3: lord ya da çete reisi de sahada
   }
 
   if (gameState === 'world') saveCampaign(); // 1.23: savaştan hemen önce kayıt (savaşın ortası kaydedilmez)
   gameState = 'battle';
   result = '';
-  deployT = isSiege ? 0 : DEPLOY_SEC;
+  deployT = isSiege || BF.koy ? 0 : DEPLOY_SEC;
   initBattleMorale(kind);
   pickEnemyPlan(kind);
   assignGroupSlots();
@@ -224,6 +225,7 @@ function beginCombatEncounter(kind, targetObj, allyJoined, opt = {}) {
   if (!myId) showToast(`👁️ ${names[lead]} savaşıyor (${encName}). Uzakta olduğun için yukarıdan izliyorsun.`);
   else if (deployT > 0) showToast(`⚑ Savaş planı: grubunu seç, haritaya dokunup yerleştir. Hazır olunca ⚔️ SALDIR.`);
   else if (isSiege) showToast(`🏰 ${encName} Kuşatması Başladı!`);
+  else if (BF.koy) showToast(`🏡 ${encName} köyün girişinden geliyor! Köylüler yanında.`);
   else if (allyJoined) showToast(`🤝 ${names[1]} takviye olarak savaşa katıldı!`);
   else showToast(`⚔️ ${encName} ile savaş başladı!`);
 }

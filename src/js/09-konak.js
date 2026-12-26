@@ -316,7 +316,7 @@ function recruitBlock(s) {
 }
 function addSRel(s, d) { if (s) s.rel = clamp((s.rel || 0) + d, -100, 100); }
 function resetWorldCampaign() {
-  Object.assign(worldState, { wev: [], nextEv: undefined, nextTour: undefined, tour: 0, evN: 0, law: null }); // 1.54.0; 1.55.0: law
+  Object.assign(worldState, { yo: 0, wev: [], nextEv: undefined, nextTour: undefined, tour: 0, evN: 0, law: null }); // 1.54.0; 1.55.0: law
   KINGDOMS[0].n = 'Sancak Hanesi';
   for (const s of SETTLEMENTS) {
     s.owner = s.k; s.bld = null; s.stvO = undefined; ypLoad(s);
@@ -408,7 +408,7 @@ function stepWorld(dt) {
   const humans = mode !== 'solo' && isCoopConnected() ? [0, 1] : [0];
   const moving = humans.some(sl => PL(sl).captive <= 0 && Math.hypot(worldState.parties[sl].tx - worldState.parties[sl].x, worldState.parties[sl].tz - worldState.parties[sl].z) > 0.35);
   const building = humans.some(sl => { const s = sgOf(sl); return s && s.bld.t < BUILD_T[s.bld.m]; }); // 1.31: yapım sürerken zaman akar
-  worldState.flow = moving || building || worldState.wait || humans.every(sl => PL(sl).captive > 0) ? 1 : 0;
+  worldState.flow = moving || building || worldState.parties.some(p => p.fol && p.fol.k === 'ke') || worldState.wait || humans.every(sl => PL(sl).captive > 0) ? 1 : 0;
   // Varış anında zaman durmuş olsa da yerleşkeye girilir
   for (const p of worldState.parties) if (!p.inS && !p.fol && PL(p.slot).captive <= 0 && Math.hypot(p.tx - p.x, p.tz - p.z) <= 0.35) tryEnterSettlement(p);
   if (!worldState.flow) return;
@@ -525,7 +525,7 @@ function stepWorld(dt) {
       }
     }
   }
-  stepVassal(dt); stepTani(dt); // 1.95.0
+  stepVassal(dt); stepGv(dt); stepTani(dt); // 1.95.0
 
   // 1.82.0: tek kişilikte ikinci birlik yoktur (Kutay birliğinin içinde); kaydı oyuncunun yerinde durur
   if (mode === 'solo') Object.assign(p1, { x: p0.x, z: p0.z, tx: p0.x, tz: p0.z, inS: 0 });
@@ -573,6 +573,7 @@ function stepWorld(dt) {
 
   // Güç dengesi gözeten, köy yağmalayan, pusu kuran ve birleşen haydut yapay zekâsı
   for (const b of worldState.bandits) {
+    if (b.tmp) { if (tmpStep(b, dt, [cap0, cap1], playersTogether)) return; continue; } // 1.97.0: görev çeteleri
     if (b.dead) {
       b.respawn -= dt;
       if (b.respawn <= 0) {
@@ -617,7 +618,7 @@ function stepWorld(dt) {
       if (b.power >= eff * brave) b.aiState = 'CHASE';
       else if (b.power < eff * 0.85 || b.fear > 0) {
         // Birleş: yakındaki bir çeteyle birlikte yetecek güce ulaşıyorsa güç birliği yapar
-        const mate = !b.fear && !isKara(b) && worldState.bandits.find(o => o !== b && !o.dead && !o.hunt && !isKara(o) && Math.hypot(o.x - b.x, o.z - b.z) < 30 && b.power + o.power >= eff * 0.95);
+        const mate = !b.fear && !isKara(b) && worldState.bandits.find(o => o !== b && !o.dead && !o.hunt && !o.tmp && !isKara(o) && Math.hypot(o.x - b.x, o.z - b.z) < 30 && b.power + o.power >= eff * 0.95);
         if (mate) {
           for (const k of ALL_TROOP_KEYS) b.roster[k] = (b.roster[k] || 0) + (mate.roster[k] || 0);
           mate.dead = 1; mate.respawn = 45;
@@ -723,7 +724,7 @@ function fleeScore(b, a, away, P) {
 }
 // 1.24: kelle avcısı: kampının çevresinde dolaşır, gücünün yettiği çeteleri kovalar, yakalayınca haritada çarpışır
 function stepHunter(b, dt) {
-  const B = worldState.bandits, prey = o => !o.dead && !o.hunt && !o.hid && o.tplIdx !== 3; // hikaye çetesine dokunmazlar
+  const B = worldState.bandits, prey = o => !o.dead && !o.hunt && !o.hid && !o.tmp && o.tplIdx !== 3; // hikaye çetesine dokunmazlar
   let T = b.tgt >= 0 ? B.find(o => o.id === b.tgt && prey(o)) : null;
   if (T && Math.hypot(T.x - b.ox, T.z - b.oz) > 200) T = null;
   b.think = (b.think || 0) - dt;

@@ -148,6 +148,7 @@ function caravanCargoText(cv) {
 function followTarget(f) {
   const W = worldState;
   if (f.k === 'L') return W.lords.find(l => l.id === f.id);
+  if (f.k === 'ke') return kesFollow(f.id); // 1.97.0: eşlik edilen kervan
   if (f.k === 'cv') return (W.caravans || []).find(c => c.id === f.id);
   if (f.k === 'ho') return (W.hideouts || []).find(h => h.id === f.id);
   return W.bandits.find(b => b.id === f.id);
@@ -330,7 +331,7 @@ function stepCaravans(dt) {
     if (cv.dead || cv.atk) continue;
     // Güçlü haydut çeteleri kervana saldırabilir
     for (const b of W.bandits) {
-      if (b.dead || b.hunt || b.hid) continue;
+      if (b.dead || b.hunt || b.hid || b.tmp) continue;
       if (Math.hypot(b.x - cv.x, b.z - cv.z) < 4.2 && b.power >= cv.power * 0.85 && cv.calm <= 0) {
         if (isPl) {
           cv.atk = { kind: 'field', id: b.id, t: 20 };

@@ -388,7 +388,7 @@ function stCvs() {
 function stMark(kind, o) {
   const q = worldState.quest, n = q && !q.skip ? q.step : 0;
   if (kind === 'cv') return n === 6 && !(o.owner >= 0) && stCvs().includes(o.id);
-  const t = (PL(mySlot()) || {}).task;
+  const t = (PL(mySlot()) || {}).task; if (isTmpB(o)) return o.id < 950 || o.id % 2 === mySlot(); // 1.97.0
   return (n === 4 && q.tr && ST_B4.includes(o.id)) || (n === 7 && o.id === 5) || (n === 8 && !!o.hunt) || (!!t && !t.dn && t.ty === 'bandit' && t.tgt === o.id);
 }
 function stNear() { // hikâye hedefi olan en yakın birlik
@@ -424,6 +424,7 @@ const cvDisc = slot => Math.min(0.3, 0.03 * (PL(slot).relCaravan || 0));
 const cvFoodP = slot => Math.max(1, Math.round(priceOf(slot, 28) * (1 - cvDisc(slot))));
 // Dost ödül avcıları: çeteye karşı meydan savaşında 220 birim içindeyse yardıma gelir
 function hunterAid(kind, target, slot) {
+  if (kind === 'field' && target && target.tmp) return gvAid(target); // 1.97.0
   if (kind !== 'field' || !target || target.hunt || !(PL(slot).relHunters > 0)) return null;
   return worldState.bandits.filter(b => b.hunt && !b.dead && Math.hypot(b.x - target.x, b.z - target.z) < 220)
     .sort((a, b) => Math.hypot(a.x - target.x, a.z - target.z) - Math.hypot(b.x - target.x, b.z - target.z))[0] || null;

@@ -26,7 +26,8 @@ function setCoopHold(h) {
 }
 function enterWorldUI() {
   document.body.classList.remove('spec');
-  isSiegeMode = false;
+  isSiegeMode = false; bfKey = '';
+  if (BF.koy) { BF.koy = 0; koyClear(); } // 1.97.0
   innSetView(false); innFade(false); // 1.50.0: gezinti handayken bitebilir
   updateTerrainGeometry();
   clearViews();
@@ -99,9 +100,9 @@ function buildSave() {
   return JSON.parse(JSON.stringify({
     v: VERSION, wv: 3, kv: 3, hk: 1, id: campId, title: campTitle(), names: [...names], uids: [...campUids], updated: Date.now(),
     w: {
-      pl: W.pl, quest: W.quest, won: W.won, lost: W.lost || 0, day: W.day || 0, dyn: W.dyn || { n: 'Sancak', c: 'mavi' },
+      pl: W.pl, quest: W.quest, yo: W.yo || 0, won: W.won, lost: W.lost || 0, day: W.day || 0, dyn: W.dyn || { n: 'Sancak', c: 'mavi' },
       parties: W.parties.map(p => ({ slot: p.slot, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), roster: p.roster, txp: p.txp || {} })),
-      bandits: W.bandits.map(b => ({ id: b.id, tplIdx: b.tplIdx, x: r2(b.x), z: r2(b.z), ox: b.ox, oz: b.oz, roster: b.roster, dead: b.dead, respawn: r2(b.respawn || 0) })),
+      bandits: W.bandits.map(b => ({ id: b.id, tplIdx: b.tplIdx, x: r2(b.x), z: r2(b.z), ox: b.ox, oz: b.oz, roster: b.roster, dead: b.dead, respawn: r2(b.respawn || 0), ...(b.tmp ? { t: { ...b, nv: undefined } } : {}) })), // 1.97.0: görev çeteleri olduğu gibi
       lords: W.lords.map(l => ({ id: l.id, x: r2(l.x), z: r2(l.z), roster: l.roster, bor: l.bor || 0, dead: l.dead, respawn: r2(l.respawn || 0), home: l.home, k: l.k, pr: l.pr || 0, g: Math.round(l.g || 0), xp: Math.round(l.xp || 0), bx: Math.round(l.bx || 0), npc: l.npc, ex: l.ex, fr: l.fr, wrn: l.wrn || 0, kr: l.kr, mr: l.mr || undefined, inv: l.inv || undefined, cu: l.cu || undefined, co: l.cu ? l.co : undefined, hx: l.cu ? l.hx : undefined, hz: l.cu ? l.hz : undefined })), // 1.81.0: kese, deneyim, yoldaş, bağımsızlık // 1.49.0; 1.53.0: pr (esir): k (krallık değiştiren lord)
       war: W.war, kw: W.kw, sf: sefSave(W), realm: W.realm || 0, truce: W.truce || kArr(), wars: W.wars || kArr(), trust: W.trust || kArr(50), pact: W.pact || kArr(), ally: W.ally || kArr(), mkt: W.mkt || {},
       vl: W.lords.filter(l => l.id >= 100).map(l => ({ id: l.id, k: l.k, n: l.n })),
@@ -143,10 +144,11 @@ function applySave(sv) {
   worldState.quest = { ...newQuest(), ...(W.quest || {}), hold: 0 };
   if (W.quest && W.quest.tr === undefined && W.quest.step >= 4) worldState.quest.tr = 1; // 1.76.0: çeteye çoktan çıkmış eski kayıt talime geri dönmez
   worldState.won = W.won || 0;
-  worldState.lost = W.lost || 0;
+  worldState.lost = W.lost || 0; worldState.yo = W.yo || 0; // 1.97.0
   if (!old && !relayout) {
     const fresh0 = worldState.bandits;
     worldState.bandits = W.bandits.map(b => {
+      if (b.t) return swapped && b.t.gv !== 'yo' ? { ...b.t, sl: 1 - b.t.sl, id: GV_ID[b.t.gv] + 1 - b.t.sl } : { ...b.t };
       const fresh = spawnBanditGroup(b.id, b.ox * ws, b.oz * ws, b.tplIdx);
       const [bx, bz] = dryPt(b.x * ws, b.z * ws);
       return Object.assign(fresh, { x: bx, z: bz, roster: b.roster || fresh.roster, dead: b.dead || 0, respawn: b.respawn || 0 });
