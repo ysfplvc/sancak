@@ -796,7 +796,7 @@ function renderWorldMap(elapsed) {
     const total = b.count !== undefined ? b.count : partyCount(b);
     const stateTag = b.aiState === 'HUNT' ? '<span style="color:var(--sari)">🎯 Çete avında</span>' : b.aiState === 'CHASE'
       ? '<span style="color:var(--kir)">⚔️ KOVALIYOR!</span>'
-      : (b.aiState === 'FLEE' ? '<span style="color:var(--sari)">🏃 KAÇIYOR!</span>' : (b.aiState === 'RAID' ? '<span style="color:var(--tur)">🔥 Köy basacak</span>' : b.aiState === 'KAMP' ? '<span style="color:var(--cyan)">⛓️ Kaçırılan burada</span>' : ''));
+      : (b.aiState === 'FLEE' ? '<span style="color:var(--sari)">🏃 KAÇIYOR!</span>' : (b.aiState === 'RAID' ? '<span style="color:var(--tur)">🔥 Köy basacak</span>' : b.aiState === 'KAMP' ? '<span style="color:var(--cyan)">' + (b.id >= GV_ID.yh ? '📖 Yan hikâye' : '⛓️ Kaçırılan burada') + '</span>' : ''));
     seen.add(k + 'L');
     projectWorldLabel(
       k + 'L', b.x, y + 4.3, b.z,

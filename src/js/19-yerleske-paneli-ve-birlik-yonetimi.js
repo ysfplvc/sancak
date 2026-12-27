@@ -289,7 +289,7 @@ function updateSettlementPanel(s) {
   const myTask = ps.task && ps.task.ty === 'food' && ps.task.tgt === s.id;
   if (myTask) addAct(`📦 20 erzak teslim et (görev: ${ps.task.gn})`, 0, ps.food < 20 || !enterOk, () => sendSettleAction(s.id, 'deliver'), 'btn primary sm');
   if (ps.task && ps.task.ty === 'msg' && ps.task.tgt === s.id) addAct(`✉️ ${ps.task.carry === 'mal' ? 'Malları' : 'Mektubu'} teslim et (görev: ${ps.task.gn})`, 0, !enterOk, () => sendSettleAction(s.id, 'deliver'), 'btn primary sm');
-  for (const [l, a, off] of gvL) addAct(l, 0, off, () => sendSettleAction(s.id, a), 'btn primary sm'); // 1.97.0
+  for (const [l, a, off] of gvL) addAct(l, 0, off, () => a === 'yh:' ? openTalk('Y', 0) : sendSettleAction(s.id, a), 'btn primary sm'); // 1.97.0
 
   // Düşman kale ya da şehir: kapılar kapalı, yalnızca kuşatma
   if (seat && s.owner !== 0 && hostileToPlayer(s.owner, ms)) {

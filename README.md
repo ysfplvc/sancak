@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 2.2.0**
+**Version: 2.3.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -56,6 +56,11 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 2.3.0
+- **Difficulty:** Easy, Normal or Hard. Pick it when you create your character and change it later in Settings. It affects the damage you and your soldiers take, wages, loot, how many fallen soldiers survive wounded and how bold enemies are. Normal keeps the old numbers. In co-op the host chooses.
+- **Campaign journal:** one page with battles won and lost, places taken and lost, soldiers lost, tasks, companions and captures, followed by dated entries grouped by season. Open it from the Quests screen. Older saves start their journal now.
+- **Side stories:** six optional stories with 23 endings: a missing son, two villages sharing water, a master's stolen sword, a runaway couple, a healer's medicine and false coins. A rumour appears on the Quests screen; go there and talk. Your choices decide the ending.
 
 ### 2.2.0
 - **Rebel state:** the first city or castle you take from the claimant's kingdom founds a new state, for example "Kayra Asileri", ruled by the claimant. It has its own purple banner, treasury and lords. Rebels only want places held by their own kingdom; what you take from other kingdoms is yours.

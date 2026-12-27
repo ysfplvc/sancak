@@ -418,7 +418,7 @@ function charProfile() {
   try { p = JSON.parse(localStorage.getItem('sancak-char') || '{}') || {}; } catch (e) { }
   let fn = cleanName(p.fn, 12);
   if (!fn) { try { fn = cleanName(localStorage.getItem('sancak-name'), 12); } catch (e) { } }
-  return { g: p.g === 'f' ? 'f' : 'm', fn, ln: cleanName(p.ln, 12), dyn: cleanName(p.dyn, 14), c: DYN_COL[p.c] ? p.c : 'mavi', p: Math.max(0, Math.min(9, p.p | 0)), ap: cleanAp(p.ap) };
+  return { g: p.g === 'f' ? 'f' : 'm', fn, ln: cleanName(p.ln, 12), dyn: cleanName(p.dyn, 14), c: DYN_COL[p.c] ? p.c : 'mavi', p: Math.max(0, Math.min(9, p.p | 0)), ap: cleanAp(p.ap), zor: zorKey(p.zor) };
 }
 const myName = () => fullName(charProfile()) || 'Komutan';
 const RND_M = ['Alp', 'Aydın', 'Bora', 'Cengiz', 'Doğan', 'Erkin', 'Kaan', 'Orhan', 'Tolga', 'Yiğit', 'Atilla', 'Kerem', 'Tarkan', 'Oktay'];
@@ -464,6 +464,7 @@ function chRender() {
   $('chStyleLbl').textContent = d.g === 'f' ? 'Saç' : 'Sakal';
   $('chSt0').textContent = d.g === 'f' ? '✂️ Kısa saç' : '🙂 Sakalsız'; $('chSt1').textContent = d.g === 'f' ? '🎀 Uzun saç' : '🧔 Sakallı';
   $('chSt0').classList.toggle('on', !A.b); $('chSt1').classList.toggle('on', !!A.b);
+  $('chZor').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.z === d.zor)); $('chZorN').innerHTML = zorTxt(d.zor); // 2.3.0
   $('chColBtn').innerHTML = `<span style="width:20px;height:20px;border-radius:5px;background:#${C[1].toString(16).padStart(6, '0')};box-shadow:0 0 0 1px #000"></span>Renk: ${C[3]}`;
   $('chPatBtn').innerHTML = `${flagImgCol(d.c, d.p)}Desen: ${FLAG_P[d.p]}`;
   const fn = cleanName($('chFn').value, 12), ln = cleanName($('chLn').value, 12), dyn = cleanName($('chDyn').value, 14) || ln || 'Sancak';
@@ -515,6 +516,7 @@ function openChar(m, back) {
   $('chPatBtn').onclick = () => pop('p');
   $('chPopX').onclick = () => $('chPop').classList.add('hidden');
 }
+$('chZor').querySelectorAll('button').forEach(b => { b.onclick = () => { chData.zor = b.dataset.z; chRender(); }; });
 $('chM').onclick = () => { chData.g = 'm'; chRender(); };
 $('chF').onclick = () => { chData.g = 'f'; chRender(); };
 for (const id of ['chFn', 'chLn', 'chDyn']) $(id).oninput = chRender;
@@ -529,7 +531,7 @@ $('chGo').onclick = () => {
   const fn = cleanName($('chFn').value, 12), ln = cleanName($('chLn').value, 12), dyn = cleanName($('chDyn').value, 14);
   if (fn.length < 2) { $('chMsg').textContent = 'Adın en az 2 harf olmalı.'; return; }
   const prev = charProfile();
-  const p = { g: chData.g, fn, ln, dyn: chMode === 'join' ? prev.dyn : dyn, c: chMode === 'join' ? prev.c : chData.c, p: chMode === 'join' ? prev.p : chData.p, ap: cleanAp(chData.ap) };
+  const p = { g: chData.g, fn, ln, dyn: chMode === 'join' ? prev.dyn : dyn, c: chMode === 'join' ? prev.c : chData.c, p: chMode === 'join' ? prev.p : chData.p, ap: cleanAp(chData.ap), zor: chData.zor };
   try { localStorage.setItem('sancak-char', JSON.stringify(p)); localStorage.setItem('sancak-name', fn); } catch (e) { }
   $('charScreen').classList.add('hidden');
   audio(); keepAwake();

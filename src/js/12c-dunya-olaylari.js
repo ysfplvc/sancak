@@ -205,6 +205,6 @@ function tourResult(slot, won) {
   if (st.r < TOUR_ROUNDS.length) { ev(['k', `🏆 ${names[slot]} ${st.r}. turu kazandı! Sıradaki: ${TOUR_ROUNDS[st.r][1]}.`]); return; }
   const S = SETTLEMENTS.find(x => x.id === T.sid);
   ps.gold += TOUR_PRIZE; ps.renown += TOUR_REN; if (S && S.owner > 0) addKRel(slot, S.owner, 5);
-  T.won = names[slot]; ps.twN = (ps.twN || 0) + 1; // 1.57.0: başarım sayacı
+  gunYaz(slot, '🏆', `${S ? S.name : ''} turnuvasının şampiyonu oldun.`); T.won = names[slot]; ps.twN = (ps.twN || 0) + 1; // 1.57.0: başarım sayacı
   wnews(`🏆 ${names[slot]}, ${S ? S.name : ''} turnuvasının şampiyonu oldu! (+${TOUR_PRIZE}🪙, +${TOUR_REN} ün)`, 1);
 }

@@ -255,7 +255,7 @@ function cmdAura(u) {
 function damage(t, by, dmg, stagger, zn = 0) {
   if (by && by.team === 0 && !(by.player >= 0) && (by.owner === 0 || by.owner === 1)) dmg *= cmdAura(by);
   if (by && !isSiegeMode) dmg *= 1 + clamp((H(by.x, by.z) - H(t.x, t.z)) * 0.07, -0.2, 0.3); // 1.7: yukarıdan vuran güçlü vurur
-  dmg *= DMG_K * tempoMul();
+  dmg *= DMG_K * tempoMul(); if (by) dmg *= zorDmg(t); // 2.3.0: zorluk
   if (siegeState.active) { // 1.31: kale savunanı korur; tırmanan ve merdivendeki savunmasızdır
     const S = siegeState;
     if (t.team !== S.at) dmg *= t.onWall ? 0.65 : 0.72;

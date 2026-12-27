@@ -62,8 +62,9 @@ function asLook(T) {
   if (pl) { sc = HAIR3[T.ap.h].color; sac = T.fem ? (T.ap.b ? 'uzun' : 'geri') : AS_KSAC[T.ap.f]; sakal = !T.fem && T.ap.b ? (T.ap.f === 2 ? 'orta' : 'kisa') : ''; }
   else { sc = AS_SAC[Math.floor(rn(2) * (T.fem ? 4 : 5))]; sac = pick(T.fem ? ['geri', 'uzun', 'orgu'] : ['dagin', 'kisa', 'kisa', 'geri', 'uzun', 'kel'], 3); sakal = T.fem ? '' : pick(['', '', 'kisa', 'kisa', 'orta', 'biyik', 'uzun'], 4); if (sc === AS_SAC[4] && sakal === '' && !T.fem) sakal = 'orta'; }
   if (T.key === 'civm') { sc = AS_SAC[4]; sac = 'geri'; sakal = 'uzun'; } // 1.86.0: köyün muhtarı: ak saçlı, uzun sakallı yaşlı
+  const nine = T.key === 'civf' && T.seed >= 9900; if (nine) { sc = AS_SAC[4]; sac = 'geri'; } // 2.3.0: ak saçlı yaşlı kadın
   // başlık: altında kalan saç sadeleşir ya da kalkar
-  let bas = T.bare ? '' : T.civ ? (T.hat ? 'BH' : T.fem && !T.noble && rn(5) < 0.45 ? 'BY' : '') : pl || T.npc ? ['', '', 'B1', 'B3', 'B4', 'B5'][T.tier] : rng && T.tier <= 2 ? 'BK' : 'B' + T.tier;
+  let bas = T.bare ? '' : T.civ ? (T.hat ? 'BH' : T.fem && !T.noble && !nine && rn(5) < 0.45 ? 'BY' : '') : pl || T.npc ? ['', '', 'B1', 'B3', 'B4', 'B5'][T.tier] : rng && T.tier <= 2 ? 'BK' : 'B' + T.tier;
   if (bas === 'B1' || bas === 'B2' || bas === 'BH') sac = T.fem ? 'orgu' : 'kel';
   else if (bas === 'BY') sac = '';
   else if (bas) { sac = ''; kulak = 'g'; if (sakal === 'uzun' || sakal === 'orta') sakal = 'kisa'; }

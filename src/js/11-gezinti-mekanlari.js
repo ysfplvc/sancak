@@ -343,7 +343,7 @@ function renderVenue() {
     h += row('👑 Co-op turnuva (2 oyuncu, 4 şampiyona karşı)', `${ARENA_PRIZE.coopTeam ? "Kişi başı " + ARENA_PRIZE.coopTeam + "🪙 + " : ""}Silah ustalığı kazanılır`, bt(coop ? 'Turnuvaya gir' : '2P co-op gerekir', 'arena', 'coopTeam', 'btn xs info', !coop));
   } else if (SAL_VEN[v.id]) [sub, h] = salVenHtml(v.id, sl, ps, row, bt); // 2.0.0: kâhya ve ziyafet hazırlığı
   else if (v.koy) [sub, h] = koyVenueHtml(v.id, sl, ps, row, bt); // 1.86.0: muhtar, köy tüccarı, gönüllüler
-  if (!v.koy && !SAL_VEN[v.id]) h = casRow(v.id, sl, row, bt) + yoRow(v.id, sl, row, bt) + h; // 1.97.0
+  if (!v.koy && !SAL_VEN[v.id]) h = casRow(v.id, sl, row, bt) + yoRow(v.id, sl, row, bt) + yhRow(v.id, sl, row) + h; // 1.97.0
   renderNpc();
   const P = VENUE_PPL[v.id] || { n: v.n, say: [''] };
   $('venTitle').textContent = v.n; $('venFace').textContent = v.ic; $('venWho').textContent = P.n; $('venSayWho').textContent = P.n + ':';

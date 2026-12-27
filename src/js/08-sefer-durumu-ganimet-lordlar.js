@@ -294,7 +294,7 @@ const clanTier = () => { const r = clanRen(); let t = 0; while (t < 5 && r >= TI
 const clanName = () => dynName() + (realmReal() ? ' Hanedanı' : ' Hanesi');
 // Asker başına günlük maaş (seviyeye göre). Bir sefer günü DAY_SEC (15) sn.
 const WAGE = [0, 0.25, 0.4, 0.6, 0.9, 1.3];
-function wageOf(p) { let w = 0; for (const k of ALL_TROOP_KEYS) w += (p.roster[k] || 0) * WAGE[TROOP_TYPES[k].tier]; return pk(p.slot, 'comert') ? w * 0.9 : w; }
+function wageOf(p) { let w = 0; for (const k of ALL_TROOP_KEYS) w += (p.roster[k] || 0) * WAGE[TROOP_TYPES[k].tier]; return (pk(p.slot, 'comert') ? w * 0.9 : w) * zorOf().mas; }
 const SEASONS = ['İlkbahar', 'Yaz', 'Sonbahar', 'Kış'], SEASON_DAYS = 21, START_YEAR = 1250;
 function dateText(d) { d = d || 0; return `${SEASONS[Math.floor(d / SEASON_DAYS) % 4]} ${d % SEASON_DAYS + 1}, ${START_YEAR + Math.floor(d / (SEASON_DAYS * 4))}`; }
 const foodNeed = p => Math.max(1, Math.ceil((partyCount(p) + esrMouth(PL(p.slot))) / 7)); // 1.93.0: esirler de yer
@@ -691,7 +691,7 @@ function vilSeat(v) {
   return v._seat;
 }
 function setOwner(s, owner) {
-  const prev = s.owner;
+  const prev = s.owner; gunKayip(s, prev, owner, s.fief); // 2.3.0
   const wv = s.type === 'city' ? 30 : s.type === 'castle' ? 20 : 4;
   if (owner === 0 && prev > 0) warNote(prev, 'tk', wv);
   if (prev === 0 && owner > 0) warNote(owner, 'ls', wv);

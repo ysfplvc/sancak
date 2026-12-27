@@ -369,7 +369,8 @@ function koyVenueHtml(id, sl, ps, row, bt) {
     sub += ` · ${s.name} ile ilişkin: ${s.rel || 0}`;
     const t = ps.task;
     if (t && t.tgt === s.id && (t.ty === 'food' || t.ty === 'msg')) h += row(t.ty === 'food' ? '🍖 Erzağı teslim et' : '✉️ Mektubu teslim et', taskText(t), kb('deliver', 'Teslim et', t.ty === 'food' && ps.food < 20));
-    for (const [l, a, off, n] of gvActs(sl, s)) h += row(a.startsWith('yo') ? '🏚 Yeşilova\'yı kurmak' : GV_AD[t.ty], n || '', kb(a, l, off || !ok)); // 1.97.0
+    h += yhRow('kmuhtar', sl, row); // 2.3.0
+    for (const [l, a, off, n] of gvActs(sl, s)) if (a !== 'yh:') h += row(a.startsWith('yo') ? '🏚 Yeşilova\'yı kurmak' : GV_AD[t.ty], n || '', kb(a, l, off || !ok)); // 1.97.0
     if (!t && openOffer(ps, 'v', s.id)) h += row('📜 Muhtarın isteği', offerText(ps.tOf), kb('tok', 'Kabul et', !ok) + kb('tno', 'Reddet', false, 'btn xs'));
     else if (!t) h += row('📜 Köyün derdini sor', 'Yapılacak bir iş varsa muhtar anlatır; sonra kararını verirsin.', kb('vtask', 'Görev var mı?', !ok || hostileToPlayer(s.owner, sl)));
     else if (t.gk === 'v' && t.giver === s.id) h += row('📜 Elindeki görev', taskText(t), kb('task_drop', 'Görevi bırak', false, 'btn xs'));

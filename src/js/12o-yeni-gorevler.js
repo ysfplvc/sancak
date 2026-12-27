@@ -4,7 +4,7 @@
 // Göreve bağlı "geçici çete"ler worldState.bandits içindedir: tmp 1, gv görev türü, sl görevin sahibi. Olağan çete yapay zekâsı onlara karışmaz (09: tmpStep).
 const GV_AD = { sav: '🛡️ Köyü savun', kes: '🐫 Kervana eşlik et', ver: '🪙 Vergi topla', cas: '🕵️ Casusu bul', kur: '⛓️ Kaçırılanı kurtar' };
 const isGv = t => !!t && !!GV_AD[t.ty];
-const GV_ID = { yo: 940, sav: 950, kes: 952, kur: 954 }; // geçici çete kimlikleri (+ oyuncu sırası)
+const GV_ID = { yo: 940, sav: 950, kes: 952, kur: 954, yh: 956 }; // geçici çete kimlikleri (+ oyuncu sırası)
 const isTmpB = b => b.id >= 940 && b.id < 960;
 const GV_EGIT = 3;      // köylü en çok kaç gün eğitilir
 const KES_R = 42;       // kervan, yanında (bu uzaklıkta) biri varken yürür
@@ -123,15 +123,16 @@ function gvActs(slot, s) {
       out.push([`🪙 Verginin tamamını topla (${t.v})`, 'gv:v2', false, `Muhtar: “${VER_YK[t.yk]} Bizi ezme.” Köyle ilişkin düşer.`],
         [`🤝 Yarısını al, kalanını öde (${h}🪙)`, 'gv:v1', ps.gold < h, 'Farkı kendi kesenden tamamlarsın.'], [`❤ Köylüye dokunma, hepsini öde (${t.v}🪙)`, 'gv:v0', ps.gold < t.v, 'Köy bu iyiliği unutmaz.']); }
   }
-  out.push(...yoActs(slot, s));
+  out.push(...yoActs(slot, s), ...yhActs(slot, s)); // 2.3.0
   return out;
 }
 function gvAct(slot, s, a, say) { // ev sahibinde; yerleşke işlemlerinin başında çağrılır. true: iş buradaydı
-  if (!/^(gv|yo):/.test(a)) return false;
+  if (!/^(gv|yo|yh):/.test(a)) return false;
   lastRenderedSettleKey = '';
   if (!canEnter(slot, s)) { say('🚫 Kapılar sana kapalı.'); return true; }
   const p = worldState.parties[slot]; if (p.inS !== s.id + 1 && Math.hypot(p.x - s.x, p.z - s.z) > 45) return true;
   if (!gvActs(slot, s).some(q => q[1] === a && !q[2])) return true;
+  if (a === 'yh:') return true; // konuşma penceresini isteyen açar
   if (a.startsWith('yo:')) { yoAct(slot, s, a.slice(3), say); return true; }
   const ps = PL(slot), t = ps.task;
   if (a === 'gv:egit') {
@@ -164,7 +165,7 @@ function tmpStep(b, dt, cap, tog) {
   if (b.dead) return false; // sonucu stepGv görür
   const P = worldState.parties, dd = [0, 1].map(i => cap[i] ? 1e9 : Math.hypot(P[i].x - b.x, P[i].z - b.z)), near = Math.min(...dd) < 3.4;
   b.calm = Math.max(0, (b.calm || 0) - dt); b.power = calcRosterPower(b.roster, 70);
-  if (b.gv === 'kur') { b.aiState = 'KAMP'; if (near && !(b.calm > 0)) { offerEncounter('field', b, tog, ...dd); return true; } return false; }
+  if (b.gv === 'kur' || b.gv === 'yh') { b.aiState = 'KAMP'; if (near && !(b.calm > 0)) { offerEncounter('field', b, tog, ...dd); return true; } return false; }
   return b.gv === 'kes' ? pusuStep(b, dt, cap, tog, dd, near) : raidStep(b, dt, cap, tog, dd, near);
 }
 function tmpWalk(b, x, z, sp, dt) { const [wx, wz] = navTarget(b, x, z, dt); b.ang = Math.atan2(x - b.x, z - b.z); navStep(b, wx, wz, sp * dt); }
@@ -225,6 +226,7 @@ function kesStep(sl, t, dt) {
 function gvDone(b) { // geçici çete dağıldı (savaş, otomatik savaş, yoldaş birliği ya da fidye)
   const sl = b.sl, t = PL(sl).task, ok = t && !t.dn && t.ty === b.gv;
   if (b.gv === 'yo') return yoWin(sl);
+  if (b.gv === 'yh') return yhWin(sl); // 2.3.0
   if (!ok) return;
   if (b.gv === 'sav') { const s = setlOf(t.tgt); addSRel(s, 8); wnews(`🛡️ ${yerAd(s)} baskından kurtuldu!`, 1); completeTask(sl); }
   else if (b.gv === 'kes') wnews('🐫 Pusu dağıtıldı, kervan yoluna devam ediyor.', 1);
@@ -235,8 +237,9 @@ function stepGv(dt) {
   for (const b of W.bandits.filter(isTmpB)) {
     if (b.dead) { tmpDrop(b); gvDone(b); continue; }
     const t = PL(b.sl).task; // görevi bırakılan ya da süresi dolan çete haritadan kalkar
-    if (b.gv === 'yo' ? !W.yo || W.yo.s !== 3 : !t || t.dn || t.ty !== b.gv) tmpDrop(b);
+    if (b.gv === 'yo' ? !W.yo || W.yo.s !== 3 : b.gv === 'yh' ? !yhCeteVar(b.sl) : !t || t.dn || t.ty !== b.gv) tmpDrop(b);
   }
+  yhStep(); // 2.3.0
   for (const sl of activeSlots()) {
     const t = PL(sl).task; if (!t || t.dn) continue;
     if (t.ty === 'kes') kesStep(sl, t, dt);
@@ -257,7 +260,8 @@ function baskinCik(sl, s, gv, pow) {
 // ---- Geçici çetelerle konuşma (12g'den) ----
 function gvOpen(pd, b) {
   Object.assign(pd, { hunt: 0, ka: b.gv === 'yo' ? 1 : 0, tpl: 0, q: 0, me: '', gv: b.gv, kb: b.kb ? 1 : 0, ph: 'fight' });
-  if (b.gv === 'kes') pd.say = 'Arabaları bırakın, canınızı alın gidin!';
+  if (b.gv === 'yh') { const c = yhCur(b.sl); pd.say = (c && yhSt(c).say) || 'Çekin kılıçları!'; }
+  else if (b.gv === 'kes') pd.say = 'Arabaları bırakın, canınızı alın gidin!';
   else if (b.gv !== 'kur') pd.say = b.kb ? 'Ambarları boşaltın! Karşı duranı kesin!' : 'Çekil yolumuzdan! O köyün ambarı bizim.';
   else {
     const r = encRatio(pd), sc = scareAt(pd.dec || 0);

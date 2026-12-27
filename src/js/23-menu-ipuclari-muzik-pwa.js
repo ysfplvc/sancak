@@ -11,7 +11,7 @@ function chooseEnc(c) {
 function renderEncounter() {
   const modal = $('encModal');
   capPrompt(); // 1.53.0: bekleyen esir kararı
-  evPrompt(); // 1.54.0: bekleyen olay sorusu
+  yhPrompt(); evPrompt(); // 1.54.0: bekleyen olay sorusu
   spyPrompt(); // 1.89.0: yeni casus raporu
   if (encResult && gameState === 'world') {
     if (encKey === 'res') return;

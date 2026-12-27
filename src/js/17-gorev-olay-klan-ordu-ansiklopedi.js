@@ -65,7 +65,7 @@ function questItems() {
   if (ps.task && ps.task.dn) items.push(tdQuest(mySlot(), ps.task)); // 1.96.0: ödül bekliyor
   else if (isGv(ps.task)) items.push(gvQuest(mySlot(), ps.task)); // 1.97.0
   else if (ps.task) items.push(['t' + ps.task.gn + taskText(ps.task).length, `📜 Görev (${ps.task.gn})`, `${cap1(taskText(ps.task, 1))}. Kalan süre: ${gunTxt(ps.task.t)}`]);
-  items.push(...huyQuest(mySlot()), ...yoQuest(), ...davaQuests(mySlot()), ...dvnQuest(mySlot()), ...zyQuest(mySlot()), ...tkQuest(mySlot()));
+  items.push(...huyQuest(mySlot()), ...yoQuest(), ...yhQuest(mySlot()), ...davaQuests(mySlot()), ...dvnQuest(mySlot()), ...zyQuest(mySlot()), ...tkQuest(mySlot()));
   if (ps.merc && KINGDOMS[ps.merc]) items.push(['p' + ps.merc, '🗡️ Paralı askerlik', `${KINGDOMS[ps.merc].n} için savaşıyorsun. Kalan süre: ${gunTxt(ps.mercT)} · Ücret ${mercWage(worldState.parties[mySlot()])}🪙 / gün`]);
   return items;
 }
@@ -81,17 +81,18 @@ function renderQuestLine() {
 function renderQuests() {
   const q = worldState.quest || { step: 0 }, ps = PL(mySlot());
   const items = questItems();
-  let h = '<div class="sec-h">Etkin görevler</div>';
+  let h = '<button class="btn xs" id="btnGun">📖 Sefer günlüğü</button><div class="sec-h">Etkin görevler</div>';
   h += items.length ? items.map(i => `<div class="list-row"><b class="g">${i[1]}</b><div style="margin-top:3px;opacity:.9">${i[2]}</div></div>`).join('') : '<div class="list-row" style="opacity:.7">Etkin görev yok.</div>';
   const done = STORY_STEPS.slice(0, Math.max(0, worldState.won ? q.step : q.step - 1)).map(S => '✅ Hikâye: ' + storyFill(S.title));
   const log = (ps.ql || []).slice().reverse().map(t => '✅ ' + t);
   h += '<div class="sec-h">Tamamlananlar</div>';
   h += (log.length || done.length) ? log.concat(done.reverse()).map(t => `<div class="list-row" style="opacity:.85">${t}</div>`).join('') : '<div class="list-row" style="opacity:.7">Henüz tamamlanan görev yok.</div>';
   if (mode !== 'client' && !q.skip && q.step > 0 && !worldState.won) h += '<button class="btn xs" style="margin-top:10px" id="btnStQuit">🗺️ Hikâyeyi bırak (serbest oyun)</button>';
-  $('questBody').innerHTML = h;
+  $('questBody').innerHTML = h; $('btnGun').onclick = gunAc; // 2.3.0
   if ($('btnStQuit')) $('btnStQuit').onclick = stQuit;
   const mb = $('questBody').querySelector('[data-stmap]'); if (mb) mb.onclick = () => { const t = stTarget(); if (t) { lookAtMap(t.x, t.z); $('questModal').classList.add('hidden'); } };
-  $('questBody').querySelectorAll('[data-gvmap]').forEach(b => b.onclick = () => { const t = b.dataset.gvmap === 'yo' ? yoYer() : gvYer(mySlot(), PL(mySlot()).task); if (t) { lookAtMap(t.x, t.z); $('questModal').classList.add('hidden'); } }); // 1.97.0
+  $('questBody').querySelectorAll('[data-gvmap]').forEach(b => b.onclick = () => { const t = b.dataset.gvmap === 'yo' ? yoYer() : b.dataset.gvmap === 'yh' ? yhYer(mySlot()) : gvYer(mySlot(), PL(mySlot()).task); if (t) { lookAtMap(t.x, t.z); $('questModal').classList.add('hidden'); } }); // 1.97.0
+  { const x = $('questBody').querySelector('[data-yhx]'); if (x) x.onclick = () => onay('Bu hikâyeyi bırakırsan uzun süre yeniden karşına çıkmaz.', () => { talkSend('Y', 0, 'birak'); setTimeout(renderQuests, mode === 'client' ? 900 : 80); }, { t: '📖 Yan hikâye', y: 'Bırak' }); } // 2.3.0
   const dv = $('questBody').querySelectorAll('[data-dava]'); dv.forEach(b => b.onclick = () => { $('questModal').classList.add('hidden'); openTalk('E', +b.dataset.dava); }); // 1.96.0
   const hb = $('questBody').querySelector('[data-tdhb]'); if (hb) hb.onclick = () => { if (hb.dataset.no) return showToast('✉️ ' + hb.dataset.no); talkSend('B', +hb.dataset.tdhb, 'gor'); setTimeout(renderQuests, mode === 'client' ? 900 : 80); };
 }
@@ -107,6 +108,7 @@ $('btnHam').onclick = () => $('hamMenu').classList.toggle('hidden');
 const hamClose = () => $('hamMenu').classList.add('hidden');
 $('btnHamEncy').onclick = () => { hamClose(); $('btnEncy').click(); };
 $('btnHamEvents').onclick = () => { hamClose(); renderEvents(); openModal('eventsModal'); };
+$('btnHamGun').onclick = () => { hamClose(); gunAc(); };
 $('btnHamSave').onclick = () => {
   hamClose();
   if (mode === 'client') { showToast('Seferi ev sahibi kaydeder; ondan iste ya da aşağıdan yuvaya kaydettir.'); }

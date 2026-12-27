@@ -71,6 +71,7 @@
     <div id="hamMenu" class="hidden">
       <button class="btn sm" id="btnHamEncy">📖 Ansiklopedi (N)</button>
       <button class="btn sm" id="btnHamEvents">📰 Olaylar</button>
+      <button class="btn sm" id="btnHamGun">📖 Sefer günlüğü</button>
       <button class="btn sm" id="btnHamSave">💾 Kayıtlar</button>
       <button class="btn sm" id="btnHamEdit">🛠️ Yerleşim düzenle</button>
       <button class="btn sm" id="btnGameMenu">🚪 Ayarlar ve çıkış</button>
@@ -231,6 +232,11 @@
     <div class="set-h">⚔️ Savaş</div>
     <button class="btn" id="btnTempo">⚔️ Savaş temposu: Normal</button>
     <button class="btn" id="btnCamMode">🎥 Savaş kamerası: Yakın</button>
+    <div id="zorBox" class="hidden">
+      <div class="set-h">⚖️ Zorluk</div>
+      <div class="ch-row sm" id="zorBtns"><button class="btn ch-opt" data-z="k">Kolay</button><button class="btn ch-opt" data-z="n">Normal</button><button class="btn ch-opt" data-z="z">Zor</button></div>
+      <div class="set-l" id="zorNot" style="font-size:12px;opacity:.85"></div>
+    </div>
     <div class="set-h">🎮 Kullanım</div>
     <button class="btn" id="btnCtl">🎮 Mobil kontrol: İki parmak</button>
     <label class="set-l" for="lookSens">👁️ Bakış hassasiyeti: <b id="lookVal">%100</b></label>
@@ -375,6 +381,12 @@
     <div id="questBody"></div>
   </div>
 </div>
+<div class="screen hidden" id="gunModal" style="z-index:40">
+  <div class="card wide" style="text-align:left">
+    <h2 style="text-align:center">📖 Sefer günlüğü</h2>
+    <div id="gunBody"></div>
+  </div>
+</div>
 <div class="screen hidden" id="eventsModal" style="z-index:40">
   <div class="card wide" style="text-align:left">
     <h2 style="text-align:center">📰 Olaylar</h2>
@@ -491,6 +503,9 @@ setTimeout(function () {
           <input id="chDyn" maxlength="14" placeholder="Hanedan adı" style="margin:0 0 8px">
           <span class="ch-lbl">Sancak</span>
           <div class="ch-row sm"><button class="btn ch-pick" id="chColBtn"></button><button class="btn ch-pick" id="chPatBtn"></button></div>
+          <span class="ch-lbl">Zorluk (sonra ayarlardan değişir)</span>
+          <div class="ch-row sm" id="chZor"><button class="btn ch-opt" data-z="k">Kolay</button><button class="btn ch-opt" data-z="n">Normal</button><button class="btn ch-opt" data-z="z">Zor</button></div>
+          <div id="chZorN" style="font-size:12px;line-height:1.35;text-align:left;margin:-2px 0 8px;opacity:.85"></div>
         </div>
         <div class="status" id="chMsg" style="min-height:16px;color:var(--kir)"></div>
         <button class="btn primary" id="chGo">⚔️ Sefere başla</button>

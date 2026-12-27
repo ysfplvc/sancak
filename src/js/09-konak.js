@@ -171,7 +171,7 @@ function lordDecide(L, home) {
     const sl = near[0];
     const together = PL(0).captive <= 0 && PL(1).captive <= 0 && coDist() <= CO_NEAR;
     const pp = (together ? calcRosterPower(P[0].roster, moraleOf(0)) + calcRosterPower(P[1].roster, moraleOf(1)) + armyPow(0) + armyPow(1) : calcRosterPower(P[sl].roster, moraleOf(sl)) + armyPow(sl));
-    if (L.power > pp * 1.15) {
+    if (L.power > pp * 1.15 * zorOf().ces) {
       if (L.st === 'siege') { const s = SETTLEMENTS.find(x => x.id === L.tgt); if (s && s.bs === L.id) s.bs = 0; }
       L.st = 'chase'; L.tgt = sl; L.tgtL = 0; return;
     }
@@ -319,7 +319,7 @@ function recruitBlock(s) {
 }
 function addSRel(s, d) { if (s) s.rel = clamp((s.rel || 0) + d, -100, 100); }
 function resetWorldCampaign() {
-  Object.assign(worldState, { yo: 0, dvn: null, wev: [], nextEv: undefined, nextTour: undefined, tour: 0, evN: 0, law: null }); // 1.54.0; 1.55.0: law
+  Object.assign(worldState, { zor: 'n', yo: 0, dvn: null, wev: [], nextEv: undefined, nextTour: undefined, tour: 0, evN: 0, law: null }); // 1.54.0; 1.55.0: law
   KINGDOMS[0].n = 'Sancak Hanesi';
   for (const s of SETTLEMENTS) {
     s.owner = s.k; s.bld = null; s.stvO = undefined; ypLoad(s);
@@ -351,7 +351,7 @@ function resetWorldCampaign() {
     bandits: BANDIT_LAYOUT.map(([id, x, z, t]) => spawnBanditGroup(id, x, z, t)),
     activeEncounter: null,
     allyReinforced: false,
-    quest: newQuest(),
+    quest: newQuest(), zor: 'n',
     won: 0,
     lost: 0,
     lords: LORD_DEFS.map(d => spawnLord(d, 14 + Math.floor(Math.random() * 5))), // 1.81.0: beyler initBeys ile
@@ -618,7 +618,7 @@ function stepWorld(dt) {
     if (b.aiState === 'FLEE' && !(b.calm > 0) && (b.fleeT > 0 || minDist < sense + 16) && b.power < eff * 0.95) {
       // 1.36.7: kaçış kararı sınırda gidip gelmez — en az 2,5 sn ve algı sınırının 16 m dışına çıkana dek sürer
     } else if (minDist < sense && !(b.calm > 0)) {
-      const brave = b.fear > 0 ? 1.5 : 0.95;
+      const brave = (b.fear > 0 ? 1.5 : 0.95) * zorOf().ces; // 2.3.0
       if (b.power >= eff * brave) b.aiState = 'CHASE';
       else if (b.power < eff * 0.85 || b.fear > 0) {
         // Birleş: yakındaki bir çeteyle birlikte yetecek güce ulaşıyorsa güç birliği yapar

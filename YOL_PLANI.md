@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 27 Aralık 2026 · Şu anki sürüm: 2.2.0 (yayındaki: 2.2.0) · 1.87–1.91 ve 1.93–2.1 planları tamamlandı*
+*Son güncelleme: 27 Aralık 2026 · Şu anki sürüm: 2.3.0 (yayındaki: 2.2.0) · 1.87–1.91 ve 1.93–2.1 planları tamamlandı*
 
 ## Temel kararlar
 
@@ -10,6 +10,13 @@
   - O krallık senin krallığınsa zafer olur.
   - Başka bir krallıksa yenilgi olur.
 - **Sandbox:** zafer ya da yenilgi oyunu kapatmaz; oyuncu isterse oynamaya devam eder.
+
+---
+
+## 🟡 2.3 genel geliştirmeler (27 Aralık 2026)
+
+- ✅ **2.3.0**: Zorluk ayarı (Kolay, Normal, Zor), Sefer günlüğü, altı yan hikâye (23 farklı son)
+- ⬜ Gerçek ses kayıtları (kılıç, at, kalabalık, ok, çığlık): serbest lisanslı kaynaklar bulundu, indirme izni bekleniyor. Yayından önce kullanıcı sesleri dinleyecek.
 
 ---
 

@@ -159,6 +159,14 @@ body.mm-off #minimap{display:none}
 .list-row.open .det{display:block}
 .list-row .rh{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
 .sec-h{font-family:var(--hf);color:var(--gold);font-size:13.5px;margin:12px 0 6px;text-align:left}
+/* 2.3.0: sefer günlüğü */
+.gun-t{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+.gun-t>div{background:var(--kutu,rgba(0,0,0,.42));border:1px solid var(--line);border-radius:5px;padding:6px 4px;text-align:center}
+.gun-t b{display:block;font-size:17px;color:var(--gold)}
+.gun-t span{font-size:11px;opacity:.85}
+.gun-r{display:grid;grid-template-columns:22px 22px 1fr;gap:6px;align-items:start}
+.gun-r>span{opacity:.75;text-align:right}
+@media (max-width:560px){.gun-t{grid-template-columns:repeat(3,1fr)}}
 .pbar{height:8px;border-radius:4px;background:rgba(0,0,0,.5);overflow:hidden;border:1px solid var(--line);margin:5px 0}
 .pbar>i{display:block;height:100%;background:linear-gradient(90deg,#9c7425,#f0c95a)}
 .kv{display:grid;grid-template-columns:1fr auto;gap:3px 12px;font-size:12px;text-align:left}

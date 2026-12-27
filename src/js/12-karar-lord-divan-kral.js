@@ -188,7 +188,7 @@ const kFavor = (slot, k) => { const r = []; for (const l of worldState.lords) if
 const fiefsOf = slot => SETTLEMENTS.filter(s => s.fief === slot + 1);
 function swearOath(slot, k, at) {
   const ps = PL(slot);
-  ps.sworn = k; ps.merc = 0; ps.mercT = 0; ps.vm = 0; ps.bk = 0;
+  ps.sworn = k; ps.merc = 0; ps.mercT = 0; ps.vm = 0; ps.bk = 0; gunYaz(slot, '🤝', `${KINGDOMS[k].n} tahtına bağlılık yemini ettin.`);
   worldState.kw[k] = 0;
   addKRel(slot, k, 10);
   // Tımar: yemin edilen şehre en yakın, kimseye verilmemiş köy
@@ -259,6 +259,7 @@ function completeTask(slot, rep) {
   ps.task = null;
   ps.gold += t.gold; ps.renown += 4; gainCmdXp(slot, 40); taskRel(slot, t, 12);
   if (t.gk === 'v') cmpMood(slot, 'zay');
+  gunSay(slot, 'g'); // 2.3.0
   if (t.gk === 'v') addSRel(SETTLEMENTS.find(x => x.id === t.giver), 12);
   ps.ql = (ps.ql || []).concat([`${dateText(worldState.day)} · Görev (${t.gn}): ${taskText({ ...t, dn: 0 })}`]).slice(-25);
   wnews(`✅ ${names[slot]}, ${t.gn} için görevi tamamladı: +${t.gold}🪙, +4 ün, ilişki +12.`, 1);
@@ -385,9 +386,10 @@ function startLordFight(slot, L) {
 }
 function handleTalk(slot, kd, id, a) {
   const ps = PL(slot), p = worldState.parties[slot];
-  if (!p || ps.captive > 0 || worldState.pending || gameState !== 'world' && !salTalkOk(slot, kd, a)) return; // 2.0.0: salonda da konuşulur
+  if (!p || ps.captive > 0 || worldState.pending || gameState !== 'world' && !salTalkOk(slot, kd, a) && !(kd === 'Y' && yhGez(slot))) return; // 2.0.0: salonda da konuşulur
   const say = m => talkSay(slot, kd, id, m);
   if (kd === 'B') return hbSend(slot, id, a, m => slot === mySlot() ? showToast(m) : ev(['k', m])); // 1.95.0: haberci
+  if (kd === 'Y') return yhTalk(slot, a, say); // 2.3.0: yan hikâye
   if (kd === 'T') return tkTalk(slot, id, a, say); // 2.1.0: taht iddiacısı
   if (a === 'hi') { // 1.95.0: konuşma açıldı: tanışılır
     const T = kd === 'K' ? kingSeat(id) : lordById(id); if (T && (Math.hypot(p.x - T.x, p.z - T.z) < 45 || kd === 'P')) knAdd(slot, kd === 'K' ? KING_ID(id) : id, 0); return;
@@ -563,7 +565,7 @@ const dynName = () => (worldState.dyn && worldState.dyn.n) || 'Sancak';
 function syncRealmName() { KINGDOMS[0].n = dynName() + (worldState.realm ? ' Krallığı' : ' Hanesi'); }
 const realmLords = () => worldState.lords.filter(l => l.k === 0 && !l.cu); // 1.83.0: yoldaş birliği lord sayılmaz
 function foundRealm(slot, how, k) {
-  worldState.realm = 1; syncRealmName();
+  worldState.realm = 1; syncRealmName(); gunHepsi('👑', `${KINGDOMS[0].n} ilan edildi.`);
   wnews(how === 'rebel'
     ? `🚩 ${names[slot]}, ${KINGDOMS[k].n} hükümdarına isyan etti! ${KINGDOMS[0].n} ilan edildi.`
     : `👑 ${names[slot]} taç giydi: ${KINGDOMS[0].n} ilan edildi!`, 1);
@@ -668,6 +670,7 @@ function captureSettlement(settle, slots, joinLord) {
     wnews(`🏰 ${settle.name} düştü: ${KINGDOMS[JL.k].n} aldı (${JL.n}, Sancak'ın yardımıyla). ${KINGDOMS[prev].n} kaybetti.`, 1);
     mercWin(prev, slots);
     for (const s of slots) addRel(s, JL.id, 15);
+    gunAl(slots, settle, ` (${JL.n} ile, ${KINGDOMS[JL.k].n} adına)`); // 2.3.0
     // Kuşatmaya katılan vasal, hükümdarı adına alınan yeri tımar olarak alır (yoksa)
     const fv = slots.find(x => liegeOf(x) === JL.k);
     if (fv !== undefined && !fiefsOf(fv).some(f => f.type !== 'village')) { settle.fief = fv + 1; wnews(`👑 ${KINGDOMS[JL.k].n} hükümdarı ${settle.name} yerini ${names[fv]} adlı vasalına tımar verdi.`, 1); }
@@ -677,13 +680,13 @@ function captureSettlement(settle, slots, joinLord) {
     settle.fief = vs + 1; worldState.cb[settle.id] = [1000 + vs, worldState.day || 0]; PL(vs).vm = r2((PL(vs).vm || 0) + 10); // 1.91.0: köylerini kral ayrıca dağıtır
     settle.stock = settle.maxStock; settle.pool = []; refillSettlementPool(settle);
     wnews(`🏰 ${settle.name} düştü! ${names[vs]}, ${KINGDOMS[lg].n} adına aldı; artık onun tımarı. (${KINGDOMS[prev].n} kaybetti)`, 1);
-    mercWin(prev, slots);
+    mercWin(prev, slots); gunAl(slots, settle, ` (${KINGDOMS[lg].n} adına)`);
     addKRel(vs, lg, 8);
   } else if (settle) {
     const prev = setOwner(settle, 0); ypHasar(settle);
     settle.stock = settle.maxStock; settle.pool = []; refillSettlementPool(settle);
     tkYerHaber(settle, prev, tkRoute(settle, prev)); // 2.2.0: davalı krallığın yeri asilere geçer, her üçüncüsü oyuncunundur
-    mercWin(prev, slots);
+    mercWin(prev, slots); gunAl(slots, settle);
   }
   if (tkA()) tkReady(); // 2.1.0
   for (const o of icer) if (o.k !== settle.owner) { o.inS = 0; const h = nearestSeat(o.k, o.x, o.z); o.st = h ? 'flee' : 'idle'; o.tgt = h ? h.id : -1; }
@@ -834,6 +837,7 @@ function finalizeBattleRewards(win, retreat) {
   // Ganimet katılanlara eşit bölünür; savaş sonucu XP'si her katılana tam verilir
   // Tek kişilik seferde yapay zekâ müttefik ganimet almaz
   const lootSlots = mode === 'solo' ? [0] : slots;
+  loot = Math.round(loot * zorOf().gan); // 2.3.0
   const share = Math.floor(loot / lootSlots.length), esG = esrTake(esF, lootSlots.filter(s => slots.includes(s))); // 1.93.0
   for (const s of slots) {
     const ps = PL(s);
@@ -872,10 +876,11 @@ function finalizeBattleRewards(win, retreat) {
       if (!a && !b) continue;
       const fell = Math.max(0, a - b);
       let wd = 0;
-      if (keep) for (let i = 0; i < fell; i++) if (Math.random() < (win ? 0.4 : out === 'retreat' && pk(s, 'cekilis') ? 0.65 : 0.25)) wd++;
+      if (keep) for (let i = 0; i < fell; i++) if (Math.random() < (win ? 0.4 : out === 'retreat' && pk(s, 'cekilis') ? 0.65 : 0.25) + zorOf().yar) wd++;
       if (wd) ps.wnd[k] = (ps.wnd[k] || 0) + wd;
       rp.push([k, Math.round((earned[k] || 0) + (win ? b * 4 : 0)), tk[k] || 0, fell - wd, wd, b]);
     }
+    gunSavas(s, enc, out, rp.reduce((a, r) => a + r[3], 0)); // 2.3.0
     const cp = Object.keys(bxp.cs || {}).filter(c => bxp.cs[c] === s).map(c => [+c - 1, (bxp.ck && bxp.ck[c]) || 0, bxp.cf && bxp.cf[c] ? 1 : 0]); // 1.60.0: yoldaşlar [npc, indirdi, yaralandı]
     ps.last = { es: (esG[s] || [0, 0]).concat(esL), cp, food, foodLost, loot: win && lootSlots.includes(s) ? share : 0, xp: act + res, mor: moralDelta, out, kills: bxp.kills[s], item, sold, rp, ag, co: slots.length > 1 ? 1 : 0 };
   }
@@ -890,7 +895,7 @@ function srelAround(slots, r, d) {
 function checkVictory() {
   if (worldState.won || gameState === 'menu' || tkA()) return; // 2.1.0: taht davası bitmeden sefer kazanılmaz
   if (SETTLEMENTS.every(s => s.type === 'village' || s.owner === 0)) {
-    worldState.won = 1;
+    worldState.won = 1; gunHepsi('👑', 'Bütün kaleler ve şehirler senin sancağının altında. Sefer kazanıldı.');
     ev(['story', 'win']);
   }
 }

@@ -6,8 +6,8 @@ function worldSnap() {
   const full = (farCounter++ % 8) === 0;
   const W = worldState;
   return {
-    pl: full ? W.pl : W.pl.map(p => ({ ...p, kn: 0 })), nm: full ? names : 0, // 1.87.0: ad oyun içinde değişebilir
-    q: W.quest, yo: W.yo || 0,
+    pl: full ? W.pl : W.pl.map(p => ({ ...p, kn: 0, gl: 0 })), nm: full ? names : 0, // 1.87.0: ad oyun içinde değişebilir
+    q: W.quest, yo: W.yo || 0, zr: W.zor || 'n',
     won: W.won,
     lost: W.lost || 0,
     pend: W.pending || null,
@@ -89,7 +89,7 @@ function applySnapshot(s) {
   if (s.sg && !hold) siegeState.arena = s.sg[16] || null; // 1.73.0: 2 = turnuva (büyük kalabalık) // 1.36.10
 
   if (s.w) {
-    if (s.w.pl) { s.w.pl.forEach((p, i) => { if (p.kn === 0) p.kn = (worldState.pl[i] || {}).kn || {}; }); worldState.pl = s.w.pl; } // 1.95.0: tanınanlar seyrek gelir
+    if (s.w.pl) { s.w.pl.forEach((p, i) => { if (p.kn === 0) p.kn = (worldState.pl[i] || {}).kn || {}; if (p.gl === 0) p.gl = (worldState.pl[i] || {}).gl; }); if (s.w.zr) worldState.zor = s.w.zr; worldState.pl = s.w.pl; } // 1.95.0: tanınanlar seyrek gelir
     if (Array.isArray(s.w.nm)) names = s.w.nm.map((x, i) => cleanName(x) || names[i]);
     if (s.w.q) worldState.quest = s.w.q; if (s.w.yo !== undefined) worldState.yo = s.w.yo;
     worldState.won = s.w.won || 0;

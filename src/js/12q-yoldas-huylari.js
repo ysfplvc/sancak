@@ -51,6 +51,7 @@ function cmpKir(slot, c, e) {
 function cmpGit(slot, i, why) { // yoldaş küsüp gider; eşyalar çantaya döner
   const ps = PL(slot), D = npcDef(i); if (i === STORY_CMP || !cmpOf(slot, i)) return;
   ps.cmp = ps.cmp.filter(c => c.i !== i); const g = cmpReturnGear(slot, i); ps.cgit = { ...(ps.cgit || {}), [i]: (worldState.day || 0) + KUS_GUN };
+  gunSay(slot, 'yd'); gunYaz(slot, '💔', `${D.n} yanından ayrıldı: ${why}.`); // 2.3.0
   wnews(`💔 ${D.n} yanından ayrıldı: ${why}.${g ? ` Verdiğin ${g} eşya çantana döndü.` : ''}`, 1);
 }
 function cmpHuyDay() {

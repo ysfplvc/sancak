@@ -102,12 +102,12 @@ function cmpAct(slot, act, arg, say, pay, s) {
     if (cmpCnt(slot) >= CMP_MAX) return say(`👥 Yanında en çok ${CMP_MAX} yoldaş olabilir.`);
     if (cmpKusOf(slot, i)) return say(`${d.n} sana hâlâ kırgın.`); // 1.98.0
     if (!pay(cmpHireCost(slot, d))) return;
-    ps.cmp.push({ i, d: worldState.day || 0 });
+    ps.cmp.push({ i, d: worldState.day || 0 }); gunYaz(slot, '🤝', `${d.n} yanına katıldı.`);
     say(`${d.P.ic} ${d.n} sancağına katıldı!`);
     wnews(`${d.P.ic} ${d.n} (${d.P.n}), ${names[slot]} komutanın yanına katıldı.`);
   } else if (act === 'fire' && i !== STORY_CMP && !isTk(i)) {
     const k = ps.cmp.findIndex(c => c.i === i); if (k < 0) return; if (ps.cmp[k].u) return say(`${d.n} birliğinin başında. Önce birliğini dağıt.`); if (ps.cmp[k].s) return say(`${d.n} subaşı olarak çalışıyor. Önce onu görevden al.`);
-    ps.cmp.splice(k, 1); const g = cmpReturnGear(slot, i); say(`👋 ${d.n} yanından ayrıldı.${g ? ` Verdiğin ${g} eşya çantana döndü.` : ''}`);
+    ps.cmp.splice(k, 1); gunSay(slot, 'yd'); gunYaz(slot, '👋', `${d.n} ile yollarını ayırdın.`); const g = cmpReturnGear(slot, i); say(`👋 ${d.n} yanından ayrıldı.${g ? ` Verdiğin ${g} eşya çantana döndü.` : ''}`);
   }
 }
 // Tavernanın paneline eklenen bölüm (renderVenue içinden)

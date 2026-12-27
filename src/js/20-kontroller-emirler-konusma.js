@@ -486,7 +486,7 @@ function openTalk(kd, id) {
   if (kd === 'K' || kd === 'P' || kd === 'T' || kd === 'L' && !(lordById(id) || {}).cu) talkSend(kd, id, 'hi'); // 1.95.0: tanışma
   // 1.52.0: konuşulan kişinin portresi
   const L = (kd === 'L' || kd === 'P') && worldState.lords.find(l => l.id === id), cv = kd === 'C' && (worldState.caravans || []).find(c => c.id === id);
-  talkPortrait('talkPic', kd === 'E' && atsK(id) ? tkSpec(atsK(id)) : kd === 'T' ? tkCr(id) ? kingSpec(id) : tkSpec(id) : kd === 'H' ? { k: 'st9', t: 'inf4', team: 1, seed: 5 } : kd === 'S' ? { k: 'casus', t: 'civ', seed: 23 } : kd === 'M' ? (SETTLEMENTS.find(s => s.id === id) || {}).type === 'village' ? { k: 'muhtar', t: 'civm', seed: 21 } : { k: 'gkom', t: 'inf4', seed: 9 } : kd === 'E' && ((PL(mySlot()).evQ || []).find(x => x.id === id) || {}).ty === 'dav' ? { k: 'muhtar', t: 'civm', seed: 21 } : kd === 'E' ? { k: 'ulak', t: 'civ', seed: 11 } : L ? lordSpec(L) : cv ? { k: 'cv' + (cv.k || 0), t: 'civ', seed: 7 + (cv.k || 0) * 4 } : kingSpec(id));
+  talkPortrait('talkPic', kd === 'Y' ? yhPort(mySlot()) : kd === 'E' && atsK(id) ? tkSpec(atsK(id)) : kd === 'T' ? tkCr(id) ? kingSpec(id) : tkSpec(id) : kd === 'H' ? { k: 'st9', t: 'inf4', team: 1, seed: 5 } : kd === 'S' ? { k: 'casus', t: 'civ', seed: 23 } : kd === 'M' ? (SETTLEMENTS.find(s => s.id === id) || {}).type === 'village' ? { k: 'muhtar', t: 'civm', seed: 21 } : { k: 'gkom', t: 'inf4', seed: 9 } : kd === 'E' && ((PL(mySlot()).evQ || []).find(x => x.id === id) || {}).ty === 'dav' ? { k: 'muhtar', t: 'civm', seed: 21 } : kd === 'E' ? { k: 'ulak', t: 'civ', seed: 11 } : L ? lordSpec(L) : cv ? { k: 'cv' + (cv.k || 0), t: 'civ', seed: 7 + (cv.k || 0) * 4 } : kingSpec(id));
 }
 function closeTalk() { talkUI = null; $('talkModal').classList.add('hidden'); }
 function sendTalk(a) {
@@ -501,7 +501,13 @@ function renderTalk() {
   let tm = talkUI.no || (ps.tmsg && ps.tmsg.n > talkSeen && ps.tmsg.key === talkUI.kd + talkUI.id ? ps.tmsg.m : ''); // no: şart tutmayınca karşı tarafın cevabı
   const btn = [];
   let title, text, info = null, role = '', noBye = false;
-  if (talkUI.kd === 'T') { // 2.1.0: taht iddiacısı
+  if (talkUI.kd === 'Y') { // 2.3.0: yan hikâye
+    const v = yhView(ms); if (!v && !tm) return closeTalk();
+    if (tm) [title, role] = talkUI.yt || ['📖 Yan hikâye', '']; else ({ title, role } = v);
+    talkUI.yt = [title, role]; text = tm ? '' : v.text;
+    if (v && (!tm || !v.son && title === v.title)) btn.push(...v.btn);
+    noBye = !!v && v.son && !tm;
+  } else if (talkUI.kd === 'T') { // 2.1.0: taht iddiacısı
     const v = tkView(ms, talkUI.id); if (!v && !tm) return closeTalk();
     ({ title, role, text, info } = v || { title: `👑 ${TK[talkUI.id].n}`, role: '', text: '', info: null }); btn.push(...(v ? v.btn : []));
     if (v && v.son && !talkUI.tac) { talkUI.tac = 1; talkPortrait('talkPic', kingSpec(talkUI.id)); } // tahta çıktı: portresinde taç
@@ -633,7 +639,7 @@ function renderTalk() {
   for (const [l, a0, dis, cls, ek] of btn) {
     const b = document.createElement('button'); b.className = cls || 'btn'; b.textContent = l; b.disabled = !!dis;
     b.onclick = () => {
-      let a = a0; const onayli = a === '@yap';
+      let a = a0; const onayli = a === '@yap'; if (a === 'yh:') return openTalk('Y', 0); // 2.3.0
       if (a === '@vaz') { talkUI.of = null; eski(); return renderTalk(); }
       if (ek && ek.no) { talkUI.no = ek.no; return renderTalk(); }
       if (ek && ek.q) { talkUI.of = { q: ek.q, y: ek.y, a }; talkUI.no = ''; eski(); return renderTalk(); }
@@ -863,7 +869,8 @@ $('btnFps').onclick = () => { setFpsCap({ 60: 30, 30: 0, 0: 60 }[fpsCap]); showT
 $('btnHp').onclick = () => { hpWant = !hpWant; lsSet('sancak-hp', hpWant ? '1' : '0'); perfLabels(); showToast(hpWant === hpPref ? '⚡ Değişmedi' : '⚡ Oyunu kapatıp yeniden açınca geçerli olur'); };
 setCtlMode(ctlMode); setCamFar(camFar); setTempo(tempo); setLook(lookK); perfLabels();
 // 1.23: ayarlar ekranı — açılış ekranından ve oyun menüsünden açılır
-const openSettings = () => $('setScreen').classList.remove('hidden');
+const openSettings = () => { zorRender(); $('setScreen').classList.remove('hidden'); };
+$('zorBtns').querySelectorAll('button').forEach(b => { b.onclick = () => { zorSet(b.dataset.z); zorRender(); }; }); // 2.3.0
 $('btnSettings').onclick = openSettings;
 $('btnGmSettings').onclick = openSettings;
 $('btnTempo').onclick = () => {

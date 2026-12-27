@@ -242,6 +242,7 @@ function stEffect(e, x) {
 }
 function stFinish() {
   const q = worldState.quest, dl = q.dl, n = dl.s, x = dl.x || {}; q.dl = null; q.step = n;
+  if (n > 1) gunHepsi('📜', `Hikâye: ${storyFill(stepOf(n - 1).title)} tamamlandı.`); // 2.3.0
   if (!(stepOf(n).choices || []).length) q.hint = '';
   if (stepOf(n).onAccept === 'addWoundedVillagers') {
     const add = Math.max(0, Math.min(3, partyCap(0) - partyCount(worldState.parties[0]))), r = worldState.parties[0].roster; r.inf1 = (r.inf1 || 0) + add;

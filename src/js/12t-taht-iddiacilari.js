@@ -346,7 +346,7 @@ function tkCrown(slot, say) {
   if (kr) {
     W.ally[k] = 1; W.pact[k] = (W.day || 0) + 90; W.trust[k] = 90; W.truce[k] = 0; wnews(`👑 ${C.un}, ${KINGDOMS[k].n} tahtına oturdu. İki krallık artık müttefik.`, 1);
   } else {
-    ps.merc = 0; ps.mercT = 0; ps.sworn = k; ps.bk = k; ps.vm = 20; wnews(`👑 ${C.un}, ${KINGDOMS[k].n} tahtına oturdu. ${names[slot]} onun başkomutanı oldu.`, 1);
+    ps.merc = 0; ps.mercT = 0; ps.sworn = k; ps.bk = k; ps.vm = 20; gunYaz(slot, '👑', `${C.un} tahta oturdu; onun başkomutanı oldun.`); wnews(`👑 ${C.un}, ${KINGDOMS[k].n} tahtına oturdu. ${names[slot]} onun başkomutanı oldu.`, 1);
   }
   tkLog(slot, `${C.un} tahta çıktı`); checkDefeat();
   say(`“${C.tac}”\n(${kr ? 'Krallıklarınız müttefik oldu.' : 'Ona yemin ettin; seferlerini sen yöneteceksin.'}${s ? ` Sana verilen toprak: ${yerAd(s)}.` : pay.length ? ` Payın olan yerler sende kaldı: ${pay.map(yerAd).join(', ')}.` : ''})`);
@@ -364,6 +364,7 @@ function tkWed(slot, say) {
   for (const s of SETTLEMENTS) if (s.owner === k) tkPlc(s, 0, plcLord(s) ? s.bey : -1);
   for (const L of realmLords()) tkHome(L);
   ps.spouse = { n: C.n, k, from: `${KINGDOMS[k].n} hanedanı`, d, tk: 1 }; T.cr[k] = 0; T.gn[k] = 1; tkSet(slot, k, Math.max(80, tkRel(slot, k))); W.realm = 1; tkClose(slot, 1);
+  gunYaz(slot, '💍', `${C.n} ile evlendin; ${KINGDOMS[k].n} toprakları seninle birleşti.`);
   wnews(`💍 ${names[slot]} ile ${C.n} evlendi; ${KINGDOMS[k].n} toprakları ${KINGDOMS[0].n} oldu.`, 1);
   if (git.length) wnews(`🕊️ ${tkAdlar(git)} yeni tacı tanımadı ve bağımsız kaldı.`, 1);
   tkLog(slot, `${C.n} ile evlendin`); checkVictory();

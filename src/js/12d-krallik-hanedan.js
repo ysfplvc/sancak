@@ -75,11 +75,12 @@ function doMarry(slot, kd, id, say) {
     const S = SPOUSE_NAMES[kul(L.k)], n = S[(L.id + d) % S.length];
     ps.spouse = { n, k: kul(L.k), from: L.n, d }; ps.gold += 300;
     addRel(slot, L.id, 15); addRel(slot, KING_ID(L.k), 5); addKRel(slot, L.k, 2);
+    gunYaz(slot, '💍', `${n} ile evlendin (${L.n} ailesinden).`);
     wnews(`💍 ${names[slot]}, ${L.n} ailesinden ${n} ile evlendi! (çeyiz 300🪙)`, 1);
     return say(`${L.n}: "Artık akrabayız! ${n} senin evine, kılıcım senin yanına." (+300🪙, ilişki +15)`);
   }
   const k = id, seat = kingSeat(k); if (!seat || (Math.hypot(p.x - seat.x, p.z - seat.z) > 20 && p.inS !== seat.id + 1)) return say('Kralın huzurunda olmalısın.');
-  const n = SPOUSE_NAMES[k][(k + d) % SPOUSE_NAMES[k].length];
+  const n = SPOUSE_NAMES[k][(k + d) % SPOUSE_NAMES[k].length]; gunYaz(slot, '💍', `${n} ile evlendin (${KINGS[k].n} hanedanından).`);
   ps.spouse = { n, k, from: KINGS[k].n, d }; ps.gold += 600;
   addRel(slot, KING_ID(k), 15); addKRel(slot, k, 4);
   if (W.realm && !ps.sworn && !W.kw[k]) {
@@ -141,7 +142,7 @@ function realmDay() {
     if (ps.spouse) ps.inf = r2((ps.inf || 0) + 0.2); // eş hanedana nüfuz kazandırır
     spyDay(sl); // 1.89.0: casus raporları (12j)
   }
-  tkDay(); /* 2.1.0 */ zyDay(); dvnDay(); hbDay(); davaDay(); yoDay(); // 1.95.0: haberciler (12m); 1.96.0: köy davaları (12n)
+  tkDay(); /* 2.1.0 */ zyDay(); dvnDay(); hbDay(); davaDay(); yoDay(); yhDay(); // 1.95.0: haberciler (12m); 1.96.0: köy davaları (12n)
   if (W.realm && d % 10 === 0) { // yasaların lordlara ve halka etkisi
     const L0 = law(), dl = [2, 0, -2][L0.tax] + [0, -1, 1][L0.rec], ds = [1, 0, -1][L0.tax];
     for (const sl of activeSlots()) if (!PL(sl).sworn && dl) for (const L of realmLords()) addRel(sl, L.id, dl);
