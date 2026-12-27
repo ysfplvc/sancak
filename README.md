@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 2.3.1**
+**Version: 2.4.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -56,6 +56,11 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 2.4.0
+- **Performance measurement:** Settings → Performance has a "start measurement" button. While it runs, a small line in battle shows the time and the CPU and GPU milliseconds; it never blocks touches.
+- **Result box:** average FPS, slowest 5% of frames, CPU and GPU time, draw calls, triangles, real drawing resolution, quality, FPS limit, battery percentage at start and end, and total, on-screen and measured battle time, with a copy button. Only battle frames count; menus, the map, walks, deployment and pauses do not.
+- The measurement and the last result are stored on the device, so a reload or a switch to another app does not lose them. Browsers cannot read battery temperature or mAh, so these are not shown; GPU time shows "okunamıyor" (cannot be read) where the browser does not offer it.
 
 ### 2.3.1
 - **Recorded battle sounds:** swords, arrows, shields, armour, horses, cries, the ram and the battle crowd now use real recordings instead of generated tones. A war horn sounds once when a battle starts.

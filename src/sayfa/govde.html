@@ -246,6 +246,8 @@
     <button class="btn" id="btnFps">🔋 Güç tasarrufu: 60 FPS</button>
     <button class="btn" id="btnHp">⚡ Yüksek performans modu: Kapalı</button>
     <div class="set-l" id="perfNote" style="font-size:12px;opacity:.75"></div>
+    <button class="btn" id="btnOlc">📈 Ölçümü başlat</button>
+    <button class="btn hidden" id="btnOlcSon">📈 Son ölçüm sonucu</button>
     <div class="set-h">🎨 Görünüm</div>
     <button class="btn" id="btnTema">🌙 Görünüm: Karanlık</button>
     <div class="set-h">🎵 Oyun</div>
@@ -389,6 +391,13 @@
     <div id="gunBody"></div>
   </div>
 </div>
+<div class="screen hidden" id="olcModal" style="z-index:49">
+  <div class="card wide" style="text-align:left">
+    <h2 style="text-align:center">📈 Ölçüm sonucu</h2>
+    <div id="olcBody"></div>
+    <button class="btn sm" id="olcKopya">Kopyala</button>
+  </div>
+</div>
 <div class="screen hidden" id="eventsModal" style="z-index:40">
   <div class="card wide" style="text-align:left">
     <h2 style="text-align:center">📰 Olaylar</h2>
@@ -442,7 +451,7 @@
 </div>
 
 <!-- 1.36.7: sol üstte bağlantı (ms) ve kare hızı (FPS) göstergesi -->
-<div id="perfHud" class="hidden"><span id="netPill" class="hidden"></span><span id="fpsTxt">-- FPS</span></div>
+<div id="perfHud" class="hidden"><span id="netPill" class="hidden"></span><span id="fpsTxt">-- FPS</span><span id="olcTxt" class="hidden"></span></div>
 
 <!-- 1.60.1: YÜKLENİYOR ekranı. Oyun kodu ve modeller gelene kadar menü görünmez; hazır olunca bu ekran kalkar ve menü açılır. -->
 <div id="loading">

@@ -393,6 +393,7 @@ function perfTick(now) {
   fpsN = 0; fpsT0 = now;
   const t = $('fpsTxt');
   if (f) { t.textContent = f + ' FPS'; t.style.color = f >= 50 ? 'var(--green)' : f >= 30 ? 'var(--sari)' : 'var(--kir)'; }
+  if (OLC.on) olcTick();
   layoutPerf();
 }
 // Yer: dünya haritasında sol üst köşe; savaşta/gezintide arazi kutusunun sağı, sığmazsa sol üstteki düğmelerin altı
@@ -426,7 +427,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const cap = effCap();
   if (cap && now - lastDraw < 1000 / cap - 4) return; // 4 ms: ekran yenileme titreşimi payı
-  lastDraw = now;
+  lastDraw = now; if (OLC.on) olcBas(now, cap); // ölçüm (23z)
   lastFrameAt = performance.now();
   perfTick(now);
   const dt = Math.min(0.05, (now - last) / 1000);
@@ -663,7 +664,7 @@ function frame(now) {
   }
 
   if (shEvery > 1) renderer.shadowMap.needsUpdate = ++shN % shEvery === 0; // 1.45: gölge her karede değil, birkaç karede bir yenilenir
-  renderer.render(scene, camera);
+  if (OLC.on) olcCiz(); else renderer.render(scene, camera);
 }
 
 requestAnimationFrame(frame);

@@ -51,7 +51,7 @@ function escKapat() {
   const L = [...document.querySelectorAll('.screen:not(.hidden)')].sort((a, b) => (+getComputedStyle(a).zIndex || 0) - (+getComputedStyle(b).zIndex || 0)), m = L.pop(); if (!m) return false;
   const x = m.querySelector('.xw:not(.hidden) .xbtn, .gw-h .xbtn'); if (x) x.click(); return true;
 }
-for (const id of ['cmdModal', 'partyModal', 'slotModal', 'gameMenu', 'setScreen', 'siegeModal', 'kingModal', 'realmModal', 'clanModal', 'encyModal', 'questModal', 'gunModal', 'eventsModal', 'armyModal']) xKoy(id);
+for (const id of ['cmdModal', 'partyModal', 'slotModal', 'gameMenu', 'setScreen', 'siegeModal', 'kingModal', 'realmModal', 'clanModal', 'encyModal', 'questModal', 'gunModal', 'olcModal', 'eventsModal', 'armyModal']) xKoy(id);
 xKoy('dipModal', () => { $('dipModal').classList.add('hidden'); dipK = 0; renderKingdoms(); });
 xKoy('talkModal', () => closeTalk()); xKoy('tutModal', () => bardClose()); xKoy('storyModal', () => closeStory());
 xKoy('askModal', () => onayBit(false)); xKoy('encModal', () => { const b = $('encBtns').querySelector('[data-geri]'); if (b) b.click(); });
