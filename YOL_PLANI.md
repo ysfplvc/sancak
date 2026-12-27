@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 27 Aralık 2026 · Şu anki sürüm: 2.4.0 (yayındaki: 2.2.0) · 1.87–1.91 ve 1.93–2.1 planları tamamlandı*
+*Son güncelleme: 27 Aralık 2026 · Şu anki sürüm: 2.4.0 (yayındaki: 2.4.0) · 1.87–1.91 ve 1.93–2.1 planları tamamlandı*
 
 ## Temel kararlar
 
