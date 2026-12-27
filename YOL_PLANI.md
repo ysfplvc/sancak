@@ -1,6 +1,6 @@
 # Sancak — Yol Planı
 
-*Son güncelleme: 27 Aralık 2026 · Şu anki sürüm: 2.4.0 (yayındaki: 2.4.0) · 1.87–1.91 ve 1.93–2.1 planları tamamlandı*
+*Son güncelleme: 27 Aralık 2026 · Şu anki sürüm: 2.5.0 (yayındaki: 2.5.0) · 1.87–1.91 ve 1.93–2.1 planları tamamlandı*
 
 ## Temel kararlar
 
@@ -18,6 +18,7 @@
 - ✅ **2.3.0**: Zorluk ayarı (Kolay, Normal, Zor), Sefer günlüğü, altı yan hikâye (23 farklı son)
 - ✅ **2.3.1**: Gerçek ses kayıtları (kılıç, ok, kalkan, at, çığlık, kalabalık, savaş borusu) ve ayrı ses ayarı. Bilgisayarda çaldığı ölçüldü; gerçek telefonda dinlenmedi.
 - ✅ **2.4.0**: Performans ölçümü (Ayarlar → Performans ve ısı): Unity denemesiyle karşılaştırmak için. Gerçek telefonda denenmedi.
+- ✅ **2.5.0**: Pencereler tam ekran, yerleşke menüsü daha okunur (ince üst bar), Unity ile aynı şartlarda kuşatma testi (Kayıtlı Seferler). Gerçek telefonda denenmedi.
 
 ---
 

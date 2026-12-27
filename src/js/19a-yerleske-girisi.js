@@ -155,7 +155,7 @@ function fillBtn(b, label) {
   b.classList.add('sp-btn');
   b.appendChild(mk('sp-ic', m[1])); b.appendChild(tx);
 }
-const colOf = label => /^(💰|📜|✖️ Görevi|✖️ Sözleşmeyi|👑|💔|💬|📦|✉️|⛓️|🕵️)/.test(label) ? 'spColL' // 1.51.0: paralı askerlik de solda
+const colOf = label => /^(💰|📜|✖️ Görevi|✖️ Sözleşmeyi|👑|💔|💬|📦|✉️|⛓️|🕵️|🧱|🏰|🍷)/.test(label) ? 'spColL' // 1.51.0: paralı askerlik de solda; 2.5.0: yapılar, salon ve ziyafet de
   : /^(🔥|⚔️|🛡️|🏳️|⏳|🔨|✅|🔁|⬆️|🚩)/.test(label) ? 'spColM' : 'settleActions';
 
 // İlişki ve askeri güç kartları
@@ -180,7 +180,7 @@ function settleCards(s, ms) {
   $('spMil').innerHTML = h;
   if ($('spGarDet')) $('spGarDet').onclick = () => { spGarOpen = !spGarOpen; lastRenderedSettleKey = ''; };
 }
-// Pencere kaydırmasız sığsın: büyük ekranda olduğu gibi, küçükte oranı korunarak küçülür
+// Pencere kaydırmasız sığsın diye küçülür; 2.5.0: en çok %10, yazılar okunur kalsın (gerisi kaydırılır)
 function fitPanel() {
   const p = $('settlementPanel'), st = p.style;
   if (p.classList.contains('hidden')) return;
@@ -188,7 +188,7 @@ function fitPanel() {
   const bar = $('statBar').getBoundingClientRect().height || 48, avail = innerHeight - bar - 14, maxW = innerWidth - 12;
   st.maxHeight = 'none';
   st.width = Math.min(960, maxW) + 'px';
-  const fit = () => Math.max(0.55, Math.min(1, avail / (p.scrollHeight + 4)));
+  const fit = () => Math.max(0.9, Math.min(1, avail / (p.scrollHeight + p.offsetHeight - p.clientHeight)));
   let z = fit();
   if (z < 1) { st.width = Math.min(1100, maxW / z) + 'px'; z = Math.min(fit(), maxW / parseFloat(st.width)); }
   st.maxHeight = avail / z + 'px';

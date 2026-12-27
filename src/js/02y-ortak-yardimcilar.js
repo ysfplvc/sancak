@@ -41,6 +41,7 @@ function healDay(sl, dt) {
 // ---------- 1.88.0: PENCERELERİN SAĞ ÜSTÜNDEKİ SABİT X ----------
 // Kaydırınca da yerinde durur (.xw yapışkan). X_DO: pencere kapanırken yapılacak özel iş; yazılmamışsa pencere yalnız gizlenir.
 // Hikâye konuşmasında, saldırıya uğrayınca ve esir kararında X yoktur: orada karar verilmesi gerekir.
+const KT = { on: 0 }; // 2.5.0: kuşatma testi (22b): 1 sürüyor, 2 bitti
 const X_DO = {}, X_HTML = '<div class="xw"><button class="btn xbtn" data-kapat title="Kapat" aria-label="Kapat">✕</button></div>';
 const pencereKapat = id => X_DO[id] ? X_DO[id]() : $(id).classList.add('hidden');
 const xKoy = (id, fn) => { $(id).querySelector('.card').insertAdjacentHTML('afterbegin', X_HTML); if (fn) X_DO[id] = fn; };

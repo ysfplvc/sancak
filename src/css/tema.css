@@ -335,3 +335,36 @@ html.aydinlik .yk-g .es-k:not(.bos):not(.sec){background:radial-gradient(circle 
 
 /* 1.96.0: dik telefonda yerleşke başlığı iki satır; düğmeler ekrandan taşmaz */
 @media (max-width:560px){.settlement-header{flex-wrap:wrap}.settlement-header>div:first-child{flex:1 1 100%}.settle-right{flex:1 1 100%;justify-content:space-between}}
+
+/* --- 2.5.0: açılan pencereler ekranı tam kaplar (yerleşke penceresi, ana menü, hikâye sahnesi ve kısa onay kutusu hariç) ---
+   --yn: yan boşluk; geniş ekranda çerçeve kenarda kalır, içerik ortada en çok 1100px olur */
+:is(.screen:not(#menu,#askModal,#netPause,.intro),#banner){padding:calc(4px + env(safe-area-inset-top)) calc(4px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left))}
+:is(.screen:not(#menu,#askModal,#netPause,.intro),#banner)>.card{
+  --yn:max(12px,calc((100vw - 1140px)/2));box-sizing:border-box;width:100%!important;max-width:none;height:100%!important;max-height:none;padding-left:var(--yn);padding-right:var(--yn)
+}
+:is(.screen:not(#menu,#askModal,#netPause,.intro),#banner)>.card>:is(h2:first-child,.xw+h2,.dlg-title,.gw-h){margin-left:calc(-1*var(--yn));margin-right:calc(-1*var(--yn))}
+:is(.screen:not(#menu,#askModal,#netPause,.intro),#banner)>.card>.xw{margin-right:calc(12px - var(--yn))}
+/* 2.5.0: yerleşke başlığı ince: bilgiler adın yanında, arada dikey çerçeve çizgisi */
+@media (min-width:561px){
+  .settlement-header{min-height:0;padding:0 10px 13px;background-size:40px 13px,auto,cover}
+  .settlement-header>div:first-child{display:flex;align-items:stretch;min-width:0;flex:1 1 auto}
+  #settleTitle{flex:none;display:flex;align-items:center;min-height:36px;padding-right:13px;white-space:nowrap}
+  .sp-inf{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:2px 0 2px 17px;line-height:1.25;background:linear-gradient(90deg,#1c120a 0 1px,#d6a456 1px 2px,#8d877d 2px 3px,#d6a456 3px 4px,#1c120a 4px 5px) 0 0/5px 100% no-repeat}
+  .sp-inf>*{margin:0}
+  .settle-right{flex:none}.settle-right .btn{min-height:30px;height:30px;padding-top:0;padding-bottom:0}
+}
+/* 2.5.0: alçak ekranda (telefon) yerleşke: Faaliyetler iki sütun, başlık ince; pencere küçülmeden sığar */
+@media (max-height:520px) and (min-width:561px){
+  .sp-cols{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.36fr)}
+  .sp-cols #settleActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;align-items:stretch}
+  .settlement-panel{gap:4px;padding-bottom:3px}.settlement-header{padding-bottom:12px;background-size:38px 12px,auto,cover}#settleTitle{font-size:20px;min-height:34px}
+  .sp-cols section{padding:2px 5px 3px;gap:3px}.settlement-actions{gap:3px}.sp-cols h4{font-size:12.5px;line-height:1.1}
+  .settlement-panel .sp-btn{gap:6px;padding:0 5px;min-height:34px}.sp-tx{line-height:1.12}.sp-card{padding:3px 7px 4px}.sp-row{margin-top:2px}.sp-t{font-size:15px}.sp-s{font-size:12px}
+  #settleRecruit{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}#settleRecruit .sp-t{font-size:13.5px;white-space:nowrap}#settleRecruit .sp-btn{gap:4px;padding:0 3px}#settleRecruit .sp-ic{font-size:15px}.sp-rh{line-height:1.1}
+}
+/* 2.5.0: telefonda konuşma seçenekleri iki sütun: tam ekran pencerede kaydırmadan görünür */
+@media (max-height:520px) and (min-width:600px){
+  .npc-opts:not(#dlgBtns,#encBtns,#talkBtns):has(>:nth-child(3)):not(:has(.cu-2)){display:grid;grid-template-columns:1fr 1fr}
+  .npc-opts:has(.cu-2)>.btn:not(.cu-h){flex:1 1 45%}
+}
+body:has(#banner:not(.hidden)) #perfHud{visibility:hidden}

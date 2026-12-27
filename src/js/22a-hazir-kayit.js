@@ -30,8 +30,8 @@ function readyRow(box) {
   const row = document.createElement('div'); row.className = 'list-row'; row.id = 'readyRow'; row.style.cssText = 'display:flex;align-items:center;gap:8px;text-align:left';
   row.innerHTML = `<div style="flex:1"><b>🧪 Test kaydı</b><div style="font-size:11.5px;opacity:.75">Kendi krallığın · 1 şehir, 1 kale · 30 seçkin asker${sv ? '<br>Son: ' + slotInfo(sv).split(' · ').slice(1).join(' · ') : ''}</div></div>`;
   const add = (t, cls, f) => { const b = document.createElement('button'); b.className = 'btn sm' + cls; b.style.cssText = 'margin:0;width:auto;padding:8px 14px'; b.textContent = t; b.onclick = () => { $('slotModal').classList.add('hidden'); f(); }; row.appendChild(b); };
-  if (sv) add('Sürdür', '', () => startReady(sv));
-  add(sv ? '▶ Baştan' : '▶ Aç', ' primary', () => startReady());
+  if (sv) add('▶ Sürdür', ' primary', () => startReady(sv)); // 2.5.0: sürdürmek asıl düğme
+  add(sv ? 'Baştan' : '▶ Aç', sv ? '' : ' primary', () => startReady());
   box.appendChild(row);
 }
 $('btnSoloCont').classList.remove('hidden');

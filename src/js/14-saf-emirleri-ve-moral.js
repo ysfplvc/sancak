@@ -405,6 +405,7 @@ function startWithdraw() {
 }
 
 function aiUpdate(u, dt) {
+  const sgA = siegeState.active && !siegeState.kt; // 2.5.0: kuşatma testinde herkes surun dışında, düz meydan dövüşü
   if (u.walkG) return walkGuard(u, dt);
   if (u.les) return lesTrainer(u, dt); // 1.76.0: talim dersi
   if (u.aOut) { u.vx *= 0.8; u.vz *= 0.8; u.atk = 0; u.block = 0; u.tgt = null; return; } // 1.36.10: arenada yenilen kenarda kalır
@@ -416,7 +417,7 @@ function aiUpdate(u, dt) {
     if (u.role === 'rng') {
       u.tgt = archerTarget(u, bfVis());
     } else {
-      u.tgt = siegeState.active && u.team === 0 && u.team !== siegeState.at && !u.mounted ? sgDefTarget(u) : smartTarget(u); // 1.36.4: savunan, ulaşabileceği tehdidi seçer
+      u.tgt = sgA && u.team === 0 && u.team !== siegeState.at && !u.mounted ? sgDefTarget(u) : smartTarget(u); // 1.36.4: savunan, ulaşabileceği tehdidi seçer
     }
   }
   let t = u.tgt;
@@ -502,7 +503,7 @@ function aiUpdate(u, dt) {
       let moveTarget = null;
       const sgIn = siegeArcherGoal(u, t, activeCmd);
       // 1.56: yakına gelen piyadeden okçu birkaç adım geri çekilip atmayı sürdürür (sınırlı süre; sonra kılıca sarılır)
-      const kite = !siegeState.active && !slot && activeCmd !== 'retreat' && t && !t.rangedMode && t.role !== 'rng' && distToEnemy < 9 && distToEnemy > 4.5 && (u.kiteT || 0) < 5;
+      const kite = !sgA && !slot && activeCmd !== 'retreat' && t && !t.rangedMode && t.role !== 'rng' && distToEnemy < 9 && distToEnemy > 4.5 && (u.kiteT || 0) < 5;
       if (kite) u.kiteT = (u.kiteT || 0) + dt; else if (distToEnemy > 16) u.kiteT = 0;
       if (kite) {
         const ax = u.x - t.x, az = u.z - t.z, ad = Math.hypot(ax, az) || 1, B = bfB() - 6;
@@ -551,15 +552,15 @@ function aiUpdate(u, dt) {
     }
   }
 
-  if (siegeState.active && u.brg) { // 1.36.4: kule köprüsünden sura yürür; köprü ucunu tutan düşmanla dövüşür
+  if (sgA && u.brg) { // 1.36.4: kule köprüsünden sura yürür; köprü ucunu tutan düşmanla dövüşür
     const near = t && Math.hypot(t.x - u.x, t.z - u.z) < 2.6 && Math.abs((t.yOffset || 0) - (u.yOffset || 0)) < 1.5;
     if (!near) { siegeMove(u, siegeState.towX + ((u.id % 3) - 1) * 0.5, SG.WZ - 0.1, dt, 3.4); return; }
   }
-  const defA = siegeState.active && u.team === 0 && u.team !== siegeState.at; // 1.36.4: savunan müttefik
+  const defA = sgA && u.team === 0 && u.team !== siegeState.at; // 1.36.4: savunan müttefik
   if (defA && siegeDefendAI(u, t, slot, activeCmd, dt)) return;
   // 1.6: kuşatmada saldıran piyade seçilen yönteme göre koçbaşını/kuleyi iter, merdivene koşar ya da gediği bekler
-  if (siegeState.active && u.team === siegeState.at && !u.boss && (u.team === 1 || activeCmd === 'charge') && siegeAttackAI(u, t, dt)) return;
-  if (siegeState.active && !defA && !u.mounted && (u.team === 1 || activeCmd === 'charge' || u.onWall || u.stair || u.istair) && siegeLevelAI(u, t, dt)) return;
+  if (sgA && u.team === siegeState.at && !u.boss && (u.team === 1 || activeCmd === 'charge') && siegeAttackAI(u, t, dt)) return;
+  if (sgA && !defA && !u.mounted && (u.team === 1 || activeCmd === 'charge' || u.onWall || u.stair || u.istair) && siegeLevelAI(u, t, dt)) return;
 
   let orderGoal = null, faceYaw = null;
   if (slot) {
@@ -610,7 +611,7 @@ function aiUpdate(u, dt) {
     }
   }
 
-  if (orderGoal && siegeState.active && u.team === 0 && !u.mounted) { // 1.36.4: emirdeki yer başka kattaysa (sur, avlu, iç avlu) merdiven/kapıdan yol bul
+  if (orderGoal && sgA && u.team === 0 && !u.mounted) { // 1.36.4: emirdeki yer başka kattaysa (sur, avlu, iç avlu) merdiven/kapıdan yol bul
     const glz = orderGoal.z * siegeState.sw;
     if (siegeNav(u, orderGoal.x, glz, sgPointLevel(orderGoal.x, glz), dt)) return;
   }
@@ -671,7 +672,7 @@ function aiUpdate(u, dt) {
   let sp = 0, side = 0, sepX = 0, sepZ = 0;
   if (d > 4.5) {
     sp = (u.block ? 2.0 : walkSp) * (d > 20 && !u.boss ? 0.6 : 1);
-    if (!u.boss && u.player < 0 && !siegeState.active && d > 12) {
+    if (!u.boss && u.player < 0 && !sgA && d > 12) {
       // 1.56: saf bütünlüğü — grubunun önüne fırlayan yavaşlar, geride kalan hızlanır
       const C = grpCtr[u.team + groupOf(u)];
       if (C) { const ah = ((u.x - C.x) * dx + (u.z - C.z) * dz) / d; if (ah > 5) sp *= 0.45; else if (ah < -6) sp *= 1.2; }

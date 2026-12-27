@@ -446,7 +446,7 @@ function updateSettlementPanel(s) {
     } else if (ps.merc === s.owner) addAct('✖️ Sözleşmeyi bitir', 0, false, () => sendSettleAction(s.id, 'merc_end'));
     else if (!ps.merc && enterOk && s.owner !== RB && tkA().s !== ms) {
       const ok = clanRen() >= MERC_RENOWN;
-      addAct(ok ? `📜 ${kn} için paralı asker ol (${mercWage(worldState.parties[ms])}🪙 / gün)` : `📜 Paralı askerlik (${MERC_RENOWN} ün gerekir)`, 0, !ok, () => sendSettleAction(s.id, 'merc'));
+      addAct(ok ? `📜 Paralı asker ol (${kn} · ${mercWage(worldState.parties[ms])}🪙 / gün)` : `📜 Paralı askerlik (${MERC_RENOWN} ün gerekir)`, 0, !ok, () => sendSettleAction(s.id, 'merc'));
     }
     if (playerCanSiege(ms, s.owner)) addAct('⚔️ Kuşat', 0, false, () => {
       onay(`${tkHz(s.owner) ? 'Tahta çıkardığın hükümdara ihanet etmiş olursun! ' : tkOn(s.owner) && rbS() && rbS().tr ? 'Ateşkes bozulacak. ' : ''}${kn} ile savaşa girilecek. Lordları sana ve Sancak'ın yerlerine saldıracak. Emin misin?`, () => openSiegeChoice(s), { t: '⚔️ Kuşatma', y: 'Kuşat', d: 1 });

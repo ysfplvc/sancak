@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 2.4.0**
+**Version: 2.5.0**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -56,6 +56,13 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 2.5.0
+- **Full-screen windows:** every opened window now fills the screen and keeps its size between tabs. Exceptions: the settlement panel, the main menu, story scenes and the small yes/no box. On wide screens the content stays centred.
+- **Settlement panel:** Buildings, Hall and Feast moved to the left "settlement and relations" column. On phones the activities column has two button columns and the panel shrinks by 10% at most (it used to shrink by up to 45%), so the text is larger; longer panels scroll. The header is thinner: the details stand beside the settlement's name, behind a vertical frame line.
+- **Conversations:** on phones the answer buttons are laid out in two columns.
+- **Test save:** "Sürdür" (continue) is now the highlighted button.
+- **Siege test** (Saved campaigns → Kuşatma testi): an endless 36 vs 36 infantry fight in front of a closed castle gate, with the same troop mix, positions and rules as the Unity trial, clear weather, "Yüksek" quality, 60 FPS and no sound. The measurement starts by itself and ends with ÇEKİL. It writes no campaign save and does not change the settings.
 
 ### 2.4.0
 - **Performance measurement:** Settings → Performance has a "start measurement" button. While it runs, a small line in battle shows the time and the CPU and GPU milliseconds; it never blocks touches.

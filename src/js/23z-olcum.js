@@ -60,6 +60,7 @@ function olcAc(kayit) {
   document.addEventListener('visibilitychange', olcGizli); addEventListener('pagehide', olcGizli);
   olcPil(true); olcEtiket(); olcYaz();
 }
+function olcSifirla() { OLC.d = olcYeni(); OLC.h = new Uint32Array(OLC_KUTU + 1); if (OLC.ext) OLC.d.gx = 1; OLC.pv = 0; OLC.vis = performance.now(); if (OLC.pilF) OLC.pilF(); OLC.d.p0 = OLC.d.p1; olcYaz(); } // 2.5.0: kuşatma testi temiz ölçümle başlar
 async function olcKapat() {
   const D = OLC.d; if (OLC.vis) D.ak += performance.now() - OLC.vis; D.son = Date.now(); OLC.on = false;
   document.removeEventListener('visibilitychange', olcGizli); removeEventListener('pagehide', olcGizli);

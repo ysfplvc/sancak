@@ -232,7 +232,7 @@ function applySave(sv) {
   }
 }
 async function saveCampaign() {
-  if (mode === 'client' || !campId || (gameState !== 'world' && gameState !== 'end')) return;
+  if (readyOn === 2 || mode === 'client' || !campId || (gameState !== 'world' && gameState !== 'end')) return;
   const sv = buildSave();
   if (mode === 'solo') { try { localStorage.setItem(soloKey(0), JSON.stringify(sv)); } catch (e) { } return; }
   if (!fb || !fbUser) return;
@@ -288,7 +288,7 @@ async function openSlots(kind) {
     row.appendChild(b);
     box.appendChild(row);
   }
-  if (kind === 'load') readyRow(box); // 1.79.0
+  if (kind === 'load') { readyRow(box); ktRow(box); } // 1.79.0 · 2.5.0
   $('slotModal').classList.remove('hidden');
 }
 function sendCampInfo() { if (mode === 'host' && campId) send({ t: 'camp', id: campId, title: campTitle() }); }
@@ -323,6 +323,7 @@ async function startCoop() {
   startCampaign(sv);
 }
 async function exitToMenu() {
+  if (KT.on === 1) return ktBit(); // 2.5.0: menüden çıkınca da ölçüm sonucu görünür
   if (mode !== 'client') { try { await saveCampaign(); } catch (e) { } }
   if (mode === 'host' || mode === 'client') { send({ t: 'bye' }); await new Promise(r => setTimeout(r, 500)); }
   location.href = location.pathname;

@@ -1149,7 +1149,8 @@ function stepBattle(dt) {
     h.x += Math.sin(h.yaw) * h.speed * dt; h.z += Math.cos(h.yaw) * h.speed * dt;
   }
 
-  if (gameState === 'battle') {
+  if (siegeState.kt) ktStep(); // 2.5.0: kuşatma testi (22b)
+  else if (gameState === 'battle') {
     fightT += dt;
     stepMorale(dt);
     stepWaves(dt);

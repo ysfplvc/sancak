@@ -175,6 +175,7 @@ let wdAsk = 0;
 function requestWithdraw() {
   if (deployT > 0 || gameState !== 'battle') return;
   if (innView) { innLeave(); return; } // 1.50.0: handayken ÇEKİL yalnız handan çıkarır
+  if (siegeState.kt) { ktBit(); return; } // 2.5.0
   if (siegeState.walk) { if (mode === 'client') send({ t: 'wd' }); else startWithdraw(); return; }
   if (performance.now() - wdAsk > 3000) { wdAsk = performance.now(); showToast('🏃 Savaştan çekilmek için 3 sn içinde tekrar bas. (Moral −5, askerlerin kaçarken vurulabilir)'); return; }
   wdAsk = 0;

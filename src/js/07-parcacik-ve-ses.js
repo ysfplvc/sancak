@@ -98,6 +98,7 @@ function audio() {
       const len = actx.sampleRate * 0.3; noiseBuf = actx.createBuffer(1, len, actx.sampleRate);
       const d = noiseBuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     }
+    if (KT.on) { actx.suspend(); return; } // 2.5.0: kuşatma testi sessizdir (Unity denemesi gibi)
     if (actx.state === 'suspended') actx.resume();
     if (typeof musicStart === 'function') musicStart();
     sesYukle();

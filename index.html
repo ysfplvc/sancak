@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="2.4.0">
-<title>Sancak v2.4.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="2.5.0">
+<title>Sancak v2.5.0 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1083,6 +1083,39 @@ html.aydinlik .yk-g .es-k:not(.bos):not(.sec){background:radial-gradient(circle 
 
 /* 1.96.0: dik telefonda yerleşke başlığı iki satır; düğmeler ekrandan taşmaz */
 @media (max-width:560px){.settlement-header{flex-wrap:wrap}.settlement-header>div:first-child{flex:1 1 100%}.settle-right{flex:1 1 100%;justify-content:space-between}}
+
+/* --- 2.5.0: açılan pencereler ekranı tam kaplar (yerleşke penceresi, ana menü, hikâye sahnesi ve kısa onay kutusu hariç) ---
+   --yn: yan boşluk; geniş ekranda çerçeve kenarda kalır, içerik ortada en çok 1100px olur */
+:is(.screen:not(#menu,#askModal,#netPause,.intro),#banner){padding:calc(4px + env(safe-area-inset-top)) calc(4px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left))}
+:is(.screen:not(#menu,#askModal,#netPause,.intro),#banner)>.card{
+  --yn:max(12px,calc((100vw - 1140px)/2));box-sizing:border-box;width:100%!important;max-width:none;height:100%!important;max-height:none;padding-left:var(--yn);padding-right:var(--yn)
+}
+:is(.screen:not(#menu,#askModal,#netPause,.intro),#banner)>.card>:is(h2:first-child,.xw+h2,.dlg-title,.gw-h){margin-left:calc(-1*var(--yn));margin-right:calc(-1*var(--yn))}
+:is(.screen:not(#menu,#askModal,#netPause,.intro),#banner)>.card>.xw{margin-right:calc(12px - var(--yn))}
+/* 2.5.0: yerleşke başlığı ince: bilgiler adın yanında, arada dikey çerçeve çizgisi */
+@media (min-width:561px){
+  .settlement-header{min-height:0;padding:0 10px 13px;background-size:40px 13px,auto,cover}
+  .settlement-header>div:first-child{display:flex;align-items:stretch;min-width:0;flex:1 1 auto}
+  #settleTitle{flex:none;display:flex;align-items:center;min-height:36px;padding-right:13px;white-space:nowrap}
+  .sp-inf{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:2px 0 2px 17px;line-height:1.25;background:linear-gradient(90deg,#1c120a 0 1px,#d6a456 1px 2px,#8d877d 2px 3px,#d6a456 3px 4px,#1c120a 4px 5px) 0 0/5px 100% no-repeat}
+  .sp-inf>*{margin:0}
+  .settle-right{flex:none}.settle-right .btn{min-height:30px;height:30px;padding-top:0;padding-bottom:0}
+}
+/* 2.5.0: alçak ekranda (telefon) yerleşke: Faaliyetler iki sütun, başlık ince; pencere küçülmeden sığar */
+@media (max-height:520px) and (min-width:561px){
+  .sp-cols{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.36fr)}
+  .sp-cols #settleActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;align-items:stretch}
+  .settlement-panel{gap:4px;padding-bottom:3px}.settlement-header{padding-bottom:12px;background-size:38px 12px,auto,cover}#settleTitle{font-size:20px;min-height:34px}
+  .sp-cols section{padding:2px 5px 3px;gap:3px}.settlement-actions{gap:3px}.sp-cols h4{font-size:12.5px;line-height:1.1}
+  .settlement-panel .sp-btn{gap:6px;padding:0 5px;min-height:34px}.sp-tx{line-height:1.12}.sp-card{padding:3px 7px 4px}.sp-row{margin-top:2px}.sp-t{font-size:15px}.sp-s{font-size:12px}
+  #settleRecruit{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}#settleRecruit .sp-t{font-size:13.5px;white-space:nowrap}#settleRecruit .sp-btn{gap:4px;padding:0 3px}#settleRecruit .sp-ic{font-size:15px}.sp-rh{line-height:1.1}
+}
+/* 2.5.0: telefonda konuşma seçenekleri iki sütun: tam ekran pencerede kaydırmadan görünür */
+@media (max-height:520px) and (min-width:600px){
+  .npc-opts:not(#dlgBtns,#encBtns,#talkBtns):has(>:nth-child(3)):not(:has(.cu-2)){display:grid;grid-template-columns:1fr 1fr}
+  .npc-opts:has(.cu-2)>.btn:not(.cu-h){flex:1 1 45%}
+}
+body:has(#banner:not(.hidden)) #perfHud{visibility:hidden}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -1169,9 +1202,11 @@ html.aydinlik .yk-g .es-k:not(.bos):not(.sec){background:radial-gradient(circle 
     <div class="settlement-header">
       <div>
         <div id="settleTitle">Yeşilova Köyü</div>
-        <div id="settleType">KÖY YERLEŞKESİ</div>
-        <div id="settleSub"></div>
-        <div id="settleProg"></div>
+        <div class="sp-inf">
+          <div id="settleType">KÖY YERLEŞKESİ</div>
+          <div id="settleSub"></div>
+          <div id="settleProg"></div>
+        </div>
       </div>
       <div class="settle-right">
         <div class="sp-top">
@@ -1659,7 +1694,7 @@ setTimeout(function () {
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '2.4.0';
+const VERSION = '2.5.0';
 // 1.63.0: geliştirici kilidi. Harita ve avlu düzenleyicileri ile test modu yalnız geliştiricinin tarayıcısında açılır.
 // Gizli bağlantıyla (?gelistirici=...) bir kez açılır (25); kodda anahtarın kendisi yok, yalnız SHA-256 özeti var.
 const DEV_HASH = '2b4587c5f232e9c3be3f4f4c3f1646b17037aec2f8cbb04b737731d64b2840d3';
@@ -2075,6 +2110,7 @@ function healDay(sl, dt) {
 // ---------- 1.88.0: PENCERELERİN SAĞ ÜSTÜNDEKİ SABİT X ----------
 // Kaydırınca da yerinde durur (.xw yapışkan). X_DO: pencere kapanırken yapılacak özel iş; yazılmamışsa pencere yalnız gizlenir.
 // Hikâye konuşmasında, saldırıya uğrayınca ve esir kararında X yoktur: orada karar verilmesi gerekir.
+const KT = { on: 0 }; // 2.5.0: kuşatma testi (22b): 1 sürüyor, 2 bitti
 const X_DO = {}, X_HTML = '<div class="xw"><button class="btn xbtn" data-kapat title="Kapat" aria-label="Kapat">✕</button></div>';
 const pencereKapat = id => X_DO[id] ? X_DO[id]() : $(id).classList.add('hidden');
 const xKoy = (id, fn) => { $(id).querySelector('.card').insertAdjacentHTML('afterbegin', X_HTML); if (fn) X_DO[id] = fn; };
@@ -7235,6 +7271,7 @@ function audio() {
       const len = actx.sampleRate * 0.3; noiseBuf = actx.createBuffer(1, len, actx.sampleRate);
       const d = noiseBuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     }
+    if (KT.on) { actx.suspend(); return; } // 2.5.0: kuşatma testi sessizdir (Unity denemesi gibi)
     if (actx.state === 'suspended') actx.resume();
     if (typeof musicStart === 'function') musicStart();
     sesYukle();
@@ -18620,6 +18657,7 @@ function startWithdraw() {
 }
 
 function aiUpdate(u, dt) {
+  const sgA = siegeState.active && !siegeState.kt; // 2.5.0: kuşatma testinde herkes surun dışında, düz meydan dövüşü
   if (u.walkG) return walkGuard(u, dt);
   if (u.les) return lesTrainer(u, dt); // 1.76.0: talim dersi
   if (u.aOut) { u.vx *= 0.8; u.vz *= 0.8; u.atk = 0; u.block = 0; u.tgt = null; return; } // 1.36.10: arenada yenilen kenarda kalır
@@ -18631,7 +18669,7 @@ function aiUpdate(u, dt) {
     if (u.role === 'rng') {
       u.tgt = archerTarget(u, bfVis());
     } else {
-      u.tgt = siegeState.active && u.team === 0 && u.team !== siegeState.at && !u.mounted ? sgDefTarget(u) : smartTarget(u); // 1.36.4: savunan, ulaşabileceği tehdidi seçer
+      u.tgt = sgA && u.team === 0 && u.team !== siegeState.at && !u.mounted ? sgDefTarget(u) : smartTarget(u); // 1.36.4: savunan, ulaşabileceği tehdidi seçer
     }
   }
   let t = u.tgt;
@@ -18717,7 +18755,7 @@ function aiUpdate(u, dt) {
       let moveTarget = null;
       const sgIn = siegeArcherGoal(u, t, activeCmd);
       // 1.56: yakına gelen piyadeden okçu birkaç adım geri çekilip atmayı sürdürür (sınırlı süre; sonra kılıca sarılır)
-      const kite = !siegeState.active && !slot && activeCmd !== 'retreat' && t && !t.rangedMode && t.role !== 'rng' && distToEnemy < 9 && distToEnemy > 4.5 && (u.kiteT || 0) < 5;
+      const kite = !sgA && !slot && activeCmd !== 'retreat' && t && !t.rangedMode && t.role !== 'rng' && distToEnemy < 9 && distToEnemy > 4.5 && (u.kiteT || 0) < 5;
       if (kite) u.kiteT = (u.kiteT || 0) + dt; else if (distToEnemy > 16) u.kiteT = 0;
       if (kite) {
         const ax = u.x - t.x, az = u.z - t.z, ad = Math.hypot(ax, az) || 1, B = bfB() - 6;
@@ -18766,15 +18804,15 @@ function aiUpdate(u, dt) {
     }
   }
 
-  if (siegeState.active && u.brg) { // 1.36.4: kule köprüsünden sura yürür; köprü ucunu tutan düşmanla dövüşür
+  if (sgA && u.brg) { // 1.36.4: kule köprüsünden sura yürür; köprü ucunu tutan düşmanla dövüşür
     const near = t && Math.hypot(t.x - u.x, t.z - u.z) < 2.6 && Math.abs((t.yOffset || 0) - (u.yOffset || 0)) < 1.5;
     if (!near) { siegeMove(u, siegeState.towX + ((u.id % 3) - 1) * 0.5, SG.WZ - 0.1, dt, 3.4); return; }
   }
-  const defA = siegeState.active && u.team === 0 && u.team !== siegeState.at; // 1.36.4: savunan müttefik
+  const defA = sgA && u.team === 0 && u.team !== siegeState.at; // 1.36.4: savunan müttefik
   if (defA && siegeDefendAI(u, t, slot, activeCmd, dt)) return;
   // 1.6: kuşatmada saldıran piyade seçilen yönteme göre koçbaşını/kuleyi iter, merdivene koşar ya da gediği bekler
-  if (siegeState.active && u.team === siegeState.at && !u.boss && (u.team === 1 || activeCmd === 'charge') && siegeAttackAI(u, t, dt)) return;
-  if (siegeState.active && !defA && !u.mounted && (u.team === 1 || activeCmd === 'charge' || u.onWall || u.stair || u.istair) && siegeLevelAI(u, t, dt)) return;
+  if (sgA && u.team === siegeState.at && !u.boss && (u.team === 1 || activeCmd === 'charge') && siegeAttackAI(u, t, dt)) return;
+  if (sgA && !defA && !u.mounted && (u.team === 1 || activeCmd === 'charge' || u.onWall || u.stair || u.istair) && siegeLevelAI(u, t, dt)) return;
 
   let orderGoal = null, faceYaw = null;
   if (slot) {
@@ -18825,7 +18863,7 @@ function aiUpdate(u, dt) {
     }
   }
 
-  if (orderGoal && siegeState.active && u.team === 0 && !u.mounted) { // 1.36.4: emirdeki yer başka kattaysa (sur, avlu, iç avlu) merdiven/kapıdan yol bul
+  if (orderGoal && sgA && u.team === 0 && !u.mounted) { // 1.36.4: emirdeki yer başka kattaysa (sur, avlu, iç avlu) merdiven/kapıdan yol bul
     const glz = orderGoal.z * siegeState.sw;
     if (siegeNav(u, orderGoal.x, glz, sgPointLevel(orderGoal.x, glz), dt)) return;
   }
@@ -18886,7 +18924,7 @@ function aiUpdate(u, dt) {
   let sp = 0, side = 0, sepX = 0, sepZ = 0;
   if (d > 4.5) {
     sp = (u.block ? 2.0 : walkSp) * (d > 20 && !u.boss ? 0.6 : 1);
-    if (!u.boss && u.player < 0 && !siegeState.active && d > 12) {
+    if (!u.boss && u.player < 0 && !sgA && d > 12) {
       // 1.56: saf bütünlüğü — grubunun önüne fırlayan yavaşlar, geride kalan hızlanır
       const C = grpCtr[u.team + groupOf(u)];
       if (C) { const ah = ((u.x - C.x) * dx + (u.z - C.z) * dz) / d; if (ah > 5) sp *= 0.45; else if (ah < -6) sp *= 1.2; }
@@ -20152,7 +20190,8 @@ function stepBattle(dt) {
     h.x += Math.sin(h.yaw) * h.speed * dt; h.z += Math.cos(h.yaw) * h.speed * dt;
   }
 
-  if (gameState === 'battle') {
+  if (siegeState.kt) ktStep(); // 2.5.0: kuşatma testi (22b)
+  else if (gameState === 'battle') {
     fightT += dt;
     stepMorale(dt);
     stepWaves(dt);
@@ -23057,7 +23096,7 @@ function updateSettlementPanel(s) {
     } else if (ps.merc === s.owner) addAct('✖ Sözleşmeyi bitir', 0, false, () => sendSettleAction(s.id, 'merc_end'));
     else if (!ps.merc && enterOk && s.owner !== RB && tkA().s !== ms) {
       const ok = clanRen() >= MERC_RENOWN;
-      addAct(ok ? `📜 ${kn} için paralı asker ol (${mercWage(worldState.parties[ms])}🪙 / gün)` : `📜 Paralı askerlik (${MERC_RENOWN} ün gerekir)`, 0, !ok, () => sendSettleAction(s.id, 'merc'));
+      addAct(ok ? `📜 Paralı asker ol (${kn} · ${mercWage(worldState.parties[ms])}🪙 / gün)` : `📜 Paralı askerlik (${MERC_RENOWN} ün gerekir)`, 0, !ok, () => sendSettleAction(s.id, 'merc'));
     }
     if (playerCanSiege(ms, s.owner)) addAct('⚔ Kuşat', 0, false, () => {
       onay(`${tkHz(s.owner) ? 'Tahta çıkardığın hükümdara ihanet etmiş olursun! ' : tkOn(s.owner) && rbS() && rbS().tr ? 'Ateşkes bozulacak. ' : ''}${kn} ile savaşa girilecek. Lordları sana ve Sancak'ın yerlerine saldıracak. Emin misin?`, () => openSiegeChoice(s), { t: '⚔ Kuşatma', y: 'Kuşat', d: 1 });
@@ -23710,7 +23749,7 @@ function fillBtn(b, label) {
   b.classList.add('sp-btn');
   b.appendChild(mk('sp-ic', m[1])); b.appendChild(tx);
 }
-const colOf = label => /^(💰|📜|✖ Görevi|✖ Sözleşmeyi|👑|💔|💬|📦|✉|⛓|🕵)/.test(label) ? 'spColL' // 1.51.0: paralı askerlik de solda
+const colOf = label => /^(💰|📜|✖ Görevi|✖ Sözleşmeyi|👑|💔|💬|📦|✉|⛓|🕵|🧱|🏰|🍷)/.test(label) ? 'spColL' // 1.51.0: paralı askerlik de solda; 2.5.0: yapılar, salon ve ziyafet de
   : /^(🔥|⚔|🛡|🏳|⏳|🔨|✅|🔁|⬆|🚩)/.test(label) ? 'spColM' : 'settleActions';
 
 // İlişki ve askeri güç kartları
@@ -23735,7 +23774,7 @@ function settleCards(s, ms) {
   $('spMil').innerHTML = h;
   if ($('spGarDet')) $('spGarDet').onclick = () => { spGarOpen = !spGarOpen; lastRenderedSettleKey = ''; };
 }
-// Pencere kaydırmasız sığsın: büyük ekranda olduğu gibi, küçükte oranı korunarak küçülür
+// Pencere kaydırmasız sığsın diye küçülür; 2.5.0: en çok %10, yazılar okunur kalsın (gerisi kaydırılır)
 function fitPanel() {
   const p = $('settlementPanel'), st = p.style;
   if (p.classList.contains('hidden')) return;
@@ -23743,7 +23782,7 @@ function fitPanel() {
   const bar = $('statBar').getBoundingClientRect().height || 48, avail = innerHeight - bar - 14, maxW = innerWidth - 12;
   st.maxHeight = 'none';
   st.width = Math.min(960, maxW) + 'px';
-  const fit = () => Math.max(0.55, Math.min(1, avail / (p.scrollHeight + 4)));
+  const fit = () => Math.max(0.9, Math.min(1, avail / (p.scrollHeight + p.offsetHeight - p.clientHeight)));
   let z = fit();
   if (z < 1) { st.width = Math.min(1100, maxW / z) + 'px'; z = Math.min(fit(), maxW / parseFloat(st.width)); }
   st.maxHeight = avail / z + 'px';
@@ -24037,6 +24076,7 @@ let wdAsk = 0;
 function requestWithdraw() {
   if (deployT > 0 || gameState !== 'battle') return;
   if (innView) { innLeave(); return; } // 1.50.0: handayken ÇEKİL yalnız handan çıkarır
+  if (siegeState.kt) { ktBit(); return; } // 2.5.0
   if (siegeState.walk) { if (mode === 'client') send({ t: 'wd' }); else startWithdraw(); return; }
   if (performance.now() - wdAsk > 3000) { wdAsk = performance.now(); showToast('🏃 Savaştan çekilmek için 3 sn içinde tekrar bas. (Moral −5, askerlerin kaçarken vurulabilir)'); return; }
   wdAsk = 0;
@@ -25195,7 +25235,7 @@ window.sancakNet = { get state() { return { mode, roomCode, joined, hostOnline, 
 // Telefon ekranını açık tut (destekleniyorsa)
 let wakeLock = null;
 async function keepAwake() { try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) { } }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (mode === 'host' || mode === 'client')) keepAwake(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (mode === 'host' || mode === 'client' || KT.on === 1)) keepAwake(); });
 
 // ---- İstemci tahmini: misafir kendi askerini beklemeden hareket ettirir, ev sahibinin verisiyle düzeltilir ----
 let inputSeq = 0;
@@ -25635,7 +25675,7 @@ function applySave(sv) {
   }
 }
 async function saveCampaign() {
-  if (mode === 'client' || !campId || (gameState !== 'world' && gameState !== 'end')) return;
+  if (readyOn === 2 || mode === 'client' || !campId || (gameState !== 'world' && gameState !== 'end')) return;
   const sv = buildSave();
   if (mode === 'solo') { try { localStorage.setItem(soloKey(0), JSON.stringify(sv)); } catch (e) { } return; }
   if (!fb || !fbUser) return;
@@ -25691,7 +25731,7 @@ async function openSlots(kind) {
     row.appendChild(b);
     box.appendChild(row);
   }
-  if (kind === 'load') readyRow(box); // 1.79.0
+  if (kind === 'load') { readyRow(box); ktRow(box); } // 1.79.0 · 2.5.0
   $('slotModal').classList.remove('hidden');
 }
 function sendCampInfo() { if (mode === 'host' && campId) send({ t: 'camp', id: campId, title: campTitle() }); }
@@ -25726,6 +25766,7 @@ async function startCoop() {
   startCampaign(sv);
 }
 async function exitToMenu() {
+  if (KT.on === 1) return ktBit(); // 2.5.0: menüden çıkınca da ölçüm sonucu görünür
   if (mode !== 'client') { try { await saveCampaign(); } catch (e) { } }
   if (mode === 'host' || mode === 'client') { send({ t: 'bye' }); await new Promise(r => setTimeout(r, 500)); }
   location.href = location.pathname;
@@ -25951,11 +25992,63 @@ function readyRow(box) {
   const row = document.createElement('div'); row.className = 'list-row'; row.id = 'readyRow'; row.style.cssText = 'display:flex;align-items:center;gap:8px;text-align:left';
   row.innerHTML = `<div style="flex:1"><b>🧪 Test kaydı</b><div style="font-size:11.5px;opacity:.75">Kendi krallığın · 1 şehir, 1 kale · 30 seçkin asker${sv ? '<br>Son: ' + slotInfo(sv).split(' · ').slice(1).join(' · ') : ''}</div></div>`;
   const add = (t, cls, f) => { const b = document.createElement('button'); b.className = 'btn sm' + cls; b.style.cssText = 'margin:0;width:auto;padding:8px 14px'; b.textContent = t; b.onclick = () => { $('slotModal').classList.add('hidden'); f(); }; row.appendChild(b); };
-  if (sv) add('Sürdür', '', () => startReady(sv));
-  add(sv ? '▶ Baştan' : '▶ Aç', ' primary', () => startReady());
+  if (sv) add('▶ Sürdür', ' primary', () => startReady(sv)); // 2.5.0: sürdürmek asıl düğme
+  add(sv ? 'Baştan' : '▶ Aç', sv ? '' : ' primary', () => startReady());
   box.appendChild(row);
 }
 $('btnSoloCont').classList.remove('hidden');
+// ---------- 2.5.0: KUŞATMA TESTİ ----------
+// Unity ısınma denemesiyle (SancakDeneme) aynı şartlarda, bitmeyen kuşatma sahnesi: kapalı kale kapısının önünde 36'ya 36 yaya asker,
+// ölen 6 sn sonra kendi safının gerisinden yeniden girer (yük ölçüm boyunca aynı kalır), komutan yaya ve ölmez. Açık hava, 60 FPS, "Yüksek" kalite, ses kapalı.
+// Asker dizilişi ve yerleri Unity'deki Savas.cs ile aynı; z ekseni kapıya göre kaydırıldı (orada kapı 28, burada sur 18). Hiçbir yere kayıt yazılmaz.
+Object.assign(KT, { Z: -11.5 }); // KT 02y'de tanımlı: ses kodu daha önce yüklenir
+const KT_TUR = Array.from({ length: 12 }, (_, i) => { const t = 1 + i % 5; return i % 3 === 1 ? 'spr' + Math.max(3, t) : 'inf' + t; }); // Unity: 12 asker çeşidi, seviye 1-5, üçte biri mızraklı
+function ktYer(u, i, takviye) { // Unity: Savas.Diz
+  const x = (i % 12 - 5.5) * 1.5 + (Math.random() - 0.5) * 0.4, sira = Math.floor(i / 12) * 1.8;
+  u.x = x; u.z = KT.Z + (u.team === 0 ? (takviye ? -34 : -24) - sira : (takviye ? 21 : 10) + sira * 0.8);
+  u.plz = u.z; u.yaw = u.aim = u.team ? Math.PI : 0;
+}
+function ktCanlan(u) { // aynı asker yeniden girer: yeni model kurulmaz
+  Object.assign(u, { dead: 0, deadT: 0, hp: u.max, vx: 0, vz: 0, atk: 0, atkT: 0, block: 0, blockT: 0, stagger: 0, kdT: 0, kd: 0, legT: 0, cd: 0.5 + Math.random(), tgt: null, think: 0, react: {}, backT: 0, yOffset: 0 });
+  ktYer(u, Math.floor(Math.random() * 24), true);
+}
+function ktStep() { // stepBattle'dan her adım: moral, yedek ve kazanma/kaybetme yerine
+  for (const u of units) {
+    if (u.player >= 0) { if (u.dead) { u.dead = 0; u.deadT = 0; } u.hp = u.max; u.legT = 0; u.z = Math.min(u.z, KT.Z + 24); continue; }
+    if (u.dead) { if (u.deadT > 6) ktCanlan(u); } else u.z = Math.min(u.z, KT.Z + 24);
+  }
+}
+function ktSahne() {
+  const s = SETTLEMENTS.find(x => x.type === 'castle' && x.owner > 0 && x.id % 2 === 1) || SETTLEMENTS.find(x => x.type === 'castle');
+  BF = { k: 'ova', sd: 1, w: 'acik', se: 3 }; // hep aynı arazi ve açık hava
+  isSiegeMode = true; updateTerrainGeometry(); applyWeatherLook(false);
+  worldState.activeEncounter = { kind: 'siege', targetId: s.id, name: s.name, pre: worldState.parties.map(p => ({ ...p.roster })), orig: {}, spawn: {}, epow: 0, slots: [0] };
+  worldState.allyReinforced = false; bxp = { cmd: [0, 0], kills: [0, 0], troop: [{}, {}], tk: [{}, {}] };
+  units = []; horses = []; arrows = []; nextId = 1; evQueue = []; waves = []; waveInfo = [0, 0]; eOrd = null; walkKingdom = 0;
+  inputs[0] = blankInput(); inputs[1] = blankInput(); ordS = [{}, {}]; ordT = [{}, {}]; jointLive = false;
+  siegeState = newSiegeState(true, { meth: 'none' }, s); siegeState.kt = 1;
+  const me = addPlayer(0, true); me.x = 0; me.z = me.plz = KT.Z - 30;
+  for (const team of [0, 1]) for (let i = 0; i < 36; i++) ktYer(newUnit(team, 0, 0, { owner: team ? 2 : 0, troopKey: KT_TUR[i % 12], role: 'inf', formIdx: i }), i, false);
+  gameState = 'battle'; result = ''; deployT = 0;
+  initBattleMorale('siege'); assignGroupSlots(); myId = me.id; enterBattleUI();
+}
+function ktAc() {
+  KT.on = 1; audio(); keepAwake(); readyOn = 2; mode = 'solo'; // readyOn 2: kayıt yazılmaz
+  for (const id of ['slotModal', 'setScreen']) $(id).classList.add('hidden');
+  startCampaign(null, W => { readyWorld(); W = worldState; W.parties[0].roster = createEmptyRoster(); W.pl[0].cmp = []; });
+  fpsCap = 60; if (qual !== 'y') applyQuality('y', true); perfLabels(); // yalnız test sürerken; ayarların değişmez
+  ktSahne(); if (OLC.on) olcSifirla(); else olcAc();
+  showToast('🏰 Kuşatma testi: ölçüm başladı. Savaş bitmez; bitirmek için 🏃 ÇEKİL.', 6000);
+}
+async function ktBit() { // ÇEKİL: ölçümü bitirir, sonucu gösterir; pencere kapanınca ana menüye döner
+  if (KT.on !== 1) return; KT.on = 2; $('gameMenu').classList.add('hidden'); result = 'kt'; X_DO.olcModal = () => { location.href = location.pathname; };
+  await olcKapat();
+}
+function ktRow(box) { // Kayıtlı Seferler penceresinde ayrı satır
+  const r = document.createElement('div'); r.className = 'list-row'; r.style.cssText = 'display:flex;align-items:center;gap:8px;text-align:left';
+  r.innerHTML = '<div style="flex:1"><b>🏰 Kuşatma testi</b><div style="font-size:11.5px;opacity:.75">Unity denemesiyle aynı şartlar · 36\'ya 36 yaya, savaş bitmez<br>Ölçüm kendiliğinden başlar</div></div><button class="btn sm primary" style="margin:0;width:auto;padding:8px 14px">▶ Başlat</button>';
+  r.querySelector('button').onclick = ktAc; box.appendChild(r);
+}
 // ---------- 0.8.1: KARAR PENCERESİ, MENÜ VE KRALLIKLAR EKRANI ----------
 let encIk = 0; // 1.95.0: müzakerede söz seçiliyor
 let encKey = '', encResult = null, kingT = 0;
@@ -26688,6 +26781,7 @@ function olcAc(kayit) {
   document.addEventListener('visibilitychange', olcGizli); addEventListener('pagehide', olcGizli);
   olcPil(true); olcEtiket(); olcYaz();
 }
+function olcSifirla() { OLC.d = olcYeni(); OLC.h = new Uint32Array(OLC_KUTU + 1); if (OLC.ext) OLC.d.gx = 1; OLC.pv = 0; OLC.vis = performance.now(); if (OLC.pilF) OLC.pilF(); OLC.d.p0 = OLC.d.p1; olcYaz(); } // 2.5.0: kuşatma testi temiz ölçümle başlar
 async function olcKapat() {
   const D = OLC.d; if (OLC.vis) D.ak += performance.now() - OLC.vis; D.son = Date.now(); OLC.on = false;
   document.removeEventListener('visibilitychange', olcGizli); removeEventListener('pagehide', olcGizli);

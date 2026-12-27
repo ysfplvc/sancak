@@ -339,7 +339,7 @@ window.sancakNet = { get state() { return { mode, roomCode, joined, hostOnline, 
 // Telefon ekranını açık tut (destekleniyorsa)
 let wakeLock = null;
 async function keepAwake() { try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) { } }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (mode === 'host' || mode === 'client')) keepAwake(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (mode === 'host' || mode === 'client' || KT.on === 1)) keepAwake(); });
 
 // ---- İstemci tahmini: misafir kendi askerini beklemeden hareket ettirir, ev sahibinin verisiyle düzeltilir ----
 let inputSeq = 0;
