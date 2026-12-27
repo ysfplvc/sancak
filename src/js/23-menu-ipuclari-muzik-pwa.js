@@ -322,6 +322,14 @@ $('musVol').oninput = () => {
   if (MUS.lvl > 0 && !MUS.on) setMusic(true); else if (MUS.on) { audio(); musicStart(); musicTick(); }
 };
 
+// savaş sesleri ayarı
+$('sesVol').value = SES.lvl; $('sesVolVal').textContent = '%' + SES.lvl;
+$('sesVol').oninput = () => {
+  SES.lvl = +$('sesVol').value; $('sesVolVal').textContent = '%' + SES.lvl;
+  try { localStorage.setItem('sancak-sesvol', SES.lvl); } catch (e) { }
+  audio(); if (actx) { sesCikis().gain.value = SES.lvl / 80; sesCal('c', 1); }
+};
+
 // ---------- 1.0: ANA EKRANA EKLE (PWA) ----------
 let installEvt = null;
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);

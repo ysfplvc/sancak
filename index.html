@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="game-version" content="2.3.0">
-<title>Sancak v2.3.0 — Köylüden Krala, 2P Co-op</title>
+<meta name="game-version" content="2.3.1">
+<title>Sancak v2.3.1 — Köylüden Krala, 2P Co-op</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1330,6 +1330,8 @@ html.aydinlik .yk-g .es-k:not(.bos):not(.sec){background:radial-gradient(circle 
     <button class="btn" id="btnMusic">🎵 Müzik: Açık</button>
     <label class="set-l" for="musVol">🔊 Müzik sesi: <b id="musVolVal">%40</b></label>
     <input type="range" id="musVol" min="0" max="100" step="5" value="40">
+    <label class="set-l" for="sesVol">⚔ Savaş sesleri: <b id="sesVolVal">%80</b></label>
+    <input type="range" id="sesVol" min="0" max="100" step="5" value="80">
   </div>
 </div>
 
@@ -1641,7 +1643,7 @@ setTimeout(function () {
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSION = '2.3.0';
+const VERSION = '2.3.1';
 // 1.63.0: geliştirici kilidi. Harita ve avlu düzenleyicileri ile test modu yalnız geliştiricinin tarayıcısında açılır.
 // Gizli bağlantıyla (?gelistirici=...) bir kez açılır (25); kodda anahtarın kendisi yok, yalnız SHA-256 özeti var.
 const DEV_HASH = '2b4587c5f232e9c3be3f4f4c3f1646b17037aec2f8cbb04b737731d64b2840d3';
@@ -7219,6 +7221,7 @@ function audio() {
     }
     if (actx.state === 'suspended') actx.resume();
     if (typeof musicStart === 'function') musicStart();
+    sesYukle();
   } catch (e) { }
 }
 let sfxWin = 0, sfxN = 0;
@@ -7228,16 +7231,16 @@ function battleAmb(n) {
   const a = actx; if (!a) return;
   if (!amb) {
     if (!n) return;
-    const len = a.sampleRate * 2, b = a.createBuffer(1, len, a.sampleRate), d = b.getChannelData(0);
-    let last = 0; for (let i = 0; i < len; i++) { last = last * 0.96 + (Math.random() * 2 - 1) * 0.04; d[i] = last * 6 + (Math.random() * 2 - 1) * 0.15; }
-    const src = a.createBufferSource(); src.buffer = b; src.loop = true;
-    const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = 0.8;
+    const kal = SES.b && SES.b.kal[0]; let b = kal; // gerçek kalabalık kaydı varsa o
+    if (!b) { const len = a.sampleRate * 2; b = a.createBuffer(1, len, a.sampleRate); const d = b.getChannelData(0); let last = 0; for (let i = 0; i < len; i++) { last = last * 0.96 + (Math.random() * 2 - 1) * 0.04; d[i] = last * 6 + (Math.random() * 2 - 1) * 0.15; } }
+    const src = a.createBufferSource(); src.buffer = b; src.loop = true; if (kal) { src.loopStart = 0.15; src.loopEnd = 10.15; }
+    const f = a.createBiquadFilter(); if (kal) { f.type = 'highpass'; f.frequency.value = 180; } else { f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = 0.8; }
     const g = a.createGain(); g.gain.value = 0;
     const lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = 0.31; lg.gain.value = 0.25; lfo.connect(lg); lg.connect(g.gain); lfo.start();
-    src.connect(f); f.connect(g); g.connect(a.destination); src.start();
-    amb = { g, lg };
+    src.connect(f); f.connect(g); g.connect(sesCikis()); src.start();
+    amb = { g, lg, src, kal: !!kal };
   }
-  const v = Math.min(0.11, n * 0.007);
+  const v = amb.kal ? Math.min(0.3, n * 0.02) : Math.min(0.11, n * 0.007);
   amb.g.gain.setTargetAtTime(v, a.currentTime, 0.6); amb.lg.gain.setTargetAtTime(v * 0.3, a.currentTime, 0.6);
 }
 // 1.36.11: yerleşke uğultusu — uzaktan gelen kalabalık mırıltısı (gürültü + iki ses süzgeci + yavaş dalgalanma); gezintide açılır, çıkınca yumuşakça kapanır
@@ -7262,9 +7265,10 @@ function walkHum(v) {
 function sfx(type, x, z, vm = 1) {
   const a = actx; if (!a) return;
   const vol = clamp(1 - Math.hypot(camera.position.x - x, camera.position.z - z) / 60, 0, 1) * vm; if (vol < 0.03) return;
-  const t = a.currentTime, out = a.destination;
+  const t = a.currentTime, out = sesCikis();
   // 1.15: kalabalıkta ses yığılmasın — 0,1 sn içinde en çok 22 ses
   if (t - sfxWin > 0.1) { sfxWin = t; sfxN = 0; } if (++sfxN > 22) return;
+  if (sesCal(type, vol) && type !== 'ram') return; // gerçek kayıt; koçbaşında üretilmiş derin gümleme de altında çalar
   const env = (node, v, dur, attack = 0) => {
     const g = a.createGain();
     if (attack) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + attack); }
@@ -7326,6 +7330,42 @@ function sfx(type, x, z, vm = 1) {
   }
 }
 
+// ---------- GERÇEK SES KAYITLARI ----------
+// Bütün savaş sesleri tek dosyada (assets/ses/savas.mp3); SES_YER her sesin başını ve süresini tutar: { tür: [[baş sn, süre sn], …] }.
+// Dosya gelmezse ya da açılamazsa 07'deki eski üretilmiş sesler çalar. Kaynaklar README'de (hepsi CC0 ya da kamu malı).
+const SES_YER = {"c":[[0.2,0.6],[1,0.6],[1.8,0.6],[2.6,0.6],[3.4,0.6],[4.2,0.6],[5,0.6],[5.8,0.6]],"w":[[6.6,0.3],[7.1,0.32],[7.62,0.3],[8.12,0.4],[8.72,0.4]],"h":[[9.32,0.28],[9.8,0.28],[10.28,0.28],[10.76,0.28],[11.24,0.28]],"hv":[[11.72,0.34],[12.26,0.34],[12.8,0.4]],"hp":[[13.4,0.4],[14,0.5],[14.7,0.4]],"hm":[[15.3,0.35],[15.85,0.28]],"b":[[16.33,0.28],[16.81,0.28]],"thk":[[17.29,0.18],[17.67,0.2]],"thw":[[18.07,0.17],[18.44,0.2]],"bash":[[18.84,0.32],[19.36,0.32]],"brk":[[19.88,0.5]],"ram":[[20.58,0.7]],"gr":[[21.48,0.42],[22.1,0.42],[22.72,0.42],[23.34,0.42],[23.96,0.42],[24.58,0.42],[25.2,0.42],[25.82,0.42]],"die":[[26.44,1.38],[28.02,0.8],[29.02,1.6],[30.82,1.15],[32.17,0.86],[33.23,0.98],[34.41,1.24],[35.85,1.28],[37.33,0.98]],"neigh":[[38.51,2.2]],"hoof":[[40.91,0.17],[41.28,0.17],[41.65,0.17],[42.02,0.17],[42.39,0.17]],"boru":[[42.76,4.8]],"kal":[[47.76,10.4]]};
+// tür: [ses şiddeti, hız oynaması, aynı türden iki ses arası en az sn]
+const SES_AYAR = { c: [0.85, 0.07, 0.03], w: [0.6, 0.1, 0.03], h: [0.75, 0.1, 0.03], hv: [0.95, 0.08, 0.05], hp: [0.5, 0.1, 0.05], hm: [0.5, 0.1, 0.05], b: [0.6, 0.08, 0.03], thk: [0.7, 0.12, 0.03], thw: [0.7, 0.12, 0.03], bash: [0.85, 0.08, 0.05], brk: [0.9, 0.06, 0.05], ram: [1, 0.05, 0.1], gr: [0.5, 0.09, 0.12], die: [0.85, 0.09, 0.15], neigh: [0.8, 0.08, 0.3], hoof: [0.35, 0.12, 0.02], boru: [0.55, 0, 2] };
+const SES = { b: null, yuk: 0, son: {}, ge: {}, cikis: null, boru: 0, lvl: Math.max(0, Math.min(100, +(localStorage.getItem('sancak-sesvol') ?? 80) || 0)) };
+function sesCikis() { // bütün savaş sesleri buradan geçer: ses ayarı + üst üste binince patlamayı önleyen sıkıştırıcı
+  if (!SES.cikis) { const g = actx.createGain(), k = actx.createDynamicsCompressor(); k.threshold.value = -14; k.ratio.value = 6; k.attack.value = 0.003; k.release.value = 0.2; g.gain.value = SES.lvl / 80; g.connect(k); k.connect(actx.destination); SES.cikis = g; }
+  return SES.cikis;
+}
+function sesKes(ab, bas, sur, bosluk) { // mp3 açılınca birkaç ms kayabilir: baştaki sessizlik burada atılır
+  const sr = ab.sampleRate, d = ab.getChannelData(0); let i = Math.max(0, Math.round((bas - 0.06) * sr)); const n = Math.round(sur * sr);
+  if (!bosluk) { const son = i + Math.round(0.16 * sr); let j = i; while (j < son && Math.abs(d[j]) < 0.015) j++; i = j < son ? Math.max(i, j - Math.round(0.002 * sr)) : i + Math.round(0.06 * sr); }
+  const b = actx.createBuffer(1, n, sr); b.getChannelData(0).set(d.subarray(i, i + n)); return b;
+}
+async function sesYukle() { // ilk dokunuşta bir kez; gelmezse 30 sn sonra yeniden denenebilir
+  if (SES.b || SES.yuk || !actx) return; SES.yuk = 1;
+  try {
+    const r = await fetch('assets/ses/savas.mp3'); if (!r.ok) throw 0;
+    const veri = await r.arrayBuffer(), ab = await new Promise((ok, no) => { const p = actx.decodeAudioData(veri, ok, no); if (p && p.catch) p.catch(no); }), B = {};
+    for (const k in SES_YER) B[k] = SES_YER[k].map(([a, s]) => sesKes(ab, a, s, k === 'kal'));
+    SES.b = B; if (amb) { amb.src.stop(); amb = null; } // kalabalık uğultusu kayıtla yeniden kurulur
+  } catch (e) { setTimeout(() => { SES.yuk = 0; }, 30000); }
+}
+function sesCal(tur, vol) { // kayıt çaldıysa true
+  const L = SES.b && SES.b[tur], A = SES_AYAR[tur]; if (!L || !A) return false;
+  const t = actx.currentTime; if (t - (SES.son[tur] ?? -9) < A[2]) return true; SES.son[tur] = t;
+  let i = Math.floor(Math.random() * L.length); if (L.length > 1 && i === SES.ge[tur]) i = (i + 1) % L.length; SES.ge[tur] = i; // aynı kayıt art arda çalmaz
+  const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = L[i]; s.playbackRate.value = 1 + (Math.random() * 2 - 1) * A[1]; g.gain.value = A[0] * vol;
+  s.connect(g); g.connect(sesCikis()); s.start(); return true;
+}
+function sesBoru() { // savaş başlarken bir kez savaş borusu
+  if (gameState !== 'battle' || siegeState.walk || result) { SES.boru = 0; return; }
+  if (deployT > 0 || SES.boru || !actx) return; SES.boru = 1; sesCal('boru', 1);
+}
 // ---------- DÜNYA HARİTASI, GÜÇ DENGELİ HAYDUT YAPAY ZEKÂSI & SEFER SİSTEMİ ----------
 let timeScale = 1; // 0.8: harita zamanını hızlandırma (1x / 2x / 4x)
 let worldZoom = 1.0;
@@ -21236,7 +21276,7 @@ const GUIDE = [
   ['🧱 Yapılar ve subaşı', () => `Kendi köyünde, kalende ve şehrinde <b>Yapılar</b> düğmesiyle inşaat yaptırırsın. Her yerde üç yapı vardır, her yapı 3 seviyedir ve aynı anda tek inşaat sürer. Yağma ve kuşatma inşaatı geciktirir. Savaşla el değiştiren yerin en gelişmiş yapısı bir seviye düşer.<br><br>${Object.keys(YAPI).map(t => `<b>${{ village: 'Köy', castle: 'Kale', city: 'Şehir' }[t]}:</b> ${YAPI[t].map(y => y.n.toLocaleLowerCase('tr')).join(', ')}`).join('<br>')}<br><br>Lordlar ve krallar da kendi yerlerini geliştirir; saldırmadan önce panelde yapılara bak.<br><br><b>Subaşı:</b> kalende ya da şehrinde çevre köylerden gönüllü toplar, garnizona götürür ve eğitir. Maaşı ustalığına göre günde ${SB_WAGE[1]}–${SB_WAGE[3]}🪙. Hedef asker sayısını ve günlük harcama sınırını sen yazarsın. Handan birini tutabilir ya da asker meslekli yoldaşını görevlendirebilirsin.`],
   ['⚖ Köy davaları', () => `Yönettiğin bir yer varsa 15–25 günde bir halk sana bir dava getirir. Üç hükümden birini seçersin; sonucu para, halkla ilişki ve moral gibi şeyleri değiştirir. Hükümlerin Komutan ekranındaki yoluna (Onurlu, Sert, Kurnaz) sayılır.<br><br>Hemen karar vermek istemezsen <b>Sonra karar ver</b> dersin; dava Görevler ekranında bekler. 10 gün içinde karar vermezsen halk küser (ilişki −${DV_KUS}).`],
   ['🏘 Lordlar ve toprak', () => `Her krallıkta bir kral ve 11 lord vardır. Şehirleri, kaleleri ve köyleri kral <b>tek tek</b> bağışlar; dilediğini kendinde tutar. Fethedilen bir yer alınınca kral kalenin ve köylerin sahibini sonraki günlerde ayrı ayrı seçer.<br><br>Kral şunlara bakar: kimin toprağı az, yeri kim aldı, son savaşlarda kim çalıştı, kim kendisine bağlı. Kralın huyu da etkiler: savaşçı kral emeğe, tüccar kral dostluğa, temkinli kral eşitliğe daha çok önem verir.<br><br>Hakkı yenen ya da toprağı olmayan lord kralına küser. Küskün lordu krallığına çekmek daha kolaydır (ilişki 50 yerine 30 yeter; yalnız köyü olan lordda 40). Lordun topraklarını ve kralına bağlılığını bu ansiklopedinin Lordlar bölümünde görürsün.<br><br><b>Bir krala yeminliysen</b> sen de adaysın: savaşta çalışır ve kralla iyi geçinirsen yeni köyler ve kaleler sana da düşer. <b>Kendi krallığında</b> dağıtan sensin; toprağı olan lorda verip hiç toprağı olmayanı atlarsan o lord gücenir.`],
-  ['⚖ Zorluk', () => `Yeni sefere başlarken seçersin, sonra <b>Ayarlar</b> ekranından istediğin an değiştirirsin.<br>• <b>Kolay:</b> senin ve askerlerinin aldığı hasar azalır, maaşlar düşer, ganimet artar, düşen askerin yaralı kurtulma şansı yükselir, düşman daha temkinlidir.<br>• <b>Normal:</b> oyunun dengeli hâli.<br>• <b>Zor:</b> bunların tersi; düşman daha kolay saldırır.<br><br>Düşmanın aldığı hasar hiçbir zorlukta değişmez. İki kişilik oyunda zorluğu odayı kuran seçer.`],
+  ['⚖ Zorluk ve ses ayarı', () => `Yeni sefere başlarken seçersin, sonra <b>Ayarlar</b> ekranından istediğin an değiştirirsin.<br>• <b>Kolay:</b> senin ve askerlerinin aldığı hasar azalır, maaşlar düşer, ganimet artar, düşen askerin yaralı kurtulma şansı yükselir, düşman daha temkinlidir.<br>• <b>Normal:</b> oyunun dengeli hâli.<br>• <b>Zor:</b> bunların tersi; düşman daha kolay saldırır.<br><br>Düşmanın aldığı hasar hiçbir zorlukta değişmez. İki kişilik oyunda zorluğu odayı kuran seçer.<br><br>Aynı ekranda müziğin ve savaş seslerinin şiddetini ayrı ayrı ayarlarsın.`],
   ['📖 Sefer günlüğü ve yan hikâyeler', () => `<b>Görevler</b> ekranındaki <b>📖 Sefer günlüğü</b> düğmesi yaptıklarını bir sayfada toplar: kazandığın ve kaybettiğin savaşlar, aldığın ve elden çıkan yerler, yoldaşların, biten görevlerin. Eski bir kayıtta günlük bu sürümden sonrasını yazar.<br><br><b>Yan hikâyeler</b> yolda duyduğun söylentilerle başlar ve Görevler ekranında görünür. Zorunlu değildir. Söylenen yere gidip kişiyle konuş; köyde, handa ya da yerleşke ekranında bulursun. Verdiğin karar sonu değiştirir. İlgilenmezsen söylenti bir süre sonra kaybolur.`],
   ['⚜ Hikâyedeki seçimler', () => `Bazı konuşmalarda üç yoldan birini seçersin.<br>• <b>⚜ Onurlu:</b> ün, moral ve iyi ilişki.<br>• <b>🔥 Sert:</b> ilişkin bozulabilir ama <b>korku</b> kazanırsın; korkan çeteler daha kolay haraç verir.<br>• <b>🦊 Kurnaz:</b> altınla ya da pazarlıkla ipucu ve çıkar elde edersin.<br><br><b>Kervan dostluğu</b> kervanlardaki erzağı ucuzlatır. <b>Avcı dostluğu</b> varsa yakındaki ödül avcıları çetelere karşı yanında savaşır. Yolunu Komutan ekranında görürsün.`],
   ['⌨ Klavye kısayolları', () => `Boşluk: bekle · 1 2 3: zaman · M: mini harita · C: komutan · I: teçhizat · P: birlik · L: klan · K: krallıklar · J: görevler · N: ansiklopedi · WASD: haritayı kaydır · Q E: döndür · Esc: pencereyi kapat ya da yerleşkeden çık.`]
@@ -22533,7 +22573,7 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
   }
 
   trailsFade();
-  { let n = 0; for (const u of ulist) if (!u.dead && (u.atk || u.block) && Math.abs(u.x - camera.position.x) + Math.abs(u.z - camera.position.z) < 40) n++; battleAmb(n); } // 1.15
+  { let n = 0; for (const u of ulist) if (!u.dead && (u.atk || u.block) && Math.abs(u.x - camera.position.x) + Math.abs(u.z - camera.position.z) < 40) n++; battleAmb(n); sesBoru(); } // 1.15
   { // 1.36.11: gezintide hafif insan uğultusu (yakındaki halk sayısına göre biraz artar); gezinti dışında kapanır
     let hv = 0;
     if (false && siegeState.walk && siegeState.active) { // 1.47.14: şehir uğultusu kaldırıldı (gürültü gibi duyuluyordu)
@@ -26222,6 +26262,14 @@ $('musVol').oninput = () => {
   MUS.lvl = +$('musVol').value; $('musVolVal').textContent = '%' + MUS.lvl;
   try { localStorage.setItem('sancak-musvol', MUS.lvl); } catch (e) { }
   if (MUS.lvl > 0 && !MUS.on) setMusic(true); else if (MUS.on) { audio(); musicStart(); musicTick(); }
+};
+
+// savaş sesleri ayarı
+$('sesVol').value = SES.lvl; $('sesVolVal').textContent = '%' + SES.lvl;
+$('sesVol').oninput = () => {
+  SES.lvl = +$('sesVol').value; $('sesVolVal').textContent = '%' + SES.lvl;
+  try { localStorage.setItem('sancak-sesvol', SES.lvl); } catch (e) { }
+  audio(); if (actx) { sesCikis().gain.value = SES.lvl / 80; sesCal('c', 1); }
 };
 
 // ---------- 1.0: ANA EKRANA EKLE (PWA) ----------

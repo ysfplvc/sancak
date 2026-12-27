@@ -1,6 +1,6 @@
 # Sancak
 
-**Version: 2.3.0**
+**Version: 2.3.1**
 
 Browser-based medieval strategy and battle game: gather troops on the world map, upgrade them, fight battles and lay sieges. Can be played with a friend as online 2-player co-op (Firebase + Google sign-in). Goal: an ordinary villager's rise to soldier, lord and king.
 
@@ -56,6 +56,12 @@ These config values aren't secret; the data is protected by the database rules: 
 - One co-op hour uses roughly 100–200 MB (measured: map state ~1.8 KB, battle state ~1.5 KB, about 10–15 times per second). Several hours of play a week stays well within the free quota.
 
 ## Changes
+
+### 2.3.1
+- **Recorded battle sounds:** swords, arrows, shields, armour, horses, cries, the ram and the battle crowd now use real recordings instead of generated tones. A war horn sounds once when a battle starts.
+- **Battle sound volume:** a separate slider in Settings, next to the music volume.
+- All sounds ship in one small file (`assets/ses/savas.mp3`, about 0.5 MB). If it cannot be loaded, the old generated sounds play.
+- **Sound sources (all CC0 or public domain):** from OpenGameArt: 20 Sword Sound Effects (StarNinjas), 50 RPG sound effects (Kenney), Battle Sound Effects, Thwack Sounds (Jordan Irwin), grunts of male death and pain, 15 vocal male strain/hurt/pain/jump sounds, Crowd Shouting/Speaking Ambience, War Horns, Horse Trotting. From Wikimedia Commons: Wiehern.ogg.
 
 ### 2.3.0
 - **Difficulty:** Easy, Normal or Hard. Pick it when you create your character and change it later in Settings. It affects the damage you and your soldiers take, wages, loot, how many fallen soldiers survive wounded and how bold enemies are. Normal keeps the old numbers. In co-op the host chooses.

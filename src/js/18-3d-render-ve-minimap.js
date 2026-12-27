@@ -1008,7 +1008,7 @@ function renderBattlefield(ulist, hmap, arlist, dt) {
   }
 
   trailsFade();
-  { let n = 0; for (const u of ulist) if (!u.dead && (u.atk || u.block) && Math.abs(u.x - camera.position.x) + Math.abs(u.z - camera.position.z) < 40) n++; battleAmb(n); } // 1.15
+  { let n = 0; for (const u of ulist) if (!u.dead && (u.atk || u.block) && Math.abs(u.x - camera.position.x) + Math.abs(u.z - camera.position.z) < 40) n++; battleAmb(n); sesBoru(); } // 1.15
   { // 1.36.11: gezintide hafif insan uğultusu (yakındaki halk sayısına göre biraz artar); gezinti dışında kapanır
     let hv = 0;
     if (false && siegeState.walk && siegeState.active) { // 1.47.14: şehir uğultusu kaldırıldı (gürültü gibi duyuluyordu)

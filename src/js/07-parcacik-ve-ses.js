@@ -100,6 +100,7 @@ function audio() {
     }
     if (actx.state === 'suspended') actx.resume();
     if (typeof musicStart === 'function') musicStart();
+    sesYukle();
   } catch (e) { }
 }
 let sfxWin = 0, sfxN = 0;
@@ -109,16 +110,16 @@ function battleAmb(n) {
   const a = actx; if (!a) return;
   if (!amb) {
     if (!n) return;
-    const len = a.sampleRate * 2, b = a.createBuffer(1, len, a.sampleRate), d = b.getChannelData(0);
-    let last = 0; for (let i = 0; i < len; i++) { last = last * 0.96 + (Math.random() * 2 - 1) * 0.04; d[i] = last * 6 + (Math.random() * 2 - 1) * 0.15; }
-    const src = a.createBufferSource(); src.buffer = b; src.loop = true;
-    const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = 0.8;
+    const kal = SES.b && SES.b.kal[0]; let b = kal; // gerçek kalabalık kaydı varsa o
+    if (!b) { const len = a.sampleRate * 2; b = a.createBuffer(1, len, a.sampleRate); const d = b.getChannelData(0); let last = 0; for (let i = 0; i < len; i++) { last = last * 0.96 + (Math.random() * 2 - 1) * 0.04; d[i] = last * 6 + (Math.random() * 2 - 1) * 0.15; } }
+    const src = a.createBufferSource(); src.buffer = b; src.loop = true; if (kal) { src.loopStart = 0.15; src.loopEnd = 10.15; }
+    const f = a.createBiquadFilter(); if (kal) { f.type = 'highpass'; f.frequency.value = 180; } else { f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = 0.8; }
     const g = a.createGain(); g.gain.value = 0;
     const lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = 0.31; lg.gain.value = 0.25; lfo.connect(lg); lg.connect(g.gain); lfo.start();
-    src.connect(f); f.connect(g); g.connect(a.destination); src.start();
-    amb = { g, lg };
+    src.connect(f); f.connect(g); g.connect(sesCikis()); src.start();
+    amb = { g, lg, src, kal: !!kal };
   }
-  const v = Math.min(0.11, n * 0.007);
+  const v = amb.kal ? Math.min(0.3, n * 0.02) : Math.min(0.11, n * 0.007);
   amb.g.gain.setTargetAtTime(v, a.currentTime, 0.6); amb.lg.gain.setTargetAtTime(v * 0.3, a.currentTime, 0.6);
 }
 // 1.36.11: yerleşke uğultusu — uzaktan gelen kalabalık mırıltısı (gürültü + iki ses süzgeci + yavaş dalgalanma); gezintide açılır, çıkınca yumuşakça kapanır
@@ -143,9 +144,10 @@ function walkHum(v) {
 function sfx(type, x, z, vm = 1) {
   const a = actx; if (!a) return;
   const vol = clamp(1 - Math.hypot(camera.position.x - x, camera.position.z - z) / 60, 0, 1) * vm; if (vol < 0.03) return;
-  const t = a.currentTime, out = a.destination;
+  const t = a.currentTime, out = sesCikis();
   // 1.15: kalabalıkta ses yığılmasın — 0,1 sn içinde en çok 22 ses
   if (t - sfxWin > 0.1) { sfxWin = t; sfxN = 0; } if (++sfxN > 22) return;
+  if (sesCal(type, vol) && type !== 'ram') return; // gerçek kayıt; koçbaşında üretilmiş derin gümleme de altında çalar
   const env = (node, v, dur, attack = 0) => {
     const g = a.createGain();
     if (attack) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + attack); }
